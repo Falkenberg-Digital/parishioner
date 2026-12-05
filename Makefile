@@ -9,7 +9,7 @@ PHASE   ?= 0
 .DEFAULT_GOAL := help
 .PHONY: help setup up down restart shell logs build-assets migrate fresh \
         check static test test-fast test-db mutation e2e report generate selftest gate catalog \
-        release rehearse
+        release rehearse deploy-settings
 
 help: ## List the targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -93,8 +93,12 @@ release: ## Build a release folder from HEAD into build/release (ADR-0021)
 
 rehearse: ## Rehearse deploy, rollback and failed releases against the container replica
 	$(EXEC) bin/deploy-rehearsal key
-	REPLICA_AUTHORIZED_KEY="$$(cat build/rehearsal/key.pub)" $(COMPOSE) --profile replica up -d replica
+	REPLICA_SSH_PASSWORD="$$($(EXEC) cat build/rehearsal/password)" REPLICA_AUTHORIZED_KEY="$$(cat build/rehearsal/key.pub)" \
+		$(COMPOSE) --profile replica up -d --force-recreate replica
 	$(EXEC) bin/deploy-rehearsal run; status=$$?; $(COMPOSE) --profile replica stop replica >/dev/null; exit $$status
+
+deploy-settings: ## Write the hosting's settings file over SSH (docs/deploy.md, first set-up, step 5)
+	$(COMPOSE) exec -it -e DEPLOY_HOST -e DEPLOY_USER -e DEPLOY_PORT -e DEPLOY_KNOWN_HOSTS app bin/deploy settings
 
 catalog: ## Check out the pinned catalog commit into .catalog (needs read access to the catalog)
 	@bin/catalog-fetch

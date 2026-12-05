@@ -37,7 +37,7 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
       DEPLOY_SITES: ${{ vars.DEPLOY_SITES }}
-      DEPLOY_KNOWN_HOSTS: ${{ runner.temp }}/deploy/known_hosts
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
 
     steps:
       - name: Check out the code
@@ -56,40 +56,55 @@ jobs:
           echo "ci on $sha: $conclusion"
           [ "$conclusion" = success ] || { echo "::error::the ci run of $sha did not pass ($conclusion)"; exit 1; }
 
+      # The application image from the layer cache that ci fills (ADR-0025).
+      - name: Set up Docker Buildx
+        if: ${{ !inputs.rollback }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the application image from the layer cache
+        if: ${{ !inputs.rollback }}
+        # compose.yaml requires the database root value before .env exists; the build ignores it.
+        env:
+          DB_ROOT_PASSWORD: not-used-by-the-build
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: compose.yaml
+          targets: app
+          load: true
+          set: |
+            app.cache-from=type=gha,scope=app
+
       - name: Build the release
         if: ${{ !inputs.rollback }}
         id: build
         run: |
           bin/setup-env
-          docker compose build app
           docker compose run --rm --no-deps -T app sh -c 'composer install --no-interaction --no-progress --quiet && npm ci --no-audit --no-fund --silent && bin/release-build' | tee "$RUNNER_TEMP/build.log"
           echo "release=$(tail -n 1 "$RUNNER_TEMP/build.log")" >> "$GITHUB_OUTPUT"
 
+      # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD). A key in
+      # DEPLOY_SSH_KEY is used instead where a host accepts one.
       - name: Prepare SSH
         env:
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
         run: |
-          install -d -m 700 "$RUNNER_TEMP/deploy"
-          printf '%s\n' "$KNOWN_HOSTS" > "$DEPLOY_KNOWN_HOSTS"
           if [ -n "$SSH_KEY" ]; then
+            install -d -m 700 "$RUNNER_TEMP/deploy"
             (umask 077; printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy/key")
             echo "DEPLOY_SSH_KEY=$RUNNER_TEMP/deploy/key" >> "$GITHUB_ENV"
-          else
-            sudo apt-get install -y -q sshpass > /dev/null
           fi
 
       - name: Deploy
         if: ${{ !inputs.rollback }}
         env:
-          SSHPASS: ${{ secrets.DEPLOY_SSH_PASSWORD }}
+          DEPLOY_SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
         run: bin/deploy release "${{ steps.build.outputs.release }}"
 
       - name: Roll back
         if: ${{ inputs.rollback }}
         env:
-          SSHPASS: ${{ secrets.DEPLOY_SSH_PASSWORD }}
+          DEPLOY_SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
         run: bin/deploy rollback
 
       - name: Remove the SSH key

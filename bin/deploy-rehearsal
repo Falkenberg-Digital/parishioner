@@ -4,7 +4,7 @@
 # health check and is switched back, a release the PHP cannot run that stops at the probe, and a
 # reset without the token. Runs in the application container; `make rehearse` starts the replica.
 #
-#   bin/deploy-rehearsal key   create the rehearsal's SSH key in build/rehearsal
+#   bin/deploy-rehearsal key   create the rehearsal's SSH password and key in build/rehearsal
 #   bin/deploy-rehearsal run   rehearse against the running replica
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +13,7 @@ mkdir -p "$dir"
 
 if [ "${1:-run}" = key ]; then
     [ -f "$dir/key" ] || ssh-keygen -q -t ed25519 -N '' -C 'deploy rehearsal' -f "$dir/key"
+    [ -f "$dir/password" ] || (umask 077; od -An -tx1 -N16 /dev/urandom | tr -d ' \n' > "$dir/password")
     exit 0
 fi
 
@@ -24,7 +25,10 @@ setting() { grep -m 1 "^$1=" .env | cut -d= -f2-; }
 random() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
 
 export DEPLOY_HOST=replica DEPLOY_USER=deploy DEPLOY_PORT=22 DEPLOY_ROOT=parishioner
-export DEPLOY_SSH_KEY="$dir/key" DEPLOY_KNOWN_HOSTS="$dir/known_hosts"
+# The hosting signs in with a password only, so the rehearsal does too; one step uses the key.
+DEPLOY_SSH_PASSWORD=$(cat "$dir/password")
+export DEPLOY_SSH_PASSWORD DEPLOY_KNOWN_HOSTS="$dir/known_hosts"
+unset DEPLOY_SSH_KEY
 export DEPLOY_SITES="http://replica:8001 http://replica:8002" DEPLOY_HEALTH_SECONDS=30
 DEPLOY_TOKEN=$(random)
 export DEPLOY_TOKEN
@@ -57,9 +61,13 @@ for _ in $(seq 1 30); do
 done
 [ -s "$dir/known_hosts" ] || fail "the replica does not answer on SSH"
 pass "host key recorded"
+if output=$(DEPLOY_SSH_PASSWORD=wrong bin/deploy settings <<< 'APP_NAME=Parishioner' 2>&1); then fail "a wrong SSH password was accepted"; fi
+grep -q 'Permission denied' <<< "$output" || fail "a wrong SSH password failed for another reason: $output"
+pass "a wrong SSH password is refused"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
-ssh -i "$DEPLOY_SSH_KEY" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o BatchMode=yes deploy@replica 'rm -rf ~/parishioner' < /dev/null
+printf '#!/bin/sh\ncat %s\n' "$PWD/$dir/password" > "$dir/askpass"; chmod 700 "$dir/askpass"
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica 'rm -rf ~/parishioner' < /dev/null
 migration_user=$(setting DB_MIGRATION_USERNAME)
 migration_password=$(setting DB_MIGRATION_PASSWORD)
 MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica -N -e \
@@ -70,7 +78,6 @@ MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e '
     echo "APP_NAME=Parishioner"
     echo "APP_ENV=production"
     echo "APP_DEBUG=false"
-    echo "APP_KEY=base64:$(head -c 32 /dev/urandom | base64)"
     echo "APP_URL=http://replica:8001"
     echo "LOG_CHANNEL=single"
     echo "DB_CONNECTION=mariadb"
@@ -86,8 +93,9 @@ MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e '
     echo "QUEUE_CONNECTION=sync"
     echo "MAIL_MAILER=log"
     echo "DEPLOY_TOKEN=$DEPLOY_TOKEN"
-} | bin/deploy settings
-pass "settings written"
+} | bin/deploy settings | tee "$dir/settings.log"
+grep -q 'APP_KEY generated on the server' "$dir/settings.log" || fail "the server did not generate APP_KEY"
+pass "settings written with the SSH password; APP_KEY generated on the server"
 
 heading "build a release"
 first=$(bin/release-build | tail -n 1)
@@ -111,8 +119,8 @@ second=$(copy_release "$first" 1)
 bin/deploy release "$second"
 serves "$(basename "$second")"
 
-heading "rollback"
-bin/deploy rollback
+heading "rollback, signed in with a key instead of the password"
+DEPLOY_SSH_PASSWORD='' DEPLOY_SSH_KEY="$dir/key" bin/deploy rollback
 serves "$(basename "$first")"
 
 heading "a release that fails its health check is switched back"
