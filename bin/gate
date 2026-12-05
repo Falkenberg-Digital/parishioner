@@ -1,13 +1,41 @@
 #!/bin/sh
-# Phase exit gate: `bin/gate 0` passes when phase P0 is in scope.json and every Must requirement of
-# the phases in scope has a passing test (D1). Run after `make check`.
+# Phase exit gate (plan, "Exit gate, common part"): `bin/gate 0` passes when phase P0 is in
+# scope.json, every Must requirement of the phases in scope has a passing test (D1), and the
+# milestone test of this phase and of every earlier one (`@M0` … `@M<n>` in an end-to-end test
+# title) passed in the last end-to-end run. Run after `make check`.
 set -eu
 cd "$(dirname "$0")/.."
-phase="P${1:?usage: bin/gate <phase number>}"
+number=${1:?usage: bin/gate <phase number>}
+phase="P$number"
 
 if ! php -r 'exit(in_array($argv[1], json_decode(file_get_contents("scope.json"), true)["phases"], true) ? 0 : 1);' "$phase"; then
     echo "FAIL $phase is not in scope.json; add it when its work starts."
     exit 1
 fi
 bin/trace
+
+php -r '
+    $file = "build/junit/playwright.xml";
+    if (! is_file($file)) {
+        fwrite(STDERR, "FAIL no end-to-end results in $file; run make e2e first.\n");
+        exit(1);
+    }
+    $xml = simplexml_load_file($file);
+    $failed = false;
+    for ($m = 0; $m <= (int) $argv[1]; $m++) {
+        $passed = 0;
+        foreach ($xml->xpath("//testcase") as $case) {
+            if (preg_match("/@M{$m}\\b/", (string) $case["name"]) === 1 && ! isset($case->failure) && ! isset($case->error) && ! isset($case->skipped)) {
+                $passed++;
+            }
+        }
+        if ($passed === 0) {
+            echo "FAIL milestone M$m has no passing end-to-end test tagged @M$m\n";
+            $failed = true;
+        } else {
+            echo "PASS milestone M$m: $passed passing test(s) tagged @M$m\n";
+        }
+    }
+    exit($failed ? 1 : 0);
+' "$number"
 echo "PASS phase gate $phase"

@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# Delivers a release to the hosting or to the container replica (ADR-0021). docs/deploy.md is the
+# runbook. Needs bash, ssh, rsync and curl; nothing else on the machine that runs it.
+#
+#   bin/deploy release <release folder>   deploy a folder built by bin/release-build
+#   bin/deploy rollback                   switch back to the release before the current one
+#   bin/deploy settings                   merge KEY=VALUE lines from standard input into the
+#                                         server's settings file; values are never printed
+#
+# Target, from the environment:
+#   DEPLOY_HOST, DEPLOY_USER            SSH host and user (required)
+#   DEPLOY_PORT                         SSH port (22)
+#   DEPLOY_SSH_KEY                      private key file; or SSHPASS with sshpass installed
+#   DEPLOY_KNOWN_HOSTS                  known_hosts file holding the host's key (required)
+#   DEPLOY_ROOT                         folder under the SSH user's home (parishioner)
+#   DEPLOY_SITES                        the sites' base URLs, separated by spaces (required)
+#   DEPLOY_TOKEN                        the token of the sites' reset address (required)
+#   DEPLOY_HEALTH_SECONDS               how long a site may take to name the release (120)
+#   DEPLOY_KEEP                         how many releases to keep besides current and previous (5)
+set -euo pipefail
+
+command=${1:-}
+host=${DEPLOY_HOST:?set DEPLOY_HOST}
+user=${DEPLOY_USER:?set DEPLOY_USER}
+port=${DEPLOY_PORT:-22}
+root=${DEPLOY_ROOT:-parishioner}
+health_seconds=${DEPLOY_HEALTH_SECONDS:-120}
+keep=${DEPLOY_KEEP:-5}
+known_hosts=${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS to a known_hosts file with the host key}
+
+ssh_options=(-p "$port" -o "UserKnownHostsFile=$known_hosts" -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ConnectTimeout=20)
+if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
+    ssh_options+=(-i "$DEPLOY_SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes)
+    ssh_command=(ssh "${ssh_options[@]}")
+elif [ -n "${SSHPASS:-}" ]; then
+    ssh_command=(sshpass -e ssh "${ssh_options[@]}")
+else
+    echo "deploy: set DEPLOY_SSH_KEY, or SSHPASS where the host refuses keys." >&2
+    exit 2
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+say() { printf 'deploy: %s\n' "$*" >&2; }
+fail() { say "FAILED: $*"; exit 1; }
+
+# Runs a bash script on the host. The hosting drops a session whose standard input ends before the
+# command has run, so the input stays open until the command ends; every value is quoted, because
+# an empty argument would otherwise vanish (deployment-constraints.md, known quirks).
+remote() {
+    open_input
+    local status=0
+    "${ssh_command[@]}" "$user@$host" "bash -c $(printf '%q' "set -euo pipefail; mkdir -p ~/$(q "$root"); cd ~/$(q "$root"); $1")" \
+        < "$work/input" || status=$?
+    close_input
+    return "$status"
+}
+
+# Standard input for ssh that stays open until ssh ends: a pipe whose writer, after the optional
+# text, sleeps until it is stopped.
+open_input() {
+    rm -f "$work/input"
+    mkfifo "$work/input"
+    { [ -z "${1:-}" ] || cat "$1"; exec sleep 3600; } > "$work/input" 2> /dev/null &
+    input_writer=$!
+}
+
+close_input() {
+    kill "$input_writer" 2> /dev/null || true
+    wait "$input_writer" 2> /dev/null || true
+}
+
+q() { printf '%q' "$1"; }
+
+sites() {
+    [ -n "${DEPLOY_SITES:-}" ] || fail "set DEPLOY_SITES"
+    printf '%s\n' $DEPLOY_SITES
+}
+
+token_header() {
+    [ -n "${DEPLOY_TOKEN:-}" ] || fail "set DEPLOY_TOKEN"
+    printf 'X-Deploy-Token: %s\n' "$DEPLOY_TOKEN" > "$work/token-header"
+    chmod 600 "$work/token-header"
+}
+
+serving() { remote 'basename "$(readlink current 2>/dev/null || echo none)"'; }
+
+# Steps 5.6 and 5.7. A release cannot be trusted to reset the caches that still point at the other
+# release: a broken release never runs the reset address, and the first request after a switch is
+# usually answered by the old release's cached code. So the deploy first places a one-off reset
+# file under an unguessable name in every release's public folder, which runs whichever release a
+# cache still resolves to, then asks the site's reset address with the token until the release
+# itself answers it (its PHP has what it needs), then waits for the health address.
+reset_and_check() {
+    local name=$1 site body deadline file status=0
+    token_header
+    file="_reset-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n').php"
+    remote "rm -f releases/*/public/_reset-*.php; for public in releases/*/public; do printf '%s\n' $(q "<?php if (function_exists('opcache_reset')) { opcache_reset(); } clearstatcache(true); echo 'reset';") > \"\$public/$file\"; done"
+    for site in $(sites); do
+        deadline=$((SECONDS + health_seconds))
+        while :; do
+            curl -sS -m 10 -o /dev/null "$site/$file" 2>/dev/null || true
+            body=$(curl -sS -m 20 -X POST -H "@$work/token-header" "$site/_deploy/reset" 2>&1) || true
+            if grep -qx "release $name" <<< "$body"; then
+                break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+                say "$site does not reset to $name after ${health_seconds}s: $(tr '\n' ' ' <<< "$body")"
+                status=1
+                break 2
+            fi
+            sleep 2
+        done
+        if ! grep -qx 'platform ok' <<< "$body"; then
+            say "$site: the web server's PHP cannot run $name: $(tr '\n' ' ' <<< "$body")"
+            status=1
+            break
+        fi
+        until curl -sS -m 10 "$site/healthz" 2>/dev/null | grep -qx "release $name"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+                say "$site does not name $name after ${health_seconds}s: $(curl -sS -m 10 "$site/healthz" 2>&1 | tr '\n' ' ')"
+                status=1
+                break 2
+            fi
+            sleep 2
+        done
+        say "$site serves $name"
+    done
+    remote "rm -f releases/*/public/$file"
+    return "$status"
+}
+
+switch_to() {
+    remote "ln -sfn releases/$(q "$1") current.next && mv -T current.next current"
+}
+
+# Step 5.7: back to the release that served before, or to nothing on a first deploy.
+switch_back() {
+    local previous=$1
+    if [ "$previous" = none ]; then
+        remote 'rm -f current'
+        fail "the first release does not answer; current is removed again"
+    fi
+    switch_to "$previous"
+    reset_and_check "$previous" || say "the previous release $previous does not answer either"
+    fail "switched back; $(serving) serves"
+}
+
+deploy_release() {
+    local folder=${1:?usage: bin/deploy release <release folder>}
+    [ -f "$folder/RELEASE" ] || fail "$folder is not a release (no RELEASE file)"
+    local name absolute previous probe
+    name=$(cat "$folder/RELEASE")
+    say "release $name to $user@$host:~/$root"
+
+    # 5.1 upload and link the shared folder.
+    remote 'mkdir -p releases shared/storage/app/public shared/storage/framework/cache/data shared/storage/framework/sessions shared/storage/framework/views shared/storage/logs
+        test -f shared/.env || { echo "no settings file shared/.env; run bin/deploy settings first" >&2; exit 1; }'
+    rsync -a --delete -e "${ssh_command[*]}" "$folder/" "$user@$host:$root/releases/$name/"
+    remote "cd releases/$(q "$name") && ln -sfn ../../shared/storage storage && ln -sfn ../../shared/.env .env"
+    absolute=$(remote 'pwd')
+
+    # 5.2 probe: the command line PHP, then the web server's PHP through the site that serves now.
+    remote "php releases/$(q "$name")/bin/platform-probe.php releases/$(q "$name")" || fail "the command line PHP lacks what $name needs; nothing changed"
+    previous=$(serving)
+    if [ "$previous" != none ]; then
+        probe="probe-$(od -An -tx1 -N8 /dev/urandom | tr -d ' \n').php"
+        remote "printf '%s\n' $(q "<?php \$probeRelease = '$absolute/releases/$name'; require \$probeRelease.'/bin/platform-probe.php';") > current/public/$probe"
+        local site body
+        site=$(sites | head -n 1)
+        body=$(curl -sS -m 20 "$site/$probe" 2>&1) || true
+        remote "rm -f current/public/$probe"
+        grep -q '^platform ok' <<< "$body" || fail "the web server's PHP: $(tr '\n' ' ' <<< "$body"); nothing changed"
+        say "web server: $body"
+    else
+        say "first release: the web server's PHP is checked by the reset after the switch"
+    fi
+
+    # 5.3 caches, 5.4 database (central now; each tenant database from phase P1) as the migration user.
+    remote "cd releases/$(q "$name") && php artisan config:cache --no-interaction && php artisan route:cache --no-interaction && php artisan view:cache --no-interaction
+        php artisan platform:provision-database --no-interaction
+        php artisan migrate --database=migration --force --no-interaction"
+
+    # 5.5 switch, 5.6 reset and health, 5.7 switch back.
+    switch_to "$name"
+    say "current -> $name (was $previous)"
+    reset_and_check "$name" || switch_back "$previous"
+
+    # 5.8 keep the newest releases, current and previous.
+    remote "ls -1 releases | sort -r | tail -n +$((keep + 1)) | while read -r old; do
+            [ \"\$old\" = $(q "$name") ] || [ \"\$old\" = $(q "$previous") ] || rm -rf \"releases/\$old\"
+        done"
+    say "done: $name serves"
+}
+
+rollback() {
+    local current previous
+    current=$(serving)
+    [ "$current" != none ] || fail "nothing is deployed"
+    previous=$(remote "ls -1 releases | sort | awk -v current=$(q "$current") '\$0 < current' | tail -n 1")
+    [ -n "$previous" ] || fail "no release before $current"
+    say "rollback from $current to $previous (migrations are not undone)"
+    switch_to "$previous"
+    reset_and_check "$previous" || switch_back "$current"
+    say "done: $previous serves"
+}
+
+settings() {
+    local lines=0 line
+    : > "$work/settings"
+    chmod 600 "$work/settings"
+    if [ -t 0 ]; then
+        say "type KEY=VALUE lines, then an empty line; input is not echoed"
+        while IFS= read -rs line && [ -n "$line" ]; do printf '%s\n' "$line" >> "$work/settings"; done
+    else
+        while IFS= read -r line || [ -n "$line" ]; do
+            [ -n "$line" ] && printf '%s\n' "$line" >> "$work/settings"
+        done
+    fi
+    while IFS= read -r line; do
+        [[ $line =~ ^[A-Z][A-Z0-9_]*= ]] || fail "a line is not KEY=VALUE (key ${line%%=*}); nothing was written"
+        lines=$((lines + 1))
+    done < "$work/settings"
+    [ "$lines" -gt 0 ] || fail "no settings given"
+
+    # The values travel on standard input, never as arguments, and the input stays open (quirk).
+    echo __END__ >> "$work/settings"
+    open_input "$work/settings"
+    "${ssh_command[@]}" "$user@$host" "bash -c $(printf '%q' "set -euo pipefail; mkdir -p ~/$root/shared; umask 077; f=~/$root/shared/.env; touch \"\$f\"; chmod 600 \"\$f\"; n=0
+        while IFS= read -r line && [ \"\$line\" != __END__ ]; do
+            key=\${line%%=*}; grep -v \"^\$key=\" \"\$f\" > \"\$f.tmp\" || true; mv \"\$f.tmp\" \"\$f\"; printf '%s\n' \"\$line\" >> \"\$f\"; n=\$((n + 1))
+        done
+        echo \"settings: \$n keys written to $root/shared/.env (mode 600)\"")" \
+        < "$work/input"
+    close_input
+}
+
+case "$command" in
+    release) deploy_release "${2:-}" ;;
+    rollback) rollback ;;
+    settings) settings ;;
+    *) sed -n '2,25p' "$0" >&2; exit 2 ;;
+esac

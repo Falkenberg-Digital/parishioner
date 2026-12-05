@@ -59,9 +59,9 @@
 </script>
 
 {#if asChild}
-    {@render children?.({ class: classes(), ...rest })}
+    {@render children?.({ class: classes(), 'data-slot': 'button', ...rest })}
 {:else}
-    <button class={classes()} type={type} {...rest}>
+    <button class={classes()} data-slot="button" {type} {...rest}>
         {@render children?.({})}
     </button>
 {/if}

@@ -9,7 +9,8 @@ The state of each phase of the catalog's plan, updated at every phase exit gate.
 ## P0 — Foundation and walking skeleton
 
 Decisions: ADR-0015 (versions and containers), ADR-0016 (conventions), ADR-0017 (Vite+ instead of
-ESLint and Prettier), ADR-0018 (MIT licence).
+ESLint and Prettier), ADR-0018 (MIT licence),
+ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021 and ADR-0022 (release delivery).
 
 - Starter kit pinned to exact versions; project-owned Compose file (PHP-FPM 8.4, nginx,
   MariaDB 10.11 configured like the target, Mailpit, Playwright).
@@ -19,11 +20,21 @@ ESLint and Prettier), ADR-0018 (MIT licence).
   German catalogue and the pseudo-locale.
 - Design tokens, `components/ui` with a component test and axe check per component, and the design
   gallery checked with axe in light and dark.
-- Sign-in renders in all four locales and the pseudo-locale with no axe violation.
+- Sign-in renders in all four locales and the pseudo-locale with no axe violation; the milestone
+  test `@M0` checks it, and `make gate PHASE=0` requires it.
+- Local databases arrive as utf8mb3, as on the hosting, and `platform:provision-database` converts
+  each one while empty; migrations run as a separate migration user, the application as runtime
+  users that cannot change the schema.
+- Release delivery (step 7): `bin/release-build` (no SSR, PLATFORM.json), `bin/deploy` with probe,
+  switch, reset, health check and switch back, the `replica` profile with Apache and PHP-FPM, the
+  `deploy` workflow and the runbook [deploy.md](deploy.md). CI rehearses a deploy, a second deploy,
+  a rollback, a broken release and a release the PHP cannot run against the replica.
 
 Open items:
 
 - French and Italian catalogues are machine drafts waiting for a native reviewer; German waits for
   the owner's review (ADR-0012).
-- Not yet run: the M0 checks on the owner's Mac with OrbStack and the first nightly run.
-- The milestone test tagged `@M0` and the tag `m0` follow when the exit gate passes on main.
+- Not yet run: the M0 checks on the owner's Mac with OrbStack, the first nightly run, and the
+  owner's first deploy to the demo site, which answers the hosting's open questions (web server
+  extensions, the link as site folder, the cache reset).
+- The tag `m0` follows when the exit gate and the nightly run pass on main.
