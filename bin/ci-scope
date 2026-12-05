@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Decides how much of the pipeline a change needs (ADR-0027) and prints one word:
+#
+#   docs    only documentation changed: the static gates
+#   deploy  only the deploy path (and documentation) changed: the static gates and the rehearsal
+#   full    anything else, or no base to compare with: every stage
+#
+#   bin/ci-scope <base>   compares <base>...HEAD; an empty, all-zero or unknown base means full
+#
+# A path counts as documentation or deploy only when it is listed below; every other path, a new
+# one included, means full. The nightly run is always full.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+base=${1:-}
+
+full() { echo "ci-scope: $*" >&2; echo full; exit 0; }
+
+[ -n "$base" ] && [ "$base" != none ] && [[ ! $base =~ ^0+$ ]] || full "no base to compare with"
+git rev-parse --verify --quiet "$base^{commit}" > /dev/null || full "base $base is not in the checkout"
+changed=$(git diff --name-only "$base...HEAD") || full "cannot compare with $base"
+[ -n "$changed" ] || full "no changed files"
+
+scope=docs
+while IFS= read -r path; do
+    case $path in
+        docs/*.md) ;;
+        .github/workflows/deploy.yml | bin/deploy | bin/deploy-preflight | bin/deploy-rehearsal \
+            | bin/release-build | bin/check-settings.php | bin/platform-probe.php | docker/replica/*)
+            scope=deploy ;;
+        *) full "$path is outside the documentation and the deploy path" ;;
+    esac
+done <<< "$changed"
+echo "ci-scope: $(wc -l <<< "$changed") changed file(s), all in the $scope scope" >&2
+echo "$scope"
