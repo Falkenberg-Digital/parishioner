@@ -4,8 +4,14 @@
 #
 #   bin/deploy release <release folder>   deploy a folder built by bin/release-build
 #   bin/deploy rollback                   switch back to the release before the current one
-#   bin/deploy check                      sign in, and report the host's PHP and whether the
-#                                         deploy folder can be written (the preflight's last step)
+#   bin/deploy check                      sign in, and report the host's PHP, whether the
+#                                         deploy folder can be written and each site's folder
+#                                         (the preflight's last step)
+#
+# A site's folder: where the hosting keeps it at ~/sites/<host name> (Infomaniak), the deploy makes
+# that a link to ~/<DEPLOY_ROOT>/current/public, moving a folder that is there aside to
+# ~/<DEPLOY_ROOT>/site-backups first (ADR-0028). Elsewhere the site's folder is set in the
+# hosting's console.
 #   bin/deploy settings                   merge KEY=VALUE lines from standard input into the
 #                                         server's settings file; values are never printed; an
 #                                         APP_KEY is generated on the server if the file has none
@@ -140,7 +146,7 @@ reset_and_check() {
                 break
             fi
             if [ "$SECONDS" -ge "$deadline" ] && [ "$placed" = 404 ]; then
-                say "$site does not serve the deploy folder: a file placed in $(remote 'pwd')/current/public answers 404 there. In the hosting's console, set the site's folder to that path (docs/deploy.md, first set-up, step 1)."
+                say "$site does not serve the deploy folder: a file placed in $(remote 'pwd')/current/public answers 404 there. The site's folder must be ~/sites/<host name> or set to that path in the hosting's console (docs/deploy.md, first set-up, step 1)."
                 status=1
                 break 2
             fi
@@ -168,6 +174,36 @@ reset_and_check() {
     done
     remote "rm -f releases/*/public/$file"
     return "$status"
+}
+
+# The host name of each site, once.
+site_hosts() {
+    local site host
+    for site in $(sites); do
+        host=${site#*://}
+        printf '%s\n' "${host%%[:/]*}"
+    done | sort -u
+}
+
+# ADR-0028: ~/sites/<host> becomes a link to current/public; a folder there is moved aside, never
+# deleted. Nothing happens for a site without ~/sites/<host>, or whose link is right already.
+link_sites() {
+    local host
+    for host in $(site_hosts); do
+        remote "folder=\$HOME/sites/$(q "$host"); target=\$HOME/$(q "$root")/current/public
+            if [ ! -e \"\$folder\" ] && [ ! -L \"\$folder\" ]; then exit 0; fi
+            if [ \"\$(readlink \"\$folder\" || true)\" = \"\$target\" ]; then exit 0; fi
+            if [ -L \"\$folder\" ]; then
+                rm \"\$folder\"
+            else
+                mkdir -p site-backups
+                aside=site-backups/$(q "$host")-\$(date -u +%Y%m%dT%H%M%SZ)
+                mv \"\$folder\" \"\$aside\"
+                echo \"deploy: the folder ~/sites/$host was moved aside to ~/$root/\$aside\"
+            fi
+            ln -s \"\$target\" \"\$folder\"
+            echo \"deploy: ~/sites/$host -> \$target\""
+    done
 }
 
 switch_to() {
@@ -227,7 +263,8 @@ deploy_release() {
         php artisan platform:provision-database --no-interaction
         php artisan migrate --database=migration --force --no-interaction"
 
-    # 5.5 switch, 5.6 reset and health, 5.7 switch back.
+    # 5.5 each site's folder (ADR-0028), switch, 5.6 reset and health, 5.7 switch back.
+    link_sites
     switch_to "$name"
     say "current -> $name (was $previous)"
     reset_and_check "$name" || switch_back "$previous"
@@ -303,7 +340,15 @@ settings() {
 check() {
     remote "test -w . || { echo 'the deploy folder ~/$root cannot be written' >&2; exit 1; }
         command -v php > /dev/null || { echo 'no php on the command line' >&2; exit 1; }
-        echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); \$(pwd) can be written; each site's folder is \$(pwd)/current/public\""
+        echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); \$(pwd) can be written\""
+    local host
+    for host in $(site_hosts); do
+        remote "folder=\$HOME/sites/$(q "$host"); target=\$HOME/$(q "$root")/current/public
+            if [ \"\$(readlink \"\$folder\" || true)\" = \"\$target\" ]; then echo \"~/sites/$host is linked to \$target\"
+            elif [ -L \"\$folder\" ]; then echo \"~/sites/$host is a link to \$(readlink \"\$folder\"); the deploy points it at \$target\"
+            elif [ -e \"\$folder\" ]; then echo \"~/sites/$host is a folder; the deploy moves it aside to ~/$root/site-backups and links it to \$target\"
+            else echo \"no ~/sites/$host; set the site's folder to \$target in the hosting's console\"; fi"
+    done
 }
 
 case "$command" in
@@ -311,5 +356,5 @@ case "$command" in
     release) deploy_release "${2:-}" ;;
     rollback) rollback ;;
     settings) settings ;;
-    *) sed -n '2,32p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,33p' "$0" >&2; exit 2 ;;
 esac

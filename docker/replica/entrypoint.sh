@@ -10,6 +10,9 @@ printf '%s\n' "${REPLICA_AUTHORIZED_KEY:-}" > /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 
+# The folder the hosting made for site 8002 (ADR-0028); the deploy links it to current/public.
+install -d -o deploy -g deploy /home/deploy/sites /home/deploy/sites/replica
+
 /usr/sbin/sshd
 php-fpm --daemonize
 exec apache2ctl -D FOREGROUND

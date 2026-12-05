@@ -112,7 +112,7 @@ done
 if is_set DEPLOY_HOST && is_set DEPLOY_USER && is_set DEPLOY_KNOWN_HOSTS && { is_set DEPLOY_SSH_PASSWORD || is_set DEPLOY_SSH_KEY; } \
     && ! printf '%s\n' "${problems[@]}" | grep -q 'DEPLOY_\(HOST\|USER\|KNOWN_HOSTS\)'; then
     if output=$(DEPLOY_KNOWN_HOSTS=$work/known_hosts bin/deploy check < /dev/null 2>&1); then
-        echo "preflight: $output"
+        sed "s/^/preflight: /" <<< "$output"
     else
         problem "SSH sign-in as $DEPLOY_USER@$DEPLOY_HOST failed: $(tail -n 1 <<< "$output"). Check DEPLOY_USER and DEPLOY_SSH_PASSWORD."
     fi
