@@ -79,7 +79,9 @@ Every tenant site's folder in the provider's console is `~/parishioner/current/p
     MAIL_FROM_ADDRESS=…
     ```
 
-    Blank lines and lines starting with `#` are ignored. Leave out `APP_KEY`, `DEPLOY_TOKEN`,
+    Blank lines and lines starting with `#` are ignored. A value with spaces or `#` goes in double
+    quotes: `APP_NAME="Parishioner Demo"`. The workflow checks every line with the application's
+    own dotenv parser before it connects, and names a refused line by its number and key. Leave out `APP_KEY`, `DEPLOY_TOKEN`,
     `APP_ENV` and `APP_DEBUG`: the workflow adds them.
 
 5. **Settings file.** Start the workflow **deploy-settings** in GitHub Actions with the environment,
@@ -129,6 +131,7 @@ release reads the newer schema.
 | Message                                                                      | Meaning and what to do                                                                                                                            |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `no settings file shared/.env`                                               | Run the first set-up, step 5.                                                                                                                     |
+| `check-settings: line N (KEY): …`                                            | That line of `APP_SETTINGS` cannot be read by the application; nothing was written. Quote a value with spaces: `KEY="two words"`.                 |
 | `the environment has no APP_SETTINGS secret`                                 | Add the secret to the environment (first set-up, step 4).                                                                                         |
 | `the command line PHP lacks …` or `the web server's PHP: platform missing …` | The hosting lacks an extension or runs another PHP minor version. Nothing changed. Ask the provider, or record a decision to drop the dependency. |
 | `… does not reset to <name>`                                                 | The new release does not run on the web server. It was switched back; read the provider's error log (`~/ik-logs/` over SSH).                      |

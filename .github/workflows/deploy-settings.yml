@@ -46,6 +46,15 @@ jobs:
             echo "DEPLOY_SSH_KEY=$RUNNER_TEMP/deploy/key" >> "$GITHUB_ENV"
           fi
 
+      # The application reads its settings with phpdotenv; bin/deploy checks the lines with the
+      # same version (from composer.lock) before it sends them.
+      - name: Install the application's dotenv parser
+        run: |
+          version=$(jq -r '.packages[] | select(.name == "vlucas/phpdotenv") | .version' composer.lock)
+          mkdir -p "$RUNNER_TEMP/dotenv"
+          composer require --quiet --no-interaction --working-dir="$RUNNER_TEMP/dotenv" "vlucas/phpdotenv:$version"
+          echo "DEPLOY_DOTENV_AUTOLOAD=$RUNNER_TEMP/dotenv/vendor/autoload.php" >> "$GITHUB_ENV"
+
       # APP_SETTINGS holds the KEY=VALUE lines of the environment (database, mail, address). The
       # deploy token is added from its own secret, so that it exists in one place only, and the
       # production switches come last, so that the block cannot turn them off.
