@@ -1,5 +1,6 @@
 # Deploy replica (ADR-0021 item 9): one container shaped like the shared hosting. Apache serves
-# every site from ~/parishioner/current/public with .htaccess honoured and hands PHP to PHP-FPM 8.4
+# the sites from ~/parishioner/current/public and from ~/sites/replica (ADR-0028) with .htaccess
+# honoured and hands PHP to PHP-FPM 8.4
 # with the opcode cache on; SSH with rsync lets bin/deploy reach it exactly as it reaches the
 # hosting. The PHP base image is the pinned one of the application image (guardrail L1); Apache,
 # OpenSSH and rsync come from the same Debian release.

@@ -70,7 +70,8 @@ pass "a settings line the dotenv parser refuses is named and nothing is sent"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
 printf '#!/bin/sh\ncat %s\n' "$PWD/$dir/password" > "$dir/askpass"; chmod 700 "$dir/askpass"
-SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica 'rm -rf ~/parishioner' < /dev/null
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+    'rm -rf ~/parishioner ~/sites/replica && mkdir -p ~/sites/replica && echo "the hosting placeholder" > ~/sites/replica/index.html' < /dev/null
 migration_user=$(setting DB_MIGRATION_USERNAME)
 migration_password=$(setting DB_MIGRATION_PASSWORD)
 MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica -N -e \
@@ -126,8 +127,13 @@ first=$(bin/release-build | tail -n 1)
 pass "built $(basename "$first")"
 
 heading "first deploy"
-bin/deploy release "$first"
+bin/deploy release "$first" | tee "$dir/first.log"
 serves "$(basename "$first")"
+grep -q 'the folder ~/sites/replica was moved aside' "$dir/first.log" || fail "the hosting's site folder was not moved aside"
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+    'test "$(readlink ~/sites/replica)" = ~/parishioner/current/public && grep -q placeholder ~/parishioner/site-backups/replica-*/index.html' < /dev/null \
+    || fail "~/sites/replica is not linked to current/public, or the folder moved aside is lost"
+pass "the hosting's site folder ~/sites/replica was moved aside and linked to current/public"
 for site in $DEPLOY_SITES; do
     status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$site/login")
     [ "$status" = 200 ] || fail "$site/login answers $status"

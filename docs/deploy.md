@@ -1,6 +1,6 @@
 # Deploy runbook
 
-How a release reaches the hosting, and how to take it back (ADR-0021, ADR-0022, ADR-0026; NFR-OPS-017). The
+How a release reaches the hosting, and how to take it back (ADR-0021, ADR-0022, ADR-0026, ADR-0028; NFR-OPS-017). The
 same steps run against the container replica in continuous integration (`make rehearse`), so this
 runbook is tested on every change.
 
@@ -22,21 +22,23 @@ Layout on the hosting, outside every site's public folder:
   current -> releases/<name>
   shared/storage/                 Laravel's storage, linked into every release
   shared/.env                     the application's settings, mode 600, linked into every release
+  site-backups/                   a site folder the deploy replaced by its link, kept as it was
+~/sites/<host name> -> ~/parishioner/current/public   (Infomaniak; made by the deploy)
 ```
 
-Every tenant site's folder in the provider's console is `~/parishioner/current/public`.
+Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a link at
+`~/sites/<host name>`, which the deploy makes (ADR-0028).
 
 ## First set-up (once per environment)
 
-1. **Sites.** In the provider's console, create each site as an Apache/PHP 8.4 site, then point its
-   folder at `~/parishioner/current/public`. At Infomaniak: **Manager → Web hosting → the hosting →
-   the site's name → Advanced settings → Manage**, set the site's folder to
-   `/parishioner/current/public` (relative to the hosting's root, which is the SSH user's home; the
-   preflight prints the full path), **Save**. The console accepts only a folder that exists, so on a
-   new hosting run the first deploy, which leaves its release as `current` even when the site does
-   not answer yet, then set the folder and deploy again. Set no environment variables there: a
-   variable set in the console overrides the settings file and can be read by everyone with console
-   access.
+1. **Sites.** In the provider's console, create each site as an Apache/PHP 8.4 site and leave its
+   folder as the console makes it. At Infomaniak that is `~/sites/<host name>`, for example
+   `~/sites/parishioner-demo.falkenberg.digital`; the deploy moves that folder aside to
+   `~/parishioner/site-backups/` and puts a link to `~/parishioner/current/public` in its place
+   (ADR-0028). The preflight says what it will do for each site. A hosting without `~/sites/` needs
+   the site's folder set to `~/parishioner/current/public` in its console. Set no environment
+   variables there: a variable set in the console overrides the settings file and can be read by
+   everyone with console access.
 2. **Databases.** Create the central database and its runtime user with the provisioning
    interface, then the migration user (data and DDL rights on the central database and on every
    tenant database). Give the runtime user only `SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY
