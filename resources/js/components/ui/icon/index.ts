@@ -1,0 +1,19 @@
+// The icons the application uses (U2): only components/ui imports the icon library.
+export { default as Check } from '@lucide/svelte/icons/check';
+export { default as ChevronsUpDown } from '@lucide/svelte/icons/chevrons-up-down';
+export { default as CircleAlert } from '@lucide/svelte/icons/circle-alert';
+export { default as Copy } from '@lucide/svelte/icons/copy';
+export { default as Eye } from '@lucide/svelte/icons/eye';
+export { default as EyeOff } from '@lucide/svelte/icons/eye-off';
+export { default as LayoutGrid } from '@lucide/svelte/icons/layout-grid';
+export { default as LockKeyhole } from '@lucide/svelte/icons/lock-keyhole';
+export { default as LogOut } from '@lucide/svelte/icons/log-out';
+export { default as Menu } from '@lucide/svelte/icons/menu';
+export { default as Monitor } from '@lucide/svelte/icons/monitor';
+export { default as Moon } from '@lucide/svelte/icons/moon';
+export { default as RefreshCw } from '@lucide/svelte/icons/refresh-cw';
+export { default as ScanLine } from '@lucide/svelte/icons/scan-line';
+export { default as Search } from '@lucide/svelte/icons/search';
+export { default as Settings } from '@lucide/svelte/icons/settings';
+export { default as ShieldCheck } from '@lucide/svelte/icons/shield-check';
+export { default as Sun } from '@lucide/svelte/icons/sun';

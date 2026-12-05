@@ -1,0 +1,7 @@
+{
+    "comment": "Phases in scope for the traceability gate (D1) and the deferrals of Should requirements, each with a reason. Read by bin/trace.",
+    "phases": ["P0"],
+    "deferred": {},
+    "openAssumptions": {},
+    "domainModelDifferences": {}
+}

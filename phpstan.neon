@@ -1,0 +1,89 @@
+# S1: Larastan and strict rules at the highest level, no baseline. S3: native types everywhere.
+# B3, B4, B6: the disallowed calls below. Suppressions follow S2 (bin/check-suppressions).
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/spaze/phpstan-disallowed-calls/extension.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-dangerous-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-insecure-calls.neon
+
+parameters:
+    level: max
+    tmpDir: build/cache/phpstan
+    paths:
+        - app/
+        - bootstrap/app.php
+        - bootstrap/providers.php
+        - config/
+        - database/
+        - routes/
+        - tools/src/
+    checkMissingCallableSignature: true
+    reportUnmatchedIgnoredErrors: true
+
+    disallowedFunctionCalls:
+        -
+            function: 'env()'
+            message: 'read configuration through config(); env() belongs in config/ only (B6)'
+            allowIn:
+                - config/*
+        -
+            function:
+                - 'dd()'
+                - 'dump()'
+                - 'var_dump()'
+                - 'print_r()'
+                - 'ray()'
+            message: 'debug output does not belong in committed code'
+            allowIn:
+                - tools/src/*
+        -
+            function:
+                - 'now()'
+                - 'today()'
+                - 'time()'
+                - 'date()'
+                - 'microtime()'
+                - 'hrtime()'
+                - 'rand()'
+                - 'mt_rand()'
+                - 'random_int()'
+                - 'random_bytes()'
+                - 'uniqid()'
+            message: 'Domain reads time through the Platform clock and randomness through a Platform port (B3)'
+            allowExceptIn:
+                - app/Modules/*/Domain/*
+
+        -
+            function:
+                - 'exec()'
+                - 'passthru()'
+                - 'proc_open()'
+                - 'shell_exec()'
+                - 'system()'
+                - 'popen()'
+                - 'pcntl_exec()'
+            message: 'the application runs no shell commands; only the gate tooling under tools/ does'
+            allowIn:
+                - tools/src/*
+
+    disallowedStaticCalls:
+        -
+            method:
+                - 'Illuminate\Support\Str::uuid()'
+                - 'Illuminate\Support\Str::ulid()'
+                - 'Illuminate\Support\Str::random()'
+                - 'Illuminate\Support\Carbon::now()'
+                - 'Carbon\Carbon::now()'
+                - 'Carbon\CarbonImmutable::now()'
+            message: 'Domain reads time through the Platform clock and randomness through a Platform port (B3)'
+            allowExceptIn:
+                - app/Modules/*/Domain/*
+        -
+            method:
+                - 'Illuminate\Support\Facades\DB::*()'
+                - 'Illuminate\Database\Eloquent\Model::*()'
+            message: 'adapters call module contracts only, never the database (B4)'
+            allowExceptIn:
+                - app/Adapters/*

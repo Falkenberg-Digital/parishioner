@@ -1,0 +1,23 @@
+// Stage 4 (NFR-MNT-012): mutation testing of the code with logic of its own. Thresholds come from
+// guardrails.json through bin/check; on a pull request only the changed lines are mutated.
+{
+    $schema: 'vendor/infection/infection/resources/schema.json',
+    source: {
+        directories: ['app/Platform', 'app/Modules'],
+        excludes: ['Infrastructure', 'Adapters', 'Contracts'],
+    },
+    timeout: 10,
+    tmpDir: 'build/cache/infection',
+    phpUnit: {
+        configDir: '.',
+    },
+    testFrameworkOptions: '--testsuite=Unit,Property',
+    logs: {
+        text: 'build/infection/infection.log',
+        summary: 'build/infection/summary.log',
+        github: true,
+    },
+    mutators: {
+        '@default': true,
+    },
+}

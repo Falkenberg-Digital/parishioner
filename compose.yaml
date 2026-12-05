@@ -1,0 +1,104 @@
+# Local and CI runtime (ADR-0011). Standard Compose features only: any Docker-compatible engine
+# runs this file (OrbStack on macOS, Docker on the Linux CI runner). Image tags are exact and are
+# kept in step with guardrails.json by bin/check-images (guardrail L1).
+name: parishioner
+
+x-app: &app
+    image: parishioner/app:dev
+    build:
+        context: .
+        dockerfile: docker/php/Dockerfile
+    volumes:
+        - .:/var/www/html
+    environment:
+        # The nightly pipeline sets these: full mutation runs and 1,000 cases per property.
+        GATE_BASE_REF: ${GATE_BASE_REF:-origin/main}
+        PROPERTY_RUNS: ${PROPERTY_RUNS:-100}
+    depends_on:
+        db:
+            condition: service_healthy
+
+services:
+    app:
+        <<: *app
+        command: ['php-fpm', '-F', '-R']
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'php',
+                    '-r',
+                    "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);",
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+    queue:
+        <<: *app
+        command:
+            ['php', 'artisan', 'queue:work', '--max-time=3600', '--tries=3']
+        profiles: ['workers']
+
+    web:
+        image: nginx:1.28.3-alpine
+        ports:
+            - '${APP_PORT:-8080}:80'
+        volumes:
+            - ./public:/var/www/html/public:ro
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+        depends_on:
+            app:
+                condition: service_healthy
+
+    db:
+        image: mariadb:10.11.20
+        # Production server settings (deployment constraints, ADR-0011 item 4): the application must set
+        # utf8mb4, time zone +00:00 and strict mode on its own connection.
+        command:
+            - --character-set-server=utf8mb3
+            - --collation-server=utf8mb3_general_ci
+            - --sql-mode=NO_ENGINE_SUBSTITUTION
+            - --wait-timeout=60
+            - --max-user-connections=38
+            - --lower-case-table-names=0
+            - --event-scheduler=OFF
+        environment:
+            TZ: CET
+            MARIADB_INITDB_SKIP_TZINFO: '1'
+            MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?run make setup first}
+            MARIADB_DATABASE: ${DB_DATABASE}
+            MARIADB_USER: ${DB_USERNAME}
+            MARIADB_PASSWORD: ${DB_PASSWORD}
+            DB_TEST_DATABASE: ${DB_TEST_DATABASE}
+            TENANT_A_DB_PASSWORD: ${TENANT_A_DB_PASSWORD}
+            TENANT_B_DB_PASSWORD: ${TENANT_B_DB_PASSWORD}
+        volumes:
+            - db-data:/var/lib/mysql
+            - ./docker/mariadb/initdb:/docker-entrypoint-initdb.d:ro
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 3s
+            timeout: 3s
+            retries: 40
+
+    mailpit:
+        image: axllent/mailpit:v1.34.1
+        ports:
+            - '${MAILPIT_PORT:-8025}:8025'
+
+    e2e:
+        image: mcr.microsoft.com/playwright:v1.65.2-noble
+        profiles: ['e2e']
+        working_dir: /var/www/html
+        environment:
+            E2E_BASE_URL: http://web
+            CI: ${CI:-}
+        volumes:
+            - .:/var/www/html
+        ipc: host
+        depends_on:
+            - web
+
+volumes:
+    db-data:

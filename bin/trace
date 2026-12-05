@@ -1,0 +1,3 @@
+#!/bin/sh
+# D1: traceability matrix and test shape from the pinned catalog and the test reports.
+exec "$(dirname "$0")/check" trace "$@"

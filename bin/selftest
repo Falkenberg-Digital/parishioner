@@ -1,0 +1,113 @@
+#!/bin/sh
+# Self-test of the gates (milestone M0): plants a boundary violation, an untested Must requirement
+# and a surviving mutant, and passes only if each one makes its gate fail. Every planted change is
+# removed again, also when this script is interrupted. Run after `make check` (needs build/junit).
+set -u
+cd "$(dirname "$0")/.."
+
+domain=app/Modules/Accounts/Domain
+planted_domain="$domain/SelftestPlanted.php"
+planted_class=app/Platform/SelftestPlanted.php
+planted_test=tests/Unit/SelftestPlantedTest.php
+scope_backup=build/selftest-scope.json
+created_domain=0
+
+cleanup() {
+    rm -f "$planted_domain" "$planted_class" "$planted_test"
+    [ "$created_domain" = 1 ] && rm -rf app/Modules/Accounts
+    [ -f "$scope_backup" ] && mv "$scope_backup" scope.json
+    composer dump-autoload -q
+}
+trap cleanup EXIT INT TERM
+
+[ -d app/Modules/Accounts ] || created_domain=1
+mkdir -p "$domain" build
+failures=0
+
+# expect_failure <what was planted> <text the gate must report> <gate command...>
+expect_failure() {
+    name=$1
+    reason=$2
+    shift 2
+    if "$@" >build/selftest.log 2>&1; then
+        echo "FAIL selftest: $name was planted, but its gate passed."
+        failures=$((failures + 1))
+    elif ! grep -q "$reason" build/selftest.log; then
+        echo "FAIL selftest: the gate failed on $name, but not with '$reason' (see build/selftest.log)."
+        failures=$((failures + 1))
+    else
+        echo "PASS selftest: $name makes its gate fail."
+    fi
+}
+
+# 1. A Domain class that reaches the database (B1, B3, B5).
+cat >"$planted_domain" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Accounts\Domain;
+
+use Illuminate\Support\Facades\DB;
+
+final class SelftestPlanted
+{
+    public function count(): int
+    {
+        return DB::table('users')->count();
+    }
+}
+PHP
+expect_failure "a boundary violation" "SelftestPlanted" vendor/bin/deptrac analyse --config-file=deptrac.yaml --fail-on-uncovered --no-progress --no-cache
+rm -f "$planted_domain"
+
+# 2. A phase in scope whose Must requirements have no test (D1).
+cp scope.json "$scope_backup"
+php -r '$s = json_decode(file_get_contents("scope.json"), true); $s["phases"][] = "P1"; file_put_contents("scope.json", json_encode($s));'
+expect_failure "an untested Must requirement" "(phase P1) has no passing test" bin/trace
+mv "$scope_backup" scope.json
+
+# 3. Platform code whose test misses a boundary, so mutants survive (NFR-MNT-016).
+cat >"$planted_class" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Platform;
+
+final class SelftestPlanted
+{
+    public static function isAdult(int $age): bool
+    {
+        return $age >= 18;
+    }
+}
+PHP
+cat >"$planted_test" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Platform\SelftestPlanted;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(SelftestPlanted::class)]
+final class SelftestPlantedTest extends TestCase
+{
+    public function test_an_adult(): void
+    {
+        self::assertTrue(SelftestPlanted::isAdult(40));
+    }
+}
+PHP
+composer dump-autoload -q
+expect_failure "a surviving mutant" "minimum required MSI" vendor/bin/infection --configuration=infection.json5 --threads=max --no-progress --filter="$planted_class" --min-covered-msi=80 --min-msi=75
+
+if [ "$failures" -gt 0 ]; then
+    echo "Selftest: $failures planted defect(s) were not caught."
+    exit 1
+fi
+echo "Selftest: every planted defect was caught."

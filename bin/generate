@@ -1,0 +1,3 @@
+#!/bin/sh
+# D5: regenerates deptrac.yaml, docs/architecture/modules.md and the generated catalogues.
+exec "$(dirname "$0")/check" generate "$@"

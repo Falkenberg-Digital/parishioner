@@ -1,0 +1,980 @@
+{
+    "appearance.dark": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "60acc53f13a5d1bf"
+    },
+    "appearance.light": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "dbcd5e7bb7a0f538"
+    },
+    "appearance.system": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "6725e7bbcd28f3a8"
+    },
+    "auth.failed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "ca7d1da7e47bdd0b"
+    },
+    "auth.password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "47d4d36b30b15ab6"
+    },
+    "auth.throttle": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "eb31d9831069e4f1"
+    },
+    "common.back": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "76900f1bfd16c8d4"
+    },
+    "common.cancel": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "19766ed6ccb2f4a3"
+    },
+    "common.close": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7d9eb7acb13e2462"
+    },
+    "common.confirm": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "eebdd24a77d9ad32"
+    },
+    "common.continue": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "31fbef162594de01"
+    },
+    "common.email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "969ccbd3cf6300ec"
+    },
+    "common.email_address": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f2488fd4ef4adbc6"
+    },
+    "common.email_placeholder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "2a539d6520266b56"
+    },
+    "common.error_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "0c953ab32c603ec4"
+    },
+    "common.hide_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "a60a56c584b3b05b"
+    },
+    "common.log_out": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "49616145514e9abf"
+    },
+    "common.password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e7cf3ef4f17c3999"
+    },
+    "common.password_confirmation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5ac265f396a2c586"
+    },
+    "common.save": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "1509f561f2416598"
+    },
+    "common.show_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "6aeaa6a53d09dcad"
+    },
+    "delete_account.confirm_text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "b58801001f40933a"
+    },
+    "delete_account.confirm_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f1a57512af411058"
+    },
+    "delete_account.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "104f8cc700c4ee99"
+    },
+    "delete_account.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "a2e20a33570001ae"
+    },
+    "delete_account.warning": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e981ddae45d8f4ca"
+    },
+    "delete_account.warning_text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c498ec7e09159178"
+    },
+    "gallery.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "55b052a14d08780f"
+    },
+    "gallery.sample.check": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "1caadd6f22053b0c"
+    },
+    "gallery.sample.label": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f4b49e9ef779247d"
+    },
+    "gallery.sample.menu_item": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "9f125f6199778a89"
+    },
+    "gallery.sample.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "ed077f3d8125d60d"
+    },
+    "gallery.sample.option_one": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "2a47b5c74727c380"
+    },
+    "gallery.sample.option_two": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "0a3edd7db350225e"
+    },
+    "gallery.sample.placeholder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "ebaf58a7c1edff86"
+    },
+    "gallery.sample.select": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "aef4076f194a6de6"
+    },
+    "gallery.sample.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "43d8e9416afc5871"
+    },
+    "gallery.sample.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c3f5e1b78a94659f"
+    },
+    "gallery.sample.tooltip": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "09f6242266631e82"
+    },
+    "gallery.sample.user": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7752da5f7113e372"
+    },
+    "gallery.section.badges": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "b0cc00c54bfc6085"
+    },
+    "gallery.section.buttons": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d452583a74d0e772"
+    },
+    "gallery.section.feedback": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "126f9b3336cf1536"
+    },
+    "gallery.section.fields": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "84afee7ec5e6a25f"
+    },
+    "gallery.section.layout": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f73308308e09fd55"
+    },
+    "gallery.theme_dark": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3f11a5cc643ab514"
+    },
+    "gallery.theme_light": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3669a1b2770f0f39"
+    },
+    "gallery.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "82b4aaf71dd20814"
+    },
+    "gallery.variant.default": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "21b111cbfe6e8fca"
+    },
+    "gallery.variant.destructive": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c3e58a73609d1094"
+    },
+    "gallery.variant.ghost": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "df1bc4984a055e10"
+    },
+    "gallery.variant.link": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "a6a32dbc5618ea39"
+    },
+    "gallery.variant.outline": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "eabbf3abaf8d98ab"
+    },
+    "gallery.variant.secondary": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "62f2ccfffcc5103e"
+    },
+    "nav.dashboard": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "67b696468610b879"
+    },
+    "nav.main": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c78ffe19571018fb"
+    },
+    "nav.menu": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3f9abc8733ba366a"
+    },
+    "pagination.next": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "36177d72ebf090e8"
+    },
+    "pagination.previous": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "cb9a90cff2f53798"
+    },
+    "password_confirm.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "35df3d013c81915b"
+    },
+    "password_confirm.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5ac265f396a2c586"
+    },
+    "password_confirm.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5ac265f396a2c586"
+    },
+    "password_forgot.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f919544e0377db3e"
+    },
+    "password_forgot.return_link": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7f0348c1e2dd94ac"
+    },
+    "password_forgot.return_to": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c1750fd9daf0d058"
+    },
+    "password_forgot.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7b3d9fb0cd8def8e"
+    },
+    "password_forgot.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "bb42f8cd525dba08"
+    },
+    "password_reset.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c9300e19abd53b33"
+    },
+    "password_reset.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e0edfeb3a71a1002"
+    },
+    "password_reset.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e0edfeb3a71a1002"
+    },
+    "passwords.reset": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "783afbd1112697ac"
+    },
+    "passwords.sent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "de41dcc206194c6c"
+    },
+    "passwords.throttled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "6e4410e7dea113fc"
+    },
+    "passwords.token": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "0fe19deed6ae7d00"
+    },
+    "passwords.user": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "dab14664c0b4ad45"
+    },
+    "settings.appearance.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "799fd089f9d07b8f"
+    },
+    "settings.appearance.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e40070e11bbb3a82"
+    },
+    "settings.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "ba730e6730b358c6"
+    },
+    "settings.nav.appearance": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3907fa7f80722a6f"
+    },
+    "settings.nav.profile": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d696a35bdd1883da"
+    },
+    "settings.nav.security": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "8f6fb4eb7f42c0e2"
+    },
+    "settings.profile.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "2e1e74071a58bae2"
+    },
+    "settings.profile.heading": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d696a35bdd1883da"
+    },
+    "settings.profile.link_sent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "8d68179dffde5ca1"
+    },
+    "settings.profile.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "settings.profile.name_placeholder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f13a64ba2fea87ef"
+    },
+    "settings.profile.resend": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "b4069aa949af6e12"
+    },
+    "settings.profile.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "eb67fa8c895544c4"
+    },
+    "settings.profile.unverified": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3dd490836d53442a"
+    },
+    "settings.security.current_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "72ed2bd767cef627"
+    },
+    "settings.security.new_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3dd9df4441fb348f"
+    },
+    "settings.security.password_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fb6c2cc586cd5da3"
+    },
+    "settings.security.password_heading": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fe45b4014135b70f"
+    },
+    "settings.security.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "92ceebb5bdb99394"
+    },
+    "settings.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "74a883a037bc227f"
+    },
+    "signin.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "cd5a774bea7341c3"
+    },
+    "signin.forgot_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "afd25fdf17c7f534"
+    },
+    "signin.page_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c189840cf7e2d6f6"
+    },
+    "signin.remember": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f93267aa11e83f8a"
+    },
+    "signin.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c189840cf7e2d6f6"
+    },
+    "signin.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "62f1fe13998f7f84"
+    },
+    "status.cancelled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d353a99eb4556847"
+    },
+    "status.confirmed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fe00b67b6dd1143f"
+    },
+    "status.conflict": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "014659ab9d98c8fe"
+    },
+    "status.planned": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fb6f7c93e6bf3dfa"
+    },
+    "two_factor.continue_setup": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c5702c19da53e523"
+    },
+    "two_factor.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fc7efb90d3ad7c54"
+    },
+    "two_factor.disable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "1c3193f3a0b8f68f"
+    },
+    "two_factor.disabled_text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "ddbb473a6a3a33ea"
+    },
+    "two_factor.enable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "649b5dc5c2108a7a"
+    },
+    "two_factor.enabled_text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "bd85fb60a8d455e7"
+    },
+    "two_factor.errors.qr_code": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c4a9d88a479fa50c"
+    },
+    "two_factor.errors.recovery_codes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c198ea948f219a36"
+    },
+    "two_factor.errors.setup_key": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "791d4d056b7be1eb"
+    },
+    "two_factor.recovery.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "4df492fce754bf75"
+    },
+    "two_factor.recovery.hide": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "2fa431f0b6ef4457"
+    },
+    "two_factor.recovery.regenerate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "67b3a892f17cab8f"
+    },
+    "two_factor.recovery.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "fc122e7ada766046"
+    },
+    "two_factor.recovery.usage": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "465b8d9cd9e9f442"
+    },
+    "two_factor.recovery.view": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "95bbe269b1dcca95"
+    },
+    "two_factor.setup.copy": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "44ea66fd790ec930"
+    },
+    "two_factor.setup.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7ca0fa7eca20c66d"
+    },
+    "two_factor.setup.enabled_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "736ad67a2dc93339"
+    },
+    "two_factor.setup.enabled_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3629a57414b7ea1c"
+    },
+    "two_factor.setup.manual": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "659d26a0e67ce16c"
+    },
+    "two_factor.setup.qr_alt": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f7b4260d30a70349"
+    },
+    "two_factor.setup.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "57fc147268922901"
+    },
+    "two_factor.setup.verify_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "a160dee61b64c7e2"
+    },
+    "two_factor.setup.verify_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "46a7218c4c194cd9"
+    },
+    "two_factor.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "b6824cc8a91e3b51"
+    },
+    "two_factor_challenge.code_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "b6732864bf9dc3fb"
+    },
+    "two_factor_challenge.code_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "4369e05cc5dc5426"
+    },
+    "two_factor_challenge.or_you_can": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "217d0c328e1c26b3"
+    },
+    "two_factor_challenge.recovery_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c3b2d1ffc03586d7"
+    },
+    "two_factor_challenge.recovery_placeholder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "586d719c9cbaad3d"
+    },
+    "two_factor_challenge.recovery_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5bda8302b5ecf4d3"
+    },
+    "two_factor_challenge.use_code": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "428cfcae9b0cccb1"
+    },
+    "two_factor_challenge.use_recovery": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d3f2e5eff2d96bde"
+    },
+    "ui.breadcrumb": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d6dc6b5ebe192c2c"
+    },
+    "ui.toggle_sidebar": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "041aefc44394f530"
+    },
+    "validation.attributes.code": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5694d08a2e53ffca"
+    },
+    "validation.attributes.current_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "95e9d578ef2abe05"
+    },
+    "validation.attributes.email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "4fee9a83c31d8cf7"
+    },
+    "validation.attributes.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "82a3537ff0dbce7e"
+    },
+    "validation.attributes.password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5e884898da280471"
+    },
+    "validation.confirmed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c2c0710c17bd8299"
+    },
+    "validation.current_password": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "96bfe6916d71ddb7"
+    },
+    "validation.email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "9869f55b0ff61c58"
+    },
+    "validation.lowercase": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "1d97a9e6be0b439e"
+    },
+    "validation.max.string": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "3457606c08eb838b"
+    },
+    "validation.min.string": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "f7e666030949c820"
+    },
+    "validation.password.letters": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "5cf44352ebd19b38"
+    },
+    "validation.password.mixed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "d1a465d1f0f0a0fe"
+    },
+    "validation.password.numbers": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "e8ca7e5c5f13e616"
+    },
+    "validation.password.symbols": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "0ec38e791b80ebb3"
+    },
+    "validation.password.uncompromised": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "0ac60c7b138a516e"
+    },
+    "validation.required": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "914177d3131cf892"
+    },
+    "validation.string": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "7bd78cd7c994349a"
+    },
+    "validation.unique": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "2f4e29ce8632d32a"
+    },
+    "verify_email.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "c24a32047fd939ce"
+    },
+    "verify_email.link_sent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "bcd99ebd63a9c53c"
+    },
+    "verify_email.resend": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "900852de7cb8725f"
+    },
+    "verify_email.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-05",
+        "source": "4d225196c4e23a7c"
+    }
+}
