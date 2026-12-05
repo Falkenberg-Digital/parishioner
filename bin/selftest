@@ -10,12 +10,14 @@ planted_domain="$domain/SelftestPlanted.php"
 planted_class=app/Platform/SelftestPlanted.php
 planted_test=tests/Unit/SelftestPlantedTest.php
 scope_backup=build/selftest-scope.json
+trace_backup=build/selftest-traceability.md
 created_domain=0
 
 cleanup() {
     rm -f "$planted_domain" "$planted_class" "$planted_test"
     [ "$created_domain" = 1 ] && rm -rf app/Modules/Accounts
     [ -f "$scope_backup" ] && mv "$scope_backup" scope.json
+    [ -f "$trace_backup" ] && mv "$trace_backup" docs/traceability.md
     composer dump-autoload -q
 }
 trap cleanup EXIT INT TERM
@@ -61,11 +63,14 @@ PHP
 expect_failure "a boundary violation" "SelftestPlanted" vendor/bin/deptrac analyse --config-file=deptrac.yaml --fail-on-uncovered --no-progress --no-cache
 rm -f "$planted_domain"
 
-# 2. A phase in scope whose Must requirements have no test (D1).
+# 2. A phase in scope whose Must requirements have no test (D1). bin/trace rewrites the matrix for
+#    the planted scope, so the matrix is restored with it.
 cp scope.json "$scope_backup"
+cp docs/traceability.md "$trace_backup"
 php -r '$s = json_decode(file_get_contents("scope.json"), true); $s["phases"][] = "P1"; file_put_contents("scope.json", json_encode($s));'
 expect_failure "an untested Must requirement" "(phase P1) has no passing test" bin/trace
 mv "$scope_backup" scope.json
+mv "$trace_backup" docs/traceability.md
 
 # 3. Platform code whose test misses a boundary, so mutants survive (NFR-MNT-016).
 cat >"$planted_class" <<'PHP'
