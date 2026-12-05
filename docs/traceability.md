@@ -662,7 +662,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-A11Y-017 | Should | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-018 | Should | Open | P8 | Http | 0 | not implemented |
 | NFR-I18N-001 | Must | Agreed | P1 | Platform | 45 | complete |
-| NFR-I18N-002 | Must | Agreed | P1 | Platform | 26 | complete |
+| NFR-I18N-002 | Must | Agreed | P1 | Platform | 30 | complete |
 | NFR-I18N-003 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-I18N-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-I18N-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
