@@ -1,0 +1,14 @@
+#!/bin/sh
+# Creates the local environment file from the committed template on the host and fills every empty
+# secret with a random value, so that no secret is ever committed (NFR-SEC-040). Idempotent: an
+# existing environment file is left alone.
+set -eu
+cd "$(dirname "$0")/.."
+target=".env"
+[ -f "$target" ] && exit 0
+cp "$target.example" "$target"
+for key in DB_PASSWORD DB_ROOT_PASSWORD TENANT_A_DB_PASSWORD TENANT_B_DB_PASSWORD; do
+    value=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
+    sed "s/^${key}=\$/${key}=${value}/" "$target" > "$target.tmp" && mv "$target.tmp" "$target"
+done
+echo "Created $target with random local secrets."

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Gate wrapper; the gate itself is in tools/src/Cli.php.
+exec "$(dirname "$0")/check" modules "$@"

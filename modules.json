@@ -1,0 +1,56 @@
+{
+    "comment": "Single source of the module list and of which module may use which other module's Contracts (ADR-0014). deptrac.yaml and docs/architecture/modules.md are generated from this file by bin/generate.",
+    "decision": "ADR-0014",
+    "platform": "Platform",
+    "modules": {
+        "Accounts": { "uses": [] },
+        "People": { "uses": ["Accounts"] },
+        "Scheduling": { "uses": ["People", "Accounts"] },
+        "Lists": {
+            "uses": ["Scheduling", "People", "Accounts"],
+            "readOnly": true
+        },
+        "Communication": {
+            "uses": ["Lists", "Scheduling", "People", "Accounts"]
+        },
+        "Metrics": {
+            "uses": [
+                "Communication",
+                "Lists",
+                "Scheduling",
+                "People",
+                "Accounts"
+            ],
+            "readOnly": true
+        },
+        "Registration": {
+            "uses": [
+                "Metrics",
+                "Communication",
+                "Lists",
+                "Scheduling",
+                "People",
+                "Accounts"
+            ],
+            "optional": true
+        },
+        "Rosters": {
+            "uses": ["Metrics", "Lists", "Scheduling", "People", "Accounts"],
+            "optional": true
+        }
+    },
+    "adapters": ["Http", "Interfaces", "Mcp", "Console"],
+    "shell": {
+        "decision": "ADR-0016",
+        "comment": "Starter kit code that predates the module layout. Phase P1 moves it into Accounts and Adapters/Http; the list may only shrink.",
+        "namespaces": [
+            "App\\Actions\\",
+            "App\\Concerns\\",
+            "App\\Console\\",
+            "App\\Http\\",
+            "App\\Models\\",
+            "App\\Providers\\",
+            "Database\\"
+        ]
+    }
+}

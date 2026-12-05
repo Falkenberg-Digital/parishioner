@@ -1,0 +1,89 @@
+# Every target runs inside the containers of compose.yaml (ADR-0011). On the host you need a
+# Docker-compatible engine and make, nothing else. `make help` lists the targets.
+
+COMPOSE ?= docker compose
+EXEC    := $(COMPOSE) exec -T app
+E2E     := $(COMPOSE) --profile e2e run --rm e2e
+PHASE   ?= 0
+
+.DEFAULT_GOAL := help
+.PHONY: help setup up down restart shell logs build-assets migrate fresh \
+        check static test test-fast test-db mutation e2e report generate selftest gate catalog
+
+help: ## List the targets
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+
+# --- Lifecycle -----------------------------------------------------------------------------------
+
+setup: ## Create .env with random secrets, build the image, install dependencies, build assets
+	@bin/setup-env
+	$(COMPOSE) build app
+	$(COMPOSE) up -d --wait db app
+	$(EXEC) chmod -R a+rwX storage bootstrap/cache
+	$(EXEC) composer install --no-interaction --no-progress
+	$(EXEC) npm ci --no-audit --no-fund
+	$(EXEC) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
+	$(EXEC) npm run build
+	$(EXEC) php artisan migrate --force --no-interaction
+
+up: setup ## Start the whole system (runs setup first; safe to repeat)
+	$(COMPOSE) up -d --wait
+	@echo "Parishioner runs at http://localhost:$${APP_PORT:-8080}  (mail: http://localhost:$${MAILPIT_PORT:-8025})"
+
+down: ## Stop every container (data stays in the volume)
+	$(COMPOSE) --profile e2e --profile workers down
+
+restart: down up ## Restart everything
+
+shell: ## Open a shell in the application container
+	$(COMPOSE) exec app bash
+
+logs: ## Follow the logs of every container
+	$(COMPOSE) logs -f
+
+migrate: ## Run the database migrations
+	$(EXEC) php artisan migrate --force --no-interaction
+
+fresh: ## Drop and recreate the development database
+	$(EXEC) php artisan migrate:fresh --force --no-interaction
+
+build-assets: ## Build the frontend assets
+	$(EXEC) npm run build
+
+# --- Gates (guardrails.md, pipeline stages 1 to 6) ------------------------------------------------
+
+check: static test-fast test-db mutation e2e report ## Run every gate in pipeline order
+
+static: ## Stage 1: static gates
+	$(EXEC) bin/check static
+
+test-fast: ## Stage 2: unit, property and component tests with coverage
+	$(EXEC) bin/check fast
+
+test-db: ## Stage 3: integration and adapter tests on MariaDB
+	$(EXEC) bin/check db
+
+test: test-fast test-db ## Stages 2 and 3
+
+mutation: ## Stage 4: Infection on changed lines, Stryker on changed lib files
+	$(EXEC) bin/check mutation
+
+e2e: ## Stage 5: Playwright with axe against the running system
+	$(EXEC) bin/check e2e-prepare
+	$(E2E) sh -c 'npx playwright test'
+	$(EXEC) bin/check e2e-finish
+
+report: ## Stage 6: traceability, test shape, build summary
+	$(EXEC) bin/check report
+
+generate: ## Regenerate every generated file (deptrac.yaml, docs, types, catalogues)
+	$(EXEC) bin/generate
+
+selftest: ## Plant a boundary violation, an untested Must and a surviving mutant; each must fail
+	$(EXEC) bin/selftest
+
+gate: ## Phase exit gate: make gate PHASE=0
+	$(EXEC) bin/gate $(PHASE)
+
+catalog: ## Check out the pinned catalog commit into .catalog (needs read access to the catalog)
+	@bin/catalog-fetch

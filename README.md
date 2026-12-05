@@ -1,3 +1,70 @@
 # Parishioner
 
-Parish administration platform. The foundation (phase P0) arrives in the first pull request.
+Parish administration for Swiss parishes: people, schedules, lists and communication, in English,
+German, French and Italian. Built on Laravel, Inertia and Svelte from the official Laravel Svelte
+starter kit.
+
+The requirements and every architecture decision live in the separate catalog repository
+(`Falkenberg-Digital/parishioner-catalog`). This repository refers to them by identifier only
+(`FR-USR-029`, `ADR-0014`) and pins the catalog version it implements in `catalog.lock`.
+
+Status: phase P0 (foundation and walking skeleton). See [docs/progress.md](docs/progress.md).
+
+## Setup
+
+You need a Docker-compatible engine (OrbStack on macOS, Docker on Linux) and `make`. Nothing else
+is installed on the host; every command runs inside the containers of `compose.yaml`.
+
+```setup
+make up
+```
+
+The first run creates `.env` with random local passwords, builds the image, installs the
+dependencies, builds the assets and migrates the database. Then the system runs at
+<http://localhost:8080>, and the mail catcher at <http://localhost:8025>. Continuous integration
+runs exactly this block on a clean checkout (guardrail D6, `bin/readme-setup`).
+
+To run the gates, also check out the pinned catalog (needs read access to the catalog repository):
+
+```sh
+make catalog
+make check
+```
+
+## Everyday commands
+
+| Command                                                                                     | What it does                                                                      |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `make up` / `make down`                                                                     | Start or stop everything; data stays in the database volume                       |
+| `make shell`                                                                                | A shell in the application container                                              |
+| `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                       |
+| `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                         |
+| `make generate`                                                                             | Regenerate `deptrac.yaml`, `docs/`, the Swiss German and pseudo-locale catalogues |
+| `make selftest`                                                                             | Plant three defects and check that the gates catch each one                       |
+| `make gate PHASE=0`                                                                         | The exit gate of a phase                                                          |
+
+`make help` lists every target.
+
+## Layout
+
+| Path                                            | Contents                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `app/Platform`                                  | Cross-cutting services: clock, localisation                                                         |
+| `app/Modules`                                   | The eight modules of `modules.json` (from phase P1)                                                 |
+| `app/Http`, `app/Models`, `app/Actions`, …      | The starter kit's sign-in and settings code, a transitional layer that phase P1 moves into Accounts |
+| `resources/js/components/ui`                    | The design system; `/dev/design-gallery` shows every component outside production                   |
+| `lang/`                                         | Interface catalogues, review states, terminology                                                    |
+| `tools/src`, `bin/`                             | The gates of the guardrails                                                                         |
+| `tests/`                                        | Unit, Property, Gates (no database); Integration, Adapter (MariaDB); `e2e` (Playwright)             |
+| `guardrails.json`, `modules.json`, `scope.json` | Thresholds, module boundaries, phases in scope                                                      |
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) first; it applies to people and AI agents alike. Every change names the
+decisions it implements (`Decision: ADR-0016` in the commit message), and `make check` passes
+before a change is done.
+
+## Licence
+
+Not chosen yet. The project is meant to be published as open source; until a licence is added, all
+rights are reserved. The starter kit it is built from is MIT-licensed.

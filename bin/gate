@@ -1,0 +1,13 @@
+#!/bin/sh
+# Phase exit gate: `bin/gate 0` passes when phase P0 is in scope.json and every Must requirement of
+# the phases in scope has a passing test (D1). Run after `make check`.
+set -eu
+cd "$(dirname "$0")/.."
+phase="P${1:?usage: bin/gate <phase number>}"
+
+if ! php -r 'exit(in_array($argv[1], json_decode(file_get_contents("scope.json"), true)["phases"], true) ? 0 : 1);' "$phase"; then
+    echo "FAIL $phase is not in scope.json; add it when its work starts."
+    exit 1
+fi
+bin/trace
+echo "PASS phase gate $phase"

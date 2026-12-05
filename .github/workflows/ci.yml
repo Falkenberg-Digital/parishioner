@@ -1,0 +1,70 @@
+# The pipeline of the guardrails (stages 1 to 6), run in the containers of compose.yaml on a clean
+# checkout. The nightly run adds full mutation runs and 1,000 cases per property.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Pull requests mutate the lines changed against their base; main and nightly run in full.
+      GATE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
+      PROPERTY_RUNS: ${{ github.event_name == 'schedule' && '1000' || '100' }}
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the pinned catalog commit
+        id: catalog
+        run: |
+          echo "repository=$(jq -r .repository catalog.lock)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(jq -r .commit catalog.lock)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the pinned catalog
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.catalog.outputs.repository }}
+          ref: ${{ steps.catalog.outputs.commit }}
+          ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          path: .catalog
+          persist-credentials: false
+
+      - name: Export the catalog
+        run: python3 .catalog/scripts/check_catalog.py export --out .catalog/export.json
+
+      - name: D6 run the README setup block
+        run: bin/readme-setup
+
+      - name: make check
+        run: make check
+
+      - name: make selftest
+        run: make selftest
+
+      - name: Build summary
+        if: always()
+        run: |
+          if [ -f build/summary.md ]; then cat build/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200

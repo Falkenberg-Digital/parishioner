@@ -1,0 +1,12 @@
+{
+    "Status": "Status",
+    "Planned": "Geplant",
+    "Confirmed": "Bestätigt",
+    "Cancelled": "Abgesagt",
+    "Account": "Konto",
+    "User": "Benutzer",
+    "Event": "Veranstaltung",
+    "Booking": "Buchung",
+    "Parish": "Pfarrei",
+    "Tenant": "Mandant"
+}

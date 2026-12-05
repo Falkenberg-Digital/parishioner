@@ -1,0 +1,19 @@
+#!/bin/sh
+# Checks out the catalog commit pinned in catalog.lock into .catalog and writes .catalog/export.json
+# with the catalog's own export script. Runs on the host, with your own read access to the catalog
+# repository. CATALOG_SOURCE overrides where it is fetched from (a URL or a local clone).
+set -eu
+cd "$(dirname "$0")/.."
+
+repository=$(sed -n 's/.*"repository": *"\([^"]*\)".*/\1/p' catalog.lock)
+commit=$(sed -n 's/.*"commit": *"\([0-9a-f]*\)".*/\1/p' catalog.lock)
+source=${CATALOG_SOURCE:-https://github.com/$repository.git}
+
+if [ ! -d .catalog/.git ]; then
+    rm -rf .catalog
+    git init -q .catalog
+fi
+git -C .catalog fetch -q --depth 1 "$source" "$commit"
+git -C .catalog checkout -q --detach FETCH_HEAD
+python3 .catalog/scripts/check_catalog.py export --out .catalog/export.json
+echo "Catalog $repository at $commit is in .catalog."

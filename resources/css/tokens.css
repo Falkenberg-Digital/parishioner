@@ -1,0 +1,115 @@
+/*
+ * Design tokens (ADR-0005). The only file where colours, radii, shadows and font families are
+ * defined; every other file uses them through Tailwind's theme (guardrail U1, bin/check-tokens).
+ * Tenants have no interface themes for now: everyone sees this light and dark theme.
+ */
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.48 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.505 0.213 27.518);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.87 0 0);
+    --chart-1: oklch(0.646 0.222 41.116);
+    --chart-2: oklch(0.6 0.118 184.704);
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.87 0 0);
+
+    /* Overlays and text on destructive surfaces. */
+    --overlay: oklch(0 0 0 / 50%);
+    --on-destructive: oklch(1 0 0);
+
+    /* Status colours: only StatusBadge may use them (guardrail U3). Each pair reaches WCAG 2.2 AA. */
+    --status-neutral: oklch(0.95 0 0);
+    --status-neutral-foreground: oklch(0.37 0 0);
+    --status-info: oklch(0.95 0.03 250);
+    --status-info-foreground: oklch(0.42 0.13 255);
+    --status-success: oklch(0.95 0.05 155);
+    --status-success-foreground: oklch(0.4 0.1 155);
+    --status-warning: oklch(0.96 0.06 90);
+    --status-warning-foreground: oklch(0.42 0.09 70);
+    --status-danger: oklch(0.95 0.03 25);
+    --status-danger-foreground: oklch(0.47 0.18 27);
+
+    /* Type: system fonts only, so the build fetches nothing (NFR-MNT-008). */
+    --font-family-sans:
+        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+        'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-family-mono:
+        ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono',
+        monospace;
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.145 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.145 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.985 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.396 0.141 25.723);
+    --destructive-foreground: oklch(0.704 0.191 22.216);
+    --border: oklch(0.269 0 0);
+    --input: oklch(0.269 0 0);
+    --ring: oklch(0.439 0 0);
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.985 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(0.269 0 0);
+    --sidebar-ring: oklch(0.439 0 0);
+
+    --overlay: oklch(0 0 0 / 60%);
+    --on-destructive: oklch(1 0 0);
+
+    --status-neutral: oklch(0.3 0 0);
+    --status-neutral-foreground: oklch(0.92 0 0);
+    --status-info: oklch(0.3 0.06 255);
+    --status-info-foreground: oklch(0.9 0.05 250);
+    --status-success: oklch(0.3 0.06 155);
+    --status-success-foreground: oklch(0.9 0.08 155);
+    --status-warning: oklch(0.32 0.06 75);
+    --status-warning-foreground: oklch(0.93 0.08 90);
+    --status-danger: oklch(0.3 0.08 25);
+    --status-danger-foreground: oklch(0.9 0.05 25);
+}

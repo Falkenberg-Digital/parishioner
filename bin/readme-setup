@@ -1,0 +1,24 @@
+#!/bin/sh
+# Guardrail D6: runs exactly the commands of the README's fenced block marked `setup`, then requests
+# the health endpoint. CI runs this on a clean checkout; it works the same on a developer's machine.
+set -eu
+cd "$(dirname "$0")/.."
+
+commands=$(awk '/^```setup$/ {inside = 1; next} /^```$/ {inside = 0} inside' README.md)
+if [ -z "$commands" ]; then
+    echo "D6: README.md has no fenced block marked setup." >&2
+    exit 1
+fi
+printf 'D6: running the README setup block:\n%s\n' "$commands"
+sh -eux -c "$commands"
+
+url="http://localhost:${APP_PORT:-8080}/up"
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    if curl -fsS -o /dev/null "$url"; then
+        echo "D6: $url answers; the README setup starts the system."
+        exit 0
+    fi
+    sleep 3
+done
+echo "D6: $url does not answer after the README setup." >&2
+exit 1

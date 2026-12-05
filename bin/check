@@ -1,0 +1,9 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Runs a pipeline stage or a single gate of the guardrails. See `bin/check help`.
+require __DIR__.'/../vendor/autoload.php';
+
+exit((new Tooling\Cli(dirname(__DIR__)))->main($argv));

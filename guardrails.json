@@ -1,0 +1,267 @@
+{
+    "comment": "Every threshold of the guardrails with the decision that set it. bin/check-ratchet fails when a value is lowered or an exclusion list grows without a newer decision.",
+    "thresholds": {
+        "coverage.Domain": {
+            "value": 95,
+            "decision": "ADR-0007"
+        },
+        "coverage.Application": {
+            "value": 90,
+            "decision": "ADR-0007"
+        },
+        "coverage.Infrastructure": {
+            "value": 85,
+            "decision": "ADR-0007"
+        },
+        "coverage.Adapters": {
+            "value": 85,
+            "decision": "ADR-0007"
+        },
+        "coverage.Platform": {
+            "value": 90,
+            "decision": "ADR-0007"
+        },
+        "coverage.lib": {
+            "value": 90,
+            "decision": "ADR-0007"
+        },
+        "coverage.components": {
+            "value": 80,
+            "decision": "ADR-0007"
+        },
+        "msi.covered.Domain": {
+            "value": 90,
+            "decision": "ADR-0007"
+        },
+        "msi.covered.Application": {
+            "value": 80,
+            "decision": "ADR-0007"
+        },
+        "msi.covered.Platform": {
+            "value": 80,
+            "decision": "ADR-0007"
+        },
+        "msi.covered.lib": {
+            "value": 80,
+            "decision": "ADR-0007"
+        },
+        "msi.covered.changedLines": {
+            "value": 90,
+            "decision": "ADR-0007"
+        },
+        "msi.changedLines": {
+            "value": 85,
+            "decision": "ADR-0007"
+        },
+        "msi.overall.DomainApplication": {
+            "value": 80,
+            "decision": "ADR-0007"
+        },
+        "shape.unitAndPropertyShareMin": {
+            "value": 60,
+            "decision": "ADR-0007"
+        },
+        "shape.endToEndShareMax": {
+            "value": 5,
+            "decision": "ADR-0007",
+            "lowerIsStricter": true
+        },
+        "shape.endToEndSuiteSecondsMax": {
+            "value": 600,
+            "decision": "ADR-0007",
+            "lowerIsStricter": true
+        },
+        "shape.endToEndTestSecondsMax": {
+            "value": 60,
+            "decision": "ADR-0007",
+            "lowerIsStricter": true
+        },
+        "property.casesPullRequest": {
+            "value": 100,
+            "decision": "ADR-0009"
+        },
+        "property.casesNightly": {
+            "value": 1000,
+            "decision": "ADR-0009"
+        },
+        "infection.mutantTimeoutSeconds": {
+            "value": 10,
+            "decision": "ADR-0007",
+            "lowerIsStricter": true
+        },
+        "translations.unreviewedDaysAtRelease": {
+            "value": 30,
+            "decision": "ADR-0012",
+            "lowerIsStricter": true
+        },
+        "audit.failOnSeverity": {
+            "value": 3,
+            "decision": "ADR-0016",
+            "lowerIsStricter": true,
+            "comment": "1 low, 2 moderate, 3 high, 4 critical: findings at or above this severity fail the build (NFR-SEC-041)."
+        }
+    },
+    "exclusions": {
+        "coverage": [
+            {
+                "file": "resources/js/components/AlertError.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppContent.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppHead.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppHeader.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppLogo.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppLogoIcon.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppShell.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppSidebar.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppSidebarHeader.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/AppearanceTabs.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/Breadcrumbs.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/DeleteUser.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/Heading.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/InputError.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/ManageTwoFactor.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/NavMain.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/NavUser.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/PasswordInput.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/PlaceholderPattern.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/TextLink.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/TwoFactorRecoveryCodes.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/TwoFactorSetupModal.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/UserInfo.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/UserMenuContent.svelte",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/components/ui/sonner/flashToast.ts",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/lib/currentUrl.svelte.ts",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/lib/theme.svelte.ts",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            },
+            {
+                "file": "resources/js/lib/twoFactorAuth.svelte.ts",
+                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
+                "decision": "ADR-0016"
+            }
+        ],
+        "infectionIgnores": [],
+        "phpstanIgnores": [],
+        "staffJsonRoutes": [
+            {
+                "file": "resources/js/lib/twoFactorAuth.svelte.ts",
+                "reason": "The starter kit's two-factor setup reads its QR code, setup key and recovery codes from Fortify's JSON endpoints through useHttp. Replace with Inertia props when the Accounts module owns sign-in (P1).",
+                "decision": "ADR-0016"
+            }
+        ],
+        "untranslatedFiles": []
+    },
+    "images": {
+        "php": "php:8.4.28-fpm-bookworm",
+        "mariadb": "mariadb:10.11.20",
+        "nginx": "nginx:1.28.3-alpine",
+        "mailpit": "axllent/mailpit:v1.34.1",
+        "playwright": "mcr.microsoft.com/playwright:v1.65.2-noble",
+        "node": "node:22.23.5-bookworm",
+        "composer": "composer:2.11.3"
+    }
+}
