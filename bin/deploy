@@ -4,6 +4,8 @@
 #
 #   bin/deploy release <release folder>   deploy a folder built by bin/release-build
 #   bin/deploy rollback                   switch back to the release before the current one
+#   bin/deploy check                      sign in, and report the host's PHP and whether the
+#                                         deploy folder can be written (the preflight's last step)
 #   bin/deploy settings                   merge KEY=VALUE lines from standard input into the
 #                                         server's settings file; values are never printed; an
 #                                         APP_KEY is generated on the server if the file has none
@@ -101,7 +103,13 @@ q() { printf '%q' "$1"; }
 
 sites() {
     [ -n "${DEPLOY_SITES:-}" ] || fail "set DEPLOY_SITES"
-    printf '%s\n' $DEPLOY_SITES
+    local site
+    for site in $DEPLOY_SITES; do
+        case $site in
+            http://* | https://*) printf '%s\n' "${site%/}" ;;
+            *) printf 'https://%s\n' "${site%/}" ;;
+        esac
+    done
 }
 
 token_header() {
@@ -203,6 +211,11 @@ deploy_release() {
         say "first release: the web server's PHP is checked by the reset after the switch"
     fi
 
+    # The settings file on the server, read with the release's own dotenv parser: a line it refuses
+    # would stop every artisan command below with a less helpful message.
+    remote "cd releases/$(q "$name") && php bin/check-settings.php vendor/autoload.php < ../../shared/.env" \
+        || fail "the server's settings file (shared/.env) is refused, line and key above; correct APP_SETTINGS and run the deploy again, which rewrites it. Nothing changed."
+
     # 5.3 caches, 5.4 database (central now; each tenant database from phase P1) as the migration user.
     remote "cd releases/$(q "$name") && php artisan config:cache --no-interaction && php artisan route:cache --no-interaction && php artisan view:cache --no-interaction
         php artisan platform:provision-database --no-interaction
@@ -280,9 +293,17 @@ settings() {
     close_input
 }
 
+# Signs in and checks the folder the deploy writes to; prints nothing secret.
+check() {
+    remote "test -w . || { echo 'the deploy folder ~/$root cannot be written' >&2; exit 1; }
+        command -v php > /dev/null || { echo 'no php on the command line' >&2; exit 1; }
+        echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); ~/$root can be written\""
+}
+
 case "$command" in
+    check) check ;;
     release) deploy_release "${2:-}" ;;
     rollback) rollback ;;
     settings) settings ;;
-    *) sed -n '2,30p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,32p' "$0" >&2; exit 2 ;;
 esac

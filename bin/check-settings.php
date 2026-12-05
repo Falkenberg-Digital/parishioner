@@ -2,7 +2,7 @@
 
 /*
  * Checks KEY=VALUE lines with the dotenv parser the application reads its settings file with,
- * before bin/deploy sends them to the server (ADR-0024). A line the parser refuses would otherwise
+ * before bin/deploy sends them to the server (ADR-0026). A line the parser refuses would otherwise
  * be found only when the release starts.
  *
  *   php bin/check-settings.php <path to vendor/autoload.php>  < lines

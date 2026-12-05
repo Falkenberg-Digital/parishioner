@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Checks everything a deploy or rollback needs before anything is built or changed, and lists every
+# problem at once instead of stopping at the first (ADR-0026). It never prints a secret value.
+#
+#   bin/deploy-preflight deploy     the values, the settings, the commit's ci run, SSH, the sites
+#   bin/deploy-preflight rollback   the values, SSH, the sites
+#
+# Reads the DEPLOY_* values of bin/deploy, APP_SETTINGS (the settings lines), DEPLOY_DOTENV_AUTOLOAD
+# (an autoloader with the application's dotenv parser) and PREFLIGHT_CI (the conclusion of the
+# commit's ci run, when the workflow could read it).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+mode=${1:-deploy}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+problems=()
+warnings=()
+problem() { problems+=("$*"); }
+warning() { warnings+=("$*"); }
+is_set() { [ -n "${!1:-}" ]; }
+
+where="GitHub: repository Settings, Environments, demo"
+
+# 1. Every value is there.
+for name in DEPLOY_HOST DEPLOY_USER DEPLOY_KNOWN_HOSTS DEPLOY_SITES DEPLOY_TOKEN; do
+    is_set "$name" || problem "$name is missing ($where; a variable or a secret)."
+done
+if ! is_set DEPLOY_SSH_PASSWORD && ! is_set DEPLOY_SSH_KEY; then
+    problem "DEPLOY_SSH_PASSWORD is missing ($where, Environment secrets)."
+fi
+if [ "$mode" = deploy ] && ! is_set APP_SETTINGS; then
+    problem "APP_SETTINGS is missing ($where, Environment secrets)."
+fi
+
+# 2. Their formats.
+if is_set DEPLOY_HOST && [[ ! $DEPLOY_HOST =~ ^[A-Za-z0-9.-]+$ ]]; then
+    problem "DEPLOY_HOST must be a host name only, like st8nl.ftp.infomaniak.com (no user, no ssh://, no spaces)."
+fi
+if is_set DEPLOY_USER && [[ ! $DEPLOY_USER =~ ^[A-Za-z0-9._-]+$ ]]; then
+    problem "DEPLOY_USER must be the SSH user name only (no @, no spaces)."
+fi
+if is_set DEPLOY_KNOWN_HOSTS; then
+    if [ -f "$DEPLOY_KNOWN_HOSTS" ]; then cp "$DEPLOY_KNOWN_HOSTS" "$work/known_hosts"; else printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$work/known_hosts"; fi
+    if ! ssh-keygen -lf "$work/known_hosts" > /dev/null 2>&1; then
+        problem "DEPLOY_KNOWN_HOSTS is not a known_hosts line; it looks like '<host> ssh-ed25519 AAAA…', the output of: ssh-keyscan -t ed25519 <host>."
+    elif is_set DEPLOY_HOST && ! ssh-keygen -F "$DEPLOY_HOST" -f "$work/known_hosts" > /dev/null 2>&1 \
+        && ! ssh-keygen -F "[$DEPLOY_HOST]:${DEPLOY_PORT:-22}" -f "$work/known_hosts" > /dev/null 2>&1; then
+        problem "DEPLOY_KNOWN_HOSTS holds a key, but not for DEPLOY_HOST; run ssh-keyscan -t ed25519 with exactly the host of DEPLOY_HOST."
+    fi
+fi
+if is_set DEPLOY_TOKEN; then
+    if [ "${#DEPLOY_TOKEN}" -lt 32 ]; then problem "DEPLOY_TOKEN must be at least 32 characters (it has ${#DEPLOY_TOKEN})."; fi
+    if [[ $DEPLOY_TOKEN =~ [[:space:]] ]]; then problem "DEPLOY_TOKEN must not contain spaces or line breaks."; fi
+fi
+sites=()
+if is_set DEPLOY_SITES; then
+    for site in $DEPLOY_SITES; do
+        case $site in
+            https://*) ;;
+            http://*) warning "DEPLOY_SITES: $site uses http; the hosting serves https." ;;
+            *) site="https://$site" ;;
+        esac
+        [[ ${site%/} =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || problem "DEPLOY_SITES: '$site' is not a site address like https://demo.example.ch (no path)."
+        sites+=("${site%/}")
+    done
+fi
+
+# 3. The settings, with the application's dotenv parser, and the keys the application needs.
+if [ "$mode" = deploy ] && is_set APP_SETTINGS; then
+    printf '%s\n' "$APP_SETTINGS" | tr -d '\r' | grep -v '^[[:space:]]*\(#\|$\)' > "$work/settings" || true
+    autoload=${DEPLOY_DOTENV_AUTOLOAD:-vendor/autoload.php}
+    if [ -f "$autoload" ] && command -v php > /dev/null; then
+        if ! php bin/check-settings.php "$autoload" < "$work/settings" 2> "$work/settings-check"; then
+            while IFS= read -r line; do problem "APP_SETTINGS ${line#check-settings: }"; done < "$work/settings-check"
+        fi
+    else
+        problem "the dotenv parser is not available here (DEPLOY_DOTENV_AUTOLOAD); the settings were not checked."
+    fi
+    while IFS= read -r line; do
+        [[ $line =~ ^[A-Z][A-Z0-9_]*= ]] || problem "APP_SETTINGS has a line that is not KEY=VALUE (key '${line%%=*}')."
+    done < "$work/settings"
+    value() { grep -m 1 "^$1=" "$work/settings" | cut -d= -f2- | sed 's/^"\(.*\)"$/\1/'; }
+    required=(APP_NAME APP_URL DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_MIGRATION_USERNAME DB_MIGRATION_PASSWORD)
+    [ "$(value MAIL_MAILER)" = smtp ] && required+=(MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS)
+    for key in "${required[@]}"; do
+        [ -n "$(value "$key")" ] || problem "APP_SETTINGS needs $key=… (see docs/deploy.md, first set-up)."
+    done
+    for key in APP_KEY DEPLOY_TOKEN APP_ENV APP_DEBUG; do
+        grep -q "^$key=" "$work/settings" && problem "APP_SETTINGS sets $key; remove that line, the workflow sets it."
+    done
+    app_url=$(value APP_URL)
+    if [ -n "$app_url" ] && [ "${#sites[@]}" -gt 0 ]; then
+        printf '%s\n' "${sites[@]}" | grep -qx "${app_url%/}" || warning "APP_URL ($app_url) is not one of DEPLOY_SITES."
+    fi
+fi
+
+# 4. The commit passed ci (the workflow reads the conclusion of its check run).
+if [ "$mode" = deploy ] && [ -n "${PREFLIGHT_CI:-}" ] && [ "$PREFLIGHT_CI" != success ]; then
+    problem "the ci run of this commit did not pass (it is '$PREFLIGHT_CI'); deploy a commit with a green ci run."
+fi
+
+# 5. The sites answer at all (any HTTP status will do before the first release).
+for site in "${sites[@]}"; do
+    status=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "$site/" 2> "$work/curl") || true
+    if [ "$status" = 000 ] || [ -z "$status" ]; then
+        problem "$site does not answer: $(tail -n 1 "$work/curl"). Check the site exists in the hosting's console and its domain points to it."
+    fi
+done
+
+# 6. SSH, only when the values for it are complete: signs in and checks the deploy folder.
+if is_set DEPLOY_HOST && is_set DEPLOY_USER && is_set DEPLOY_KNOWN_HOSTS && { is_set DEPLOY_SSH_PASSWORD || is_set DEPLOY_SSH_KEY; } \
+    && ! printf '%s\n' "${problems[@]}" | grep -q 'DEPLOY_\(HOST\|USER\|KNOWN_HOSTS\)'; then
+    if output=$(DEPLOY_KNOWN_HOSTS=$work/known_hosts bin/deploy check < /dev/null 2>&1); then
+        echo "preflight: $output"
+    else
+        problem "SSH sign-in as $DEPLOY_USER@$DEPLOY_HOST failed: $(tail -n 1 <<< "$output"). Check DEPLOY_USER and DEPLOY_SSH_PASSWORD."
+    fi
+fi
+
+for line in "${warnings[@]}"; do echo "preflight: note: $line"; done
+if [ "${#problems[@]}" -gt 0 ]; then
+    echo "preflight: ${#problems[@]} problem(s); nothing was built or changed:"
+    i=0
+    for line in "${problems[@]}"; do
+        i=$((i + 1))
+        echo "  $i. $line"
+        [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error title=preflight $i::$line"
+    done
+    exit 1
+fi
+echo "preflight: everything a $mode needs is in place."
