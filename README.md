@@ -42,8 +42,16 @@ make check
 | `make generate`                                                                             | Regenerate `deptrac.yaml`, `docs/`, the Swiss German and pseudo-locale catalogues |
 | `make selftest`                                                                             | Plant three defects and check that the gates catch each one                       |
 | `make gate PHASE=0`                                                                         | The exit gate of a phase                                                          |
+| `make release`                                                                              | Build a release folder from HEAD into `build/release`                             |
+| `make rehearse`                                                                             | Rehearse deploy, rollback and failed releases against the container replica       |
 
 `make help` lists every target.
+
+## Deploy
+
+Releases are built in CI and delivered over SSH by the manually started workflow `deploy`, which
+only the owner runs against a real environment. [docs/deploy.md](docs/deploy.md) is the runbook;
+`make rehearse` runs it against a container replica of the hosting.
 
 ## Layout
 
@@ -54,7 +62,8 @@ make check
 | `app/Http`, `app/Models`, `app/Actions`, …      | The starter kit's sign-in and settings code, a transitional layer that phase P1 moves into Accounts |
 | `resources/js/components/ui`                    | The design system; `/dev/design-gallery` shows every component outside production                   |
 | `lang/`                                         | Interface catalogues, review states, terminology                                                    |
-| `tools/src`, `bin/`                             | The gates of the guardrails                                                                         |
+| `tools/src`, `bin/`                             | The gates of the guardrails; `bin/release-build` and `bin/deploy` for releases                      |
+| `docker/replica`                                | The deploy replica: Apache and PHP-FPM shaped like the hosting                                      |
 | `tests/`                                        | Unit, Property, Gates (no database); Integration, Adapter (MariaDB); `e2e` (Playwright)             |
 | `guardrails.json`, `modules.json`, `scope.json` | Thresholds, module boundaries, phases in scope                                                      |
 

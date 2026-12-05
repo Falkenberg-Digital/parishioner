@@ -1,5 +1,6 @@
 # The pipeline of the guardrails (stages 1 to 6), run in the containers of compose.yaml on a clean
-# checkout. The nightly run adds full mutation runs and 1,000 cases per property.
+# checkout, then the gate self-test, the deploy rehearsal against the replica (ADR-0021) and the
+# exit gate of phase 0. The nightly run adds full mutation runs and 1,000 cases per property.
 name: ci
 
 on:
@@ -59,6 +60,12 @@ jobs:
 
       - name: make selftest
         run: make selftest
+
+      - name: make rehearse (deploy, rollback and failed releases against the replica)
+        run: make rehearse
+
+      - name: make gate PHASE=0
+        run: make gate PHASE=0
 
       - name: Build summary
         if: always()

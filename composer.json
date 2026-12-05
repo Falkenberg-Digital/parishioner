@@ -75,7 +75,7 @@
             "infection/extension-installer": false
         },
         "platform": {
-            "php": "8.4.28"
+            "php": "8.4.27"
         }
     },
     "minimum-stability": "stable",

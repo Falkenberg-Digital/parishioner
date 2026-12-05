@@ -1,14 +1,35 @@
 #!/bin/sh
 # Creates the local environment file from the committed template on the host and fills every empty
 # secret with a random value, so that no secret is ever committed (NFR-SEC-040). Idempotent: an
-# existing environment file is left alone.
+# existing file keeps its values and only gains the keys the template added since.
 set -eu
 cd "$(dirname "$0")/.."
 target=".env"
-[ -f "$target" ] && exit 0
-cp "$target.example" "$target"
-for key in DB_PASSWORD DB_ROOT_PASSWORD TENANT_A_DB_PASSWORD TENANT_B_DB_PASSWORD; do
-    value=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
-    sed "s/^${key}=\$/${key}=${value}/" "$target" > "$target.tmp" && mv "$target.tmp" "$target"
+template="$target.example"
+secrets="DB_PASSWORD DB_ROOT_PASSWORD TENANT_A_DB_PASSWORD TENANT_B_DB_PASSWORD DB_MIGRATION_PASSWORD REPLICA_DB_PASSWORD DEPLOY_TOKEN"
+
+if [ ! -f "$target" ]; then
+    cp "$template" "$target"
+    echo "Created $target."
+else
+    added=0
+    while IFS= read -r line; do
+        case "$line" in
+            ''|'#'*) continue ;;
+        esac
+        key=${line%%=*}
+        if ! grep -q "^${key}=" "$target"; then
+            printf '%s\n' "$line" >> "$target"
+            added=$((added + 1))
+        fi
+    done < "$template"
+    [ "$added" -eq 0 ] || echo "Added $added new keys to $target."
+fi
+
+for key in $secrets; do
+    if grep -q "^${key}=\$" "$target"; then
+        value=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
+        sed "s/^${key}=\$/${key}=${value}/" "$target" > "$target.tmp" && mv "$target.tmp" "$target"
+    fi
 done
-echo "Created $target with random local secrets."
+chmod 600 "$target"

@@ -144,7 +144,7 @@ final class Cli
     {
         return $this->steps('Stage 5: prepare the running system', [
             'build assets' => fn (): bool => $this->exec('npm run build'),
-            'migrate' => fn (): bool => $this->exec('php artisan migrate --force --no-interaction'),
+            'migrate' => fn (): bool => $this->exec('php artisan migrate --database=migration --force --no-interaction'),
             'seed the sign-in accounts' => fn (): bool => $this->exec('php artisan db:seed --class=EndToEndSeeder --force --no-interaction'),
         ]);
     }

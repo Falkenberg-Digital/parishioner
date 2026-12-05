@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Rehearses the deploy against the container replica (ADR-0021 items 8 and 9), following
+# docs/deploy.md: first set-up, a deploy, a second deploy, a rollback, a release that fails its
+# health check and is switched back, a release the PHP cannot run that stops at the probe, and a
+# reset without the token. Runs in the application container; `make rehearse` starts the replica.
+#
+#   bin/deploy-rehearsal key   create the rehearsal's SSH key in build/rehearsal
+#   bin/deploy-rehearsal run   rehearse against the running replica
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dir=build/rehearsal
+mkdir -p "$dir"
+
+if [ "${1:-run}" = key ]; then
+    [ -f "$dir/key" ] || ssh-keygen -q -t ed25519 -N '' -C 'deploy rehearsal' -f "$dir/key"
+    exit 0
+fi
+
+step=0
+pass() { printf 'rehearsal: PASS %s\n' "$*"; }
+fail() { printf 'rehearsal: FAIL %s\n' "$*" >&2; exit 1; }
+heading() { step=$((step + 1)); printf '\nrehearsal: %d. %s\n' "$step" "$*"; }
+setting() { grep -m 1 "^$1=" .env | cut -d= -f2-; }
+random() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
+
+export DEPLOY_HOST=replica DEPLOY_USER=deploy DEPLOY_PORT=22 DEPLOY_ROOT=parishioner
+export DEPLOY_SSH_KEY="$dir/key" DEPLOY_KNOWN_HOSTS="$dir/known_hosts"
+export DEPLOY_SITES="http://replica:8001 http://replica:8002" DEPLOY_HEALTH_SECONDS=30
+DEPLOY_TOKEN=$(random)
+export DEPLOY_TOKEN
+
+serves() {
+    local site
+    for site in $DEPLOY_SITES; do
+        curl -sS -m 10 "$site/healthz" | grep -qx "release $1" || fail "$site does not serve $1: $(curl -sS -m 10 "$site/healthz" | tr '\n' ' ')"
+    done
+    pass "both sites serve $1"
+}
+
+# A copy of a release under a later name, so that the replica sees a new release.
+copy_release() {
+    local source=$1 minutes=$2 commit time epoch name
+    commit=${source##*-}
+    time=$(basename "$source"); time=${time%%-*}
+    epoch=$(date -u -d "${time:0:4}-${time:4:2}-${time:6:2} ${time:9:2}:${time:11:2}:${time:13:2}" +%s)
+    name="$(date -u -d "@$((epoch + minutes * 60))" +%Y%m%dT%H%M%SZ)-$commit"
+    rm -rf "build/release/$name"
+    cp -a "$source" "build/release/$name"
+    printf '%s\n' "$name" > "build/release/$name/RELEASE"
+    echo "build/release/$name"
+}
+
+heading "replica reachable over SSH"
+for _ in $(seq 1 30); do
+    ssh-keyscan -T 2 -t ed25519 replica > "$dir/known_hosts" 2> /dev/null && [ -s "$dir/known_hosts" ] && break
+    sleep 1
+done
+[ -s "$dir/known_hosts" ] || fail "the replica does not answer on SSH"
+pass "host key recorded"
+
+heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
+ssh -i "$DEPLOY_SSH_KEY" -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o BatchMode=yes deploy@replica 'rm -rf ~/parishioner' < /dev/null
+migration_user=$(setting DB_MIGRATION_USERNAME)
+migration_password=$(setting DB_MIGRATION_PASSWORD)
+MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica -N -e \
+    "SELECT CONCAT('DROP TABLE IF EXISTS \`', TABLE_NAME, '\`;') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'replica'" \
+    | MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica
+MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e 'ALTER DATABASE replica CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci'
+{
+    echo "APP_NAME=Parishioner"
+    echo "APP_ENV=production"
+    echo "APP_DEBUG=false"
+    echo "APP_KEY=base64:$(head -c 32 /dev/urandom | base64)"
+    echo "APP_URL=http://replica:8001"
+    echo "LOG_CHANNEL=single"
+    echo "DB_CONNECTION=mariadb"
+    echo "DB_HOST=db"
+    echo "DB_PORT=3306"
+    echo "DB_DATABASE=replica"
+    echo "DB_USERNAME=replica_app"
+    echo "DB_PASSWORD=$(setting REPLICA_DB_PASSWORD)"
+    echo "DB_MIGRATION_USERNAME=$migration_user"
+    echo "DB_MIGRATION_PASSWORD=$migration_password"
+    echo "SESSION_DRIVER=file"
+    echo "CACHE_STORE=file"
+    echo "QUEUE_CONNECTION=sync"
+    echo "MAIL_MAILER=log"
+    echo "DEPLOY_TOKEN=$DEPLOY_TOKEN"
+} | bin/deploy settings
+pass "settings written"
+
+heading "build a release"
+first=$(bin/release-build | tail -n 1)
+[ -f "$first/RELEASE" ] || fail "no release built"
+pass "built $(basename "$first")"
+
+heading "first deploy"
+bin/deploy release "$first"
+serves "$(basename "$first")"
+for site in $DEPLOY_SITES; do
+    status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$site/login")
+    [ "$status" = 200 ] || fail "$site/login answers $status"
+done
+pass "the sign-in page renders on both sites"
+charset=$(MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -N -e "SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'replica'")
+[ "$charset" = utf8mb4 ] || fail "the replica database is $charset after the first deploy"
+pass "the database was converted to utf8mb4 before the first migration"
+
+heading "second deploy"
+second=$(copy_release "$first" 1)
+bin/deploy release "$second"
+serves "$(basename "$second")"
+
+heading "rollback"
+bin/deploy rollback
+serves "$(basename "$first")"
+
+heading "a release that fails its health check is switched back"
+broken=$(copy_release "$first" 2)
+printf '%s\n' '<?php http_response_code(500); echo "broken";' > "$broken/public/index.php"
+if bin/deploy release "$broken"; then fail "the broken release was not refused"; fi
+serves "$(basename "$first")"
+
+heading "a release the PHP cannot run stops at the probe"
+unrunnable=$(copy_release "$first" 3)
+sed -i 's/"extensions": \[/"extensions": [\n        "no_such_extension",/' "$unrunnable/PLATFORM.json"
+if output=$(bin/deploy release "$unrunnable" 2>&1); then fail "the release with a missing extension was deployed"; fi
+grep -q 'no_such_extension' <<< "$output" || fail "the probe did not name the missing extension: $output"
+grep -q 'nothing changed' <<< "$output" || fail "the deploy did not stop before changing anything: $output"
+serves "$(basename "$first")"
+
+heading "the reset address refuses a request without the token"
+for site in $DEPLOY_SITES; do
+    status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST "$site/_deploy/reset")
+    [ "$status" = 403 ] || fail "$site/_deploy/reset without a token answers $status"
+    status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST -H 'X-Deploy-Token: wrong' "$site/_deploy/reset")
+    [ "$status" = 403 ] || fail "$site/_deploy/reset with a wrong token answers $status"
+done
+pass "403 without the token and with a wrong one"
+
+printf '\nrehearsal: all %d steps passed\n' "$step"

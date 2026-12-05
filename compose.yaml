@@ -73,6 +73,9 @@ services:
             DB_TEST_DATABASE: ${DB_TEST_DATABASE}
             TENANT_A_DB_PASSWORD: ${TENANT_A_DB_PASSWORD}
             TENANT_B_DB_PASSWORD: ${TENANT_B_DB_PASSWORD}
+            DB_MIGRATION_USERNAME: ${DB_MIGRATION_USERNAME}
+            DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD}
+            REPLICA_DB_PASSWORD: ${REPLICA_DB_PASSWORD}
         volumes:
             - db-data:/var/lib/mysql
             - ./docker/mariadb/initdb:/docker-entrypoint-initdb.d:ro
@@ -81,6 +84,19 @@ services:
             interval: 3s
             timeout: 3s
             retries: 40
+
+    # Deploy replica (ADR-0021 item 9): the hosting's shape, reached by bin/deploy over SSH.
+    replica:
+        image: parishioner/replica:dev
+        build:
+            context: .
+            dockerfile: docker/replica/Dockerfile
+        profiles: ['replica']
+        environment:
+            REPLICA_AUTHORIZED_KEY: ${REPLICA_AUTHORIZED_KEY:-}
+        depends_on:
+            db:
+                condition: service_healthy
 
     mailpit:
         image: axllent/mailpit:v1.34.1

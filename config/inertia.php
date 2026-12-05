@@ -17,8 +17,10 @@ return [
     |
     */
 
+    // Production runs PHP alone: no server-side rendering (ADR-0020 item 1). bin/release-build fails
+    // if this is switched on or a server bundle is built.
     'ssr' => [
-        'enabled' => true,
+        'enabled' => false,
         'url' => 'http://127.0.0.1:13714',
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 

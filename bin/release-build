@@ -1,0 +1,56 @@
+#!/bin/sh
+# Builds a release folder from the committed HEAD (ADR-0021 item 2) and prints its path:
+# build/release/<UTC time>-<short commit>. Runs in the application container (`make release`).
+# The release holds production dependencies only, the built assets, RELEASE (its name) and
+# PLATFORM.json (what the web server's PHP must load), and nothing of node_modules, tests, .env,
+# .git or storage/. It fails if server-side rendering is switched on (ADR-0020 item 1).
+set -eu
+cd "$(dirname "$0")/.."
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "release-build: note: uncommitted changes are not part of the release; it is built from HEAD." >&2
+fi
+
+name="$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short=7 HEAD)"
+out="build/release/$name"
+rm -rf "$out"
+mkdir -p "$out"
+
+echo "release-build: exporting $(git rev-parse --short=7 HEAD)" >&2
+git archive HEAD | tar -x -C "$out"
+
+echo "release-build: production dependencies" >&2
+composer install --working-dir="$out" --no-dev --optimize-autoloader --no-interaction --no-progress --quiet
+
+echo "release-build: assets" >&2
+npm run build --silent >&2
+cp -R public/build "$out/public/build"
+
+# ADR-0020 item 1: PHP alone in production.
+ssr=$(cd "$out" && APP_ENV=production php artisan config:show inertia.ssr.enabled --no-ansi 2>&1 || true)
+if [ -e "$out/bootstrap/ssr" ] || ! printf '%s' "$ssr" | grep -Eq 'enabled[ .]+false'; then
+    echo "release-build: server-side rendering is switched on or a server bundle exists; production runs PHP alone (ADR-0020)." >&2
+    exit 1
+fi
+
+php -r '
+    $base = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+    $extensions = $base["extensions"];
+    foreach (json_decode($argv[2], true, flags: JSON_THROW_ON_ERROR) as $requirement) {
+        if (str_starts_with($requirement["name"], "ext-")) {
+            $extensions[] = strtolower(substr($requirement["name"], 4));
+        }
+    }
+    $extensions = array_values(array_unique($extensions));
+    sort($extensions);
+    file_put_contents($argv[3], json_encode(["php" => $base["php"], "extensions" => $extensions], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+' platform.json "$(composer check-platform-reqs --working-dir="$out" --no-dev --format=json 2>/dev/null || true)" "$out/PLATFORM.json"
+printf '%s\n' "$name" > "$out/RELEASE"
+
+# Only what runs on the hosting stays.
+rm -rf "$out/tests" "$out/tools" "$out/docs" "$out/docker" "$out/.github" "$out/storage" \
+    "$out/resources/js" "$out/resources/css" "$out/node_modules" "$out/lang/review" "$out/lang/terminology"
+find "$out" -maxdepth 1 -type f ! -name artisan ! -name composer.json ! -name composer.lock ! -name RELEASE ! -name PLATFORM.json -delete
+find "$out/bin" -type f ! -name 'platform-probe.php' -delete
+
+echo "$out"

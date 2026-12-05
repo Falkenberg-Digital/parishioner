@@ -8,7 +8,8 @@ PHASE   ?= 0
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up down restart shell logs build-assets migrate fresh \
-        check static test test-fast test-db mutation e2e report generate selftest gate catalog
+        check static test test-fast test-db mutation e2e report generate selftest gate catalog \
+        release rehearse
 
 help: ## List the targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -24,7 +25,9 @@ setup: ## Create .env with random secrets, build the image, install dependencies
 	$(EXEC) npm ci --no-audit --no-fund
 	$(EXEC) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
 	$(EXEC) npm run build
-	$(EXEC) php artisan migrate --force --no-interaction
+	$(EXEC) php artisan platform:provision-database
+	$(EXEC) php artisan platform:provision-database parishioner_test tenant_a tenant_b replica
+	$(EXEC) php artisan migrate --database=migration --force --no-interaction
 
 up: setup ## Start the whole system (runs setup first; safe to repeat)
 	$(COMPOSE) up -d --wait
@@ -41,11 +44,11 @@ shell: ## Open a shell in the application container
 logs: ## Follow the logs of every container
 	$(COMPOSE) logs -f
 
-migrate: ## Run the database migrations
-	$(EXEC) php artisan migrate --force --no-interaction
+migrate: ## Run the database migrations as the migration user
+	$(EXEC) php artisan migrate --database=migration --force --no-interaction
 
 fresh: ## Drop and recreate the development database
-	$(EXEC) php artisan migrate:fresh --force --no-interaction
+	$(EXEC) php artisan migrate:fresh --database=migration --force --no-interaction
 
 build-assets: ## Build the frontend assets
 	$(EXEC) npm run build
@@ -84,6 +87,14 @@ selftest: ## Plant a boundary violation, an untested Must and a surviving mutant
 
 gate: ## Phase exit gate: make gate PHASE=0
 	$(EXEC) bin/gate $(PHASE)
+
+release: ## Build a release folder from HEAD into build/release (ADR-0021)
+	$(EXEC) bin/release-build
+
+rehearse: ## Rehearse deploy, rollback and failed releases against the container replica
+	$(EXEC) bin/deploy-rehearsal key
+	REPLICA_AUTHORIZED_KEY="$$(cat build/rehearsal/key.pub)" $(COMPOSE) --profile replica up -d replica
+	$(EXEC) bin/deploy-rehearsal run; status=$$?; $(COMPOSE) --profile replica stop replica >/dev/null; exit $$status
 
 catalog: ## Check out the pinned catalog commit into .catalog (needs read access to the catalog)
 	@bin/catalog-fetch

@@ -677,7 +677,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-I18N-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | NFR-I18N-015 | Could | Proposed | P6 | Http | 0 | not implemented |
 | NFR-I18N-016 | Must | Agreed | P4 | Communication | 0 | not implemented |
-| NFR-I18N-017 | Must | Agreed | P1 | Platform | 36 | complete |
+| NFR-I18N-017 | Must | Agreed | P1 | Platform | 37 | complete |
 | NFR-MNT-001 | Must | Agreed | P0 | Repository | 3 | complete |
 | NFR-MNT-002 | Must | Agreed | P0 | Repository | 9 | complete |
 | NFR-MNT-003 | Must | Agreed | P0 | Repository | 3 | complete |
@@ -697,7 +697,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-MNT-017 | Must | Proposed | P0 | Repository | 5 | complete |
 | NFR-MNT-018 | Must | Proposed | P5 | Repository | 0 | not implemented |
 | NFR-OPS-001 | Must | Agreed | P1 | Repository | 0 | not implemented |
-| NFR-OPS-002 | Must | Agreed | P6 | Repository | 0 | not implemented |
+| NFR-OPS-002 | Must | Agreed | P6 | Repository | 12 | complete |
 | NFR-OPS-003 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-OPS-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-OPS-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
@@ -706,7 +706,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-008 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-OPS-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-OPS-011 | Must | Agreed | P1 | Repository | 0 | not implemented |
+| NFR-OPS-011 | Must | Agreed | P1 | Repository | 16 | complete |
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | 0 | not implemented |
@@ -800,13 +800,13 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-SEC-038 | Must | Open | P1 | Platform | 0 | not implemented |
 | NFR-SEC-039 | Should | Open | P1 | Platform | 0 | not implemented |
-| NFR-SEC-040 | Must | Agreed | P0 | Repository | 10 | complete |
+| NFR-SEC-040 | Must | Agreed | P0 | Repository | 14 | complete |
 | NFR-SEC-041 | Must | Agreed | P0 | Repository | 7 | complete |
 | NFR-SEC-042 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-SEC-043 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-044 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-TEN-001 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-TEN-002 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-002 | Must | Agreed | P1 | Platform | 11 | complete |
 | NFR-TEN-003 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
