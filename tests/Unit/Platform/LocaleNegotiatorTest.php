@@ -34,6 +34,10 @@ final class LocaleNegotiatorTest extends TestCase
         yield 'pseudo-locale with underscore' => ['en_xa', 'en_XA'];
         yield 'quality one wins over lower' => ['de;q=1.0, fr;q=0.999', 'de'];
         yield 'empty parts are ignored' => [',,de', 'de'];
+        yield 'a parameter that only ends in q= is not a weight' => ['de;xq=0.1, fr;q=0.5', 'de'];
+        yield 'a weight with trailing text is not a weight' => ['de;q=0.1x, fr;q=0.5', 'de'];
+        yield 'the weight name is case-insensitive' => ['de;Q=0.1, fr;q=0.5', 'fr'];
+        yield 'the last weight of a range counts' => ['de;q=0.9;q=0.1, fr;q=0.5', 'fr'];
     }
 
     #[DataProvider('headers')]

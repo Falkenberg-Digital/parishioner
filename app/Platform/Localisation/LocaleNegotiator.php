@@ -38,16 +38,14 @@ final readonly class LocaleNegotiator
     {
         $ranges = [];
         foreach (explode(',', $header) as $part) {
-            $pieces = explode(';', trim($part));
-            $range = strtolower(trim($pieces[0]));
+            $parameters = explode(';', $part);
+            $range = strtolower(trim(array_shift($parameters)));
             if ($range === '' || $range === '*') {
                 continue;
             }
             $quality = 1.0;
-            foreach (array_slice($pieces, 1) as $parameter) {
-                if (preg_match('/^\s*q\s*=\s*([01](?:\.\d{0,3})?)\s*$/i', $parameter, $m) === 1) {
-                    $quality = (float) $m[1];
-                }
+            foreach ($parameters as $parameter) {
+                $quality = $this->quality($parameter) ?? $quality;
             }
             $ranges[] = [$range, $quality];
         }
@@ -55,17 +53,23 @@ final readonly class LocaleNegotiator
         return $ranges;
     }
 
+    /** The weight of a `q=` parameter, or null for any other parameter. */
+    private function quality(string $parameter): ?float
+    {
+        return preg_match('/^\s*q\s*=\s*([01](?:\.\d{0,3})?)\s*$/i', $parameter, $m) === 1 ? (float) $m[1] : null;
+    }
+
     private function match(string $range): ?string
     {
         $normalised = str_replace('-', '_', $range);
+
+        return $this->find($normalised) ?? $this->find(explode('_', $normalised)[0]);
+    }
+
+    private function find(string $code): ?string
+    {
         foreach ($this->available as $locale) {
-            if (strtolower($locale) === $normalised) {
-                return $locale;
-            }
-        }
-        $primary = explode('_', $normalised)[0];
-        foreach ($this->available as $locale) {
-            if (strtolower($locale) === $primary) {
+            if (strtolower($locale) === $code) {
                 return $locale;
             }
         }

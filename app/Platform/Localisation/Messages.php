@@ -21,7 +21,7 @@ final class Messages
         }
 
         /** @var array<string, string> $messages */
-        $messages = json_decode(File::get($file), true, 512, JSON_THROW_ON_ERROR);
+        $messages = json_decode(File::get($file), true, flags: JSON_THROW_ON_ERROR);
 
         return $messages;
     }
