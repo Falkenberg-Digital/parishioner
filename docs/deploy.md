@@ -53,7 +53,9 @@ Every tenant site's folder in the provider's console is `~/parishioner/current/p
     | `APP_SETTINGS`               | the application's settings, one `KEY=VALUE` per line (below)               |
 
     and this variable: `DEPLOY_SITES`, the sites' base URLs separated by spaces
-    (`https://demo.example.ch`). A host that accepts keys can use `DEPLOY_SSH_KEY`, a private key,
+    (`https://demo.example.ch`). `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS` and
+    `DEPLOY_SITES` are not secret: the workflows read each of them as a secret or, if there is
+    none, as a variable of the environment. A host that accepts keys can use `DEPLOY_SSH_KEY`, a private key,
     instead of the password.
 
     `APP_SETTINGS` needs at least:
