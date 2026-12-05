@@ -56,12 +56,27 @@ jobs:
           echo "ci on $sha: $conclusion"
           [ "$conclusion" = success ] || { echo "::error::the ci run of $sha did not pass ($conclusion)"; exit 1; }
 
+      # The application image from the layer cache that ci fills (ADR-0025).
+      - name: Set up Docker Buildx
+        if: ${{ !inputs.rollback }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the application image from the layer cache
+        if: ${{ !inputs.rollback }}
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: compose.yaml
+          targets: app
+          load: true
+          set: |
+            app.cache-from=type=gha,scope=app
+
       - name: Build the release
         if: ${{ !inputs.rollback }}
         id: build
         run: |
           bin/setup-env
-          docker compose build app
           docker compose run --rm --no-deps -T app sh -c 'composer install --no-interaction --no-progress --quiet && npm ci --no-audit --no-fund --silent && bin/release-build' | tee "$RUNNER_TEMP/build.log"
           echo "release=$(tail -n 1 "$RUNNER_TEMP/build.log")" >> "$GITHUB_OUTPUT"
 

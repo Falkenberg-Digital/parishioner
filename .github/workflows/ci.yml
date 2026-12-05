@@ -52,6 +52,26 @@ jobs:
       - name: Export the catalog
         run: python3 .catalog/scripts/check_catalog.py export --out .catalog/export.json
 
+      # The images are rebuilt only when their inputs change (ADR-0025): BuildKit keeps its layers
+      # in the GitHub Actions cache, so an unchanged Dockerfile is restored, not built. The images
+      # are loaded into Docker, and the builder keeps the layers for the `docker compose build` in
+      # the README setup block, which then finds every step cached.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the images from the layer cache
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: compose.yaml
+          targets: app,replica
+          load: true
+          set: |
+            app.cache-from=type=gha,scope=app
+            app.cache-to=type=gha,scope=app,mode=max
+            replica.cache-from=type=gha,scope=replica
+            replica.cache-to=type=gha,scope=replica,mode=max
+
       - name: D6 run the README setup block
         run: bin/readme-setup
 
