@@ -1,5 +1,7 @@
-# Deploy to the hosting (ADR-0021, ADR-0022; runbook in docs/deploy.md). Started by hand, in a
-# GitHub environment that requires the owner's approval and holds the only deploy credentials.
+# Deploy to the hosting (ADR-0021, ADR-0022, ADR-0026; runbook in docs/deploy.md). Started by hand,
+# in a GitHub environment that requires the owner's approval and holds the only deploy credentials.
+# A preflight checks everything first; then the release is built, the server's settings file is
+# written from the environment, and the release is deployed.
 name: deploy
 
 on:
@@ -46,15 +48,44 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Refuse a commit whose ci run did not pass
+      # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD). A key in
+      # DEPLOY_SSH_KEY is used instead where a host accepts one.
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -n "$SSH_KEY" ]; then
+            install -d -m 700 "$RUNNER_TEMP/deploy"
+            (umask 077; printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy/key")
+            echo "DEPLOY_SSH_KEY=$RUNNER_TEMP/deploy/key" >> "$GITHUB_ENV"
+          fi
+
+      # The application reads its settings with phpdotenv; the preflight checks APP_SETTINGS with
+      # the version locked in composer.lock.
+      - name: Install the application's dotenv parser
         if: ${{ !inputs.rollback }}
+        run: |
+          version=$(jq -r '.packages[] | select(.name == "vlucas/phpdotenv") | .version' composer.lock)
+          mkdir -p "$RUNNER_TEMP/dotenv"
+          composer require --quiet --no-interaction --working-dir="$RUNNER_TEMP/dotenv" "vlucas/phpdotenv:$version"
+          echo "DEPLOY_DOTENV_AUTOLOAD=$RUNNER_TEMP/dotenv/vendor/autoload.php" >> "$GITHUB_ENV"
+
+      # Everything the run needs, checked before anything is built or changed; every problem is
+      # listed at once (ADR-0026).
+      - name: Preflight
         env:
           GH_TOKEN: ${{ github.token }}
+          DEPLOY_SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
+          APP_SETTINGS: ${{ secrets.APP_SETTINGS }}
+          ROLLBACK: ${{ inputs.rollback }}
         run: |
-          sha=$(git rev-parse HEAD)
-          conclusion=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | first | .conclusion // "none"')
-          echo "ci on $sha: $conclusion"
-          [ "$conclusion" = success ] || { echo "::error::the ci run of $sha did not pass ($conclusion)"; exit 1; }
+          if [ "$ROLLBACK" = true ]; then
+            bin/deploy-preflight rollback
+          else
+            sha=$(git rev-parse HEAD)
+            PREFLIGHT_CI=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | first | .conclusion // "none"') \
+              bin/deploy-preflight deploy
+          fi
 
       # The application image from the layer cache that ci fills (ADR-0025).
       - name: Set up Docker Buildx
@@ -83,17 +114,20 @@ jobs:
           docker compose run --rm --no-deps -T app sh -c 'composer install --no-interaction --no-progress --quiet && npm ci --no-audit --no-fund --silent && bin/release-build' | tee "$RUNNER_TEMP/build.log"
           echo "release=$(tail -n 1 "$RUNNER_TEMP/build.log")" >> "$GITHUB_OUTPUT"
 
-      # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD). A key in
-      # DEPLOY_SSH_KEY is used instead where a host accepts one.
-      - name: Prepare SSH
+      # The server's settings file follows the environment on every deploy: APP_SETTINGS, then the
+      # deploy token from its own secret, then the production switches. APP_KEY is generated on the
+      # server once and kept.
+      - name: Write the settings file
+        if: ${{ !inputs.rollback }}
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          APP_SETTINGS: ${{ secrets.APP_SETTINGS }}
+          DEPLOY_SSH_PASSWORD: ${{ secrets.DEPLOY_SSH_PASSWORD }}
         run: |
-          if [ -n "$SSH_KEY" ]; then
-            install -d -m 700 "$RUNNER_TEMP/deploy"
-            (umask 077; printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy/key")
-            echo "DEPLOY_SSH_KEY=$RUNNER_TEMP/deploy/key" >> "$GITHUB_ENV"
-          fi
+          {
+            printf '%s\n' "$APP_SETTINGS"
+            printf 'DEPLOY_TOKEN=%s\n' "$DEPLOY_TOKEN"
+            printf 'APP_ENV=production\nAPP_DEBUG=false\n'
+          } | bin/deploy settings
 
       - name: Deploy
         if: ${{ !inputs.rollback }}

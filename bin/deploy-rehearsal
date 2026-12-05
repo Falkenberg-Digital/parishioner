@@ -77,10 +77,8 @@ MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" repl
     "SELECT CONCAT('DROP TABLE IF EXISTS \`', TABLE_NAME, '\`;') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'replica'" \
     | MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica
 MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e 'ALTER DATABASE replica CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci'
-{
-    echo "APP_NAME=Parishioner"
-    echo "APP_ENV=production"
-    echo "APP_DEBUG=false"
+APP_SETTINGS=$(
+    echo "APP_NAME=\"Parishioner Rehearsal\""
     echo "APP_URL=http://replica:8001"
     echo "LOG_CHANNEL=single"
     echo "DB_CONNECTION=mariadb"
@@ -95,7 +93,29 @@ MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e '
     echo "CACHE_STORE=file"
     echo "QUEUE_CONNECTION=sync"
     echo "MAIL_MAILER=log"
-    echo "DEPLOY_TOKEN=$DEPLOY_TOKEN"
+)
+export APP_SETTINGS
+
+# The preflight lists every problem at once and changes nothing.
+if output=$(APP_SETTINGS=$'APP_NAME=Parishioner Demo\nAPP_KEY=base64:x' DEPLOY_TOKEN=short DEPLOY_KNOWN_HOSTS='not a key' DEPLOY_SITES='replica:8001/path' \
+    PREFLIGHT_CI=failure bin/deploy-preflight deploy 2>&1); then fail "the preflight passed broken values"; fi
+for expected in 'APP_SETTINGS line 1 (APP_NAME): Encountered unexpected whitespace' 'APP_SETTINGS needs DB_HOST' 'APP_SETTINGS sets APP_KEY' \
+    'DEPLOY_TOKEN must be at least 32' 'DEPLOY_KNOWN_HOSTS is not a known_hosts line' 'is not a site address' 'ci run of this commit did not pass'; do
+    grep -q "$expected" <<< "$output" || fail "the preflight did not report '$expected': $output"
+done
+grep -q 'nothing was built or changed' <<< "$output" || fail "the preflight did not say that nothing changed: $output"
+pass "the preflight lists every problem at once ($(grep -c '^  [0-9]*\. ' <<< "$output") problems)"
+DEPLOY_SSH_PASSWORD=wrong bin/deploy-preflight deploy > "$dir/preflight.log" 2>&1 && fail "the preflight passed a wrong SSH password"
+grep -q 'SSH sign-in as deploy@replica failed' "$dir/preflight.log" || fail "the preflight did not report the failed sign-in: $(cat "$dir/preflight.log")"
+pass "the preflight reports a wrong SSH password"
+PREFLIGHT_CI=success bin/deploy-preflight deploy || fail "the preflight refused good values"
+pass "the preflight accepts the set-up"
+
+# As the deploy workflow writes it: APP_SETTINGS, the token, the production switches.
+{
+    printf '%s\n' "$APP_SETTINGS"
+    printf 'DEPLOY_TOKEN=%s\n' "$DEPLOY_TOKEN"
+    printf 'APP_ENV=production\nAPP_DEBUG=false\n'
 } | bin/deploy settings | tee "$dir/settings.log"
 grep -q 'APP_KEY generated on the server' "$dir/settings.log" || fail "the server did not generate APP_KEY"
 pass "settings written with the SSH password; APP_KEY generated on the server"
@@ -130,6 +150,17 @@ heading "a release that fails its health check is switched back"
 broken=$(copy_release "$first" 2)
 printf '%s\n' '<?php http_response_code(500); echo "broken";' > "$broken/public/index.php"
 if bin/deploy release "$broken"; then fail "the broken release was not refused"; fi
+serves "$(basename "$first")"
+
+heading "a settings file on the server the parser refuses stops the deploy"
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+    'cp ~/parishioner/shared/.env ~/parishioner/shared/.env.good && echo "MAIL_FROM_NAME=Parishioner Demo" >> ~/parishioner/shared/.env' < /dev/null
+unsettled=$(copy_release "$first" 4)
+if output=$(bin/deploy release "$unsettled" 2>&1); then fail "a release was deployed over a settings file the parser refuses"; fi
+grep -q "line [0-9]* (MAIL_FROM_NAME)" <<< "$output" || fail "the refused settings line was not named: $output"
+grep -q "shared/.env) is refused" <<< "$output" || fail "the deploy did not say what to do: $output"
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+    'mv ~/parishioner/shared/.env.good ~/parishioner/shared/.env' < /dev/null
 serves "$(basename "$first")"
 
 heading "a release the PHP cannot run stops at the probe"

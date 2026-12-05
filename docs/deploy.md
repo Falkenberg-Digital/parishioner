@@ -1,6 +1,6 @@
 # Deploy runbook
 
-How a release reaches the hosting, and how to take it back (ADR-0021, ADR-0022; NFR-OPS-017). The
+How a release reaches the hosting, and how to take it back (ADR-0021, ADR-0022, ADR-0026; NFR-OPS-017). The
 same steps run against the container replica in continuous integration (`make rehearse`), so this
 runbook is tested on every change.
 
@@ -8,12 +8,11 @@ Only the owner deploys to a real environment. The implementer builds and rehears
 
 ## What runs where
 
-| Where                                      | What                                                                                                              |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| GitHub Actions, workflow `deploy`          | Builds the release from a commit whose `ci` run passed, then runs `bin/deploy`                                    |
-| GitHub Actions, workflow `deploy-settings` | Writes the server's settings file from the environment's secrets                                                  |
-| The hosting, over SSH                      | `rsync` of the release, the probe, `php artisan` for caches, provisioning and migrations, the switch of `current` |
-| Each site, over HTTPS                      | `/_deploy/reset` (with the deploy token) and `/healthz`                                                           |
+| Where                             | What                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions, workflow `deploy` | Checks everything first (preflight), builds the release, writes the server's settings file, runs `bin/deploy`     |
+| The hosting, over SSH             | `rsync` of the release, the probe, `php artisan` for caches, provisioning and migrations, the switch of `current` |
+| Each site, over HTTPS             | `/_deploy/reset` (with the deploy token) and `/healthz`                                                           |
 
 Layout on the hosting, outside every site's public folder:
 
@@ -40,67 +39,98 @@ Every tenant site's folder in the provider's console is `~/parishioner/current/p
    password from the provider's console. Get the host's key line with
    `ssh-keyscan -t ed25519 <host>` and check its fingerprint (`ssh-keygen -lf -` with the line on
    standard input) against the one the provider shows.
-4. **GitHub environment.** In the code repository's settings, create the environment `demo` with
-   the owner as required reviewer, and add these secrets to it. They live only there: nobody needs
-   a copy on their own machine.
+4. **GitHub environment.** Everything below is entered on github.com; nobody needs a copy on their
+   own machine. The example values are the demo's; a `…` is yours to fill in.
 
-    | Secret                       | Value                                                                      |
-    | ---------------------------- | -------------------------------------------------------------------------- |
-    | `DEPLOY_HOST`, `DEPLOY_USER` | the SSH host and user                                                      |
-    | `DEPLOY_SSH_PASSWORD`        | the SSH password                                                           |
-    | `DEPLOY_KNOWN_HOSTS`         | the line from step 3                                                       |
-    | `DEPLOY_TOKEN`               | a random value of at least 32 characters (a password manager can make one) |
-    | `APP_SETTINGS`               | the application's settings, one `KEY=VALUE` per line (below)               |
+    1. Open **github.com/Falkenberg-Digital/parishioner → Settings** (the tab with the gear) **→
+       Environments** (left column, under _Code and automation_) **→ New environment**, name it
+       `demo`, **Configure environment**. Tick **Required reviewers**, add yourself, **Save
+       protection rules**. (Once it exists: **Environments → demo**.)
+    2. On the same page, under **Environment secrets**, press **Add environment secret** once for
+       each row. **Name** is the left column exactly, **Value** the right one, pasted without
+       quotes around it and without a trailing space.
 
-    and this variable: `DEPLOY_SITES`, the sites' base URLs separated by spaces
-    (`https://demo.example.ch`). `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KNOWN_HOSTS` and
-    `DEPLOY_SITES` are not secret: the workflows read each of them as a secret or, if there is
-    none, as a variable of the environment. A host that accepts keys can use `DEPLOY_SSH_KEY`, a private key,
-    instead of the password.
+        | Name                  | Value (example)                                                                               |
+        | --------------------- | --------------------------------------------------------------------------------------------- |
+        | `DEPLOY_SSH_PASSWORD` | the SSH user's password from the provider's console                                           |
+        | `DEPLOY_TOKEN`        | 40 random letters and digits, e.g. from a password manager: `q7Rk2…` (at least 32, no spaces) |
+        | `APP_SETTINGS`        | the application's settings, the whole block below, line by line                               |
 
-    `APP_SETTINGS` needs at least:
+    3. Under **Environment variables**, press **Add environment variable** once for each row. These
+       are not secret; each may also be a secret of the same name, and a secret wins.
+
+        | Name                 | Value (example)                                                                                             |
+        | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+        | `DEPLOY_HOST`        | `st8nl.ftp.infomaniak.com` (host name only: no user, no `ssh://`)                                           |
+        | `DEPLOY_USER`        | `st8nl_parish`                                                                                              |
+        | `DEPLOY_KNOWN_HOSTS` | the one line of step 3, e.g. `st8nl.ftp.infomaniak.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…`               |
+        | `DEPLOY_SITES`       | `https://parishioner-demo.falkenberg.digital` (several separated by spaces; without `https://` it is added) |
+
+    `APP_SETTINGS` for the demo. The host names are the provider's; the database and user names
+    are examples: copy yours from the console's database page, prefix included.
 
     ```
-    APP_NAME=Parishioner
-    APP_URL=https://demo.example.ch
+    APP_NAME="Parishioner Demo"
+    APP_URL=https://parishioner-demo.falkenberg.digital
     DB_CONNECTION=mariadb
-    DB_HOST=…
+    DB_HOST=st8nl.myd.infomaniak.com
     DB_PORT=3306
-    DB_DATABASE=…
-    DB_USERNAME=…
+    DB_DATABASE=st8nl_parishioner
+    DB_USERNAME=st8nl_app
     DB_PASSWORD=…
-    DB_MIGRATION_USERNAME=…
+    DB_MIGRATION_USERNAME=st8nl_migrate
     DB_MIGRATION_PASSWORD=…
-    MAIL_MAILER=smtp
-    MAIL_HOST=…
-    MAIL_PORT=…
-    MAIL_USERNAME=…
-    MAIL_PASSWORD=…
-    MAIL_FROM_ADDRESS=…
+    MAIL_MAILER=log
     ```
 
-    Blank lines and lines starting with `#` are ignored. A value with spaces or `#` goes in double
-    quotes: `APP_NAME="Parishioner Demo"`. The workflow checks every line with the application's
-    own dotenv parser before it connects, and names a refused line by its number and key. Leave out `APP_KEY`, `DEPLOY_TOKEN`,
-    `APP_ENV` and `APP_DEBUG`: the workflow adds them.
+    With mail sent for real, replace `MAIL_MAILER=log` with:
 
-5. **Settings file.** Start the workflow **deploy-settings** in GitHub Actions with the environment,
-   and approve it. It writes `~/parishioner/shared/.env` (mode 600) over SSH from `APP_SETTINGS`,
-   adds `DEPLOY_TOKEN`, `APP_ENV=production` and `APP_DEBUG=false`, and on the first run generates
-   `APP_KEY` on the server, where it stays. No value is printed in the log. To change a value,
-   change the secret and run the workflow again; keys that are not in the secret stay as they are,
-   and the `APP_KEY` is kept.
+    ```
+    MAIL_MAILER=smtp
+    MAIL_HOST=mail.infomaniak.com
+    MAIL_PORT=587
+    MAIL_USERNAME=demo@falkenberg.digital
+    MAIL_PASSWORD=…
+    MAIL_FROM_ADDRESS=demo@falkenberg.digital
+    MAIL_FROM_NAME="Parishioner Demo"
+    ```
 
-    Without GitHub, `make deploy-settings` does the same from the application container on your
-    own machine: it asks for the SSH password and the `KEY=VALUE` lines and shows neither.
+    Rules: one `KEY=VALUE` per line; blank lines and lines starting with `#` are ignored; a value
+    with a space or `#` goes in double quotes, as `APP_NAME` above. Leave out `APP_KEY`,
+    `DEPLOY_TOKEN`, `APP_ENV` and `APP_DEBUG`: the workflow adds them. A host that accepts keys can
+    use the secret `DEPLOY_SSH_KEY`, a private key, instead of `DEPLOY_SSH_PASSWORD`.
+
+5. **First deploy.** Start the workflow as in _Deploy_ below. Its preflight checks every value of
+   step 4 before anything is built or changed, and lists every problem at once with what to fix.
+   The deploy then writes `~/parishioner/shared/.env` (mode 600) and generates `APP_KEY` on the
+   server, where it stays. Every later deploy rewrites the settings file from `APP_SETTINGS`, so a
+   changed secret takes effect with the next deploy; keys that are not in the secret stay, and the
+   `APP_KEY` is kept.
+
+    Without GitHub, `make deploy-settings` writes the settings file from the application container
+    on your own machine: it asks for the SSH password and the `KEY=VALUE` lines and shows neither.
 
 6. **Task planner** (ADR-0020): from phase P1, when the drain exists.
 
 ## Deploy
 
-Start the workflow **deploy** in GitHub Actions with the environment and the commit (default: the
-head of `main`), and approve it. It refuses a commit whose `ci` run did not pass. The steps, each of
-which stops the deploy when it fails:
+Open **github.com/Falkenberg-Digital/parishioner → Actions → deploy** (left column) **→ Run
+workflow** (right, above the list), keep _Use workflow from: main_, environment `demo`, commit
+`main` (or a commit, branch or tag), _rollback_ unticked, **Run workflow**. Open the run and press
+**Review deployments → demo → Approve and deploy**.
+
+First the **preflight** checks, and lists every problem at once (each also as an annotation on the
+run's summary page); nothing is built or changed while one remains:
+
+- every value of the first set-up, step 4, is there and has the right form;
+- every line of `APP_SETTINGS`, with the application's own dotenv parser, and the keys the
+  application needs;
+- the commit's `ci` run passed;
+- each site answers over HTTPS;
+- the SSH sign-in works, the server has PHP on the command line, and `~/parishioner` can be written.
+
+Then the release is built, the settings file is written, and the steps run, each of which stops the
+deploy when it fails:
 
 1. upload the release with `rsync` into `releases/<name>` and link `shared/`;
 2. **probe**: the command line PHP, then the web server's PHP, against the release's
@@ -120,7 +150,8 @@ The log names each step; the last line says which release serves.
 
 ## Rollback
 
-Start the workflow **deploy** with _rollback_ ticked. It switches to the release before the
+Start the workflow **deploy** as above with _rollback_ ticked; the preflight checks the SSH values
+and the sites. It switches to the release before the
 current one with steps 5 to 7. Without GitHub, `bin/deploy rollback` does the same in the
 application container, with the `DEPLOY_*` values set and the password typed at its prompt.
 Migrations are not undone: every migration is backward-compatible (NFR-OPS-001), so the previous
@@ -130,9 +161,13 @@ release reads the newer schema.
 
 | Message                                                                      | Meaning and what to do                                                                                                                            |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no settings file shared/.env`                                               | Run the first set-up, step 5.                                                                                                                     |
-| `check-settings: line N (KEY): …`                                            | That line of `APP_SETTINGS` cannot be read by the application; nothing was written. Quote a value with spaces: `KEY="two words"`.                 |
-| `the environment has no APP_SETTINGS secret`                                 | Add the secret to the environment (first set-up, step 4).                                                                                         |
+| `preflight: N problem(s); nothing was built or changed`                      | Each numbered line names a value and what is wrong with it. Correct them all (first set-up, step 4) and run the workflow again.                   |
+| `APP_SETTINGS line N (KEY): …`                                               | That line cannot be read by the application. Quote a value with spaces: `KEY="two words"`.                                                        |
+| `SSH sign-in as … failed`                                                    | Check `DEPLOY_USER` and `DEPLOY_SSH_PASSWORD` against the provider's console.                                                                     |
+| `… does not answer`                                                          | The site does not exist yet in the provider's console, or its domain does not point to it.                                                        |
+| `the ci run of this commit did not pass`                                     | Deploy a commit whose `ci` run is green (Actions → ci).                                                                                           |
+| `the server's settings file (shared/.env) is refused`                        | A line on the server cannot be read (named above). Correct `APP_SETTINGS`; the next deploy rewrites the file.                                     |
+| `no settings file shared/.env`                                               | The settings were not written; run the workflow **deploy**, which writes them first.                                                              |
 | `the command line PHP lacks …` or `the web server's PHP: platform missing …` | The hosting lacks an extension or runs another PHP minor version. Nothing changed. Ask the provider, or record a decision to drop the dependency. |
 | `… does not reset to <name>`                                                 | The new release does not run on the web server. It was switched back; read the provider's error log (`~/ik-logs/` over SSH).                      |
 | `switched back; <name> serves`                                               | The deploy failed and the previous release serves again.                                                                                          |
