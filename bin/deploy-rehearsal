@@ -109,6 +109,14 @@ pass "the preflight lists every problem at once ($(grep -c '^  [0-9]*\. ' <<< "$
 DEPLOY_SSH_PASSWORD=wrong bin/deploy-preflight deploy > "$dir/preflight.log" 2>&1 && fail "the preflight passed a wrong SSH password"
 grep -q 'SSH sign-in as deploy@replica failed' "$dir/preflight.log" || fail "the preflight did not report the failed sign-in: $(cat "$dir/preflight.log")"
 pass "the preflight reports a wrong SSH password"
+rm -f "$dir/other-host-key" "$dir/other-host-key.pub"
+ssh-keygen -q -t ed25519 -N '' -f "$dir/other-host-key"
+printf 'replica %s\n' "$(cut -d' ' -f1,2 "$dir/other-host-key.pub")" > "$dir/other-known-hosts"
+DEPLOY_KNOWN_HOSTS=$dir/other-known-hosts bin/deploy-preflight deploy > "$dir/preflight.log" 2>&1 && fail "the preflight passed a known_hosts line of another key"
+grep -q 'SSH refuses the host key of replica (.*). DEPLOY_KNOWN_HOSTS holds SHA256:.*the server presents SHA256:' "$dir/preflight.log" \
+    && grep -q '^preflight:   replica ssh-ed25519 AAAA' "$dir/preflight.log" \
+    || fail "the preflight did not name the fingerprints, the reason and the server's line: $(cat "$dir/preflight.log")"
+pass "the preflight names both fingerprints when the stored host key is not the server's"
 PREFLIGHT_CI=success bin/deploy-preflight deploy || fail "the preflight refused good values"
 pass "the preflight accepts the set-up"
 
