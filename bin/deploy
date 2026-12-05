@@ -21,6 +21,8 @@
 #   DEPLOY_TOKEN                        the token of the sites' reset address (required)
 #   DEPLOY_HEALTH_SECONDS               how long a site may take to name the release (120)
 #   DEPLOY_KEEP                         how many releases to keep besides current and previous (5)
+#   DEPLOY_DOTENV_AUTOLOAD              autoloader with vlucas/phpdotenv, to check the settings
+#                                       lines before they are sent (default: vendor/autoload.php)
 set -euo pipefail
 
 command=${1:-}
@@ -250,6 +252,18 @@ settings() {
     done < "$work/settings"
     [ "$lines" -gt 0 ] || fail "no settings given"
 
+    # The application reads the file with phpdotenv; a line it refuses stops the release from
+    # starting, so the same parser checks the lines first (bin/check-settings.php).
+    local autoload=${DEPLOY_DOTENV_AUTOLOAD:-$(dirname "$0")/../vendor/autoload.php}
+    if command -v php > /dev/null && [ -f "$autoload" ]; then
+        php "$(dirname "$0")/check-settings.php" "$autoload" < "$work/settings" \
+            || fail "the settings above are refused by the dotenv parser; nothing was written"
+    elif [ -n "${DEPLOY_DOTENV_AUTOLOAD:-}" ]; then
+        fail "no dotenv parser at $DEPLOY_DOTENV_AUTOLOAD; nothing was written"
+    else
+        say "settings not checked: no PHP with vendor/autoload.php here"
+    fi
+
     # The values travel on standard input, never as arguments, and the input stays open (quirk).
     echo __END__ >> "$work/settings"
     open_input "$work/settings"
@@ -270,5 +284,5 @@ case "$command" in
     release) deploy_release "${2:-}" ;;
     rollback) rollback ;;
     settings) settings ;;
-    *) sed -n '2,28p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,30p' "$0" >&2; exit 2 ;;
 esac

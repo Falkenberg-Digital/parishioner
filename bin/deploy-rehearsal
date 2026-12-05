@@ -64,6 +64,9 @@ pass "host key recorded"
 if output=$(DEPLOY_SSH_PASSWORD=wrong bin/deploy settings <<< 'APP_NAME=Parishioner' 2>&1); then fail "a wrong SSH password was accepted"; fi
 grep -q 'Permission denied' <<< "$output" || fail "a wrong SSH password failed for another reason: $output"
 pass "a wrong SSH password is refused"
+if output=$(bin/deploy settings <<< 'APP_NAME=Parishioner Demo' 2>&1); then fail "a settings line the dotenv parser refuses was sent"; fi
+grep -q 'line 1 (APP_NAME): Encountered unexpected whitespace' <<< "$output" || fail "the refused settings line was not named: $output"
+pass "a settings line the dotenv parser refuses is named and nothing is sent"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
 printf '#!/bin/sh\ncat %s\n' "$PWD/$dir/password" > "$dir/askpass"; chmod 700 "$dir/askpass"
