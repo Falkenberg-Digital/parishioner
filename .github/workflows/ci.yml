@@ -1,6 +1,8 @@
 # The pipeline of the guardrails (stages 1 to 6), run in the containers of compose.yaml on a clean
 # checkout, then the gate self-test, the deploy rehearsal against the replica (ADR-0021) and the
 # exit gate of phase 0. The nightly run adds full mutation runs and 1,000 cases per property.
+# A change that touches only documentation or the deploy path runs less (ADR-0027, bin/ci-scope);
+# the job is still called check and still has to pass, so the deploy's ci gate is unchanged.
 name: ci
 
 on:
@@ -33,6 +35,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # docs: static gates; deploy: static gates and the rehearsal; full: everything. A pull request
+      # compares with its base, a push with the commit before it; the nightly and manual runs are full.
+      - name: Decide the scope of this run
+        id: scope
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'push' && github.event.before || 'none' }}
+        run: |
+          scope=$(bin/ci-scope "$BASE")
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Pipeline scope: **$scope** (ADR-0027)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Read the pinned catalog commit
         id: catalog
@@ -79,15 +92,23 @@ jobs:
         run: bin/readme-setup
 
       - name: make check
+        if: steps.scope.outputs.scope == 'full'
         run: make check
 
+      - name: make static (documentation or deploy path only)
+        if: steps.scope.outputs.scope != 'full'
+        run: make static
+
       - name: make selftest
+        if: steps.scope.outputs.scope == 'full'
         run: make selftest
 
       - name: make rehearse (deploy, rollback and failed releases against the replica)
+        if: steps.scope.outputs.scope != 'docs'
         run: make rehearse
 
       - name: make gate PHASE=0
+        if: steps.scope.outputs.scope == 'full'
         run: make gate PHASE=0
 
       - name: Build summary
