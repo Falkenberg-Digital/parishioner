@@ -28,9 +28,15 @@ Every tenant site's folder in the provider's console is `~/parishioner/current/p
 
 ## First set-up (once per environment)
 
-1. **Sites.** In the provider's console, create each site as an Apache/PHP 8.4 site with
-   `~/parishioner/current/public` as its folder. Set no environment variables there: a variable set
-   in the console overrides the settings file and can be read by everyone with console access.
+1. **Sites.** In the provider's console, create each site as an Apache/PHP 8.4 site, then point its
+   folder at `~/parishioner/current/public`. At Infomaniak: **Manager → Web hosting → the hosting →
+   the site's name → Advanced settings → Manage**, set the site's folder to
+   `/parishioner/current/public` (relative to the hosting's root, which is the SSH user's home; the
+   preflight prints the full path), **Save**. The console accepts only a folder that exists, so on a
+   new hosting run the first deploy, which leaves its release as `current` even when the site does
+   not answer yet, then set the folder and deploy again. Set no environment variables there: a
+   variable set in the console overrides the settings file and can be read by everyone with console
+   access.
 2. **Databases.** Create the central database and its runtime user with the provisioning
    interface, then the migration user (data and DDL rights on the central database and on every
    tenant database). Give the runtime user only `SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY
@@ -171,7 +177,8 @@ release reads the newer schema.
 | `the command line PHP lacks …` or `the web server's PHP: platform missing …` | The hosting lacks an extension or runs another PHP minor version. Nothing changed. Ask the provider, or record a decision to drop the dependency. |
 | `… does not reset to <name>`                                                 | The new release does not run on the web server. It was switched back; read the provider's error log (`~/ik-logs/` over SSH).                      |
 | `switched back; <name> serves`                                               | The deploy failed and the previous release serves again.                                                                                          |
-| `the first release does not answer`                                          | Nothing served before; `current` was removed again.                                                                                               |
+| `the first release does not answer`                                          | Nothing served before, so it stays as `current`; the message above it says why.                                                                   |
+| `… does not serve the deploy folder`                                         | The site's folder in the console is not the path named. Set it (first set-up, step 1) and deploy again.                                           |
 | An SSH session ends with status 255 and no message                           | The hosting dropped the session; `bin/deploy` keeps standard input open to avoid this. Re-run.                                                    |
 | `Permission denied (password,…)`                                             | The SSH password is wrong, or the user is not allowed to sign in over SSH. Check it in the provider's console and in the `demo` secrets.          |
 | `Host key verification failed`                                               | `DEPLOY_KNOWN_HOSTS` does not hold the host's current key. Repeat step 3.                                                                         |

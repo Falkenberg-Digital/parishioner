@@ -127,17 +127,22 @@ serving() { remote 'basename "$(readlink current 2>/dev/null || echo none)"'; }
 # cache still resolves to, then asks the site's reset address with the token until the release
 # itself answers it (its PHP has what it needs), then waits for the health address.
 reset_and_check() {
-    local name=$1 site body deadline file status=0
+    local name=$1 site body deadline file placed status=0
     token_header
     file="_reset-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n').php"
     remote "rm -f releases/*/public/_reset-*.php; for public in releases/*/public; do printf '%s\n' $(q "<?php if (function_exists('opcache_reset')) { opcache_reset(); } clearstatcache(true); echo 'reset';") > \"\$public/$file\"; done"
     for site in $(sites); do
         deadline=$((SECONDS + health_seconds))
         while :; do
-            curl -sS -m 10 -o /dev/null "$site/$file" 2>/dev/null || true
+            placed=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$site/$file" 2>/dev/null) || true
             body=$(curl -sS -m 20 -X POST -H "@$work/token-header" "$site/_deploy/reset" 2>&1) || true
             if grep -qx "release $name" <<< "$body"; then
                 break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ] && [ "$placed" = 404 ]; then
+                say "$site does not serve the deploy folder: a file placed in $(remote 'pwd')/current/public answers 404 there. In the hosting's console, set the site's folder to that path (docs/deploy.md, first set-up, step 1)."
+                status=1
+                break 2
             fi
             if [ "$SECONDS" -ge "$deadline" ]; then
                 say "$site does not reset to $name after ${health_seconds}s: $(tr '\n' ' ' <<< "$body")"
@@ -169,12 +174,13 @@ switch_to() {
     remote "ln -sfn releases/$(q "$1") current.next && mv -T current.next current"
 }
 
-# Step 5.7: back to the release that served before, or to nothing on a first deploy.
+# Step 5.7: back to the release that served before. A first release has nothing to go back to and
+# stays as current: nothing served before, and the hosting's console accepts only a site folder that
+# exists.
 switch_back() {
     local previous=$1
     if [ "$previous" = none ]; then
-        remote 'rm -f current'
-        fail "the first release does not answer; current is removed again"
+        fail "the first release does not answer; it stays as current, since nothing served before"
     fi
     switch_to "$previous"
     reset_and_check "$previous" || say "the previous release $previous does not answer either"
@@ -297,7 +303,7 @@ settings() {
 check() {
     remote "test -w . || { echo 'the deploy folder ~/$root cannot be written' >&2; exit 1; }
         command -v php > /dev/null || { echo 'no php on the command line' >&2; exit 1; }
-        echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); ~/$root can be written\""
+        echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); \$(pwd) can be written; each site's folder is \$(pwd)/current/public\""
 }
 
 case "$command" in
