@@ -9,7 +9,7 @@
         "scheduling",
         "laravel"
     ],
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "~8.4.0",
         "inertiajs/inertia-laravel": "v3.8.0",

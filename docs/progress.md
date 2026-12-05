@@ -8,8 +8,8 @@ The state of each phase of the catalog's plan, updated at every phase exit gate.
 
 ## P0 — Foundation and walking skeleton
 
-Decisions: ADR-0015 (versions and containers), ADR-0016 (conventions), ADR-0017 (proposed: Vite+
-instead of ESLint and Prettier, awaiting the owner).
+Decisions: ADR-0015 (versions and containers), ADR-0016 (conventions), ADR-0017 (Vite+ instead of
+ESLint and Prettier), ADR-0018 (MIT licence).
 
 - Starter kit pinned to exact versions; project-owned Compose file (PHP-FPM 8.4, nginx,
   MariaDB 10.11 configured like the target, Mailpit, Playwright).
@@ -23,7 +23,6 @@ instead of ESLint and Prettier, awaiting the owner).
 
 Open items:
 
-- Licence not chosen yet.
 - French and Italian catalogues are machine drafts waiting for a native reviewer; German waits for
   the owner's review (ADR-0012).
 - Not yet run: the M0 checks on the owner's Mac with OrbStack and the first nightly run.

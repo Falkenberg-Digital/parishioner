@@ -66,5 +66,4 @@ before a change is done.
 
 ## Licence
 
-Not chosen yet. The project is meant to be published as open source; until a licence is added, all
-rights are reserved. The starter kit it is built from is MIT-licensed.
+[MIT](LICENSE) (ADR-0018).
