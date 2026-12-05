@@ -93,6 +93,7 @@ services:
             dockerfile: docker/replica/Dockerfile
         profiles: ['replica']
         environment:
+            REPLICA_SSH_PASSWORD: ${REPLICA_SSH_PASSWORD:-}
             REPLICA_AUTHORIZED_KEY: ${REPLICA_AUTHORIZED_KEY:-}
         depends_on:
             db:

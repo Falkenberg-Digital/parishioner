@@ -5,13 +5,17 @@
 #   bin/deploy release <release folder>   deploy a folder built by bin/release-build
 #   bin/deploy rollback                   switch back to the release before the current one
 #   bin/deploy settings                   merge KEY=VALUE lines from standard input into the
-#                                         server's settings file; values are never printed
+#                                         server's settings file; values are never printed; an
+#                                         APP_KEY is generated on the server if the file has none
 #
 # Target, from the environment:
 #   DEPLOY_HOST, DEPLOY_USER            SSH host and user (required)
 #   DEPLOY_PORT                         SSH port (22)
-#   DEPLOY_SSH_KEY                      private key file; or SSHPASS with sshpass installed
-#   DEPLOY_KNOWN_HOSTS                  known_hosts file holding the host's key (required)
+#   DEPLOY_SSH_PASSWORD                 the SSH password (needs sshpass); asked for on a terminal
+#                                       when neither it nor DEPLOY_SSH_KEY is set
+#   DEPLOY_SSH_KEY                      or a private key file, where the host accepts keys
+#   DEPLOY_KNOWN_HOSTS                  the host's known_hosts line(s), or a file holding them
+#                                       (required)
 #   DEPLOY_ROOT                         folder under the SSH user's home (parishioner)
 #   DEPLOY_SITES                        the sites' base URLs, separated by spaces (required)
 #   DEPLOY_TOKEN                        the token of the sites' reset address (required)
@@ -26,21 +30,38 @@ port=${DEPLOY_PORT:-22}
 root=${DEPLOY_ROOT:-parishioner}
 health_seconds=${DEPLOY_HEALTH_SECONDS:-120}
 keep=${DEPLOY_KEEP:-5}
-known_hosts=${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS to a known_hosts file with the host key}
-
-ssh_options=(-p "$port" -o "UserKnownHostsFile=$known_hosts" -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ConnectTimeout=20)
-if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
-    ssh_options+=(-i "$DEPLOY_SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes)
-    ssh_command=(ssh "${ssh_options[@]}")
-elif [ -n "${SSHPASS:-}" ]; then
-    ssh_command=(sshpass -e ssh "${ssh_options[@]}")
-else
-    echo "deploy: set DEPLOY_SSH_KEY, or SSHPASS where the host refuses keys." >&2
-    exit 2
-fi
+: "${DEPLOY_KNOWN_HOSTS:?set DEPLOY_KNOWN_HOSTS to the known_hosts line of the host, or a file holding it}"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# The known_hosts value is either a file or the line itself (a GitHub secret, a pasted line).
+if [ -f "$DEPLOY_KNOWN_HOSTS" ]; then
+    known_hosts=$DEPLOY_KNOWN_HOSTS
+else
+    known_hosts=$work/known_hosts
+    printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$known_hosts"
+fi
+
+# The hosting accepts only a password (docs/deploy.md); a key is used where a host accepts one.
+# sshpass reads the password from its environment, never from an argument.
+ssh_options=(-p "$port" -o "UserKnownHostsFile=$known_hosts" -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ConnectTimeout=20)
+if [ -z "${DEPLOY_SSH_KEY:-}" ] && [ -z "${DEPLOY_SSH_PASSWORD:-}" ] && [ -t 0 ] && [ -r /dev/tty ]; then
+    IFS= read -rsp "SSH password for $user@$host: " DEPLOY_SSH_PASSWORD < /dev/tty
+    echo >&2
+fi
+if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
+    ssh_options+=(-i "$DEPLOY_SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes)
+    ssh_command=(ssh "${ssh_options[@]}")
+elif [ -n "${DEPLOY_SSH_PASSWORD:-}" ]; then
+    command -v sshpass > /dev/null || { echo "deploy: a password needs sshpass; run it in the app container (make deploy-settings)." >&2; exit 2; }
+    export SSHPASS=$DEPLOY_SSH_PASSWORD
+    ssh_options+=(-o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1)
+    ssh_command=(sshpass -e ssh "${ssh_options[@]}")
+else
+    echo "deploy: set DEPLOY_SSH_PASSWORD, or DEPLOY_SSH_KEY where the host accepts keys." >&2
+    exit 2
+fi
 
 say() { printf 'deploy: %s\n' "$*" >&2; }
 fail() { say "FAILED: $*"; exit 1; }
@@ -214,8 +235,10 @@ settings() {
         say "type KEY=VALUE lines, then an empty line; input is not echoed"
         while IFS= read -rs line && [ -n "$line" ]; do printf '%s\n' "$line" >> "$work/settings"; done
     else
+        # A pasted block may carry Windows line ends, blank lines and # comments.
         while IFS= read -r line || [ -n "$line" ]; do
-            [ -n "$line" ] && printf '%s\n' "$line" >> "$work/settings"
+            line=${line%$'\r'}
+            [ -n "$line" ] && [ "${line:0:1}" != '#' ] && printf '%s\n' "$line" >> "$work/settings"
         done
     fi
     while IFS= read -r line; do
@@ -231,6 +254,10 @@ settings() {
         while IFS= read -r line && [ \"\$line\" != __END__ ]; do
             key=\${line%%=*}; grep -v \"^\$key=\" \"\$f\" > \"\$f.tmp\" || true; mv \"\$f.tmp\" \"\$f\"; printf '%s\n' \"\$line\" >> \"\$f\"; n=\$((n + 1))
         done
+        if ! grep -q '^APP_KEY=.' \"\$f\"; then
+            printf 'APP_KEY=base64:%s\\n' \"\$(head -c 32 /dev/urandom | base64)\" >> \"\$f\"
+            echo 'settings: APP_KEY generated on the server'
+        fi
         echo \"settings: \$n keys written to $root/shared/.env (mode 600)\"")" \
         < "$work/input"
     close_input
@@ -240,5 +267,5 @@ case "$command" in
     release) deploy_release "${2:-}" ;;
     rollback) rollback ;;
     settings) settings ;;
-    *) sed -n '2,25p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,28p' "$0" >&2; exit 2 ;;
 esac
