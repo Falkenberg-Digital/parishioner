@@ -62,6 +62,7 @@ done
 [ -s "$dir/known_hosts" ] || fail "the replica does not answer on SSH"
 pass "host key recorded"
 if output=$(DEPLOY_SSH_PASSWORD=wrong bin/deploy settings <<< 'APP_NAME=Parishioner' 2>&1); then fail "a wrong SSH password was accepted"; fi
+grep -q 'Permission denied' <<< "$output" || fail "a wrong SSH password failed for another reason: $output"
 pass "a wrong SSH password is refused"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"

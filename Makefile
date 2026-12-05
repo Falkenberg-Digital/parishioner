@@ -93,7 +93,7 @@ release: ## Build a release folder from HEAD into build/release (ADR-0021)
 
 rehearse: ## Rehearse deploy, rollback and failed releases against the container replica
 	$(EXEC) bin/deploy-rehearsal key
-	REPLICA_SSH_PASSWORD="$$(cat build/rehearsal/password)" REPLICA_AUTHORIZED_KEY="$$(cat build/rehearsal/key.pub)" \
+	REPLICA_SSH_PASSWORD="$$($(EXEC) cat build/rehearsal/password)" REPLICA_AUTHORIZED_KEY="$$(cat build/rehearsal/key.pub)" \
 		$(COMPOSE) --profile replica up -d --force-recreate replica
 	$(EXEC) bin/deploy-rehearsal run; status=$$?; $(COMPOSE) --profile replica stop replica >/dev/null; exit $$status
 
