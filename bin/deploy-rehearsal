@@ -66,7 +66,8 @@ grep -q 'Permission denied' <<< "$output" || fail "a wrong SSH password failed f
 pass "a wrong SSH password is refused"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
-SSHPASS=$DEPLOY_SSH_PASSWORD sshpass -e ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica 'rm -rf ~/parishioner' < /dev/null
+printf '#!/bin/sh\ncat %s\n' "$PWD/$dir/password" > "$dir/askpass"; chmod 700 "$dir/askpass"
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica 'rm -rf ~/parishioner' < /dev/null
 migration_user=$(setting DB_MIGRATION_USERNAME)
 migration_password=$(setting DB_MIGRATION_PASSWORD)
 MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica -N -e \

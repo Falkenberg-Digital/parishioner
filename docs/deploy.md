@@ -133,7 +133,7 @@ release reads the newer schema.
 | `switched back; <name> serves`                                               | The deploy failed and the previous release serves again.                                                                                          |
 | `the first release does not answer`                                          | Nothing served before; `current` was removed again.                                                                                               |
 | An SSH session ends with status 255 and no message                           | The hosting dropped the session; `bin/deploy` keeps standard input open to avoid this. Re-run.                                                    |
-| `Permission denied (password,…)` or status 5 from `sshpass`                  | The SSH password is wrong, or the user is not allowed to sign in over SSH. Check it in the provider's console and in the `demo` secrets.          |
+| `Permission denied (password,…)`                                             | The SSH password is wrong, or the user is not allowed to sign in over SSH. Check it in the provider's console and in the `demo` secrets.          |
 | `Host key verification failed`                                               | `DEPLOY_KNOWN_HOSTS` does not hold the host's current key. Repeat step 3.                                                                         |
 
 ## Rehearsal

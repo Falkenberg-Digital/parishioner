@@ -10,7 +10,7 @@ The state of each phase of the catalog's plan, updated at every phase exit gate.
 
 Decisions: ADR-0015 (versions and containers), ADR-0016 (conventions), ADR-0017 (Vite+ instead of
 ESLint and Prettier), ADR-0018 (MIT licence),
-ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021, ADR-0022 and ADR-0023 (release delivery, password sign-in, settings workflow).
+ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021, ADR-0022 and ADR-0024 (release delivery, password sign-in, settings workflow).
 
 - Starter kit pinned to exact versions; project-owned Compose file (PHP-FPM 8.4, nginx,
   MariaDB 10.11 configured like the target, Mailpit, Playwright).

@@ -65,13 +65,12 @@ jobs:
           docker compose run --rm --no-deps -T app sh -c 'composer install --no-interaction --no-progress --quiet && npm ci --no-audit --no-fund --silent && bin/release-build' | tee "$RUNNER_TEMP/build.log"
           echo "release=$(tail -n 1 "$RUNNER_TEMP/build.log")" >> "$GITHUB_OUTPUT"
 
-      # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD, through sshpass). A key in
+      # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD). A key in
       # DEPLOY_SSH_KEY is used instead where a host accepts one.
       - name: Prepare SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
-          sudo apt-get install -y -q sshpass > /dev/null
           if [ -n "$SSH_KEY" ]; then
             install -d -m 700 "$RUNNER_TEMP/deploy"
             (umask 077; printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/deploy/key")

@@ -11,7 +11,7 @@
 # Target, from the environment:
 #   DEPLOY_HOST, DEPLOY_USER            SSH host and user (required)
 #   DEPLOY_PORT                         SSH port (22)
-#   DEPLOY_SSH_PASSWORD                 the SSH password (needs sshpass); asked for on a terminal
+#   DEPLOY_SSH_PASSWORD                 the SSH password; asked for on a terminal
 #                                       when neither it nor DEPLOY_SSH_KEY is set
 #   DEPLOY_SSH_KEY                      or a private key file, where the host accepts keys
 #   DEPLOY_KNOWN_HOSTS                  the host's known_hosts line(s), or a file holding them
@@ -44,7 +44,8 @@ else
 fi
 
 # The hosting accepts only a password (docs/deploy.md); a key is used where a host accepts one.
-# sshpass reads the password from its environment, never from an argument.
+# OpenSSH's own askpass hook hands the password over: a small script in the work folder prints it
+# from the environment, so it is never an argument, never in a file, and needs no extra package.
 ssh_options=(-p "$port" -o "UserKnownHostsFile=$known_hosts" -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 -o ConnectTimeout=20)
 if [ -z "${DEPLOY_SSH_KEY:-}" ] && [ -z "${DEPLOY_SSH_PASSWORD:-}" ] && [ -t 0 ] && [ -r /dev/tty ]; then
     IFS= read -rsp "SSH password for $user@$host: " DEPLOY_SSH_PASSWORD < /dev/tty
@@ -54,10 +55,12 @@ if [ -n "${DEPLOY_SSH_KEY:-}" ]; then
     ssh_options+=(-i "$DEPLOY_SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes)
     ssh_command=(ssh "${ssh_options[@]}")
 elif [ -n "${DEPLOY_SSH_PASSWORD:-}" ]; then
-    command -v sshpass > /dev/null || { echo "deploy: a password needs sshpass; run it in the app container (make deploy-settings)." >&2; exit 2; }
-    export SSHPASS=$DEPLOY_SSH_PASSWORD
+    export DEPLOY_SSH_PASSWORD
+    printf '#!/bin/sh\nprintf "%%s\\n" "$DEPLOY_SSH_PASSWORD"\n' > "$work/askpass"
+    chmod 700 "$work/askpass"
+    export SSH_ASKPASS=$work/askpass SSH_ASKPASS_REQUIRE=force
     ssh_options+=(-o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1)
-    ssh_command=(sshpass -e ssh "${ssh_options[@]}")
+    ssh_command=(ssh "${ssh_options[@]}")
 else
     echo "deploy: set DEPLOY_SSH_PASSWORD, or DEPLOY_SSH_KEY where the host accepts keys." >&2
     exit 2
