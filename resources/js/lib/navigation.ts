@@ -14,7 +14,7 @@ import type { NavItem } from '@/types';
 export type NavGroup = { label: string | null; items: NavItem[] };
 
 /**
- * The main navigation for an account holding `permissions`, grouped by kind of work (ADR-0072),
+ * The main navigation for an account holding `permissions`, grouped by kind of work (ADR-0073),
  * without icons: an entry appears only when the account may use what it leads to (NFR-SEC-015),
  * and a group only when it has an entry; the server checks every request again.
  */
@@ -41,10 +41,13 @@ export function mainNavigationGroups(
         setUp.push(
             { title: 'nav.parishes', href: parishes() },
             { title: 'nav.catalogs', href: catalogs() },
-            { title: 'nav.publication_areas', href: publicationAreas() },
             { title: 'nav.holidays', href: holidays() },
         );
     }
+
+    const publishing: NavItem[] = administers
+        ? [{ title: 'nav.publication_areas', href: publicationAreas() }]
+        : [];
 
     const access: NavItem[] = administers
         ? [
@@ -56,6 +59,7 @@ export function mainNavigationGroups(
 
     return [
         { label: 'nav.schedule', items: schedule },
+        { label: 'nav.publishing', items: publishing },
         { label: 'nav.setup', items: setUp },
         { label: 'nav.access', items: access },
     ].filter((group) => group.items.length > 0);

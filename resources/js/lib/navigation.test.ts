@@ -16,9 +16,9 @@ describe('mainNavigation @NFR-SEC-015', () => {
         expect(titles(['bookings.create'])).toEqual(['nav.bookings']);
         expect(titles(['tenant.administer'])).toEqual([
             'nav.bookings',
+            'nav.publication_areas',
             'nav.parishes',
             'nav.catalogs',
-            'nav.publication_areas',
             'nav.holidays',
             'nav.accounts',
             'nav.audit',
@@ -29,9 +29,9 @@ describe('mainNavigation @NFR-SEC-015', () => {
             (item) => (item.href as { url: string }).url,
         );
         expect(urls.slice(1)).toEqual([
+            '/admin/publication-areas',
             '/admin/parishes',
             '/admin/catalogs',
-            '/admin/publication-areas',
             '/admin/holidays',
             '/admin/accounts',
             '/admin/audit',
@@ -84,16 +84,16 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
         ]);
     });
 
-    it('groups the administration into set-up and access and audit', () => {
+    it('groups the administration into publishing, set-up and access and audit', () => {
         expect(grouped(['tenant.administer', 'resources.maintain'])).toEqual([
             ['nav.schedule', ['nav.bookings']],
+            ['nav.publishing', ['nav.publication_areas']],
             [
                 'nav.setup',
                 [
                     'nav.resources',
                     'nav.parishes',
                     'nav.catalogs',
-                    'nav.publication_areas',
                     'nav.holidays',
                 ],
             ],

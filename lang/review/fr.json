@@ -3863,6 +3863,12 @@
         "date": "2026-12-06",
         "source": "0c1da77ebee1a8e1"
     },
+    "nav.publishing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "26c81739396ded64"
+    },
     "nav.resources": {
         "state": "machine",
         "by": "Claude (AI draft)",

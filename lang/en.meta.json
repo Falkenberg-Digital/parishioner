@@ -643,6 +643,7 @@
     "nav.menu": "Accessible title of the mobile navigation panel.",
     "nav.parishes": "Main navigation: the parishes and regions of the parish administration.",
     "nav.publication_areas": "Main navigation: the administration page of the publication areas.",
+    "nav.publishing": "Main menu: heading of the group with the publication areas, later news and events.",
     "nav.resources": "Main menu: the page where the resource catalog (buildings, rooms, equipment, couplings) is maintained.",
     "nav.schedule": "Main menu: heading of the group with bookings and approvals.",
     "nav.setup": "Main menu: heading of the group with rooms, parishes, catalogs and holidays.",
