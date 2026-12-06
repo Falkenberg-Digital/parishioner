@@ -36,6 +36,18 @@ final readonly class SessionLimits
     /** Whether a session that started at $started and was last used at $lastUsed may still be used at $now (Unix seconds). */
     public function allows(int $started, int $lastUsed, int $now): bool
     {
-        return $now - $lastUsed <= $this->idleMinutes * 60 && $now - $started <= $this->absoluteMinutes * 60;
+        return $now <= $this->idleEndsAt($lastUsed) && $now <= $this->lifetimeEndsAt($started);
+    }
+
+    /** The last instant a session last used at $lastUsed may make its next request. */
+    public function idleEndsAt(int $lastUsed): int
+    {
+        return $lastUsed + $this->idleMinutes * 60;
+    }
+
+    /** The last instant a session that started at $started may be used at all. */
+    public function lifetimeEndsAt(int $started): int
+    {
+        return $started + $this->absoluteMinutes * 60;
     }
 }

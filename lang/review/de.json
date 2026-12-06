@@ -401,6 +401,30 @@
         "date": "2026-12-06",
         "source": "7a740b31efc4d9f3"
     },
+    "session_warning.idle": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e9b9822a1764eb33"
+    },
+    "session_warning.lifetime": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1a165d629a206407"
+    },
+    "session_warning.stay": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b0a1ca803387ac6e"
+    },
+    "session_warning.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "88ab854baf7b7a20"
+    },
     "settings.appearance.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -436,6 +460,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "8f6fb4eb7f42c0e2"
+    },
+    "settings.nav.sessions": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6fa3cbf451b2a1d5"
     },
     "settings.profile.description": {
         "state": "machine",
@@ -491,6 +521,84 @@
         "date": "2026-12-05",
         "source": "92ceebb5bdb99394"
     },
+    "settings.sessions.current": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d052579c6a317b1b"
+    },
+    "settings.sessions.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6bd366a6aea80090"
+    },
+    "settings.sessions.details": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6d8faee896f29cf9"
+    },
+    "settings.sessions.end": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f00b921ff35b9045"
+    },
+    "settings.sessions.end_others": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8500e562e1b0258d"
+    },
+    "settings.sessions.ended": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bb6a036e3dc99a9f"
+    },
+    "settings.sessions.heading": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a07510ca387049bf"
+    },
+    "settings.sessions.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8b222672778da0cc"
+    },
+    "settings.sessions.others_ended": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "53c5eef05a5e7889"
+    },
+    "settings.sessions.started": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5c54219f42ed734b"
+    },
+    "settings.sessions.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6fa3cbf451b2a1d5"
+    },
+    "settings.sessions.unknown_address": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "06133f855685bc73"
+    },
+    "settings.sessions.unknown_browser": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7bcdf756e537e34e"
+    },
     "settings.title": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -508,12 +616,6 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "c189840cf7e2d6f6"
-    },
-    "signin.remember": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-05",
-        "source": "f93267aa11e83f8a"
     },
     "signin.submit": {
         "state": "machine",

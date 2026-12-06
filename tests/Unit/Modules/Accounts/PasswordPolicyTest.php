@@ -66,6 +66,13 @@ final class PasswordPolicyTest extends TestCase
         self::assertNotContains(PasswordRule::MatchesIdentity, $this->policy()->problems('sacristan-baden-2', $identifiers));
     }
 
+    public function test_case_is_ignored_beyond_ascii_and_a_match_is_reported_once(): void
+    {
+        $identifiers = ['grüezi-öpfelbaum-zürich', 'GRÜEZI-ÖPFELBAUM-ZÜRICH'];
+
+        self::assertSame([PasswordRule::MatchesIdentity], $this->policy()->problems('Grüezi-Öpfelbaum-Zürich', $identifiers));
+    }
+
     public function test_every_problem_is_reported_at_once(): void
     {
         $policy = new PasswordPolicy(['short']);

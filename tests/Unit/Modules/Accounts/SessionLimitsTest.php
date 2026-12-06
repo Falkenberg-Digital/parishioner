@@ -66,4 +66,15 @@ final class SessionLimitsTest extends TestCase
 
         self::assertSame([$idle, $absolute], [$limits->idleMinutes, $limits->absoluteMinutes]);
     }
+
+    #[Requirement('NFR-A11Y-014')]
+    public function test_the_deadlines_follow_the_last_request_and_the_start(): void
+    {
+        $limits = new SessionLimits(30, 1_440);
+
+        self::assertSame(1_000 + 1_800, $limits->idleEndsAt(1_000));
+        self::assertSame(1_000 + 86_400, $limits->lifetimeEndsAt(1_000));
+        self::assertTrue($limits->allows(0, 1_000, 2_800));
+        self::assertFalse($limits->allows(0, 1_000, 2_801));
+    }
 }

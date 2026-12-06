@@ -7,6 +7,9 @@ namespace Tests\Adapter\Http\Auth;
 use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\AccountStatus;
+use App\Platform\Time\Clock;
+use App\Platform\Time\FrozenClock;
+use DateTimeImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -83,6 +86,7 @@ final class SignInTest extends TestCase
     #[Requirement('NFR-SEC-034')]
     public function test_after_five_failures_the_next_attempt_waits_even_with_the_right_password(): void
     {
+        $this->app->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-12-07T08:00:00Z')));
         $account = AccountFactory::new()->create();
         foreach (range(1, 6) as $ignored) {
             $this->post(route('login.store'), ['username' => $account->username, 'password' => 'wrong-password']);
