@@ -148,7 +148,7 @@ final readonly class SlotTable
      * @param  list<int>  $rooms
      * @return list<array{int, int, int}>
      */
-    private function couplings(array $rooms): array
+    public function couplings(array $rooms): array
     {
         if ($rooms === []) {
             return [];

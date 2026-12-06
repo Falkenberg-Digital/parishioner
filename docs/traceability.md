@@ -77,17 +77,17 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-004 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-BKG-005 | Should | Agreed | P2 | Scheduling | 14 | complete |
 | FR-BKG-006 | Must | Agreed | P2 | Scheduling | 24 | complete |
-| FR-BKG-007 | Must | Open | P2 | Scheduling | 8 | complete |
-| FR-BKG-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-007 | Must | Open | P2 | Scheduling | 9 | complete |
+| FR-BKG-008 | Must | Agreed | P2 | Scheduling | 8 | complete |
 | FR-BKG-009 | Should | Agreed | P2 | Scheduling | 3 | complete |
-| FR-BKG-010 | Must | Open | P2 | Scheduling | 7 | complete |
-| FR-BKG-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-012 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-013 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-016 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-017 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-010 | Must | Open | P2 | Scheduling | 21 | complete |
+| FR-BKG-011 | Must | Agreed | P2 | Scheduling | 12 | complete |
+| FR-BKG-012 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-BKG-013 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-BKG-014 | Must | Agreed | P2 | Scheduling | 26 | complete |
+| FR-BKG-015 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-BKG-016 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-BKG-017 | Must | Agreed | P2 | Scheduling | 8 | complete |
 | FR-BKG-018 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-019 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-020 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -108,7 +108,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-035 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-036 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-037 | Must | Open | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-038 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-038 | Must | Open | P2 | Scheduling | 2 | complete |
 | FR-BKG-039 | Must | Open | P2 | Scheduling | 0 | not implemented |
 | FR-CAL-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-CAL-002 | Must | Open | P3 | Lists | 0 | not implemented |
@@ -234,13 +234,13 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-022 | Must | Agreed | P2 | Scheduling | 25 | complete |
 | FR-EVT-023 | Should | Agreed | P5 | Scheduling | 0 | not implemented |
 | FR-EVT-024 | Must | Agreed | P2 | Scheduling | 5 | complete |
-| FR-EVT-025 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-026 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-027 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-025 | Must | Agreed | P2 | Scheduling | 23 | complete |
+| FR-EVT-026 | Must | Agreed | P2 | Scheduling | 9 | complete |
+| FR-EVT-027 | Must | Agreed | P2 | Scheduling | 9 | complete |
 | FR-EVT-028 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-EVT-029 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-EVT-030 | Must | Open | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-031 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-031 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-032 | Must | Agreed | P2 | Scheduling | 11 | complete |
 | FR-EVT-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
 | FR-EVT-034 | Must | Open | P2 | Scheduling | 9 | complete |
@@ -726,7 +726,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-PERF-008 | Must | Open | P4 | People | 0 | not implemented |
 | NFR-PERF-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-PERF-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-PERF-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| NFR-PERF-011 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | NFR-PERF-012 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | NFR-PERF-013 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | NFR-PERF-014 | Must | Open | P5 | Interfaces | 0 | not implemented |

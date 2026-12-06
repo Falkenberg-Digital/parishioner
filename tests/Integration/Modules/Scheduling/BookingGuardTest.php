@@ -19,6 +19,8 @@ use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\HardConflict;
+use App\Modules\Scheduling\Contracts\Obstacle;
+use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
@@ -172,16 +174,24 @@ final class BookingGuardTest extends TestCase
         self::assertSame(5, DB::table('booking_slots')->count());
     }
 
-    /** @return iterable<string, array{Closure(self): BookingDraft, bool}> */
+    /** @return iterable<string, array{Closure(self): BookingDraft, bool, bool}> */
     public static function holders(): iterable
     {
-        yield 'a confirmed event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00']), true];
-        yield 'a planned event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00', 'status' => EventStatus::Planned]), false];
-        yield 'a cancelled event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00', 'status' => EventStatus::Cancelled]), false];
-        yield 'a requested rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Requested), true];
-        yield 'a confirmed rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Confirmed), true];
-        yield 'a rental released for invoicing' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::ReleasedForInvoicing), true];
-        yield 'a blocked period' => [static fn (self $test): BookingDraft => $test->blocked(), true];
+        yield 'a confirmed event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00']), true, false];
+        yield 'a planned event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00', 'status' => EventStatus::Planned]), false, true];
+        yield 'a cancelled event' => [static fn (self $test): BookingDraft => $test->event(['start' => '2026-12-20 16:00', 'end' => '2026-12-20 18:00', 'status' => EventStatus::Cancelled]), false, false];
+        yield 'a requested rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Requested), true, false];
+        yield 'a confirmed rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Confirmed), true, false];
+        yield 'a rental released for invoicing' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::ReleasedForInvoicing), true, false];
+        yield 'a blocked period' => [static fn (self $test): BookingDraft => $test->blocked(), true, false];
+    }
+
+    /**
+     * The draft once more, confirming the warnings of a refusal (ADR-0055 item 5).
+     */
+    private function confirming(BookingDraft $draft, BookingProblems $problems): BookingDraft
+    {
+        return new BookingDraft(...[...get_object_vars($draft), 'confirmed' => array_map(static fn (Obstacle $warning): string => $warning->key(), $problems->warnings)]);
     }
 
     /** @param Closure(self): BookingDraft $holder */
@@ -191,7 +201,7 @@ final class BookingGuardTest extends TestCase
     #[Requirement('FR-EVT-025')]
     #[Requirement('FR-EVT-026')]
     #[Requirement('FR-EVT-027')]
-    public function test_confirmed_events_rentals_and_blocked_periods_hold_their_resources(Closure $holder, bool $holds): void
+    public function test_confirmed_events_rentals_and_blocked_periods_hold_their_resources(Closure $holder, bool $holds, bool $soft): void
     {
         $first = $this->saved($holder($this));
 
@@ -199,6 +209,9 @@ final class BookingGuardTest extends TestCase
 
         if ($holds) {
             self::assertEquals([new HardConflict(ResourceKind::Room, $this->saal, $first)], $this->refused($result)->conflicts);
+        } elseif ($soft) {
+            self::assertEquals([new Obstacle(ObstacleType::Soft, ResourceKind::Room, $this->saal, $first)], $this->refused($result)->warnings);
+            $this->saved($this->confirming($this->event(), $this->refused($result)));
         } else {
             self::assertIsInt($result);
         }
@@ -208,7 +221,7 @@ final class BookingGuardTest extends TestCase
     #[DataProvider('holders')]
     #[Requirement('FR-BKG-014')]
     #[Requirement('FR-EVT-025')]
-    public function test_a_booking_that_holds_its_resources_cannot_be_saved_over_a_confirmed_one(Closure $holder, bool $holds): void
+    public function test_a_booking_that_holds_its_resources_cannot_be_saved_over_a_confirmed_one(Closure $holder, bool $holds, bool $soft): void
     {
         $concert = $this->saved($this->event());
 
@@ -216,8 +229,11 @@ final class BookingGuardTest extends TestCase
 
         if ($holds) {
             self::assertEquals([new HardConflict(ResourceKind::Room, $this->saal, $concert)], $this->refused($result)->conflicts);
+        } elseif ($soft) {
+            self::assertEquals([new Obstacle(ObstacleType::Soft, ResourceKind::Room, $this->saal, $concert)], $this->refused($result)->warnings, 'A planned event is a soft conflict.');
+            $this->saved($this->confirming($holder($this), $this->refused($result)));
         } else {
-            self::assertIsInt($result, 'A planned or cancelled event is at most a soft conflict.');
+            self::assertIsInt($result, 'A cancelled event is no conflict at all.');
         }
     }
 
@@ -277,7 +293,10 @@ final class BookingGuardTest extends TestCase
             $this->refused($this->bookings->create($this->event(), $this->account))->conflicts,
             'The blocking room is refused while the blocked room is occupied as well.',
         );
-        $this->saved($this->event(['status' => EventStatus::Planned]));
+        $planned = $this->event(['status' => EventStatus::Planned]);
+        $problems = $this->refused($this->bookings->create($planned, $this->account));
+        self::assertEquals([new Obstacle(ObstacleType::Soft, ResourceKind::Room, $this->saal, $apero, $coupling)], $problems->warnings, 'A planned event is a soft conflict through a coupling as well.');
+        $this->saved($this->confirming($planned, $problems));
     }
 
     #[Requirement('FR-BKG-008')]

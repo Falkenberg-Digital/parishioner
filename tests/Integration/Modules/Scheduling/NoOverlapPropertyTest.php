@@ -13,10 +13,12 @@ use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingProblems;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
@@ -111,6 +113,9 @@ final class NoOverlapPropertyTest extends TestCase
                     $id = $ids === [] ? null : $ids[$target % count($ids)];
                     if ($action === 0 || $id === null) {
                         $created = $bookings->create($draft, $this->account);
+                        if ($created instanceof BookingProblems && $created->warnings !== []) {
+                            $created = $bookings->create(self::confirming($draft, $created), $this->account);
+                        }
                         if (is_int($created)) {
                             $ids[] = $created;
                         }
@@ -118,11 +123,19 @@ final class NoOverlapPropertyTest extends TestCase
                         $bookings->delete($id, $this->account);
                         $ids = array_values(array_diff($ids, [$id]));
                     } elseif ($bookings->find($id)?->kind === $draft->kind) {
-                        $bookings->update($id, $draft, $this->account);
+                        $problems = $bookings->update($id, $draft, $this->account);
+                        if ($problems !== null && $problems->warnings !== []) {
+                            $bookings->update($id, self::confirming($draft, $problems), $this->account);
+                        }
                     }
                 }
                 $this->assertNoOverlap($bookings->all(), (string) json_encode($operations));
             });
+    }
+
+    private static function confirming(BookingDraft $draft, BookingProblems $problems): BookingDraft
+    {
+        return new BookingDraft(...[...get_object_vars($draft), 'confirmed' => array_map(static fn (Obstacle $warning): string => $warning->key(), $problems->warnings)]);
     }
 
     private function draft(int $kind, int $hour, int $hours, int $rooms, bool $equipment): BookingDraft
