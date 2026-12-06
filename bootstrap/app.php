@@ -8,6 +8,8 @@ use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
 use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
 use App\Platform\Http\Correlate;
 use App\Platform\Http\ErrorResponses;
+use App\Platform\Http\LimitRequests;
+use App\Platform\Http\RefuseCredentialsInAddress;
 use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Audit\RecordAuditSource;
 use App\Platform\Infrastructure\Queue\DrainAfterResponse;
@@ -31,15 +33,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Every response: a correlation identifier first, the headers that protect the browser (ADR-0040).
-        $middleware->prepend(Correlate::class);
+        // Every response: a correlation identifier first, the headers that protect the browser (ADR-0040);
+        // then HTTPS and the size of the body (ADR-0042 items 5 and 6).
+        $middleware->prepend([Correlate::class, LimitRequests::class]);
         $middleware->append(SecurityHeaders::class);
         // A request that queued work drains after its response (ADR-0020 item 3, ADR-0036 item 7).
         $middleware->append(DrainAfterResponse::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        // The tenant comes from the host name, before cookies, the session and every route (ADR-0031 item 5).
-        $middleware->web(prepend: [ResolveTenant::class, RecordAuditSource::class]);
+        // The tenant comes from the host name, before cookies, the session and every route (ADR-0031 item 5);
+        // a credential in the address is refused before the session is read (ADR-0042 item 2).
+        $middleware->web(prepend: [ResolveTenant::class, RecordAuditSource::class, RefuseCredentialsInAddress::class]);
 
         $middleware->web(append: [
             // Before anything reads the signed-in account: a session past its limits ends here (ADR-0033 item 1).

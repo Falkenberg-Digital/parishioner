@@ -35,7 +35,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // No route serves stored files by path (ADR-0042 item 1); uploads bring their own route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

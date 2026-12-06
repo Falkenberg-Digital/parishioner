@@ -30,6 +30,7 @@
     let {
         name,
         nameLength,
+        externalOrigins,
         settings,
         languages,
         zones,
@@ -37,6 +38,7 @@
     }: {
         name: string;
         nameLength: number;
+        externalOrigins: string[];
         settings: Settings;
         languages: string[];
         zones: string[];
@@ -203,4 +205,22 @@
             </Button>
         {/snippet}
     </Form>
+
+    <section aria-labelledby="origins_heading" class="space-y-2" data-test="external-origins">
+        <h2 id="origins_heading" class="text-sm font-medium">
+            {t('admin.settings.origins')}
+        </h2>
+        <p class="text-sm text-muted-foreground">
+            {t('admin.settings.origins_hint')}
+        </p>
+        {#if externalOrigins.length === 0}
+            <p class="text-sm">{t('admin.settings.origins_none')}</p>
+        {:else}
+            <ul class="list-disc pl-5 text-sm">
+                {#each externalOrigins as origin (origin)}
+                    <li>{origin}</li>
+                {/each}
+            </ul>
+        {/if}
+    </section>
 </div>

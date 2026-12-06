@@ -127,4 +127,24 @@ final class SecurityHeadersTest extends TestCase
 
         self::assertStringContainsString('script-src \'self\' http://[::1]:5173;', (string) $this->handle()->headers->get('Content-Security-Policy'));
     }
+
+    #[Requirement('NFR-PRIV-009')]
+    public function test_configured_external_origins_join_images_and_connections_only(): void
+    {
+        $policy = SecurityHeaders::policy(null, ['https://a.example', 'https://b.example']);
+
+        self::assertStringContainsString("img-src 'self' data: https://a.example https://b.example;", $policy);
+        self::assertStringContainsString("connect-src 'self' https://a.example https://b.example;", $policy);
+        self::assertStringContainsString("script-src 'self';", $policy);
+        self::assertSame($policy, SecurityHeaders::headers(null, false, ['https://a.example', 'https://b.example'])['Content-Security-Policy']);
+    }
+
+    #[Requirement('NFR-PRIV-009')]
+    public function test_the_configured_origins_reach_every_response_and_text_only(): void
+    {
+        config(['security.external_origins' => [42, 'https://maps.example']]);
+
+        self::assertSame(['https://maps.example'], SecurityHeaders::externalOrigins());
+        self::assertSame(SecurityHeaders::policy(null, ['https://maps.example']), $this->handle()->headers->get('Content-Security-Policy'));
+    }
 }

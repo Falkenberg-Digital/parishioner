@@ -755,6 +755,24 @@
         "date": "2026-12-06",
         "source": "d06fe105a3133cb0"
     },
+    "admin.settings.origins": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "89d619e8d99f61d3"
+    },
+    "admin.settings.origins_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7278a5ad4655fc59"
+    },
+    "admin.settings.origins_none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dc937b59892604f5"
+    },
     "admin.settings.region": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -808,6 +826,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "6725e7bbcd28f3a8"
+    },
+    "audit.action.access.refused": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "07edbc210200672d"
     },
     "audit.action.accounts.deactivated": {
         "state": "machine",
@@ -1007,6 +1031,12 @@
         "date": "2026-12-06",
         "source": "21a19a4af69f4ef4"
     },
+    "audit.action.request.refused": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d4b4a45100ea9d7c"
+    },
     "audit.action.settings.changed": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1115,6 +1145,18 @@
         "date": "2026-12-06",
         "source": "e3b89e9d33f88e52"
     },
+    "errors.400.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f050fd3e753a8541"
+    },
+    "errors.400.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d4b4a45100ea9d7c"
+    },
     "errors.403.text": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1138,6 +1180,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "a469ab4ca4e55bf5"
+    },
+    "errors.413.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c18930e240b0021c"
+    },
+    "errors.413.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0e9c59e698b32ccb"
     },
     "errors.419.text": {
         "state": "machine",

@@ -30,9 +30,7 @@ final readonly class RegionalSettings implements Regional
      */
     public function save(array $values): void
     {
-        foreach (array_intersect_key($values, array_flip(RegionalPreferences::KEYS)) as $key => $value) {
-            $this->settings->put($key, $value);
-        }
+        $this->settings->putMany(array_intersect_key($values, array_flip(RegionalPreferences::KEYS)));
     }
 
     /** @return list<string> */
