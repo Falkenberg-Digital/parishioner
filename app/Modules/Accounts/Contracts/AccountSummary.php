@@ -14,5 +14,6 @@ final readonly class AccountSummary
         public AccountStatus $status,
         public bool $twoFactorEnabled,
         public bool $mustChangePassword = false,
+        public ?string $language = null,
     ) {}
 }

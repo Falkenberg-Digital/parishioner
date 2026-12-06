@@ -45,16 +45,3 @@ export function formatRemaining(seconds: number): string {
 
     return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
-
-/** An instant in Unix seconds as a date and time in the interface's language. */
-export function formatInstant(
-    seconds: number,
-    language: string,
-    timeZone?: string,
-): string {
-    return new Intl.DateTimeFormat(language, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone,
-    }).format(new Date(seconds * 1000));
-}

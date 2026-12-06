@@ -24,6 +24,24 @@ final readonly class TenantSettings
         return is_string($value) ? $value : null;
     }
 
+    /**
+     * Several values in one query; a key that was never set reads as null.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, string|null>
+     */
+    public function many(array $keys): array
+    {
+        $values = array_fill_keys($keys, null);
+        foreach ($this->databases->connection()->table('settings')->whereIn('key', $keys)->get(['key', 'value']) as $row) {
+            if (is_string($row->key ?? null) && is_string($row->value ?? null)) {
+                $values[$row->key] = $row->value;
+            }
+        }
+
+        return $values;
+    }
+
     public function put(string $key, string $value): void
     {
         $this->databases->connection()->transaction(function () use ($key, $value): void {

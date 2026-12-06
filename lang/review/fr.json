@@ -509,6 +509,90 @@
         "date": "2026-12-06",
         "source": "40b2fd9b365e8e8c"
     },
+    "admin.settings.date_order": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b8f054b563c15e58"
+    },
+    "admin.settings.date_order_dmy": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "93bf6689604c9892"
+    },
+    "admin.settings.date_order_locale": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0744fef09cbcfc3d"
+    },
+    "admin.settings.date_order_mdy": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "fd9aa6c4ea336afb"
+    },
+    "admin.settings.date_order_ymd": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "48bc787b5f36bffc"
+    },
+    "admin.settings.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3c660d268bd05fc8"
+    },
+    "admin.settings.languages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "318655cea4bd2096"
+    },
+    "admin.settings.languages_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1e5d585ea1b11117"
+    },
+    "admin.settings.region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "701d021d08c54579"
+    },
+    "admin.settings.region_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7d19eee7c85b9567"
+    },
+    "admin.settings.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dc9927bece38cfc4"
+    },
+    "admin.settings.time_zone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b9fe1464783e1c0d"
+    },
+    "admin.settings.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "74a883a037bc227f"
+    },
+    "admin.settings.week_start": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "59e1621c5226e0de"
+    },
     "appearance.dark": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -556,6 +640,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "0dac9fbcde393056"
+    },
+    "audit.action.accounts.language-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "42cfc74a6f1b76a5"
     },
     "audit.action.accounts.one-time-password-issued": {
         "state": "machine",
@@ -1055,6 +1145,12 @@
         "date": "2026-12-05",
         "source": "3f9abc8733ba366a"
     },
+    "nav.tenant_settings": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "74a883a037bc227f"
+    },
     "pagination.next": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1271,11 +1367,47 @@
         "date": "2026-12-05",
         "source": "d696a35bdd1883da"
     },
+    "settings.profile.language": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a4fe65264ef7dbb3"
+    },
+    "settings.profile.language_browser": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d033537375343180"
+    },
+    "settings.profile.language_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0445fd0b254b5e46"
+    },
+    "settings.profile.language_heading": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a4fe65264ef7dbb3"
+    },
     "settings.profile.name": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "dcd1d5223f73b3a9"
+    },
+    "settings.profile.time_zone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b9fe1464783e1c0d"
+    },
+    "settings.profile.time_zone_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e87d28706531071a"
     },
     "settings.profile.title": {
         "state": "machine",

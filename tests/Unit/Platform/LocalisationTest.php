@@ -6,12 +6,16 @@ namespace Tests\Unit\Platform;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Platform\Localisation\AccountLanguages;
 use App\Platform\Localisation\LocaleNegotiator;
 use App\Platform\Localisation\Messages;
+use App\Platform\Localisation\Regional;
+use App\Platform\Localisation\RegionalPreferences;
 use App\Platform\Localisation\SetLocale;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Time\Clock;
 use App\Platform\Time\SystemClock;
+use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -26,8 +30,11 @@ use Tests\TestCase;
 #[CoversClass(PlatformServiceProvider::class)]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(LocaleNegotiator::class)]
+#[UsesClass(RegionalPreferences::class)]
 #[UsesClass(PeopleServiceProvider::class)]
 #[Requirement('NFR-I18N-001')]
+#[Requirement('NFR-I18N-002')]
+#[Requirement('NFR-I18N-003')]
 final class LocalisationTest extends TestCase
 {
     /** @return iterable<string, array{string, string}> */
@@ -61,29 +68,66 @@ final class LocalisationTest extends TestCase
         self::assertSame([], Messages::forLocale('xx'));
     }
 
-    /** @return iterable<string, array{bool, ?string, string, string}> */
+    /** @return iterable<string, array{bool, ?string, string, string, list<string>, ?string}> */
     public static function requests(): iterable
     {
-        yield 'German' => [false, 'de-CH,de;q=0.9', 'de', 'de'];
-        yield 'no header' => [false, null, 'en', 'en'];
-        yield 'pseudo outside production' => [false, 'en-XA', 'en_XA', 'en-XA'];
-        yield 'no pseudo in production' => [true, 'en-XA', 'en', 'en'];
+        yield 'German' => [false, 'de-CH,de;q=0.9', 'de', 'de', ['en', 'de'], null];
+        yield 'no header' => [false, null, 'en', 'en', ['en', 'de'], null];
+        yield 'a language the tenant has not enabled' => [false, 'fr-CH,fr;q=0.9,de;q=0.5', 'de', 'de', ['en', 'de'], null];
+        yield 'pseudo outside production' => [false, 'en-XA', 'en_XA', 'en-XA', ['en'], null];
+        yield 'no pseudo in production' => [true, 'en-XA', 'en', 'en', ['en'], null];
+        yield 'the account language before the header' => [false, 'de', 'it', 'it', ['en', 'de', 'it'], 'it'];
+        yield 'English when the account language is not enabled' => [false, 'de', 'en', 'en', ['en', 'de'], 'fr'];
     }
 
+    /** @param list<string> $enabled */
     #[DataProvider('requests')]
-    public function test_the_middleware_sets_the_locale_and_the_headers(bool $production, ?string $header, string $locale, string $contentLanguage): void
+    public function test_the_middleware_sets_the_locale_and_the_headers(bool $production, ?string $header, string $locale, string $contentLanguage, array $enabled, ?string $accountLanguage): void
     {
         $this->app->detectEnvironment(fn (): string => $production ? 'production' : 'testing');
         $request = Request::create('/');
         if ($header !== null) {
             $request->headers->set('Accept-Language', $header);
         }
+        if ($accountLanguage !== null) {
+            $request->setUserResolver(fn (): GenericUser => new GenericUser(['id' => 7]));
+        }
 
-        $response = (new SetLocale)->handle($request, fn (): Response => new Response('ok'));
+        $response = self::middleware($enabled, [7 => $accountLanguage])->handle($request, fn (): Response => new Response('ok'));
 
         self::assertSame($locale, $this->app->getLocale());
         self::assertSame($contentLanguage, $response->headers->get('Content-Language'));
         self::assertSame(['Accept-Language'], $response->getVary());
+    }
+
+    /**
+     * @param  list<string>  $enabled
+     * @param  array<int, ?string>  $languages
+     */
+    private static function middleware(array $enabled, array $languages): SetLocale
+    {
+        $regional = new readonly class($enabled) implements Regional
+        {
+            /** @param list<string> $enabled */
+            public function __construct(private array $enabled) {}
+
+            public function current(): RegionalPreferences
+            {
+                return new RegionalPreferences($this->enabled, 'CH', 'Europe/Zurich', 'locale', 1);
+            }
+        };
+        $accounts = new readonly class($languages) implements AccountLanguages
+        {
+            /** @param array<int, ?string> $languages */
+            public function __construct(private array $languages) {}
+
+            public function languageOf(int $account): ?string
+            {
+                return $this->languages[$account] ?? null;
+            }
+        };
+
+        return new SetLocale($regional, $accounts);
     }
 
     public function test_the_platform_binds_the_system_clock_once(): void

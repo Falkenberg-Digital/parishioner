@@ -15,7 +15,7 @@
     import { Label } from '@/components/ui/label';
     import { auditChanges, dayOf, daySpan } from '@/lib/audit';
     import { locale, t, tc } from '@/lib/i18n';
-    import { formatInstant } from '@/lib/session';
+    import { formatDateTime, formatting } from '@/lib/format';
 
     type AuditEntry = {
         id: number;
@@ -62,14 +62,14 @@
     $effect.pre(() => {
         account = String(filters.account ?? '');
         action = filters.action ?? '';
-        from = dayOf(filters.from);
-        until = dayOf(filters.until, -1);
+        from = dayOf(filters.from, 0, formatting().timeZone);
+        until = dayOf(filters.until, -1, formatting().timeZone);
     });
 
     const pages = $derived(Math.max(1, Math.ceil(total / perPage)));
 
     function query(page: number) {
-        const span = daySpan(from, until);
+        const span = daySpan(from, until, formatting().timeZone);
         const values: Record<string, string | number> = { page };
 
         if (account !== '') {
@@ -187,7 +187,7 @@
                     {#each records as record (record.id)}
                         <tr data-test="audit-record" class="align-top">
                             <td class="px-4 py-2 whitespace-nowrap">
-                                {formatInstant(record.occurredAt, locale())}
+                                {formatDateTime(record.occurredAt, formatting())}
                             </td>
                             <td class="px-4 py-2">
                                 {record.actor ?? t('admin.audit.nobody')}

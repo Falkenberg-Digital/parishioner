@@ -14,13 +14,15 @@ use App\Modules\Accounts\Domain\PasswordPolicy;
 use App\Modules\Accounts\Domain\PasswordRule;
 use App\Modules\Accounts\Domain\Username;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantSettings;
+use App\Platform\Localisation\AccountLanguages;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
 /** The accounts of the current tenant's database (ADR-0032 items 3, 4 and 7); every change is audited (ADR-0035). */
-final readonly class AccountStore implements Accounts
+final readonly class AccountStore implements AccountLanguages, Accounts
 {
     public function __construct(private PasswordPolicy $policy, private HolderIdentity $holders, private TenantSettings $settings, private SessionTable $sessions, private SignInAttempts $attempts, private AuditTrail $audit) {}
 
@@ -90,6 +92,26 @@ final readonly class AccountStore implements Accounts
         }
 
         return $problems;
+    }
+
+    public function changeLanguage(int $account, ?string $language): void
+    {
+        if ($language !== null && ! in_array($language, RegionalSettings::shipped(), true)) {
+            throw new InvalidArgumentException("The language {$language} is not shipped.");
+        }
+        DB::transaction(function () use ($account, $language): void {
+            $previous = Account::query()->whereKey($account)->value('locale');
+            if ($previous !== $language && Account::query()->whereKey($account)->update(['locale' => $language]) === 1) {
+                $this->audit->record('accounts.language-changed', 'account', $account, ['language' => $previous], ['language' => $language]);
+            }
+        });
+    }
+
+    public function languageOf(int $account): ?string
+    {
+        $language = Account::query()->whereKey($account)->value('locale');
+
+        return is_string($language) ? $language : null;
     }
 
     public function all(): array

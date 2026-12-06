@@ -297,4 +297,35 @@ final class AccountStoreTest extends TestCase
 
         self::assertSame($status === null ? 0 : 1, DB::table('accounts')->count());
     }
+
+    #[Requirement('NFR-I18N-003')]
+    public function test_an_account_keeps_its_own_language(): void
+    {
+        $account = AccountFactory::new()->create();
+        $store = $this->app->make(AccountStore::class);
+        self::assertNull($store->languageOf($account->id));
+
+        $this->accounts->changeLanguage($account->id, 'it');
+        $this->accounts->changeLanguage($account->id, 'it');
+
+        self::assertSame('it', $store->languageOf($account->id));
+        self::assertSame('it', $this->accounts->find($account->id)?->language);
+        self::assertCount(1, $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'accounts.language-changed'), 1, 10)->records);
+
+        $this->accounts->changeLanguage($account->id, null);
+        self::assertNull($store->languageOf($account->id));
+        self::assertNull($store->languageOf($account->id + 1));
+    }
+
+    public function test_a_language_that_is_not_shipped_is_refused(): void
+    {
+        $account = AccountFactory::new()->create();
+
+        try {
+            $this->accounts->changeLanguage($account->id, 'es');
+            self::fail('A language that is not shipped was stored.');
+        } catch (InvalidArgumentException) {
+            self::assertNull($account->refresh()->locale);
+        }
+    }
 }

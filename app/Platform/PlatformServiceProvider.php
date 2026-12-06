@@ -21,6 +21,7 @@ use App\Platform\Infrastructure\Queue\TenantQueueConnector;
 use App\Platform\Infrastructure\Schedule\ScheduledTasks;
 use App\Platform\Infrastructure\Schedule\ScheduleRuns;
 use App\Platform\Infrastructure\Schedule\ScheduleStep;
+use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\CreateTenantCommand;
 use App\Platform\Infrastructure\Tenancy\MigrateCommand;
@@ -28,6 +29,7 @@ use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
 use App\Platform\Infrastructure\Tenancy\TenantStatusCommand;
+use App\Platform\Localisation\Regional;
 use App\Platform\Outbox\Outbox;
 use App\Platform\Release\ReleaseName;
 use App\Platform\Tenancy\CurrentTenant;
@@ -70,6 +72,9 @@ final class PlatformServiceProvider extends ServiceProvider
             $this->app->make(StringEncrypter::class),
         ));
         $this->app->singleton(TenantSettings::class);
+        // Languages, region and time zone of the tenant (ADR-0038).
+        $this->app->singleton(RegionalSettings::class);
+        $this->app->alias(RegionalSettings::class, Regional::class);
 
         // The audit trail (ADR-0035): who acts comes from the context of the process.
         $this->app->singleton(AuditContext::class);

@@ -1,0 +1,87 @@
+import { page } from '@inertiajs/svelte';
+
+/**
+ * How dates and times are written (ADR-0038 item 4), as every page receives it: the formatting
+ * locale (language and the tenant's region), the tenant's time zone, its date order and the first
+ * day of the week (1 = Monday to 7 = Sunday). The browser's own time zone is never used.
+ */
+export type Formatting = {
+    locale: string;
+    timeZone: string;
+    dateOrder: 'locale' | 'dmy' | 'mdy' | 'ymd';
+    weekStart: number;
+};
+
+/** The formatting context of the current page. */
+export function formatting(): Formatting {
+    return page.props.formatting;
+}
+
+const orders = {
+    dmy: ['day', 'month', 'year'],
+    mdy: ['month', 'day', 'year'],
+    ymd: ['year', 'month', 'day'],
+} as const;
+
+/** The date of an instant in Unix seconds, in the tenant's zone and date order. */
+export function formatDate(seconds: number, format: Formatting): string {
+    const date = new Date(seconds * 1000);
+    if (format.dateOrder === 'locale') {
+        return new Intl.DateTimeFormat(format.locale, {
+            dateStyle: 'medium',
+            timeZone: format.timeZone,
+        }).format(date);
+    }
+
+    // Numeric parts in the tenant's order, joined by the separator the locale uses.
+    const parts = new Intl.DateTimeFormat(format.locale, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: format.timeZone,
+    }).formatToParts(date);
+    const separator =
+        parts.find((part) => part.type === 'literal')?.value ?? '.';
+    const value = (type: string) =>
+        parts.find((part) => part.type === type)?.value ?? '';
+
+    return orders[format.dateOrder].map(value).join(separator);
+}
+
+/** The time of day of an instant in Unix seconds, in the tenant's zone. */
+export function formatTime(seconds: number, format: Formatting): string {
+    return new Intl.DateTimeFormat(format.locale, {
+        timeStyle: 'short',
+        timeZone: format.timeZone,
+    }).format(new Date(seconds * 1000));
+}
+
+/** Date and time of an instant in Unix seconds, in the tenant's zone and date order. */
+export function formatDateTime(seconds: number, format: Formatting): string {
+    if (format.dateOrder === 'locale') {
+        return new Intl.DateTimeFormat(format.locale, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: format.timeZone,
+        }).format(new Date(seconds * 1000));
+    }
+
+    return `${formatDate(seconds, format)} ${formatTime(seconds, format)}`;
+}
+
+/** The days of the week in the tenant's order, as numbers 1 = Monday to 7 = Sunday. */
+export function weekDays(format: Formatting): number[] {
+    return Array.from(
+        { length: 7 },
+        (_, index) => ((format.weekStart - 1 + index) % 7) + 1,
+    );
+}
+
+/** The name of a day of the week, 1 = Monday to 7 = Sunday, in the formatting locale. */
+export function weekDayName(day: number, format: Formatting): string {
+    // 5 January 2026 was a Monday.
+    return new Intl.DateTimeFormat(format.locale, {
+        weekday: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
+}

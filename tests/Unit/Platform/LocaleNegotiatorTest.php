@@ -12,6 +12,7 @@ use Tests\Support\Requirement;
 
 #[CoversClass(LocaleNegotiator::class)]
 #[Requirement('NFR-I18N-002')]
+#[Requirement('NFR-I18N-003')]
 final class LocaleNegotiatorTest extends TestCase
 {
     /** @return iterable<string, array{?string, string}> */
@@ -51,5 +52,20 @@ final class LocaleNegotiatorTest extends TestCase
     public function test_the_fallback_need_not_be_available(): void
     {
         self::assertSame('xx', (new LocaleNegotiator([], 'xx'))->negotiate('de'));
+    }
+
+    /** @return iterable<string, array{?string, ?string, string}> */
+    public static function choices(): iterable
+    {
+        yield 'the account language wins over the header' => ['it', 'de', 'it'];
+        yield 'an account language that is not available gives the fallback' => ['es', 'de', 'en'];
+        yield 'without an account language the header decides' => [null, 'de', 'de'];
+        yield 'without either the fallback' => [null, null, 'en'];
+    }
+
+    #[DataProvider('choices')]
+    public function test_it_chooses_the_account_language_first(?string $account, ?string $header, string $expected): void
+    {
+        self::assertSame($expected, (new LocaleNegotiator(['en', 'de', 'it'], 'en'))->choose($account, $header));
     }
 }

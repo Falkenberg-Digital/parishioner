@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Formatting } from '@/lib/format';
 import type { SessionDeadlines } from '@/lib/session';
 
 // Extend ImportMeta interface for Vite...
@@ -24,6 +25,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             i18n: { locale: string; messages: Record<string, string> };
+            formatting: Formatting;
             session: SessionDeadlines | null;
             [key: string]: unknown;
         };

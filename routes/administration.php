@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\InvitationsController;
+use App\Adapters\Http\Administration\RegionalSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Administration of the tenant: only for holders of administer tenant (ADR-0034 item 4).
@@ -21,5 +22,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::delete('invitations/{invitation}', [InvitationsController::class, 'withdraw'])->whereNumber('invitation')->name('invitations.withdraw');
     Route::post('invitations/{invitation}/send', [InvitationsController::class, 'sendAgain'])->whereNumber('invitation')->name('invitations.send');
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
+    Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
 });

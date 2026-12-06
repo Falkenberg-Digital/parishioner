@@ -10,17 +10,18 @@ use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
 use App\Platform\Localisation\Messages;
+use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
-/** The props every page receives: the signed-in account's name and username, and the interface texts. */
+/** The props every page receives: the signed-in account's name and username, the interface texts and the formatting context. */
 final class HandleInertiaRequests extends Middleware
 {
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -35,8 +36,27 @@ final class HandleInertiaRequests extends Middleware
                 'locale' => str_replace('_', '-', app()->getLocale()),
                 'messages' => Messages::forLocale(app()->getLocale()),
             ],
+            'formatting' => $this->formatting(),
             'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * How the browser formats dates and times (ADR-0038 item 4): the formatting locale, the tenant's
+     * time zone, date order and first day of the week.
+     *
+     * @return array{locale: string, timeZone: string, dateOrder: string, weekStart: int}
+     */
+    private function formatting(): array
+    {
+        $regional = $this->regional->current();
+
+        return [
+            'locale' => $regional->formattingLocale(app()->getLocale()),
+            'timeZone' => $regional->timeZone,
+            'dateOrder' => $regional->dateOrder,
+            'weekStart' => $regional->weekStart,
         ];
     }
 

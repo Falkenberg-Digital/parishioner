@@ -23,6 +23,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $password
  * @property AccountStatus $status
  * @property bool $must_change_password
+ * @property string|null $locale
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -50,6 +51,6 @@ final class Account extends Authenticatable
 
     public function summary(): AccountSummary
     {
-        return new AccountSummary($this->id, $this->person_id, $this->username, $this->status, $this->hasEnabledTwoFactorAuthentication(), $this->must_change_password);
+        return new AccountSummary($this->id, $this->person_id, $this->username, $this->status, $this->hasEnabledTwoFactorAuthentication(), $this->must_change_password, $this->locale);
     }
 }
