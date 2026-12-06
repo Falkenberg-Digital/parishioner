@@ -13,6 +13,7 @@ use App\Platform\Infrastructure\Queue\DrainOutcome;
 use App\Platform\Infrastructure\Queue\JobAttempts;
 use App\Platform\Infrastructure\Queue\TenantDatabaseQueue;
 use App\Platform\Infrastructure\Queue\TenantQueueConnector;
+use App\Platform\Infrastructure\Schedule\ScheduledTasks;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Time\Clock;
@@ -53,6 +54,8 @@ final class DrainTest extends TestCase
         $this->clock = new FrozenClock(new DateTimeImmutable('2026-12-07T08:00:00Z'));
         $this->app->instance(Clock::class, $this->clock);
         $this->freezeSecond();
+        // These tests are about the queue; the scheduled tasks have tests of their own.
+        $this->app->instance(ScheduledTasks::class, new ScheduledTasks([]));
     }
 
     private function drain(int $budget = Drain::BUDGET_SECONDS): DrainOutcome

@@ -78,6 +78,7 @@
     "audit.action.accounts.two-factor-enabled": "Audited action.",
     "audit.action.accounts.two-factor-failed": "Audited action.",
     "audit.action.accounts.username-changed": "Audited action.",
+    "audit.action.audit.records-removed": "Audited action: records older than the retention period were removed from the audit trail.",
     "audit.action.settings.changed": "Audited action.",
     "auth.failed": "Sign-in error: wrong username or password, or an account that may not sign in.",
     "auth.password": "Error when a password confirmation fails.",

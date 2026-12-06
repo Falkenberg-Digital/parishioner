@@ -12,7 +12,7 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 use Tests\Support\Requirement;
 
-/** Only the audit store names the trail's table, and it never updates or deletes (ADR-0035 item 4). */
+/** Only the audit store names the trail's table; it never updates, and it deletes only for the retention (ADR-0035 items 4 and 6). */
 #[CoversClass(AuditTable::class)]
 final class AuditTableOwnershipTest extends TestCase
 {
@@ -49,11 +49,25 @@ final class AuditTableOwnershipTest extends TestCase
     }
 
     #[Requirement('NFR-SEC-037')]
-    public function test_the_audit_store_only_inserts_and_reads(): void
+    public function test_the_audit_store_inserts_reads_and_deletes_only_in_its_retention_method(): void
     {
         $source = (string) file_get_contents(dirname(__DIR__, 4).'/'.self::OWNER);
 
-        self::assertDoesNotMatchRegularExpression('/->(update|delete|truncate|upsert|updateOrInsert|increment|decrement)\(/', $source);
+        self::assertDoesNotMatchRegularExpression('/->(update|truncate|upsert|updateOrInsert|increment|decrement|forceDelete)\(/', $source);
         self::assertStringContainsString('->insert(', $source);
+        self::assertSame(1, substr_count($source, '->delete('));
+        self::assertMatchesRegularExpression('/public function expire\(DateTimeImmutable \$before\): int\s*\{\s*return [^;]*->delete\(\);\s*\}/', $source);
+    }
+
+    #[Requirement('NFR-SEC-038')]
+    public function test_only_the_retention_task_removes_records(): void
+    {
+        $root = dirname(__DIR__, 4);
+        $expiring = array_values(array_filter(
+            self::sources(),
+            static fn (string $path): bool => str_contains((string) file_get_contents("{$root}/{$path}"), '->expire('),
+        ));
+
+        self::assertSame(['app/Platform/Infrastructure/Audit/AuditRetention.php'], $expiring);
     }
 }

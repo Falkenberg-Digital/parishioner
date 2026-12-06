@@ -699,14 +699,14 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-001 | Must | Agreed | P1 | Repository | 2 | complete |
 | NFR-OPS-002 | Must | Agreed | P6 | Repository | 12 | complete |
 | NFR-OPS-003 | Must | Agreed | P1 | Platform | 1 | complete |
-| NFR-OPS-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-004 | Must | Agreed | P1 | Platform | 2 | complete |
 | NFR-OPS-005 | Must | Agreed | P1 | Platform | 2 | complete |
-| NFR-OPS-006 | Must | Agreed | P1 | Platform | 10 | complete |
-| NFR-OPS-007 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-006 | Must | Agreed | P1 | Platform | 11 | complete |
+| NFR-OPS-007 | Must | Agreed | P1 | Platform | 5 | complete |
 | NFR-OPS-008 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-OPS-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-OPS-011 | Must | Agreed | P1 | Repository | 37 | complete |
+| NFR-OPS-011 | Must | Agreed | P1 | Repository | 40 | complete |
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | 0 | not implemented |
@@ -714,7 +714,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-016 | Should | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-017 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-018 | Should | Agreed | P6 | Repository | 0 | not implemented |
-| NFR-OPS-019 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-019 | Must | Agreed | P1 | Platform | 4 | complete |
 | NFR-OPS-020 | Must | Agreed | P1 | Platform | 3 | complete |
 | NFR-PERF-001 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PERF-002 | Must | Open | P3 | Lists | 0 | not implemented |
@@ -798,7 +798,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-035 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | NFR-SEC-036 | Must | Agreed | P1 | Http | 0 | not implemented |
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | 10 | complete |
-| NFR-SEC-038 | Must | Open | P1 | Platform | 0 | not implemented |
+| NFR-SEC-038 | Must | Open | P1 | Platform | 7 | complete |
 | NFR-SEC-039 | Should | Open | P1 | Platform | 0 | not implemented |
 | NFR-SEC-040 | Must | Agreed | P0 | Repository | 17 | complete |
 | NFR-SEC-041 | Must | Agreed | P0 | Repository | 7 | complete |

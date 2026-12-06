@@ -19,7 +19,8 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The `audit_records` table of the current tenant (ADR-0035 item 2). The only code that names the
- * table: it inserts and never updates; an architecture test keeps it that way (item 4).
+ * table: it inserts and never updates, and deletes only for the retention (items 4 and 6); an
+ * architecture test keeps it that way.
  */
 final readonly class AuditTable implements AuditTrail
 {
@@ -42,6 +43,16 @@ final readonly class AuditTable implements AuditTrail
             'channel' => $this->context->channel()->value,
             'address' => $this->context->address(),
         ]);
+    }
+
+    /**
+     * Removes the records that occurred before the moment, for the retention task only (ADR-0035 item 6).
+     *
+     * @return int the number removed
+     */
+    public function expire(DateTimeImmutable $before): int
+    {
+        return $this->db()->table(self::TABLE)->where('occurred_at', '<', $before)->delete();
     }
 
     public function actions(): array

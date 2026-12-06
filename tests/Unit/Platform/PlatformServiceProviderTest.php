@@ -8,19 +8,26 @@ use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
+use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Outbox\OutboxRelay;
+use App\Platform\Infrastructure\Outbox\OutboxTable;
 use App\Platform\Infrastructure\Queue\Drain;
 use App\Platform\Infrastructure\Queue\DrainAddress;
 use App\Platform\Infrastructure\Queue\DrainAfterResponse;
 use App\Platform\Infrastructure\Queue\JobAttempts;
 use App\Platform\Infrastructure\Queue\TenantDatabaseQueue;
 use App\Platform\Infrastructure\Queue\TenantQueueConnector;
+use App\Platform\Infrastructure\Schedule\ScheduledTasks;
+use App\Platform\Infrastructure\Schedule\ScheduleRuns;
+use App\Platform\Infrastructure\Schedule\ScheduleStep;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
+use App\Platform\Outbox\Outbox;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Release\ReleaseName;
 use App\Platform\Tenancy\CurrentTenant;
@@ -75,6 +82,12 @@ use Tests\TestCase;
 #[UsesClass(JobAttempts::class)]
 #[UsesClass(FrozenClock::class)]
 #[UsesClass(Drain::class)]
+#[UsesClass(OutboxRelay::class)]
+#[UsesClass(OutboxTable::class)]
+#[UsesClass(ScheduleStep::class)]
+#[UsesClass(ScheduledTasks::class)]
+#[UsesClass(ScheduleRuns::class)]
+#[UsesClass(AuditRetention::class)]
 #[UsesClass(DrainAddress::class)]
 #[UsesClass(DrainAfterResponse::class)]
 #[UsesClass(TenantDatabaseQueue::class)]
@@ -188,7 +201,7 @@ final class PlatformServiceProviderTest extends TestCase
     /** @return iterable<string, array{class-string}> */
     public static function drainServices(): iterable
     {
-        foreach ([JobAttempts::class, Drain::class, DrainAfterResponse::class, DrainAddress::class] as $class) {
+        foreach ([JobAttempts::class, Drain::class, DrainAfterResponse::class, DrainAddress::class, OutboxTable::class] as $class) {
             yield class_basename($class) => [$class];
         }
     }
@@ -200,6 +213,26 @@ final class PlatformServiceProviderTest extends TestCase
     {
         self::assertInstanceOf($class, $this->app->make($class));
         self::assertSame($this->app->make($class), $this->app->make($class));
+    }
+
+    #[Requirement('NFR-OPS-007')]
+    public function test_every_drain_relays_the_outboxes_first(): void
+    {
+        $steps = (new ReflectionProperty(Drain::class, 'steps'))->getValue($this->app->make(Drain::class));
+
+        self::assertIsArray($steps);
+        self::assertSame([OutboxRelay::class, ScheduleStep::class], array_map(static fn (object $step): string => $step::class, $steps));
+        self::assertSame($this->app->make(OutboxTable::class), $this->app->make(Outbox::class));
+    }
+
+    #[Requirement('NFR-SEC-038')]
+    public function test_the_audit_retention_is_a_scheduled_task(): void
+    {
+        $tasks = $this->app->make(ScheduledTasks::class);
+
+        self::assertInstanceOf(AuditRetention::class, $tasks->find('audit.retention'));
+        self::assertSame($tasks, $this->app->make(ScheduledTasks::class));
+        self::assertSame($this->app->make(ScheduleRuns::class), $this->app->make(ScheduleRuns::class));
     }
 
     #[Requirement('NFR-OPS-006')]
