@@ -12,6 +12,7 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
@@ -168,6 +169,39 @@ final class BookingsTest extends TestCase
 
         $this->post(route('bookings.store'), [...$probe, 'confirmed' => ["soft:room:{$this->saal}:{$concert}"]])->assertSessionHasNoErrors();
         self::assertCount(2, $this->bookings()->all());
+    }
+
+    #[Requirement('FR-EVT-030')]
+    public function test_a_resembling_booking_is_named_with_title_start_organizer_and_rooms_and_saved_once_confirmed(): void
+    {
+        $first = $this->stored($this->organizer(), ['contact_internal_only' => '0']);
+        $again = $this->form(['rooms' => [$this->foyer]]);
+
+        $response = $this->post(route('bookings.store'), $again)->assertSessionHasErrors(['duplicates' => __('bookings.problem.resembles')]);
+        self::assertSame([[
+            'key' => "duplicate:{$first}",
+            'id' => $first,
+            'title' => 'Adventskonzert',
+            'start' => strtotime('2026-12-20 16:00 UTC'),
+            'organizer' => 'Anna Muster',
+            'rooms' => ['STM-SAAL'],
+        ]], $response->getSession()?->get('inertia.flash_data')['duplicates'] ?? null);
+        self::assertCount(1, $this->bookings()->all(), 'Nothing is written before the confirmation.');
+
+        $this->post(route('bookings.store'), [...$again, 'confirmed' => ["duplicate:{$first}"]])->assertSessionHasNoErrors();
+        self::assertCount(2, $this->bookings()->all());
+    }
+
+    #[Requirement('FR-EVT-030')]
+    public function test_the_duplicate_warning_keeps_an_organizer_marked_internal_from_those_who_may_not_see_it(): void
+    {
+        $first = $this->stored($this->organizer());
+        $this->actingAs($this->account([new Grant(Permission::CreateBookings, [$this->martin])]));
+
+        $response = $this->post(route('bookings.store'), $this->form(['rooms' => []]))->assertSessionHasErrors(['duplicates']);
+        $flashed = $response->getSession()?->get('inertia.flash_data')['duplicates'] ?? null;
+        self::assertIsArray($flashed);
+        self::assertSame([$first, null], [$flashed[0]['id'] ?? null, $flashed[0]['organizer'] ?? null]);
     }
 
     #[Requirement('FR-EVT-001')]
@@ -427,5 +461,41 @@ final class BookingsTest extends TestCase
 
         $this->actingAs($account);
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('booking.createdBy', null));
+    }
+
+    #[Requirement('FR-EVT-021')]
+    #[Requirement('FR-ADM-018')]
+    public function test_the_form_offers_the_active_publication_areas_and_the_booking_shows_the_chosen_ones(): void
+    {
+        $catalogs = $this->app->make(BookingCatalogs::class);
+        $services = $catalogs->addArea('Gottesdienste', AreaLayer::Website, null);
+        self::assertIsInt($services);
+        $family = $catalogs->addArea('Familien', AreaLayer::Website, $services);
+        $letter = $catalogs->addArea('Wochenbrief', AreaLayer::Newsletter, null);
+        self::assertIsInt($family);
+        self::assertIsInt($letter);
+        $organizer = $this->organizer();
+        $this->actingAs($organizer);
+
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->where('publicationAreas', [
+            ['id' => $services, 'name' => __('catalogs.layer.website').': Gottesdienste', 'active' => true],
+            ['id' => $family, 'name' => __('catalogs.layer.website').': Gottesdienste › Familien', 'active' => true],
+            ['id' => $letter, 'name' => __('catalogs.layer.newsletter').': Wochenbrief', 'active' => true],
+        ]));
+
+        $id = $this->stored($organizer, ['publication_areas' => [$family, $letter]]);
+        self::assertSame([$family, $letter], $this->bookings()->find($id)?->publicationAreas);
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.publicationAreas', [__('catalogs.layer.website').': Gottesdienste › Familien', __('catalogs.layer.newsletter').': Wochenbrief']));
+
+        self::assertNull($catalogs->setActive(CatalogKind::PublicationArea, $letter, false));
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->has('publicationAreas', 2));
+        $this->get(route('bookings.edit', $id))->assertInertia(fn (Assert $page) => $page
+            ->has('publicationAreas', 3)
+            ->where('publicationAreas.2.active', false)
+            ->where('booking.publication_areas', [$family, $letter]));
+        $this->post(route('bookings.store'), $this->form(['title' => 'Vesper', 'publication_areas' => [$letter]]))
+            ->assertSessionHasErrors(['publication_areas' => __('bookings.problem.inactive_entry')]);
+        $this->post(route('bookings.store'), $this->form(['title' => 'Vesper', 'publication_areas' => ['x']]))->assertSessionHasErrors('publication_areas.0');
     }
 }

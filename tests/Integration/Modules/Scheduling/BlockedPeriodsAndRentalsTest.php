@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
@@ -289,5 +290,16 @@ final class BlockedPeriodsAndRentalsTest extends TestCase
         $this->created($this->rental(['title' => 'Taufe']), $booker);
 
         self::assertSame([], array_values(array_filter(array_keys(get_object_vars($this->bookings->find($id) ?? self::fail('Gone.'))), static fn (string $field): bool => (bool) preg_match('/price|contract|invoice/i', $field))));
+    }
+
+    #[Requirement('FR-EVT-021')]
+    public function test_a_blocked_period_carries_no_publication_area(): void
+    {
+        $area = $this->app->make(BookingCatalogs::class)->addArea('Gottesdienste', AreaLayer::Website, null);
+        self::assertIsInt($area);
+
+        $id = $this->created($this->blocked(['publicationAreas' => [$area]]), $this->maintainer());
+
+        self::assertSame([], $this->bookings->find($id)?->publicationAreas);
     }
 }

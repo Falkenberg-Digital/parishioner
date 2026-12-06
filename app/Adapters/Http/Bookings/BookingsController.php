@@ -73,13 +73,17 @@ final readonly class BookingsController
         private Series $series,
         private SeriesController $seriesPages,
         private CatalogNames $catalogNames,
+        private BookingFilter $filter,
     ) {}
 
     public function index(Request $request): Response
     {
-        $bookings = $this->bookings->all();
+        $all = $this->bookings->all();
         $rooms = $this->roomCodes();
-        $positions = self::positions($bookings);
+        $positions = self::positions($all);
+        $criteria = $this->criteria();
+        $filter = $this->filter->read($request->query(), $criteria);
+        $bookings = $this->filter->apply($filter, $all, $positions);
 
         return Inertia::render('bookings/Bookings', [
             'bookings' => array_map(fn (Booking $booking): array => [
@@ -96,9 +100,45 @@ final readonly class BookingsController
                 'equipmentApproval' => $booking->equipmentApproval->value,
                 'series' => $positions[$booking->id] ?? 'none',
             ], $bookings),
+            'total' => count($all),
+            'criteria' => $criteria,
+            'filter' => (object) $filter,
+            'refusal' => $this->filter->refusal($filter),
             'mayCreate' => $this->bookings->mayCreate(self::account($request)),
             'creatable' => array_map(static fn (BookingKind $kind): string => $kind->value, $this->bookings->creatableKinds(self::account($request))),
         ]);
+    }
+
+    /**
+     * The criteria of the list filter with their applicable kinds and the values on offer
+     * (ADR-0064 items 1 and 4); deactivated entries stay on offer because bookings still carry them.
+     *
+     * @return list<array{name: string, kinds: list<string>, options: list<array{value: string, label: string}>}>
+     */
+    private function criteria(): array
+    {
+        $text = static fn (string $key): string => is_string($shown = __($key)) ? $shown : $key;
+        $entries = fn (CatalogKind $kind): array => array_map(fn (CatalogEntry $entry): array => ['value' => (string) $entry->id, 'label' => $this->entryName($entry)], array_values($this->entries($kind)));
+        $options = [
+            'booking_kind' => array_map(static fn (BookingKind $kind): array => ['value' => $kind->value, 'label' => $text('bookings.kind.'.$kind->value)], BookingKind::cases()),
+            'parishes' => array_map(static fn (ParishSummary $parish): array => ['value' => (string) $parish->id, 'label' => $parish->name], $this->parishes->all()),
+            'rooms' => array_map(static fn (RoomSummary $room): array => ['value' => (string) $room->id, 'label' => $room->shortCode.' '.$room->name], $this->resources->rooms()),
+            'equipment' => array_map(static fn (EquipmentSummary $piece): array => ['value' => (string) $piece->id, 'label' => $piece->name], $this->resources->equipment()),
+            'status' => array_map(static fn (EventStatus $status): array => ['value' => $status->value, 'label' => $text('bookings.status.'.$status->value)], EventStatus::cases()),
+            'publication_areas' => [
+                ['value' => 'none', 'label' => $text('bookings.filter.no_area')],
+                ...array_map(static fn (array $area): array => ['value' => (string) $area['id'], 'label' => $area['name']], $this->areas()),
+            ],
+            'occurrence_position' => array_map(static fn (string $position): array => ['value' => $position, 'label' => $text('series.position.'.$position)], ['none', 'member', 'first']),
+            'rental_status' => $entries(CatalogKind::RentalStatus),
+            'blocked_reason' => $entries(CatalogKind::BlockReason),
+        ];
+
+        return array_map(fn (string $name): array => [
+            'name' => $name,
+            'kinds' => $this->filter->kinds($name),
+            'options' => $options[$name] ?? [],
+        ], $this->filter->names());
     }
 
     public function create(Request $request): Response
@@ -120,7 +160,7 @@ final readonly class BookingsController
         $draft = $this->draft($request, BookingKind::from(self::text($kind)));
         $id = $this->bookings->create($draft, $account);
         if ($id instanceof BookingProblems) {
-            $this->refuse($id);
+            $this->refuse($id, $account);
         }
         $targets = count($draft->rooms) + count($draft->equipment);
         if ($draft->kind === BookingKind::BlockedPeriod && $targets > 1) {
@@ -181,6 +221,7 @@ final readonly class BookingsController
                 'contributors' => array_values(array_filter(array_map($name, $record->contributors), is_string(...))),
                 'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
                 'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
+                'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
                 'publication' => array_keys(array_filter([
                     'website' => $record->publishWebsite,
                     'local_press' => $record->publishLocalPress,
@@ -337,6 +378,7 @@ final readonly class BookingsController
             'publish_website' => $record->publishWebsite,
             'publish_local_press' => $record->publishLocalPress,
             'publish_notice_board' => $record->publishNoticeBoard,
+            'publication_areas' => $record->publicationAreas,
         ];
     }
 
@@ -392,7 +434,7 @@ final readonly class BookingsController
         }
         $problems = $this->bookings->update($record->id, $draft, $account);
         if ($problems !== null) {
-            $this->refuse($problems);
+            $this->refuse($problems, $account);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.saved')]);
 
@@ -466,6 +508,8 @@ final readonly class BookingsController
             'publish_website' => ['nullable', 'boolean'],
             'publish_local_press' => ['nullable', 'boolean'],
             'publish_notice_board' => ['nullable', 'boolean'],
+            'publication_areas' => ['nullable', 'array'],
+            'publication_areas.*' => ['integer'],
             'confirmed' => ['nullable', 'array'],
             'confirmed.*' => ['string'],
         ])->validate();
@@ -499,6 +543,7 @@ final readonly class BookingsController
             (bool) ($input['publish_notice_board'] ?? false),
             array_values(array_filter(is_array($input['confirmed'] ?? null) ? $input['confirmed'] : [], is_string(...))),
             self::number($input['renter'] ?? null),
+            publicationAreas: self::numbers($input['publication_areas'] ?? []),
         );
     }
 
@@ -521,6 +566,7 @@ final readonly class BookingsController
             'statuses' => array_map(static fn (EventStatus $status): string => $status->value, EventStatus::cases()),
             'rentalStatuses' => $this->offeredEntries(CatalogKind::RentalStatus, $booking?->rentalStatus),
             'blockReasons' => $this->offeredEntries(CatalogKind::BlockReason, $booking?->blockReason),
+            'publicationAreas' => array_values(array_filter($this->areas(), static fn (array $area): bool => $area['active'] || in_array($area['id'], $booking->publicationAreas ?? [], true))),
             'limits' => [
                 'title' => Bookings::TITLE_LENGTH,
                 'shortTitle' => Bookings::SHORT_TITLE_LENGTH,
@@ -601,6 +647,23 @@ final readonly class BookingsController
         return ['key' => $entry?->key, 'name' => $this->entryName($entry)];
     }
 
+    /**
+     * The publication areas in display order, each named with its layer and, for a sub-area, its
+     * parent (ADR-0063 items 1 and 6).
+     *
+     * @return list<array{id: int, name: string, active: bool}>
+     */
+    private function areas(): array
+    {
+        $entries = $this->entries(CatalogKind::PublicationArea);
+
+        return array_values(array_map(fn (CatalogEntry $area): array => [
+            'id' => $area->id,
+            'name' => __('catalogs.layer.'.($area->layer->value ?? '')).': '.($area->parent === null ? '' : $this->entryName($entries[$area->parent] ?? null).' › ').$this->entryName($area),
+            'active' => $area->active,
+        ], $entries));
+    }
+
     /** @return array<int, CatalogEntry> */
     private function entries(CatalogKind $kind): array
     {
@@ -679,8 +742,11 @@ final readonly class BookingsController
      * Every refusal of the save, each on its field (FR-EVT-029); a hard conflict names the resource,
      * the booking that holds it and its time, and a coupling with its reason (FR-BKG-014, FR-BKG-008).
      */
-    private function refuse(BookingProblems $problems): never
+    private function refuse(BookingProblems $problems, int $account): never
     {
+        if ($problems->duplicates !== []) {
+            Inertia::flash('duplicates', array_values(array_filter(array_map(fn (int $id): ?array => $this->resembling($id, $account), $problems->duplicates))));
+        }
         if ($problems->warnings !== []) {
             Inertia::flash('warnings', array_map(fn (Obstacle $warning): array => ['key' => $warning->key(), 'text' => $this->texts->warning($warning)], $problems->warnings));
         }
@@ -691,6 +757,31 @@ final readonly class BookingsController
         }
 
         throw ValidationException::withMessages(array_map(static fn (array $lines): string => implode(' ', $lines), $conflicts + $messages));
+    }
+
+    /**
+     * A resembling booking as the warning names it: title, start, rooms and, under the rule of the
+     * detail view, the organizer (FR-EVT-030 criterion 1, ADR-0065 item 4).
+     *
+     * @return array{key: string, id: int, title: string, start: int, organizer: ?string, rooms: list<string>}|null
+     */
+    private function resembling(int $id, int $account): ?array
+    {
+        $booking = $this->bookings->find($id);
+        if ($booking === null) {
+            return null;
+        }
+        $rooms = $this->roomCodes();
+        $shown = $booking->organizer !== null && (! $booking->contactInternalOnly || $this->bookings->access($booking, $account)->internal);
+
+        return [
+            'key' => "duplicate:{$id}",
+            'id' => $id,
+            'title' => $booking->title,
+            'start' => $booking->startsAt->getTimestamp(),
+            'organizer' => $shown ? $this->people->displayName($booking->organizer) : null,
+            'rooms' => array_map(static fn (int $room): string => $rooms[$room] ?? '', $booking->rooms),
+        ];
     }
 
     /** @return array<int, string> */

@@ -25,6 +25,7 @@ enum BookingProblem: string
     case NotPermitted = 'not_permitted';
     case Conflict = 'conflict';
     case Unconfirmed = 'unconfirmed';
+    case Resembles = 'resembles';
     case OneTarget = 'one_target';
 
     public function message(): string

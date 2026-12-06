@@ -9,6 +9,7 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import BookingFilter from '@/components/bookings/BookingFilter.svelte';
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
@@ -16,7 +17,7 @@
     import type { RentalStatus } from '@/lib/bookings';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { create, duplicate, show } from '@/routes/bookings';
+    import { create, duplicate, index as list, show } from '@/routes/bookings';
 
     type Row = {
         id: number;
@@ -33,7 +34,30 @@
         series: string;
     };
 
-    let { bookings, mayCreate, creatable }: { bookings: Row[]; mayCreate: boolean; creatable: string[] } = $props();
+    let {
+        bookings,
+        total,
+        criteria,
+        filter,
+        refusal,
+        mayCreate,
+        creatable,
+    }: {
+        bookings: Row[];
+        total: number;
+        criteria: { name: string; kinds: string[]; options: { value: string; label: string }[] }[];
+        filter: Record<string, string[]>;
+        refusal: { criterion: string; kinds: string[] } | null;
+        mayCreate: boolean;
+        creatable: string[];
+    } = $props();
+
+    const filtered = $derived(Object.keys(filter).length > 0);
+
+    // The filter is the query of the list's address, so a filtered list can be shared (ADR-0064 item 5).
+    function apply(chosen: Record<string, string[]>) {
+        router.get(list().url, chosen, { preserveScroll: true });
+    }
 </script>
 
 <AppHead title={t('bookings.title')} />
@@ -48,8 +72,19 @@
         {/if}
     </div>
 
+    {#if total > 0}
+        <BookingFilter {criteria} {filter} {refusal} onapply={apply} />
+    {/if}
+    {#if filtered}
+        <p class="text-sm text-muted-foreground" aria-live="polite" data-test="filter-count">
+            {t('bookings.filter.count', { shown: bookings.length, total })}
+        </p>
+    {/if}
+
     {#if bookings.length === 0}
-        <p class="text-sm text-muted-foreground">{t('bookings.none')}</p>
+        <p class="text-sm text-muted-foreground">
+            {t(filtered ? 'bookings.filter.none_match' : 'bookings.none')}
+        </p>
     {:else}
         <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">

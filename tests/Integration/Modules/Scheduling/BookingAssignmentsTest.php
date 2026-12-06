@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
@@ -246,6 +247,7 @@ final class BookingAssignmentsTest extends TestCase
         ], [...self::rows($this->created($this->draft([
             'roles' => [new BookingAssignment($reader, null, str_repeat('a', Bookings::ROLE_NOTE_LENGTH))],
         ]))->roles), ...self::rows($this->created($this->draft([
+            'title' => 'Andacht',
             'services' => [new BookingAssignment($catering, null, str_repeat('a', Bookings::SERVICE_NOTE_LENGTH))],
         ]))->services)], 'A note at its limit is stored.');
     }
@@ -299,7 +301,7 @@ final class BookingAssignmentsTest extends TestCase
             'publishLocalPress' => true,
             'publishNoticeBoard' => true,
         ];
-        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'rentalStatus' => $this->catalogId(RentalStatus::Requested), 'externalPartyName' => 'Familie Huber', ...$everything]));
+        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'title' => 'Geburtstag', 'rentalStatus' => $this->catalogId(RentalStatus::Requested), 'externalPartyName' => 'Familie Huber', ...$everything]));
         self::assertSame([[], [], []], [$rental->contributors, $rental->roles, $rental->services]);
         self::assertSame([true, true, true], [$rental->publishWebsite, $rental->publishLocalPress, $rental->publishNoticeBoard]);
 
@@ -308,5 +310,55 @@ final class BookingAssignmentsTest extends TestCase
         $blocked = $this->created($this->draft(['kind' => BookingKind::BlockedPeriod, 'blockReason' => $this->catalogId(BlockReason::Repair), 'equipment' => [$beamer], ...$everything]));
         self::assertSame([[], [], []], [$blocked->contributors, $blocked->roles, $blocked->services]);
         self::assertSame([false, false, false], [$blocked->publishWebsite, $blocked->publishLocalPress, $blocked->publishNoticeBoard], 'A blocked period is never published.');
+    }
+
+    private function area(string $name, AreaLayer $layer = AreaLayer::Website, ?int $parent = null): int
+    {
+        $id = $this->catalogs->addArea($name, $layer, $parent);
+        self::assertIsInt($id);
+
+        return $id;
+    }
+
+    #[Requirement('FR-EVT-021')]
+    public function test_a_booking_carries_any_number_of_publication_areas_with_or_instead_of_sub_areas(): void
+    {
+        $services = $this->area('Gottesdienste');
+        $family = $this->area('Familien', AreaLayer::Website, $services);
+        $letter = $this->area('Wochenbrief', AreaLayer::Newsletter);
+
+        $none = $this->created($this->draft());
+        $all = $this->created($this->draft(['title' => 'Familienfeier', 'publicationAreas' => [$letter, $family, $services, $family]]));
+        $sub = $this->created($this->draft(['title' => 'Krabbelfeier', 'publicationAreas' => [$family]]));
+
+        self::assertSame([], $none->publicationAreas);
+        self::assertSame([$services, $family, $letter], $all->publicationAreas);
+        self::assertSame([$family], $sub->publicationAreas);
+
+        self::assertNull($this->bookings->update($all->id, $this->draft(['title' => 'Familienfeier', 'publicationAreas' => [$services]]), $this->account));
+        self::assertSame([$services], $this->bookings->find($all->id)?->publicationAreas);
+    }
+
+    #[Requirement('FR-EVT-021')]
+    #[Requirement('FR-ADM-018')]
+    public function test_an_unknown_or_deactivated_area_is_refused_unless_the_booking_carries_it(): void
+    {
+        $services = $this->area('Gottesdienste');
+        $held = $this->created($this->draft(['publicationAreas' => [$services]]));
+        self::assertNull($this->catalogs->setActive(CatalogKind::PublicationArea, $services, false));
+
+        self::assertSame(['publication_areas' => BookingProblem::UnknownEntry], $this->problems($this->bookings->create($this->draft(['title' => 'Vesper', 'publicationAreas' => [9999]]), $this->account)));
+        self::assertSame(['publication_areas' => BookingProblem::InactiveEntry], $this->problems($this->bookings->create($this->draft(['title' => 'Vesper', 'publicationAreas' => [$services]]), $this->account)));
+        self::assertNull($this->bookings->update($held->id, $this->draft(['title' => 'Hochamt', 'publicationAreas' => [$services]]), $this->account));
+        self::assertSame([$services], $this->bookings->find($held->id)?->publicationAreas);
+    }
+
+    #[Requirement('FR-EVT-021')]
+    public function test_a_rental_carries_publication_areas_too(): void
+    {
+        $services = $this->area('Gottesdienste');
+        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'title' => 'Geburtstag im Saal', 'rentalStatus' => $this->catalogId(RentalStatus::Requested), 'externalPartyName' => 'Familie Huber', 'publicationAreas' => [$services]]));
+
+        self::assertSame([$services], $rental->publicationAreas);
     }
 }

@@ -11,7 +11,9 @@ use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\ApprovalGroup;
 use App\Modules\Scheduling\Contracts\Approvals;
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BlockReason;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingChange;
 use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
@@ -222,6 +224,19 @@ final class BookingChangeEventsTest extends TestCase
 
         self::assertTrue($this->bookings->delete($id, $this->account));
         self::assertSame(['deleted', 3, []], [self::last()['change'], self::last()['revision'], self::last()['changes']]);
+    }
+
+    #[Requirement('FR-EVT-021')]
+    #[Requirement('FR-NTF-005')]
+    public function test_a_change_of_the_publication_areas_is_an_attribute_of_the_event(): void
+    {
+        $area = $this->app->make(BookingCatalogs::class)->addArea('Gottesdienste', AreaLayer::Website, null);
+        self::assertIsInt($area);
+        $id = $this->event();
+
+        self::assertNull($this->bookings->update($id, $this->draft(['publicationAreas' => [$area]]), $this->account));
+
+        self::assertSame(['publicationAreas' => [[], [$area]]], self::last()['changes']);
     }
 
     #[Requirement('FR-NTF-005')]
