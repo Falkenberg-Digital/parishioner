@@ -20,7 +20,7 @@ export async function signInAsAdministrator(
     await expect(page).toHaveURL(/two-factor-challenge/);
     for (
         let attempt = 0;
-        attempt < 2 && /two-factor-challenge/.test(page.url());
+        attempt < 3 && /two-factor-challenge/.test(page.url());
         attempt++
     ) {
         if (attempt > 0) {

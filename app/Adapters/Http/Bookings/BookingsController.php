@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Bookings;
 
 use App\Adapters\Http\CatalogNames;
+use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishSummary;
@@ -35,7 +36,6 @@ use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\Obstacle;
-use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Contracts\Series;
@@ -63,7 +63,7 @@ final readonly class BookingsController
     public function __construct(
         private Bookings $bookings,
         private Parishes $parishes,
-        private ResourceCatalog $resources,
+        private ResourceNames $resources,
         private People $people,
         private Permissions $permissions,
         private Regional $regional,

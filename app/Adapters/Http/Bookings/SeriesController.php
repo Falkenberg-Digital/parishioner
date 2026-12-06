@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\ResourceNames;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingProblem;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ObstacleType;
-use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\Series;
 use App\Modules\Scheduling\Contracts\SeriesChange;
 use App\Modules\Scheduling\Contracts\SeriesDate;
@@ -38,7 +38,7 @@ final readonly class SeriesController
     public function __construct(
         private Series $series,
         private Bookings $bookings,
-        private ResourceCatalog $resources,
+        private ResourceNames $resources,
         private ConflictText $texts,
         private Regional $regional,
     ) {}

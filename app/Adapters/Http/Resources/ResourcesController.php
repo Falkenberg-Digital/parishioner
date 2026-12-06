@@ -17,6 +17,7 @@ use App\Modules\Scheduling\Contracts\ResourceProblem;
 use App\Modules\Scheduling\Contracts\RoomDetails;
 use App\Modules\Scheduling\Contracts\RoomGroupSummary;
 use App\Modules\Scheduling\Contracts\RoomSummary;
+use App\Platform\Localisation\Regional;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -39,10 +40,15 @@ final readonly class ResourcesController
 
     private const array REASON = ['reason' => ['nullable', 'string']];
 
-    public function __construct(private ResourceCatalog $catalog, private Parishes $parishes) {}
+    public function __construct(private ResourceCatalog $catalog, private Parishes $parishes, private ResourceForms $forms, private Regional $regional) {}
 
     public function index(): Response
     {
+        $buildings = $this->names(ResourceKind::Building, $this->catalog->buildings());
+        $groups = $this->names(ResourceKind::Group, $this->catalog->groups());
+        $rooms = $this->names(ResourceKind::Room, $this->catalog->rooms());
+        $equipment = $this->names(ResourceKind::Equipment, $this->catalog->equipment());
+
         return Inertia::render('resources/Resources', [
             'parishes' => array_map(static fn (ParishSummary $parish): array => [
                 'id' => $parish->id,
@@ -50,36 +56,32 @@ final readonly class ResourcesController
                 'shortCode' => $parish->shortCode,
                 'active' => $parish->active,
             ], $this->parishes->all()),
-            'buildings' => array_map(static fn (BuildingSummary $building): array => [
+            'buildings' => array_map(static fn (BuildingSummary $building): array => ($buildings[$building->id] ?? []) + [
                 'id' => $building->id,
                 'parish' => $building->parishId,
-                'name' => $building->name,
                 'site' => $building->site,
                 'colour' => $building->colour,
                 'active' => $building->active,
             ], $this->catalog->buildings()),
-            'groups' => array_map(static fn (RoomGroupSummary $group): array => [
+            'groups' => array_map(static fn (RoomGroupSummary $group): array => ($groups[$group->id] ?? []) + [
                 'id' => $group->id,
-                'name' => $group->name,
                 'kind' => $group->kind->value,
                 'active' => $group->active,
             ], $this->catalog->groups()),
-            'rooms' => array_map(static fn (RoomSummary $room): array => [
+            'rooms' => array_map(static fn (RoomSummary $room): array => ($rooms[$room->id] ?? []) + [
                 'id' => $room->id,
                 'building' => $room->buildingId,
                 'group' => $room->groupId,
                 'shortCode' => $room->shortCode,
-                'name' => $room->name,
                 'bufferBefore' => $room->bufferDaysBefore,
                 'bufferAfter' => $room->bufferDaysAfter,
                 'colour' => $room->colour,
                 'approvalRequired' => $room->approvalRequired,
                 'active' => $room->active,
             ], $this->catalog->rooms()),
-            'equipment' => array_map(static fn (EquipmentSummary $piece): array => [
+            'equipment' => array_map(static fn (EquipmentSummary $piece): array => ($equipment[$piece->id] ?? []) + [
                 'id' => $piece->id,
                 'room' => $piece->roomId,
-                'name' => $piece->name,
                 'colour' => $piece->colour,
                 'approvalRequired' => $piece->approvalRequired,
                 'active' => $piece->active,
@@ -96,6 +98,7 @@ final readonly class ResourcesController
                 'buffer' => ResourceCatalog::BUFFER_DAYS,
                 'reason' => ResourceCatalog::REASON_LENGTH,
             ],
+            'locales' => $this->regional->current()->enabled,
         ]);
     }
 
@@ -104,56 +107,119 @@ final readonly class ResourcesController
         $input = $this->validate($request, ['parish' => ['required', 'integer'], ...self::BUILDING]);
         $added = $this->catalog->addBuilding(new BuildingDetails(self::int($input['parish']), self::text($input['name']), self::text($input['site']), self::optional($input['colour'] ?? null)));
 
-        return $this->done($added instanceof ResourceProblem ? $added : null, 'resources.added');
+        return $this->added($request, ResourceKind::Building, $added, self::text($input['name']));
     }
 
     public function updateBuilding(Request $request, int $building): RedirectResponse
     {
         $input = $this->validate($request, self::BUILDING);
 
-        return $this->done($this->found(fn (): ?ResourceProblem => $this->catalog->changeBuilding($building, self::text($input['name']), self::text($input['site']), self::optional($input['colour'] ?? null))), 'resources.saved');
+        return $this->changed($request, ResourceKind::Building, $building, self::text($input['name']), fn (string $name): ?ResourceProblem => $this->catalog->changeBuilding($building, $name, self::text($input['site']), self::optional($input['colour'] ?? null)));
     }
 
     public function storeGroup(Request $request): RedirectResponse
     {
-        $added = $this->catalog->addGroup(self::text($this->validate($request, self::NAME)['name']));
+        $name = self::text($this->validate($request, self::NAME)['name']);
 
-        return $this->done($added instanceof ResourceProblem ? $added : null, 'resources.added');
+        return $this->added($request, ResourceKind::Group, $this->catalog->addGroup($name), $name);
     }
 
     public function updateGroup(Request $request, int $group): RedirectResponse
     {
         $name = self::text($this->validate($request, self::NAME)['name']);
 
-        return $this->done($this->found(fn (): ?ResourceProblem => $this->catalog->renameGroup($group, $name)), 'resources.saved');
+        return $this->changed($request, ResourceKind::Group, $group, $name, fn (string $name): ?ResourceProblem => $this->catalog->renameGroup($group, $name));
     }
 
     public function storeRoom(Request $request): RedirectResponse
     {
-        $added = $this->catalog->addRoom($this->room($request));
+        $details = $this->room($request);
 
-        return $this->done($added instanceof ResourceProblem ? $added : null, 'resources.added');
+        return $this->added($request, ResourceKind::Room, $this->catalog->addRoom($details), $details->name);
     }
 
     public function updateRoom(Request $request, int $room): RedirectResponse
     {
         $details = $this->room($request);
 
-        return $this->done($this->found(fn (): ?ResourceProblem => $this->catalog->changeRoom($room, $details)), 'resources.saved');
+        return $this->changed($request, ResourceKind::Room, $room, $details->name, fn (string $name): ?ResourceProblem => $this->catalog->changeRoom($room, new RoomDetails($details->buildingId, $details->groupId, $details->shortCode, $name, $details->bufferDaysBefore, $details->bufferDaysAfter, $details->colour, $details->approvalRequired)));
     }
 
     public function storeEquipment(Request $request): RedirectResponse
     {
-        $added = $this->catalog->addEquipment($this->equipment($request));
+        $details = $this->equipment($request);
 
-        return $this->done($added instanceof ResourceProblem ? $added : null, 'resources.added');
+        return $this->added($request, ResourceKind::Equipment, $this->catalog->addEquipment($details), $details->name);
     }
 
     public function updateEquipment(Request $request, int $equipment): RedirectResponse
     {
         $details = $this->equipment($request);
 
-        return $this->done($this->found(fn (): ?ResourceProblem => $this->catalog->changeEquipment($equipment, $details)), 'resources.saved');
+        return $this->changed($request, ResourceKind::Equipment, $equipment, $details->name, fn (string $name): ?ResourceProblem => $this->catalog->changeEquipment($equipment, new EquipmentDetails($name, $details->roomId, $details->colour, $details->approvalRequired)));
+    }
+
+    /** A new resource takes its optional names per language right after it exists (ADR-0066). */
+    private function added(Request $request, ResourceKind $kind, int|ResourceProblem $added, string $name): RedirectResponse
+    {
+        if (is_int($added)) {
+            $this->forms->translate($request, $kind, $added, $name, []);
+        }
+
+        return $this->done($added instanceof ResourceProblem ? $added : null, 'resources.added');
+    }
+
+    /**
+     * Saves a resource whose Name field holds the name as the editor reads it (ADR-0062), then its
+     * names per language.
+     *
+     * @param  callable(string): ?ResourceProblem  $change  the change with the entered name to store
+     */
+    private function changed(Request $request, ResourceKind $kind, int $id, string $name, callable $change): RedirectResponse
+    {
+        $entered = $this->enteredName($kind, $id);
+        $before = $this->forms->stored($kind, $id, $entered);
+        $stored = $this->forms->entered($request, $kind, $id, $entered, $name);
+        $problem = $this->found(static fn (): ?ResourceProblem => $change($stored));
+        if ($problem === null) {
+            $this->forms->translate($request, $kind, $id, $stored, $before);
+        }
+
+        return $this->done($problem, 'resources.saved');
+    }
+
+    /**
+     * The name a reader sees, the entered name and the translations of each resource, by id.
+     *
+     * @param  list<BuildingSummary|RoomGroupSummary|RoomSummary|EquipmentSummary>  $resources
+     * @return array<int, array{name: ?string, original: string, translations: object}>
+     */
+    private function names(ResourceKind $kind, array $resources): array
+    {
+        $entered = [];
+        foreach ($resources as $resource) {
+            $entered[$resource->id] = $resource->name;
+        }
+
+        return $this->forms->rows($kind, $entered);
+    }
+
+    /** The entered name of a resource, or null when there is none. */
+    private function enteredName(ResourceKind $kind, int $id): ?string
+    {
+        $resources = match ($kind) {
+            ResourceKind::Building => $this->catalog->buildings(),
+            ResourceKind::Group => $this->catalog->groups(),
+            ResourceKind::Room => $this->catalog->rooms(),
+            ResourceKind::Equipment => $this->catalog->equipment(),
+        };
+        foreach ($resources as $resource) {
+            if ($resource->id === $id) {
+                return $resource->name;
+            }
+        }
+
+        return null;
     }
 
     public function activateBuilding(Request $request, int $building): RedirectResponse

@@ -13,8 +13,12 @@ use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\BookingListing;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\BuildingSummary;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\RoomGroupSummary;
+use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Contracts\Series;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
@@ -57,5 +61,29 @@ final class SchedulingServiceProvider extends ServiceProvider
                 return $names;
             }));
         }
+        // So may the names of the resource catalog; the equipment group has no name of its own.
+        $catalog = fn (): ResourceCatalog => $this->app->make(ResourceCatalog::class);
+        $fields->add(new TranslatableField('building', 'name', ResourceCatalog::NAME_LENGTH, static fn (): array => self::named($catalog()->buildings())));
+        $fields->add(new TranslatableField('room_group', 'name', ResourceCatalog::NAME_LENGTH, static fn (): array => self::named($catalog()->groups())));
+        $fields->add(new TranslatableField('room', 'name', ResourceCatalog::NAME_LENGTH, static fn (): array => self::named($catalog()->rooms())));
+        $fields->add(new TranslatableField('equipment', 'name', ResourceCatalog::NAME_LENGTH, static fn (): array => self::named($catalog()->equipment())));
+    }
+
+    /**
+     * The entered names by id; a resource without a name of its own is left out.
+     *
+     * @param  list<BuildingSummary|RoomGroupSummary|RoomSummary|EquipmentSummary>  $resources
+     * @return array<int, ?string>
+     */
+    private static function named(array $resources): array
+    {
+        $names = [];
+        foreach ($resources as $resource) {
+            if ($resource->name !== null) {
+                $names[$resource->id] = $resource->name;
+            }
+        }
+
+        return $names;
     }
 }

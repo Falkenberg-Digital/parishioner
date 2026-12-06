@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\ResourceNames;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ObstacleType;
-use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Platform\Localisation\Regional;
@@ -22,7 +22,7 @@ final readonly class ConflictText
 {
     public function __construct(
         private Bookings $bookings,
-        private ResourceCatalog $resources,
+        private ResourceNames $resources,
         private Regional $regional,
     ) {}
 
