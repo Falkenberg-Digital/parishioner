@@ -50,6 +50,13 @@ services:
         depends_on:
             app:
                 condition: service_healthy
+        # Healthy once a request passes nginx and PHP, so `make e2e` starts the browser only then.
+        healthcheck:
+            test:
+                ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/up']
+            interval: 3s
+            timeout: 3s
+            retries: 20
 
     db:
         image: mariadb:10.11.20
