@@ -19,6 +19,7 @@ final readonly class BookingDraft
      * @param  list<int>  $contributors
      * @param  list<BookingAssignment>  $roles
      * @param  list<BookingAssignment>  $services
+     * @param  list<string>  $confirmed  the keys of the warnings the user confirmed (ADR-0055 item 5)
      */
     public function __construct(
         public BookingKind $kind,
@@ -47,5 +48,6 @@ final readonly class BookingDraft
         public bool $publishWebsite = false,
         public bool $publishLocalPress = false,
         public bool $publishNoticeBoard = false,
+        public array $confirmed = [],
     ) {}
 }

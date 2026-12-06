@@ -24,6 +24,7 @@ enum BookingProblem: string
     case DuplicateAssignment = 'duplicate_assignment';
     case NotPermitted = 'not_permitted';
     case Conflict = 'conflict';
+    case Unconfirmed = 'unconfirmed';
 
     public function message(): string
     {

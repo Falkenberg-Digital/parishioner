@@ -142,6 +142,25 @@ final class BookingsTest extends TestCase
         self::assertCount(1, $this->bookings()->all());
     }
 
+    #[Requirement('FR-EVT-031')]
+    #[Requirement('FR-BKG-016')]
+    public function test_a_soft_conflict_is_listed_and_saved_once_the_form_confirms_it(): void
+    {
+        $organizer = $this->organizer();
+        $concert = $this->stored($organizer, ['status' => 'confirmed']);
+        $probe = $this->form(['title' => 'Probe', 'start' => '2026-12-20T18:00', 'end' => '2026-12-20T20:00']);
+
+        $response = $this->post(route('bookings.store'), $probe)->assertSessionHasErrors(['warnings' => __('bookings.problem.unconfirmed')]);
+        $flashed = $response->getSession()?->get('inertia.flash_data')['warnings'] ?? null;
+        self::assertIsArray($flashed);
+        self::assertSame("soft:room:{$this->saal}:{$concert}", $flashed[0]['key'] ?? null);
+        self::assertStringContainsString('“Saal” is also used by “Adventskonzert”', $flashed[0]['text'] ?? '');
+        self::assertCount(1, $this->bookings()->all());
+
+        $this->post(route('bookings.store'), [...$probe, 'confirmed' => ["soft:room:{$this->saal}:{$concert}"]])->assertSessionHasNoErrors();
+        self::assertCount(2, $this->bookings()->all());
+    }
+
     #[Requirement('FR-EVT-001')]
     #[Requirement('FR-EVT-009')]
     #[Requirement('NFR-SEC-011')]

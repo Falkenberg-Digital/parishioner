@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-    import { Form } from '@inertiajs/svelte';
+    import { Form, page } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import BookingsController from '@/actions/App/Adapters/Http/Bookings/BookingsController';
     import AppHead from '@/components/AppHead.svelte';
@@ -19,6 +19,7 @@
     import { t } from '@/lib/i18n';
 
     type Choice = { id: number; name: string };
+    type Warning = { key: string; text: string };
     type Entry = Choice & { key: string | null };
     type Assignment = { entry: number; person: number | null; note: string };
     type Values = {
@@ -77,6 +78,9 @@
         blockReasons: string[];
         limits: Record<string, number>;
     } = $props();
+
+    // Soft conflicts and tight turnarounds of the last save, to be confirmed by saving again (ADR-0055 item 5).
+    const warnings = $derived(((page.flash as { warnings?: Warning[] } | undefined)?.warnings ?? []) as Warning[]);
 
     // The kind of a new booking is chosen here; a stored booking keeps its kind (FR-EVT-002).
     let chosenKind = $state('event');
@@ -411,8 +415,21 @@
             {@render area('internal_remarks', t('bookings.field.internal_remarks'), booking?.internal_remarks ?? '', limits.remarks, errors.internal_remarks)}
             <p class="text-sm text-muted-foreground">{t('bookings.internal_hint')}</p>
 
+            {#if warnings.length > 0}
+                <div role="alert" class="space-y-2 rounded-md border border-border bg-muted p-4" data-test="booking-warnings">
+                    <h2 class="font-medium">{t('bookings.warnings.title')}</h2>
+                    <InputError message={errors.warnings} />
+                    <ul class="list-disc space-y-1 pl-5 text-sm">
+                        {#each warnings as warning (warning.key)}
+                            <li>{warning.text}</li>
+                            <input type="hidden" name="confirmed[]" value={warning.key} />
+                        {/each}
+                    </ul>
+                </div>
+            {/if}
+
             <Button type="submit" disabled={processing} data-test="save-booking">
-                {t('common.save')}
+                {warnings.length > 0 ? t('bookings.warnings.confirm') : t('common.save')}
             </Button>
         {/snippet}
     </Form>

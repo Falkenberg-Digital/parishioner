@@ -30,6 +30,8 @@ use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\HardConflict;
+use App\Modules\Scheduling\Contracts\Obstacle;
+use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
@@ -320,6 +322,8 @@ final readonly class BookingsController
             'publish_website' => ['nullable', 'boolean'],
             'publish_local_press' => ['nullable', 'boolean'],
             'publish_notice_board' => ['nullable', 'boolean'],
+            'confirmed' => ['nullable', 'array'],
+            'confirmed.*' => ['string'],
         ])->validate();
 
         return new BookingDraft(
@@ -349,6 +353,7 @@ final readonly class BookingsController
             (bool) ($input['publish_website'] ?? false),
             (bool) ($input['publish_local_press'] ?? false),
             (bool) ($input['publish_notice_board'] ?? false),
+            array_values(array_filter(is_array($input['confirmed'] ?? null) ? $input['confirmed'] : [], is_string(...))),
         );
     }
 
@@ -480,6 +485,9 @@ final readonly class BookingsController
      */
     private function refuse(BookingProblems $problems): never
     {
+        if ($problems->warnings !== []) {
+            Inertia::flash('warnings', array_map(fn (Obstacle $warning): array => ['key' => $warning->key(), 'text' => $this->warning($warning)], $problems->warnings));
+        }
         $messages = array_map(static fn (BookingProblem $problem): array => [__($problem->message())], $problems->fields);
         $conflicts = [];
         foreach ($problems->conflicts as $conflict) {
@@ -491,29 +499,70 @@ final readonly class BookingsController
 
     private function conflict(HardConflict $conflict): string
     {
-        $holder = $this->bookings->find($conflict->booking);
+        $values = $this->holder($conflict->kind, $conflict->resource, $conflict->booking);
+        if ($conflict->coupling === null) {
+            return __('bookings.conflict.taken', $values);
+        }
+        $coupling = $this->coupling($conflict->coupling, $conflict->resource);
+        if ($coupling === null) {
+            return __('bookings.problem.conflict');
+        }
+
+        return $coupling['reason'] === null
+            ? __('bookings.conflict.coupled', [...$values, 'room' => $coupling['room']])
+            : __('bookings.conflict.coupled_reason', [...$values, ...$coupling]);
+    }
+
+    /** A soft conflict or tight turnaround in words (FR-EVT-031 criterion 3, FR-BKG-011 criterion 2). */
+    private function warning(Obstacle $warning): string
+    {
+        $values = $this->holder($warning->kind, $warning->resource, $warning->booking);
+        if ($warning->type === ObstacleType::Tight) {
+            $room = array_values(array_filter($this->resources->rooms(), static fn (RoomSummary $room): bool => $room->id === $warning->resource))[0] ?? null;
+
+            return __('bookings.warning.tight', [...$values, 'before' => (string) ($room->bufferDaysBefore ?? 0), 'after' => (string) ($room->bufferDaysAfter ?? 0)]);
+        }
+        $coupling = $warning->coupling === null ? null : $this->coupling($warning->coupling, $warning->resource);
+
+        return $coupling === null
+            ? __('bookings.warning.soft', $values)
+            : __('bookings.warning.soft_coupled', [...$values, 'room' => $coupling['room']]);
+    }
+
+    /**
+     * The resource and the other booking with its time, as the messages name them.
+     *
+     * @return array{resource: string, booking: string, from: string, until: string}
+     */
+    private function holder(ResourceKind $kind, int $resource, int $booking): array
+    {
+        $holder = $this->bookings->find($booking);
         $formatter = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::SHORT, IntlDateFormatter::SHORT, $this->regional->current()->timeZone);
-        $values = [
-            'resource' => $this->resourceName($conflict->kind, $conflict->resource),
+
+        return [
+            'resource' => $this->resourceName($kind, $resource),
             'booking' => $holder->title ?? '',
             'from' => $holder === null ? '' : (string) $formatter->format($holder->startsAt),
             'until' => $holder === null ? '' : (string) $formatter->format($holder->endsAt),
         ];
-        if ($conflict->coupling === null) {
-            return __('bookings.conflict.taken', $values);
-        }
-        foreach ($this->resources->couplings() as $coupling) {
-            if ($coupling->id === $conflict->coupling) {
-                $other = $coupling->blockingRoomId === $conflict->resource ? $coupling->blockedRoomId : $coupling->blockingRoomId;
-                $values['room'] = $this->resourceName(ResourceKind::Room, $other);
+    }
 
-                return $coupling->reason === null
-                    ? __('bookings.conflict.coupled', $values)
-                    : __('bookings.conflict.coupled_reason', [...$values, 'reason' => $coupling->reason]);
+    /**
+     * The other room of a coupling, seen from one of its rooms, and its reason.
+     *
+     * @return array{room: string, reason: ?string}|null
+     */
+    private function coupling(int $id, int $room): ?array
+    {
+        foreach ($this->resources->couplings() as $coupling) {
+            if ($coupling->id === $id) {
+                $other = $coupling->blockingRoomId === $room ? $coupling->blockedRoomId : $coupling->blockingRoomId;
+
+                return ['room' => $this->resourceName(ResourceKind::Room, $other), 'reason' => $coupling->reason];
             }
         }
 
-        return __('bookings.problem.conflict');
+        return null;
     }
 
     private function resourceName(ResourceKind $kind, int $id): string

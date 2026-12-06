@@ -235,3 +235,14 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   runs two overlapping saves in two processes at the same moment and finds exactly one saved.
   Buffers (tight turnarounds) and soft conflicts with planned events follow in step 5. ADR-0054,
   which settles OQ-002, OQ-009, OQ-016 and OQ-021, is proposed to the owner.
+- Availability and warnings (step 5, ADR-0055): the Scheduling module answers, for a span, rooms
+  and equipment and the kind and status a booking would have, every obstacle per resource: a
+  booking that holds it, a booking that holds a coupled room, a soft conflict where a planned event
+  is involved, and a tight turnaround where a room's buffer days are not kept. Buffer days are
+  calendar days in the tenant's time zone, measured between two bookings in either order; a
+  booking on the boundary is free. The answer reads without locks, leaves out the booking being
+  edited, cancelled events and deleted bookings, and is the contract the later packages read. A
+  save with soft conflicts or tight turnarounds lists them on the form and is written only when it
+  is saved again confirming exactly those warnings; the confirmation is audited. An edit that keeps
+  the time, status and resources asks nothing. ADR-0055, which settles OQ-005, OQ-006 and OQ-024, is
+  proposed to the owner.

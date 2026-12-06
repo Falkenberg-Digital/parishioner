@@ -207,7 +207,7 @@ final class BookingTableTest extends TestCase
         self::assertSame('2026-12-20 17:30', $booking->endsAt->format('Y-m-d H:i'));
 
         self::assertSame(['duration' => BookingProblem::DurationMismatch], $this->problems($this->bookings->create($this->event(['durationMinutes' => 60]), $this->creator())));
-        self::assertIsInt($this->bookings->create($this->event(['durationMinutes' => 150, 'status' => EventStatus::Planned]), $this->creator()), 'A duration that agrees with the end is accepted.');
+        self::assertIsInt($this->bookings->create($this->event(['durationMinutes' => 150, 'rooms' => []]), $this->creator()), 'A duration that agrees with the end is accepted.');
     }
 
     #[Requirement('FR-EVT-028')]

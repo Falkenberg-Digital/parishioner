@@ -9,6 +9,8 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\Availability;
+use App\Modules\Scheduling\Contracts\AvailabilityQuery;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
@@ -22,6 +24,7 @@ use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Domain\BookingRights;
@@ -76,6 +79,7 @@ final readonly class BookingTable implements Bookings
         private Regional $regional,
         private BookingCatalogs $catalogs,
         private SlotTable $slots,
+        private Availability $availability,
     ) {}
 
     public function all(): array
@@ -105,8 +109,13 @@ final readonly class BookingTable implements Bookings
             }
         }
 
+        $warnings = $this->warnings($draft->kind, $row, $links, null, $draft->confirmed);
+        if ($warnings instanceof BookingProblems) {
+            return $warnings;
+        }
+
         try {
-            return $this->db()->transaction(function () use ($row, $links, $account, $draft): int {
+            return $this->db()->transaction(function () use ($row, $links, $account, $draft, $warnings): int {
                 if (BookingRules::occupies($draft->kind->value, self::optional($row['status']))) {
                     $this->slots->lock($links['rooms']);
                 }
@@ -120,6 +129,7 @@ final readonly class BookingTable implements Bookings
                 ]));
                 $this->link($id, $links);
                 $this->guard($id, $draft->kind, $row, $links);
+                $this->confirmed($id, $warnings);
 
                 return $id;
             });
@@ -145,9 +155,17 @@ final readonly class BookingTable implements Bookings
             return new BookingProblems(['parishes' => BookingProblem::NotPermitted]);
         }
 
+        $moved = self::stamp($row) !== [$current->startsAt->format(self::FORMAT), $current->endsAt->format(self::FORMAT), $current->status?->value]
+            || $current->rooms !== $links['rooms'] || $current->equipment !== $links['equipment'];
+        $warnings = $moved ? $this->warnings($current->kind, $row, $links, $current->id, $draft->confirmed) : [];
+        if ($warnings instanceof BookingProblems) {
+            return $warnings;
+        }
+
         try {
-            $this->db()->transaction(function () use ($current, $row, $links, $account): void {
+            $this->db()->transaction(function () use ($current, $row, $links, $account, $warnings): void {
                 $this->save($current, $row, $links, $account);
+                $this->confirmed($current->id, $warnings);
             });
         } catch (SlotsTaken $taken) {
             return $taken->problems();
@@ -189,6 +207,59 @@ final readonly class BookingTable implements Bookings
         if ($moved || $storedLinks['rooms'] !== $links['rooms'] || $storedLinks['equipment'] !== $links['equipment']) {
             $this->guard($id, $current->kind, $row, $links);
         }
+    }
+
+    /**
+     * The soft conflicts and tight turnarounds of a save, when the draft confirms each of them, or the
+     * refusal that lists them (FR-EVT-031, ADR-0055 item 5). A save with a hard conflict is left to
+     * the guard, which refuses it.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     * @param  list<string>  $confirmed
+     * @return list<Obstacle>|BookingProblems
+     */
+    private function warnings(BookingKind $kind, array $row, array $links, ?int $excluding, array $confirmed): array|BookingProblems
+    {
+        $obstacles = $this->availability->obstacles(new AvailabilityQuery(
+            self::instant($row['starts_at'] ?? null),
+            self::instant($row['ends_at'] ?? null),
+            $links['rooms'],
+            $links['equipment'],
+            $kind,
+            EventStatus::tryFrom(self::text($row['status'] ?? null)),
+            $excluding,
+        ));
+        $warnings = array_values(array_filter($obstacles, static fn (Obstacle $obstacle): bool => $obstacle->type->isWarning()));
+        if (count($warnings) !== count($obstacles)) {
+            return [];
+        }
+        $unconfirmed = array_filter($warnings, fn (Obstacle $obstacle): bool => ! in_array($obstacle->key(), $confirmed, true));
+
+        return $unconfirmed === [] ? $warnings : new BookingProblems(['warnings' => BookingProblem::Unconfirmed], [], $warnings);
+    }
+
+    /**
+     * Records who saved over which warnings (ADR-0055 item 5).
+     *
+     * @param  list<Obstacle>  $warnings
+     */
+    private function confirmed(int $id, array $warnings): void
+    {
+        if ($warnings !== []) {
+            $this->audit->record('bookings.warnings-confirmed', 'booking', $id, null, ['warnings' => implode(', ', array_map(static fn (Obstacle $obstacle): string => $obstacle->key(), $warnings))]);
+        }
+    }
+
+    /**
+     * The start, end and status of a stored row.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array{string, string, ?string}
+     */
+    private static function stamp(array $row): array
+    {
+        return [self::text($row['starts_at'] ?? null), self::text($row['ends_at'] ?? null), self::optional($row['status'] ?? null)];
     }
 
     /**
