@@ -791,7 +791,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-028 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | NFR-SEC-029 | Must | Agreed | P2 | Scheduling | 20 | complete |
 | NFR-SEC-030 | Must | Agreed | P2 | Scheduling | 8 | complete |
-| NFR-SEC-031 | Must | Open | P2 | Scheduling | 25 | complete |
+| NFR-SEC-031 | Must | Open | P2 | Scheduling | 29 | complete |
 | NFR-SEC-032 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | NFR-SEC-033 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | NFR-SEC-034 | Must | Agreed | P1 | Accounts | 15 | complete |
