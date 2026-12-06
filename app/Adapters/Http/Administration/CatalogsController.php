@@ -207,7 +207,7 @@ final readonly class CatalogsController
      * Saves the translations the form sent that differ from the stored ones (ADR-0060 item 6); none
      * is required, and an empty one removes it.
      *
-     * @param array<string, Translation> $before the stored translations the form was filled from
+     * @param  array<string, Translation>  $before  the stored translations the form was filled from
      */
     private function translate(Request $request, CatalogKind $kind, int $id, array $before): void
     {
