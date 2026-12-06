@@ -9,8 +9,8 @@ FROM php:8.4.28-fpm-bookworm
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         apache2 openssh-server rsync curl procps mariadb-client \
-        libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip bcmath gd exif opcache \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod proxy_fcgi rewrite setenvif headers \
