@@ -54,7 +54,8 @@ Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by userna
 tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
 with parish scope, account administration, second factor for administrators), ADR-0035 (audit
 trail), ADR-0036 (drain, outbox and scheduled tasks), ADR-0037 (invitations and deleting
-accounts), ADR-0038 (time zones and languages per tenant), ADR-0039 (regions and parishes, proposed).
+accounts), ADR-0038 (time zones and languages per tenant), ADR-0039 (regions and parishes, proposed),
+ADR-0040 (security headers, error pages and structured logs).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -119,5 +120,13 @@ accounts), ADR-0038 (time zones and languages per tenant), ADR-0039 (regions and
   form a region ticks its active parishes; grants always store parishes, and a deactivated parish
   stays on a grant that names it but is never added again. ADR-0039 waits for the owner's acceptance.
 
-Still to come in P1: security headers, error pages and structured logs (step 7, second part), the
-application shell and the milestone test.
+- Headers, errors and logs (step 7, second part, ADR-0040): every response carries a strict content
+  security policy (own origin only, no inline script) and the frame, sniffing, referrer and
+  permissions headers. Every request gets a correlation identifier in `X-Request-Id`; a failure
+  shows a plain page in the user's language, and a 500 or 503 page shows the identifier to quote.
+  Logs are JSON lines in `storage/logs/laravel.log`, each with the correlation identifier, the
+  tenant key and the account id; a database error loses its statement and values. A test drives
+  sign-in, password change, invitation and a database error with markers and fails on any marker in
+  the log.
+
+Still to come in P1: the application shell and the milestone test.

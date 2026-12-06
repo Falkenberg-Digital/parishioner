@@ -1097,6 +1097,96 @@
         "date": "2026-12-06",
         "source": "e3b89e9d33f88e52"
     },
+    "errors.403.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "283e823a94575c6d"
+    },
+    "errors.403.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f0406a0e7eb17426"
+    },
+    "errors.404.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "07079c1157d6e9a4"
+    },
+    "errors.404.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a469ab4ca4e55bf5"
+    },
+    "errors.419.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "41015f987f9284fa"
+    },
+    "errors.419.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "94cb50310a805b7d"
+    },
+    "errors.429.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b1e240def42662a0"
+    },
+    "errors.429.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "802600d124464157"
+    },
+    "errors.500.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f2c589abf2fc7225"
+    },
+    "errors.500.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ab827e3fe17da220"
+    },
+    "errors.503.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ca5b9aa912c53370"
+    },
+    "errors.503.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f580cb3bc2cbc7c3"
+    },
+    "errors.correlation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5d98d1b0c7b4f079"
+    },
+    "errors.home": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7991de11352ac8c1"
+    },
+    "errors.status": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "22178e96a6bfca4b"
+    },
     "gallery.description": {
         "state": "machine",
         "by": "Claude (AI draft)",

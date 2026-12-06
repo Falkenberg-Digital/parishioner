@@ -6,6 +6,9 @@ use App\Adapters\Http\Middleware\HandleAppearance;
 use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
 use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
+use App\Platform\Http\Correlate;
+use App\Platform\Http\ErrorResponses;
+use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Audit\RecordAuditSource;
 use App\Platform\Infrastructure\Queue\DrainAfterResponse;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
@@ -16,6 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Every response: a correlation identifier first, the headers that protect the browser (ADR-0040).
+        $middleware->prepend(Correlate::class);
+        $middleware->append(SecurityHeaders::class);
         // A request that queued work drains after its response (ADR-0020 item 3, ADR-0036 item 7).
         $middleware->append(DrainAfterResponse::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
@@ -48,4 +55,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // A JSON error names the correlation identifier the user can quote (ADR-0040 item 5).
+        $exceptions->respond(fn (Response $response): Response => ErrorResponses::withCorrelation($response));
     })->create();

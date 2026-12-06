@@ -21,8 +21,10 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
+    // The bar's rules are in resources/css/progress.css: an injected <style> breaks the CSP (ADR-0040).
     progress: {
-        color: 'var(--muted-foreground)',
+        includeCSS: false,
+        showSpinner: false,
     },
 });
 
