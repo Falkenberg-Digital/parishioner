@@ -59,7 +59,7 @@ final readonly class CatalogsController
         $added = $this->catalogs->addRole(self::text($input['name']));
         self::refuse($added instanceof CatalogProblem ? $added : null);
         if (is_int($added)) {
-            $this->translate($request, CatalogKind::Role, $added);
+            $this->translate($request, CatalogKind::Role, $added, []);
         }
 
         return $this->done('catalogs.added');
@@ -71,7 +71,7 @@ final readonly class CatalogsController
         $added = $this->catalogs->addService(self::text($input['name']), ServiceCarries::from(self::text($input['carries'])));
         self::refuse($added instanceof CatalogProblem ? $added : null);
         if (is_int($added)) {
-            $this->translate($request, CatalogKind::Service, $added);
+            $this->translate($request, CatalogKind::Service, $added, []);
         }
 
         return $this->done('catalogs.added');
@@ -124,7 +124,7 @@ final readonly class CatalogsController
         $added = $this->catalogs->addEntry($kind, self::text($input['name']));
         self::refuse($added instanceof CatalogProblem ? $added : null);
         if (is_int($added)) {
-            $this->translate($request, $kind, $added);
+            $this->translate($request, $kind, $added, []);
         }
 
         return $this->done('catalogs.added');
