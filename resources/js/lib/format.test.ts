@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    formatBytes,
     formatDate,
     formatDateTime,
     formatTime,
@@ -93,6 +94,28 @@ describe('weekDayName @NFR-I18N-006', () => {
         expect(weekDayName(7, zurich)).toBe('Sonntag');
         expect(weekDayName(3, { ...zurich, locale: 'en-CH' })).toBe(
             'Wednesday',
+        );
+    });
+});
+
+describe('formatBytes @FR-EVT-022', () => {
+    const english: Formatting = { ...zurich, locale: 'en-GB' };
+
+    it.each([
+        [0, '0 byte'],
+        [1023, '1,023 byte'],
+        [1024, '1 kB'],
+        [1536, '1.5 kB'],
+        [1024 * 1024 - 1, '1,024 kB'],
+        [10 * 1024 * 1024, '10 MB'],
+        [2.25 * 1024 * 1024, '2.3 MB'],
+    ])('writes %i bytes as %s', (bytes, text) => {
+        expect(formatBytes(bytes, english)).toBe(text);
+    });
+
+    it('follows the locale', () => {
+        expect(formatBytes(1536, { ...zurich, locale: 'de-DE' })).toBe(
+            '1,5 kB',
         );
     });
 });

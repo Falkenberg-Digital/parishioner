@@ -212,4 +212,14 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   event. Events and rentals carry the website, local press and notice board flags; print channels,
   advertising channels and publication areas come with their catalogs in the publishing phase.
   Notes reach only those who read the booking's internal data. ADR-0052, which settles OQ-010,
-  OQ-135 and OQ-137, is proposed to the owner. Documents and uploads follow.
+  OQ-135 and OQ-137, is proposed to the owner.
+- Booking record, documents (step 3, ADR-0053): those who may edit a booking attach files to it,
+  each internal or external with an optional label, and change, replace or remove them; everyone
+  who sees the booking downloads them, always as an attachment with the type found in the content.
+  Every file is checked before it is stored: its type comes from its content and must be on the
+  tenant's list; images must decode; PDFs with scripts, launch actions, attachments, rich media or
+  XFA forms and Office or OpenDocument files with macros, controls or embedded objects are refused,
+  stored nowhere, and audited. Files lie in the tenant's own storage folder under random names.
+  Administrators set the permitted types, the largest file (10 MB by default, at most 20) and the
+  tenant's total (2 GB by default) under **Settings**; the two upload routes accept 21 MB bodies.
+  ADR-0053, which settles OQ-153 for the hosting without a virus scanner, is proposed to the owner.

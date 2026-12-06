@@ -8,6 +8,7 @@
 
 <script lang="ts">
     import { Form, router } from '@inertiajs/svelte';
+    import BookingDocumentsController from '@/actions/App/Adapters/Http/Bookings/BookingDocumentsController';
     import BookingsController from '@/actions/App/Adapters/Http/Bookings/BookingsController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
@@ -15,9 +16,12 @@
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { bookingState } from '@/lib/bookings';
-    import { formatDateTime, formatting } from '@/lib/format';
+    import { Input } from '@/components/ui/input';
+    import { Label } from '@/components/ui/label';
+    import { formatBytes, formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import { edit } from '@/routes/bookings';
+    import { download } from '@/routes/bookings/documents';
 
     type Detail = {
         id: number;
@@ -52,13 +56,38 @@
     };
     type Shown = { name: string; key: string | null; person: string | null; note: string | null };
 
+    type Document = {
+        id: number;
+        title: string;
+        label: string | null;
+        fileName: string;
+        audience: string;
+        type: string;
+        bytes: number;
+        uploadedAt: number;
+        uploadedBy: string | null;
+    };
+    type Uploads = {
+        types: string[];
+        accept: string;
+        fileMegabytes: number;
+        labelLength: number;
+        audiences: string[];
+    };
+
     let {
         booking,
+        documents,
+        uploads,
         access,
     }: {
         booking: Detail;
+        documents: Document[];
+        uploads: Uploads | null;
         access: { edit: boolean; delete: boolean; missing: string | null };
     } = $props();
+
+    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
     const state = $derived(bookingState(booking));
 </script>
@@ -244,6 +273,130 @@
             </dd>
         </dl>
     </section>
+
+    {#if documents.length > 0 || uploads !== null}
+        <section aria-labelledby="documents-heading" class="space-y-3" data-test="documents">
+            <h2 id="documents-heading" class="text-base font-medium">{t('documents.title')}</h2>
+            {#if documents.length === 0}
+                <p class="text-sm text-muted-foreground">{t('documents.none')}</p>
+            {/if}
+            <ul class="space-y-3">
+                {#each documents as document (document.id)}
+                    <li class="space-y-2 rounded-lg border border-border p-3 text-sm">
+                        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <a class="inline-flex min-h-6 items-center font-medium underline" href={download.url([booking.id, document.id])}>
+                                {document.title}
+                            </a>
+                            <span class="text-muted-foreground">
+                                {t(`documents.audience.${document.audience}`)} · {document.type} · {formatBytes(document.bytes, formatting())}
+                            </span>
+                        </div>
+                        <p class="text-muted-foreground">
+                            {t('bookings.by', {
+                                time: formatDateTime(document.uploadedAt, formatting()),
+                                name: document.uploadedBy ?? t('bookings.unknown_account'),
+                            })}
+                            {#if document.label !== null} · {document.fileName}{/if}
+                        </p>
+                        {#if uploads !== null}
+                            <Form
+                                {...BookingDocumentsController.update.form([booking.id, document.id])}
+                                class="flex flex-wrap items-end gap-2"
+                                options={{ preserveScroll: true }}
+                            >
+                                {#snippet children({ errors, processing })}
+                                    <div class="grid min-w-48 flex-1 gap-1">
+                                        <Label for={`document-${document.id}-label`}>{t('documents.label')}</Label>
+                                        <Input id={`document-${document.id}-label`} name="label" value={document.label ?? ''} maxlength={uploads.labelLength} autocomplete="off" />
+                                        <InputError message={errors.label} />
+                                    </div>
+                                    <div class="grid gap-1">
+                                        <Label for={`document-${document.id}-audience`}>{t('documents.audience_label')}</Label>
+                                        <select id={`document-${document.id}-audience`} name="audience" value={document.audience} class={field}>
+                                            {#each uploads.audiences as audience (audience)}
+                                                <option value={audience}>{t(`documents.audience.${audience}`)}</option>
+                                            {/each}
+                                        </select>
+                                    </div>
+                                    <Button type="submit" variant="secondary" disabled={processing}>{t('common.save')}</Button>
+                                {/snippet}
+                            </Form>
+                            <div class="flex flex-wrap items-end gap-2">
+                                <Form
+                                    {...BookingDocumentsController.replace.form([booking.id, document.id])}
+                                    class="flex flex-wrap items-end gap-2"
+                                    options={{ preserveScroll: true }}
+                                >
+                                    {#snippet children({ errors, processing })}
+                                        <div class="grid gap-1">
+                                            <Label for={`document-${document.id}-file`}>{t('documents.replace_file')}</Label>
+                                            <input id={`document-${document.id}-file`} type="file" name="file" accept={uploads.accept} required class="min-h-9 text-sm" />
+                                            <InputError message={errors.file} />
+                                        </div>
+                                        <Button type="submit" variant="secondary" disabled={processing}>{t('documents.replace')}</Button>
+                                    {/snippet}
+                                </Form>
+                                <Form
+                                    {...BookingDocumentsController.destroy.form([booking.id, document.id])}
+                                    options={{ preserveScroll: true }}
+                                >
+                                    {#snippet children({ processing })}
+                                        <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={processing}
+                                            aria-label={t('documents.remove_named', { title: document.title })}
+                                        >
+                                            {t('documents.remove')}
+                                        </Button>
+                                    {/snippet}
+                                </Form>
+                            </div>
+                        {/if}
+                    </li>
+                {/each}
+            </ul>
+
+            {#if uploads !== null}
+                <Form
+                    {...BookingDocumentsController.store.form(booking.id)}
+                    class="space-y-3 rounded-lg border border-border p-4"
+                    options={{ preserveScroll: true }}
+                    resetOnSuccess
+                >
+                    {#snippet children({ errors, processing })}
+                        <h3 class="text-sm font-medium">{t('documents.add')}</h3>
+                        <div class="grid gap-1">
+                            <Label for="document-file">{t('documents.file')}</Label>
+                            <input id="document-file" type="file" name="file" accept={uploads.accept} required aria-describedby="document-file-hint" class="min-h-9 text-sm" />
+                            <p id="document-file-hint" class="text-sm text-muted-foreground">
+                                {t('documents.file_hint', { types: uploads.types.join(', '), size: String(uploads.fileMegabytes) })}
+                            </p>
+                            <InputError message={errors.file} />
+                        </div>
+                        <div class="grid gap-1">
+                            <Label for="document-label">{t('documents.label')}</Label>
+                            <Input id="document-label" name="label" maxlength={uploads.labelLength} autocomplete="off" />
+                            <InputError message={errors.label} />
+                        </div>
+                        <fieldset class="space-y-1">
+                            <legend class="text-sm font-medium">{t('documents.audience_label')}</legend>
+                            <div class="flex flex-wrap gap-x-6 gap-y-1">
+                                {#each uploads.audiences as audience (audience)}
+                                    <label class="flex min-h-9 items-center gap-2 text-sm">
+                                        <input type="radio" name="audience" value={audience} checked={audience === 'internal'} class="size-4" />
+                                        {t(`documents.audience.${audience}`)}
+                                    </label>
+                                {/each}
+                            </div>
+                            <p class="text-sm text-muted-foreground">{t('documents.audience_hint')}</p>
+                        </fieldset>
+                        <Button type="submit" disabled={processing} data-test="add-document">{t('documents.add')}</Button>
+                    {/snippet}
+                </Form>
+            {/if}
+        </section>
+    {/if}
 
     {#if access.delete}
         <Form

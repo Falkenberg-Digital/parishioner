@@ -85,3 +85,21 @@ export function weekDayName(day: number, format: Formatting): string {
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
 }
+
+/** A file size in the formatting locale: bytes under a kilobyte, then KB and MB of 1,024 (ADR-0053). */
+export function formatBytes(bytes: number, format: Formatting): string {
+    const units = [
+        ['byte', 1],
+        ['kilobyte', 1024],
+        ['megabyte', 1024 * 1024],
+    ] as const;
+    const [unit, size] =
+        units.findLast(([, step]) => bytes >= step) ?? units[0];
+
+    return new Intl.NumberFormat(format.locale, {
+        style: 'unit',
+        unit,
+        unitDisplay: 'short',
+        maximumFractionDigits: unit === 'byte' ? 0 : 1,
+    }).format(bytes / size);
+}

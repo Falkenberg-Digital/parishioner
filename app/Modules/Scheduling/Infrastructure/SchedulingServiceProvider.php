@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Scheduling\Infrastructure;
 
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use Illuminate\Support\ServiceProvider;
@@ -17,5 +18,6 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(ResourceCatalog::class, ResourceTable::class);
         $this->app->singleton(BookingCatalogs::class, CatalogTable::class);
         $this->app->singleton(Bookings::class, BookingTable::class);
+        $this->app->singleton(BookingDocuments::class, DocumentStore::class);
     }
 }

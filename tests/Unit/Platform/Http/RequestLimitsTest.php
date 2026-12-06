@@ -42,5 +42,14 @@ final class RequestLimitsTest extends TestCase
         self::assertSame(1_048_576, LimitRequests::BODY_BYTES);
         self::assertFalse(LimitRequests::tooLarge(LimitRequests::BODY_BYTES));
         self::assertTrue(LimitRequests::tooLarge(LimitRequests::BODY_BYTES + 1));
+        self::assertTrue(LimitRequests::tooLarge(LimitRequests::BODY_BYTES + 1, false));
+    }
+
+    #[Requirement('NFR-SEC-030')]
+    public function test_an_upload_route_takes_twenty_one_megabytes(): void
+    {
+        self::assertSame(22_020_096, LimitRequests::UPLOAD_BYTES);
+        self::assertFalse(LimitRequests::tooLarge(LimitRequests::UPLOAD_BYTES, true));
+        self::assertTrue(LimitRequests::tooLarge(LimitRequests::UPLOAD_BYTES + 1, true));
     }
 }

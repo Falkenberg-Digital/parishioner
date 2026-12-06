@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Modules\Scheduling\Contracts\BookingDocuments;
+use App\Modules\Scheduling\Contracts\DocumentType;
+use App\Modules\Scheduling\Contracts\UploadLimits;
 use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantName;
@@ -20,15 +23,16 @@ use Inertia\Response;
 /**
  * The tenant's settings page for holders of administer tenant: its name (ADR-0041 item 1, saved by
  * TenantNameController), languages and regional formats (NFR-I18N-003, NFR-I18N-006, NFR-I18N-014,
- * ADR-0038 item 1). Every change is audited by the settings.
+ * ADR-0038 item 1), and the limits of uploads (saved by UploadSettingsController, ADR-0053). Every change is audited by the settings.
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents) {}
 
     public function edit(): Response
     {
         $current = $this->regional->current();
+        $limits = $this->documents->limits();
 
         return Inertia::render('admin/Settings', [
             'name' => $this->name->current(),
@@ -44,6 +48,17 @@ final readonly class RegionalSettingsController
             'languages' => RegionalSettings::shipped(),
             'zones' => Zones::all(),
             'dateOrders' => RegionalPreferences::DATE_ORDERS,
+            'uploads' => [
+                'types' => array_map(static fn (DocumentType $type): string => $type->value, $limits->types),
+                'fileMegabytes' => $limits->fileMegabytes,
+                'tenantMegabytes' => $limits->tenantMegabytes,
+                'usedMegabytes' => round($this->documents->usedBytes() / UploadLimits::MEGABYTE, 1),
+            ],
+            'uploadTypes' => array_map(static fn (DocumentType $type): array => ['value' => $type->value, 'label' => strtoupper($type->extension())], DocumentType::cases()),
+            'uploadRanges' => [
+                'file' => [BookingDocuments::FILE_MEGABYTES_MIN, BookingDocuments::FILE_MEGABYTES_MAX],
+                'tenant' => [BookingDocuments::TENANT_MEGABYTES_MIN, BookingDocuments::TENANT_MEGABYTES_MAX],
+            ],
         ]);
     }
 
