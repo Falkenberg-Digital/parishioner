@@ -138,7 +138,7 @@ final class TenantIsolationTest extends TestCase
         });
         dispatch(new RecordTenantDatabase)->onConnection('database');
 
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        Artisan::call('platform:drain');
 
         self::assertEqualsCanonicalizing(['parishioner_test_b', 'parishioner_test_a'], RecordTenantDatabase::$seen);
         self::assertSame($this->tenantA->id, $this->app->make(CurrentTenant::class)->get()->id);
@@ -150,7 +150,7 @@ final class TenantIsolationTest extends TestCase
         $this->app->make(Tenancy::class)->set(null);
         dispatch(new RecordTenantDatabase)->onConnection('database');
 
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        Artisan::call('platform:drain');
 
         self::assertSame([], RecordTenantDatabase::$seen);
         $failed = DB::connection('central')->table('failed_jobs')->get();
@@ -167,7 +167,7 @@ final class TenantIsolationTest extends TestCase
         });
         $this->app->make(TenantRegistry::class)->changeStatus($this->tenantB, TenantStatus::Suspended, new DateTimeImmutable('2026-12-06T09:00:00Z'));
 
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        Artisan::call('platform:drain');
 
         self::assertSame([], RecordTenantDatabase::$seen);
         self::assertStringContainsString("Tenant {$this->tenantB->id} is suspended and is not served.", (string) DB::connection('central')->table('failed_jobs')->value('exception'));
@@ -179,7 +179,7 @@ final class TenantIsolationTest extends TestCase
     {
         dispatch(new RecordPlatformWork)->onConnection('database');
 
-        Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        Artisan::call('platform:drain');
 
         self::assertSame([true], RecordPlatformWork::$ranWithoutTenant);
         self::assertSame($this->tenantA->id, $this->app->make(CurrentTenant::class)->get()->id);

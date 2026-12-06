@@ -6,6 +6,7 @@ namespace App\Platform\Infrastructure\Tenancy;
 
 use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Tenancy\JobTenant;
+use App\Platform\Tenancy\NoTenantContext;
 use App\Platform\Tenancy\Tenant;
 use App\Platform\Tenancy\TenantNotServed;
 use Illuminate\Queue\Events\JobProcessing;
@@ -31,15 +32,17 @@ final class TenantJobs
     public function starting(JobProcessing $event): void
     {
         $this->previous[] = $this->current->find();
-        $id = JobTenant::required($event->job->payload());
-        if ($id === null) {
-            $this->tenancy->set(null);
+        try {
+            $id = JobTenant::required($event->job->payload());
+            $tenant = $id === null ? null : $this->registry->find($id);
+            if ($id !== null && ($tenant === null || ! $tenant->status->isServed())) {
+                throw TenantNotServed::because($id, $tenant?->status);
+            }
+        } catch (NoTenantContext|TenantNotServed $refused) {
+            // A retry cannot help: the job becomes a dead letter at once (ADR-0036 item 3).
+            $event->job->fail($refused);
 
-            return;
-        }
-        $tenant = $this->registry->find($id);
-        if ($tenant === null || ! $tenant->status->isServed()) {
-            throw TenantNotServed::because($id, $tenant?->status);
+            throw $refused;
         }
         $this->tenancy->set($tenant);
     }

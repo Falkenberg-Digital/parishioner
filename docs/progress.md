@@ -53,7 +53,7 @@ Open items:
 Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
 tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
 with parish scope, account administration, second factor for administrators), ADR-0035 (audit
-trail).
+trail), ADR-0036 (drain, outbox and scheduled tasks).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -79,6 +79,12 @@ trail).
   source; nothing updates or deletes a record. Administrators read and filter it under
   `/admin/audit`.
 
-Still to come in P1: the outbox, the drain and scheduled work (with the audit retention),
+- Drain (step 5, second part): every tenant has its own queue, and bulk work a second one; the
+  drain takes one job from each in turn under a lock that only one drain holds, after a response
+  that queued work, from the task planner's signed address or from `platform:drain`. Failed attempts
+  are recorded with their tenant, jobs are tried five times with growing delays, and
+  `platform:dead-letters` lists and replays the rest.
+
+Still to come in P1: the outbox and scheduled work (with the audit retention),
 invitations and deleting accounts, time and language, regions and parishes, the application shell
 and the milestone test.

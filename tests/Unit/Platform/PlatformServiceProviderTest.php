@@ -10,6 +10,12 @@ use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Queue\Drain;
+use App\Platform\Infrastructure\Queue\DrainAddress;
+use App\Platform\Infrastructure\Queue\DrainAfterResponse;
+use App\Platform\Infrastructure\Queue\JobAttempts;
+use App\Platform\Infrastructure\Queue\TenantDatabaseQueue;
+use App\Platform\Infrastructure\Queue\TenantQueueConnector;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
@@ -22,23 +28,33 @@ use App\Platform\Tenancy\JobTenant;
 use App\Platform\Tenancy\Tenant;
 use App\Platform\Tenancy\TenantPrefixes;
 use App\Platform\Tenancy\TenantStatus;
+use App\Platform\Time\FrozenClock;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\Console\WipeCommand;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\JobQueued;
+use Illuminate\Queue\Failed\FailedJobProviderInterface;
 use Illuminate\Queue\Queue;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use ReflectionProperty;
 use RuntimeException;
 use Tests\Support\Jobs\RecordPlatformWork;
+use Tests\Support\Jobs\WaitsItsOwnTime;
 use Tests\Support\Requirement;
 use Tests\TestCase;
 
@@ -56,6 +72,13 @@ use Tests\TestCase;
 #[UsesClass(TenantSettings::class)]
 #[UsesClass(AuditTable::class)]
 #[UsesClass(AuditContext::class)]
+#[UsesClass(JobAttempts::class)]
+#[UsesClass(FrozenClock::class)]
+#[UsesClass(Drain::class)]
+#[UsesClass(DrainAddress::class)]
+#[UsesClass(DrainAfterResponse::class)]
+#[UsesClass(TenantDatabaseQueue::class)]
+#[UsesClass(TenantQueueConnector::class)]
 #[UsesClass(ProvisionDatabaseCommand::class)]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
@@ -122,6 +145,8 @@ final class PlatformServiceProviderTest extends TestCase
         $queue->setContainer($this->app);
 
         self::assertSame(3, $queue->payloadFor(new RecordPlatformWork)['tenant']);
+        self::assertSame(Drain::BACKOFF, $queue->payloadFor(new RecordPlatformWork)['backoff'], 'growing delays by default (NFR-OPS-003)');
+        self::assertSame('10', $queue->payloadFor(new WaitsItsOwnTime)['backoff'], 'a job keeps its own delays');
     }
 
     /** @return iterable<string, array{callable(Job): object}> */
@@ -141,13 +166,79 @@ final class PlatformServiceProviderTest extends TestCase
         $current->set($tenant);
         $job = $this->createStub(Job::class);
         $job->method('payload')->willReturn(['displayName' => RecordPlatformWork::class, 'tenant' => 3]);
+        $job->method('resolveName')->willReturn(RecordPlatformWork::class);
         $events = $this->app->make(Dispatcher::class);
+        // A failed attempt is recorded centrally; here in a table of its own.
+        $attempts = new SQLiteConnection(new PDO('sqlite::memory:'));
+        $attempts->getSchemaBuilder()->create(JobAttempts::TABLE, static function (Blueprint $table): void {
+            foreach (['tenant_id', 'job_uuid', 'job', 'attempt', 'error_class', 'error_message', 'occurred_at'] as $column) {
+                $table->string($column)->nullable();
+            }
+        });
+        $this->app->instance(JobAttempts::class, new JobAttempts($attempts, new FrozenClock(new DateTimeImmutable('2026-12-07T08:00:00Z'))));
 
         $events->dispatch(new JobProcessing('database', $job));
         self::assertNull($current->find(), 'Platform work runs without a tenant.');
 
         $events->dispatch($end($job));
         self::assertSame($tenant, $current->find());
+        self::assertSame($end($job) instanceof JobExceptionOccurred ? 1 : 0, $attempts->table(JobAttempts::TABLE)->count());
+    }
+
+    /** @return iterable<string, array{class-string}> */
+    public static function drainServices(): iterable
+    {
+        foreach ([JobAttempts::class, Drain::class, DrainAfterResponse::class, DrainAddress::class] as $class) {
+            yield class_basename($class) => [$class];
+        }
+    }
+
+    /** @param class-string $class */
+    #[DataProvider('drainServices')]
+    #[Requirement('NFR-OPS-006')]
+    public function test_each_drain_service_exists_once_per_process(string $class): void
+    {
+        self::assertInstanceOf($class, $this->app->make($class));
+        self::assertSame($this->app->make($class), $this->app->make($class));
+    }
+
+    #[Requirement('NFR-OPS-006')]
+    public function test_the_database_queue_is_a_queue_per_tenant(): void
+    {
+        self::assertInstanceOf(TenantDatabaseQueue::class, $this->app->make(QueueManager::class)->connection('database'));
+    }
+
+    public function test_the_drain_address_is_signed_by_the_application_key(): void
+    {
+        self::assertSame((new DrainAddress(config()->string('app.key')))->signature(), $this->app->make(DrainAddress::class)->signature());
+    }
+
+    #[Requirement('NFR-OPS-005')]
+    public function test_a_job_out_of_attempts_is_logged_as_a_dead_letter(): void
+    {
+        $failer = $this->createMock(FailedJobProviderInterface::class);
+        $job = $this->createStub(Job::class);
+        $job->method('getQueue')->willReturn('t3');
+        $job->method('getRawBody')->willReturn('{"uuid":"u"}');
+        $error = new RuntimeException('failed');
+        $failer->expects($this->once())->method('log')->with('database', 't3', '{"uuid":"u"}', $error);
+        $this->app->instance('queue.failer', $failer);
+
+        $this->app->make(Dispatcher::class)->dispatch(new JobFailed('database', $job, $error));
+    }
+
+    #[Requirement('NFR-OPS-006')]
+    public function test_work_queued_on_the_database_asks_for_a_drain_after_the_response(): void
+    {
+        $wanted = static fn (DrainAfterResponse $drain): bool => (bool) (new ReflectionProperty(DrainAfterResponse::class, 'wanted'))->getValue($drain);
+        $drain = $this->app->make(DrainAfterResponse::class);
+        $events = $this->app->make(Dispatcher::class);
+
+        $events->dispatch(new JobQueued('sync', null, 1, new RecordPlatformWork, '{}', null));
+        self::assertFalse($wanted($drain));
+
+        $events->dispatch(new JobQueued('database', 't3', 1, new RecordPlatformWork, '{}', null));
+        self::assertTrue($wanted($drain));
     }
 
     public function test_dates_are_immutable(): void
