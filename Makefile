@@ -8,7 +8,7 @@ PHASE   ?= 0
 
 .DEFAULT_GOAL := help
 .PHONY: help setup up down restart shell logs build-assets migrate fresh \
-        check static test test-fast test-db mutation e2e report generate selftest gate catalog \
+        check static test test-fast test-db mutation e2e e2e-diagnose report generate selftest gate catalog \
         release rehearse deploy-settings
 
 help: ## List the targets
@@ -73,8 +73,13 @@ mutation: ## Stage 4: Infection on changed lines, Stryker on changed lib files
 
 e2e: ## Stage 5: Playwright with axe against the running system
 	$(EXEC) bin/check e2e-prepare
-	$(E2E) sh -c 'npx playwright test'
+	@$(COMPOSE) up -d --wait web || { $(MAKE) --no-print-directory e2e-diagnose; exit 1; }
+	@$(E2E) sh -c 'npx playwright test' || { $(MAKE) --no-print-directory e2e-diagnose; exit 1; }
 	$(EXEC) bin/check e2e-finish
+
+e2e-diagnose: # Shows why the browser could not reach the system: container states and web's log
+	-$(COMPOSE) ps -a
+	-$(COMPOSE) logs --no-color --tail 50 web app
 
 report: ## Stage 6: traceability, test shape, build summary
 	$(EXEC) bin/check report
