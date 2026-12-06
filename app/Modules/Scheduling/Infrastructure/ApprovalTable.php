@@ -17,6 +17,7 @@ use App\Modules\Scheduling\Contracts\ApprovalState;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\AvailabilityQuery;
 use App\Modules\Scheduling\Contracts\Booking;
+use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
@@ -24,6 +25,7 @@ use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Domain\ApprovalRules;
 use App\Modules\Scheduling\Domain\BookingRules;
+use App\Modules\Scheduling\Domain\ChangeRules;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
@@ -44,6 +46,7 @@ final readonly class ApprovalTable implements Approvals
         private Permissions $permissions,
         private ResourceCatalog $resources,
         private ApprovalLedger $ledger,
+        private ChangeEvents $events,
     ) {}
 
     public function decide(int $booking, ApprovalGroup $group, bool $approve, ?string $remark, int $account): ?ApprovalRefusal
@@ -71,6 +74,7 @@ final readonly class ApprovalTable implements Approvals
             $types = array_map(static fn (Obstacle $obstacle): ObstacleType => $obstacle->type, $obstacles);
             $state = ApprovalRules::decided($approve, in_array(ObstacleType::Soft, $types, true), in_array(ObstacleType::Tight, $types, true));
             $this->ledger->write($record->id, $group, ApprovalState::from($state), ApprovalCause::Decision, $account, $text);
+            $this->events->record($record->id, BookingChangeKind::Approval, ChangeRules::approvals([$group->value => self::state($record, $group)->value], [$group->value => $state]), $account);
 
             return null;
         });

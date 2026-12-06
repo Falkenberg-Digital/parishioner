@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Scheduling\Infrastructure;
 
 use App\Modules\Scheduling\Contracts\Booking;
+use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingDocument;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\Bookings;
@@ -51,6 +52,7 @@ final readonly class DocumentStore implements BookingDocuments
         private AuditTrail $audit,
         private Bookings $bookings,
         private TenantSettings $settings,
+        private ChangeEvents $events,
     ) {}
 
     public function of(int $booking): array
@@ -95,6 +97,7 @@ final readonly class DocumentStore implements BookingDocuments
             ]);
             $this->touch($record->id, $account);
             $this->audit->record('bookings.document-added', 'booking', $record->id, null, ['document' => $id, 'title' => $title ?? $name, 'audience' => $audience->value, 'type' => $file['type']->value]);
+            $this->events->record($record->id, BookingChangeKind::Documents, ['document' => [null, ['id' => $id, 'file' => $name, 'label' => $title, 'audience' => $audience->value]]], $account);
 
             return $id;
         }));
@@ -122,6 +125,7 @@ final readonly class DocumentStore implements BookingDocuments
             ]);
             $this->touch($current->booking, $account);
             $this->audit->record('bookings.document-replaced', 'booking', $current->booking, ['document' => $current->id, 'file' => $current->fileName], ['document' => $current->id, 'file' => $name]);
+            $this->events->record($current->booking, BookingChangeKind::Documents, ['document' => [['id' => $current->id, 'file' => $current->fileName], ['id' => $current->id, 'file' => $name]]], $account);
 
             return true;
         }));
@@ -153,6 +157,10 @@ final readonly class DocumentStore implements BookingDocuments
                 ['document' => $current->id, 'label' => $current->label, 'audience' => $current->audience->value],
                 ['document' => $current->id, 'label' => $title, 'audience' => $audience->value],
             );
+            $this->events->record($current->booking, BookingChangeKind::Documents, ['document' => [
+                ['id' => $current->id, 'label' => $current->label, 'audience' => $current->audience->value],
+                ['id' => $current->id, 'label' => $title, 'audience' => $audience->value],
+            ]], $account);
         });
 
         return null;
@@ -169,6 +177,7 @@ final readonly class DocumentStore implements BookingDocuments
             $this->db()->table('booking_documents')->where('id', $current->id)->delete();
             $this->touch($current->booking, $account);
             $this->audit->record('bookings.document-removed', 'booking', $current->booking, ['document' => $current->id, 'title' => $current->title()]);
+            $this->events->record($current->booking, BookingChangeKind::Documents, ['document' => [['id' => $current->id, 'file' => $current->fileName, 'label' => $current->label, 'audience' => $current->audience->value], null]], $account);
         });
         $this->disk()->delete(self::FOLDER.$stored);
 

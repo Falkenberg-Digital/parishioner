@@ -16,6 +16,7 @@ use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblem;
@@ -29,6 +30,7 @@ use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Domain\BookingRights;
 use App\Modules\Scheduling\Domain\BookingRules;
 use App\Modules\Scheduling\Domain\CatalogDefaults;
+use App\Modules\Scheduling\Domain\ChangeRules;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
@@ -78,6 +80,7 @@ final readonly class BookingTable implements Bookings
         private Accounts $accounts,
         private Regional $regional,
         private BookingCatalogs $catalogs,
+        private ChangeEvents $events,
         private SlotTable $slots,
         private Availability $availability,
         private ApprovalLedger $approvals,
@@ -152,6 +155,7 @@ final readonly class BookingTable implements Bookings
         $this->link($id, $links);
         $this->approvals->start($id, $kind, $links['rooms'], $links['equipment']);
         $this->guard($id, $kind, $row, $links);
+        $this->events->record($id, BookingChangeKind::Created, [], $account);
 
         return $id;
     }
@@ -324,6 +328,7 @@ final readonly class BookingTable implements Bookings
         if (BookingRules::occupies($current->kind->value, $this->holding($row))) {
             $this->slots->lock($links['rooms']);
         }
+        /** @var array<string, mixed> $stored */
         $stored = get_object_vars($this->db()->table('bookings')->where('id', $id)->lockForUpdate()->first() ?? (object) []);
         $changed = array_filter($row, static fn (mixed $value, string $column): bool => self::differs($stored[$column] ?? null, $value), ARRAY_FILTER_USE_BOTH);
         $storedLinks = $this->linksOf($id);
@@ -344,12 +349,20 @@ final readonly class BookingTable implements Bookings
         if ($moved || $storedLinks['rooms'] !== $links['rooms'] || $storedLinks['equipment'] !== $links['equipment']) {
             $this->guard($id, $current->kind, $row, $links);
         }
+        $approvals = $this->approvals->states($id);
         $this->approvals->follow($id, $current->kind, $links['rooms'], $links['equipment'], array_keys(array_filter([
             'start' => array_key_exists('starts_at', $changed),
             'end' => array_key_exists('ends_at', $changed),
             'rooms' => $storedLinks['rooms'] !== $links['rooms'],
             'equipment' => $storedLinks['equipment'] !== $links['equipment'],
         ])), $account);
+        $cancelled = $this->holding($row) === EventStatus::Cancelled->value && $this->holding($stored) !== EventStatus::Cancelled->value;
+        $this->events->record(
+            $id,
+            $cancelled ? BookingChangeKind::Cancelled : BookingChangeKind::Changed,
+            ChangeRules::changes($stored, $changed, $storedLinks, $links) + ChangeRules::approvals(self::states($approvals), self::states($this->approvals->states($id))),
+            $account,
+        );
     }
 
     /**
@@ -441,6 +454,7 @@ final readonly class BookingTable implements Bookings
             if ($marked === 1) {
                 $this->slots->release($booking->id);
                 $this->audit->record('bookings.booking-deleted', 'booking', $booking->id, ['title' => $booking->title, 'kind' => $booking->kind->value]);
+                $this->events->record($booking->id, BookingChangeKind::Deleted, [], $account);
             }
 
             return true;
@@ -887,6 +901,15 @@ final readonly class BookingTable implements Bookings
         sort($unique);
 
         return $unique;
+    }
+
+    /**
+     * @param  array{rooms: ApprovalState, equipment: ApprovalState}  $states
+     * @return array{rooms: string, equipment: string}
+     */
+    private static function states(array $states): array
+    {
+        return ['rooms' => $states['rooms']->value, 'equipment' => $states['equipment']->value];
     }
 
     private static function differs(mixed $stored, mixed $value): bool

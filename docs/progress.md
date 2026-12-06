@@ -289,3 +289,11 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   cancelling the future works the same way. The list shows each booking's place in a series.
   Holidays follow with phase P3. ADR-0058, which settles OQ-011, OQ-012, OQ-014, OQ-025, OQ-026,
   OQ-027 and OQ-122, is proposed to the owner.
+
+- Booking change events (step 9, ADR-0059): every committed change of a booking raises its
+  revision and writes one outbox message `booking.changed:<booking>:<revision>` in the same
+  transaction: created (also each target of a blocked period and each occurrence of a series),
+  changed, cancelled, deleted, approval and documents, with each changed attribute before and after.
+  A save that changes nothing, or that is refused, writes none. The drain hands each event once to
+  every `BookingChangeListener` registered under the tag `scheduling.booking-change-listeners`; the
+  change notices of phase P4 will be one of them.
