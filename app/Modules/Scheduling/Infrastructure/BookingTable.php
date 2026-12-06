@@ -54,6 +54,12 @@ final readonly class BookingTable implements Bookings
 {
     private const string FORMAT = 'Y-m-d H:i:s';
 
+    /**
+     * How often a save runs when the database ends it as the victim of a deadlock between parallel
+     * saves. The work of a save is database statements only, so it can run again (ADR-0054).
+     */
+    private const int ATTEMPTS = 5;
+
     /** The link tables of plain identifiers: key, table, column. */
     private const array IDS = [
         ['parishes', 'booking_parishes', 'parish_id'],
@@ -131,7 +137,7 @@ final readonly class BookingTable implements Bookings
                 $this->released($ids, $row, null);
 
                 return $ids[0];
-            });
+            }, self::ATTEMPTS);
         } catch (SlotsTaken $taken) {
             return $taken->problems();
         }
@@ -316,7 +322,7 @@ final readonly class BookingTable implements Bookings
                 $this->save($current, $row, $links, $account);
                 $this->confirmed($current->id, $warnings);
                 $this->released([$current->id], $row, $current);
-            });
+            }, self::ATTEMPTS);
         } catch (SlotsTaken $taken) {
             return $taken->problems();
         }
