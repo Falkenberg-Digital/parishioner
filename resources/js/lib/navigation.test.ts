@@ -56,7 +56,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
     it('offers the approval queue to an account that approves rooms or equipment @FR-BKG-021', () => {
         for (const permission of ['rooms.approve', 'equipment.approve']) {
             expect(titles([permission])).toEqual([
-                    'nav.bookings',
+                'nav.bookings',
                 'nav.approvals',
             ]);
         }
@@ -68,9 +68,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
 
 describe('mainNavigationGroups @NFR-SEC-015', () => {
     it('shows an account without permissions the schedule only', () => {
-        expect(grouped([])).toEqual([
-            ['nav.schedule', ['nav.bookings']],
-        ]);
+        expect(grouped([])).toEqual([['nav.schedule', ['nav.bookings']]]);
     });
 
     it('puts the approvals into the schedule', () => {

@@ -21,7 +21,8 @@ export type NavGroup = { label: string | null; items: NavItem[] };
 export function mainNavigationGroups(
     permissions: readonly string[],
 ): NavGroup[] {
-    const may = (permission: string): boolean => permissions.includes(permission);
+    const may = (permission: string): boolean =>
+        permissions.includes(permission);
     const administers = may('tenant.administer');
 
     const schedule: NavItem[] = [{ title: 'nav.bookings', href: bookings() }];
