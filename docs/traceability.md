@@ -685,7 +685,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | NFR-MNT-005 | Must | Agreed | P0 | Repository | 22 | complete |
 | NFR-MNT-006 | Must | Agreed | P0 | Repository | 6 | complete |
 | NFR-MNT-007 | Must | Agreed | P6 | Repository | 0 | not implemented |
-| NFR-MNT-008 | Must | Agreed | P0 | Repository | 17 | complete |
+| NFR-MNT-008 | Must | Agreed | P0 | Repository | 27 | complete |
 | NFR-MNT-009 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-MNT-010 | Must | Agreed | P5 | Repository | 0 | not implemented |
 | NFR-MNT-011 | Must | Agreed | P5 | Repository | 0 | not implemented |
