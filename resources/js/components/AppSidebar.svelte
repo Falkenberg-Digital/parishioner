@@ -13,9 +13,10 @@
         SidebarMenuButton,
         SidebarMenuItem,
     } from '@/components/ui/sidebar';
-    import { mainNavItems as navigation } from '@/components/navigation';
+    import { mainNavGroups as navigation } from '@/components/navigation';
     import { toUrl } from '@/lib/utils';
     import { dashboard } from '@/routes';
+    import { t } from '@/lib/i18n';
 
     let {
         children,
@@ -23,7 +24,7 @@
         children?: Snippet;
     } = $props();
 
-    const mainNavItems = $derived(
+    const mainNavGroups = $derived(
         navigation(page.props.auth.user?.permissions ?? []),
     );
 
@@ -33,7 +34,12 @@
     <SidebarHeader>
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild>
+                <SidebarMenuButton
+                    size="lg"
+                    class="h-14"
+                    asChild
+                    tooltip={t('nav.home')}
+                >
                     {#snippet children(props)}
                         <Link
                             {...props}
@@ -49,7 +55,7 @@
     </SidebarHeader>
 
     <SidebarContent>
-        <NavMain items={mainNavItems} />
+        <NavMain groups={mainNavGroups} />
     </SidebarContent>
 
     <SidebarFooter>
