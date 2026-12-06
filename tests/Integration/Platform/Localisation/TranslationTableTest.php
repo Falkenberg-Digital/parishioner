@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Platform\Localisation;
 
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Infrastructure\Audit\AuditTable;
@@ -122,8 +123,10 @@ final class TranslationTableTest extends TestCase
     /** Guardrail U10: every registered field resolves through the translations and falls back to its original. */
     public function test_every_registered_field_takes_a_translation_of_each_of_its_entries(): void
     {
+        // Publication areas have no shipped entries (ADR-0063 item 4).
+        self::assertIsInt($this->app->make(BookingCatalogs::class)->addArea('Gottesdienste', AreaLayer::Website, null));
         $fields = $this->app->make(TranslatableFields::class)->all();
-        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
+        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
 
         foreach ($fields as $field) {
             $originals = $field->originals();

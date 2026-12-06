@@ -318,3 +318,22 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   **Write to the organizer** opens the user's mail program and is offered only to accounts that may
   see the organizer's e-mail address. The links to the week view, the day-by-resource view and the
   person record follow with those views.
+
+- Duplicate warning (step 10, ADR-0065): a save of an event or a rental that has the title, the
+  start and a parish of an existing one stores nothing at first. The form lists the bookings it
+  resembles, each with a link that opens in a new tab, and the next save confirms it. A series
+  confirms its own occurrences. ADR-0065 is proposed to the owner and settles OQ-013.
+
+- Publication areas (step 10, ADR-0063): a holder of administer tenant maintains them under
+  **Publication areas**: a read-only list and one form at a time, for a new area or for the area
+  being edited. An area belongs to the website or the newsletter layer and may sit under one area
+  of its layer. The booking form offers the active areas to events and rentals, the detail view
+  names them, and a change is the attribute `publicationAreas` of the booking change event. Names
+  per language follow with those of the resources. ADR-0063 is proposed to the owner.
+
+- Filter of the booking list (step 10, ADR-0064): the list filters by booking kind, parishes, rooms,
+  equipment, event status, publication areas (also "no publication area"), place in a series,
+  rental status and blocked period reason. Every criterion states the kinds it applies to and
+  returns no booking of another kind; a filter that asks for a kind a criterion does not apply to
+  shows an explanation and no booking. The filter is the query of the list's address. The criteria
+  catalog, operators and saved lists follow in phase P3.

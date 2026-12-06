@@ -24,6 +24,12 @@ interface BookingCatalogs
     /** Adds a block reason or a rental status. */
     public function addEntry(CatalogKind $kind, string $name): int|CatalogProblem;
 
+    /**
+     * Adds a publication area; a parent is an active area of the same layer that has no parent itself
+     * (ADR-0063 item 2).
+     */
+    public function addArea(string $name, AreaLayer $layer, ?int $parent): int|CatalogProblem;
+
     public function rename(CatalogKind $kind, int $id, string $name): ?CatalogProblem;
 
     public function setCarries(int $service, ServiceCarries $carries): void;
