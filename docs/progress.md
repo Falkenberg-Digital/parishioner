@@ -337,3 +337,10 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   returns no booking of another kind; a filter that asks for a kind a criterion does not apply to
   shows an explanation and no booking. The filter is the query of the list's address. The criteria
   catalog, operators and saved lists follow in phase P3.
+
+- Holidays (step 11, ADR-0067): a holder of administer tenant maintains public holidays, school
+  holidays and the other calendar day entries under **Holidays**: a read-only list and one form at
+  a time; a span of days is entered once and stored per day, for all parishes or for one. A series
+  may skip public holidays, school holidays or both. The preview and the series page list each
+  skipped date with the name of the holiday, a skipped date can be added again as a single date,
+  and an extension of the series skips by the same choice. ADR-0067 is proposed to the owner.

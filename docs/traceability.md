@@ -59,7 +59,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-022 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-023 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-024 | Should | Agreed | P4 | People | 0 | not implemented |
-| FR-ADM-025 | Must | Agreed | P3 | Accounts | 0 | not implemented |
+| FR-ADM-025 | Must | Agreed | P3 | Accounts | 28 | complete |
 | FR-ADM-026 | Should | Open | P5 | Communication | 0 | not implemented |
 | FR-ADM-027 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | FR-ADM-028 | Should | Agreed | P5 | Communication | 0 | not implemented |
@@ -482,10 +482,10 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-SER-004 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-SER-005 | Must | Open | P2 | Scheduling | 1 | complete |
 | FR-SER-006 | Must | Agreed | P2 | Scheduling | 14 | complete |
-| FR-SER-007 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-SER-007 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-SER-008 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-SER-009 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-SER-010 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-SER-010 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-SER-011 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-SER-012 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-SER-013 | Must | Agreed | P2 | Scheduling | 2 | complete |
@@ -494,7 +494,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-SER-016 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-SER-017 | Must | Open | P2 | Scheduling | 3 | complete |
 | FR-SER-018 | Should | Open | P2 | Scheduling | 1 | complete |
-| FR-SER-019 | Should | Proposed | P2 | Scheduling | 2 | complete |
+| FR-SER-019 | Should | Proposed | P2 | Scheduling | 3 | complete |
 | FR-SER-020 | Should | Proposed | P2 | Scheduling | 2 | complete |
 | FR-SER-021 | Should | Agreed | P2 | Scheduling | 2 | complete |
 | FR-SER-022 | Must | Open | P2 | Scheduling | 2 | complete |
@@ -771,7 +771,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-008 | Should | Agreed | P1 | Accounts | 2 | complete |
 | NFR-SEC-009 | Should | Open | P1 | Accounts | 1 | complete |
 | NFR-SEC-010 | Should | Open | P1 | Accounts | 0 | deferred |
-| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 16 | complete |
+| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 17 | complete |
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
@@ -786,7 +786,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-023 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-SEC-024 | Must | Agreed | P1 | Http | 16 | complete |
 | NFR-SEC-025 | Must | Agreed | P1 | Http | 8 | complete |
-| NFR-SEC-026 | Must | Agreed | P1 | Http | 27 | complete |
+| NFR-SEC-026 | Must | Agreed | P1 | Http | 28 | complete |
 | NFR-SEC-027 | Must | Agreed | P1 | Http | 10 | complete |
 | NFR-SEC-028 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | NFR-SEC-029 | Must | Agreed | P2 | Scheduling | 20 | complete |

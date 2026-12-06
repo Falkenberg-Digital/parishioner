@@ -431,6 +431,162 @@
         "date": "2026-12-06",
         "source": "7caf856e8015823f"
     },
+    "admin.holidays.add": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c5b098b221a99975"
+    },
+    "admin.holidays.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c5da02dbc91d913e"
+    },
+    "admin.holidays.colour": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3a9dfa58df63e0dd"
+    },
+    "admin.holidays.colour_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "09b87ed17f1e9583"
+    },
+    "admin.holidays.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4c64c01a5992fb21"
+    },
+    "admin.holidays.from": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "99c40ab405926cb5"
+    },
+    "admin.holidays.kind": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f5387f9bb6ed7031"
+    },
+    "admin.holidays.kind.public_holiday": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c979b09fd158ab89"
+    },
+    "admin.holidays.kind.school_holiday": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "54e5a0156607603d"
+    },
+    "admin.holidays.label": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "admin.holidays.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4d6e1da7363f9dcf"
+    },
+    "admin.holidays.parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6687458beee57a58"
+    },
+    "admin.holidays.problem.end_before_start": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e67d16a08b755ad3"
+    },
+    "admin.holidays.problem.invalid_colour": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "72a96fec4042f101"
+    },
+    "admin.holidays.problem.invalid_date": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2102f47f88cd1261"
+    },
+    "admin.holidays.problem.invalid_kind": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1c01d6f612aa81c9"
+    },
+    "admin.holidays.problem.invalid_label": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d4bfb8d292ec7258"
+    },
+    "admin.holidays.problem.too_many_days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7473104808760511"
+    },
+    "admin.holidays.problem.unknown_parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c853b18ef07e652f"
+    },
+    "admin.holidays.remove": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6d5947cf745d410b"
+    },
+    "admin.holidays.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5a0221ac54a3bee4"
+    },
+    "admin.holidays.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "825d5ebe84a5593f"
+    },
+    "admin.holidays.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4b317feac5103504"
+    },
+    "admin.holidays.until": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "67c5a381ba8bd5c8"
+    },
+    "admin.holidays.until_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1b6b49f78d31907d"
+    },
+    "admin.holidays.whole_tenant": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "aa4ec63bed9570b9"
+    },
     "admin.invitations.cannot_send": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1366,6 +1522,24 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "6ae218a381bee7c3"
+    },
+    "audit.action.holidays.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "05a57d3c91102aae"
+    },
+    "audit.action.holidays.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5997be37cd97efd1"
+    },
+    "audit.action.holidays.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c2df4cc0fc6db102"
     },
     "audit.action.parishes.added": {
         "state": "machine",
@@ -3647,6 +3821,12 @@
         "date": "2026-12-05",
         "source": "67b696468610b879"
     },
+    "nav.holidays": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5939d51663b57571"
+    },
     "nav.main": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -4403,12 +4583,6 @@
         "date": "2026-12-06",
         "source": "442e6d4805095387"
     },
-    "series.holidays_later": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "90c39c4eeaed96ea"
-    },
     "series.occurrences": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -4450,6 +4624,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "5a36092eba7bb4fb"
+    },
+    "series.outcome.skipped": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "20fff21ebf71ab4f"
     },
     "series.position.first": {
         "state": "machine",
@@ -4612,6 +4792,66 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "ade0edb3d445643e"
+    },
+    "series.skip.hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4572b784610b54d2"
+    },
+    "series.skip.legend": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bfb539e892f8c66d"
+    },
+    "series.skip.public": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "416d6e3b2eac2da5"
+    },
+    "series.skip.school": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bb4f6f3bca88603e"
+    },
+    "series.skipped_readded": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "cde4814f44eb1969"
+    },
+    "series.skipped_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f1eb489867365f49"
+    },
+    "series.skips.both": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "773a089c38fc90c6"
+    },
+    "series.skips.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "da0e444ee9bffe42"
+    },
+    "series.skips.public": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f09b0edc24352bbb"
+    },
+    "series.skips.school": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b7a98ddea5dfee17"
     },
     "series.sort": {
         "state": "machine",

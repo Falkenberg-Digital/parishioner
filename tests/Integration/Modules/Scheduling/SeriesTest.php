@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Scheduling;
 
+use App\Modules\Accounts\Contracts\CalendarDayKind;
+use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
@@ -291,5 +293,84 @@ final class SeriesTest extends TestCase
         $this->series->cancelFuture($id, $this->account);
         self::assertSame([EventStatus::Cancelled, EventStatus::Cancelled], array_map(static fn (Booking $b) => $b->status, $this->series->future($id)));
         self::assertSame(EventStatus::Confirmed, $this->booking($next)->status);
+    }
+
+    private function holiday(CalendarDayKind $kind, string $day, string $label, ?int $parish = null): void
+    {
+        self::assertSame(1, $this->app->make(CalendarDays::class)->add($kind, $day, $day, $label, null, $parish, $this->account));
+    }
+
+    #[Requirement('FR-SER-007')]
+    #[Requirement('FR-SER-010')]
+    public function test_a_rule_skips_public_holidays_school_holidays_both_or_neither_from_the_tenants_calendar(): void
+    {
+        $source = $this->event();
+        $this->holiday(CalendarDayKind::PublicHoliday, '2027-03-28', 'Ostern');
+        $this->holiday(CalendarDayKind::SchoolHoliday, '2027-03-28', 'Frühlingsferien', $this->martin);
+        $this->holiday(CalendarDayKind::SchoolHoliday, '2027-04-04', 'Frühlingsferien', $this->martin);
+        $this->holiday(CalendarDayKind::SchoolHoliday, '2027-04-11', 'Ferien in Baden', $this->baden);
+
+        self::assertSame(['2027-03-21', '2027-03-28', '2027-04-04', '2027-04-11'], $this->series->calculate($source, 7, '2027-04-11'));
+        self::assertSame([], $this->series->skipped($source, 7, '2027-04-11', false, false));
+        self::assertSame(['2027-03-21', '2027-04-04', '2027-04-11'], $this->series->calculate($source, 7, '2027-04-11', true));
+        self::assertSame(['2027-03-28' => ['Ostern']], $this->series->skipped($source, 7, '2027-04-11', true, false));
+        self::assertSame(['2027-03-21', '2027-04-11'], $this->series->calculate($source, 7, '2027-04-11', false, true));
+        self::assertSame(['2027-03-21', '2027-04-11'], $this->series->calculate($source, 7, '2027-04-11', true, true), 'A holiday of another parish skips nothing.');
+        self::assertSame(
+            ['2027-03-28' => ['Ostern', 'Frühlingsferien'], '2027-04-04' => ['Frühlingsferien']],
+            $this->series->skipped($source, 7, '2027-04-11', true, true),
+            'A date that is both is skipped and reported once.',
+        );
+        self::assertSame([], $this->series->skipped($source, 0, '2027-04-11', true, true));
+        self::assertSame(SeriesProblem::Interval, $this->series->calculate($source, 0, '2027-04-11', true, true));
+    }
+
+    #[Requirement('FR-SER-007')]
+    #[Requirement('FR-SER-010')]
+    public function test_a_series_keeps_which_dates_a_holiday_skipped_with_its_name_apart_from_removed_dates(): void
+    {
+        $source = $this->event();
+        $this->holiday(CalendarDayKind::PublicHoliday, '2027-03-28', 'Ostern');
+        $this->holiday(CalendarDayKind::SchoolHoliday, '2027-04-11', 'Frühlingsferien');
+
+        $id = $this->series->create($source, 7, '2027-04-18', ['2027-03-21', '2027-04-18', '2027-04-11'], $this->account, true, true);
+        self::assertIsInt($id);
+        $record = $this->series->find($id);
+
+        self::assertSame(
+            [['2027-03-21', 'created'], ['2027-04-18', 'created'], ['2027-04-11', 'created'], ['2027-03-28', 'skipped'], ['2027-04-04', 'removed']],
+            self::outcomes($record),
+            'A holiday date the user put back is generated; one the user took out is removed, not skipped.',
+        );
+        self::assertSame([true, true], [$record?->skipPublicHolidays, $record?->skipSchoolHolidays]);
+        self::assertSame(['Ostern'], $record?->dates[3]->holidays);
+        self::assertSame([], $record?->dates[4]->holidays);
+        self::assertCount(3, $record?->occurrences ?? []);
+
+        // The report keeps the name of the time when the calendar changes (ADR-0067 item 5).
+        $days = $this->app->make(CalendarDays::class);
+        $days->change($days->all()[0]->id, 'Ostersonntag', null, null, $this->account);
+        self::assertSame(['Ostern'], $this->series->find($id)?->dates[3]->holidays);
+    }
+
+    #[Requirement('FR-SER-007')]
+    #[Requirement('FR-SER-019')]
+    public function test_dates_added_later_follow_the_holidays_of_the_time(): void
+    {
+        $source = $this->event();
+        $id = $this->series->create($source, 7, '2027-03-28', ['2027-03-21', '2027-03-28'], $this->account, true);
+        self::assertIsInt($id);
+        $plain = $this->series->create($this->event(['title' => 'Bibelkreis', 'start' => '2027-03-22 19:00', 'end' => '2027-03-22 20:00', 'rooms' => []]), 7, '2027-03-29', ['2027-03-22', '2027-03-29'], $this->account);
+        self::assertIsInt($plain);
+        $this->holiday(CalendarDayKind::PublicHoliday, '2027-05-13', 'Auffahrt');
+        $this->holiday(CalendarDayKind::SchoolHoliday, '2027-05-20', 'Pfingstferien');
+
+        self::assertNull($this->series->extend($id, ['2027-05-13', '2027-05-20'], $this->account));
+        self::assertNull($this->series->extend($plain, ['2027-05-13'], $this->account));
+
+        self::assertSame([['2027-03-21', 'created'], ['2027-03-28', 'created'], ['2027-05-20', 'created'], ['2027-05-13', 'skipped']], self::outcomes($this->series->find($id)));
+        self::assertSame(['Auffahrt'], $this->series->find($id)?->dates[3]->holidays);
+        self::assertSame([['2027-03-22', 'created'], ['2027-03-29', 'created'], ['2027-05-13', 'created']], self::outcomes($this->series->find($plain)));
+        self::assertSame([false, false], [$this->series->find($plain)?->skipPublicHolidays, $this->series->find($plain)?->skipSchoolHolidays]);
     }
 }
