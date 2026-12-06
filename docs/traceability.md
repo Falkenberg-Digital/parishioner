@@ -706,7 +706,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-008 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-OPS-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-OPS-011 | Must | Agreed | P1 | Repository | 16 | complete |
+| NFR-OPS-011 | Must | Agreed | P1 | Repository | 25 | complete |
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | 0 | not implemented |
@@ -806,9 +806,9 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-043 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-044 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-TEN-001 | Must | Agreed | P1 | Platform | 25 | complete |
-| NFR-TEN-002 | Must | Agreed | P1 | Platform | 30 | complete |
-| NFR-TEN-003 | Must | Agreed | P1 | Platform | 25 | complete |
-| NFR-TEN-004 | Must | Agreed | P1 | Platform | 12 | complete |
+| NFR-TEN-002 | Must | Agreed | P1 | Platform | 35 | complete |
+| NFR-TEN-003 | Must | Agreed | P1 | Platform | 28 | complete |
+| NFR-TEN-004 | Must | Agreed | P1 | Platform | 13 | complete |
 | NFR-TEN-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-006 | Must | Agreed | P5 | Platform | 0 | not implemented |
 | NFR-TEN-007 | Must | Agreed | P6 | Platform | 0 | not implemented |
@@ -817,7 +817,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-TEN-010 | Must | Agreed | P1 | Platform | 4 | complete |
 | NFR-TEN-011 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-012 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-TEN-013 | Must | Agreed | P1 | Platform | 22 | complete |
+| NFR-TEN-013 | Must | Agreed | P1 | Platform | 23 | complete |
 | NFR-TEN-014 | Won't | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-015 | Should | Open | P6 | Platform | 0 | not implemented |
 | NFR-TEN-016 | Could | Open | P6 | Platform | 0 | not implemented |
