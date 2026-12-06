@@ -8,41 +8,64 @@ import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as resources } from '@/routes/resources';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
+/** One labelled block of the main navigation; `label` is null for entries without a heading. */
+export type NavGroup = { label: string | null; items: NavItem[] };
+
 /**
- * The main navigation for an account holding `permissions`, without icons: an entry appears only
- * when the account may use what it leads to (NFR-SEC-015); the server checks every request again.
+ * The main navigation for an account holding `permissions`, grouped by kind of work (ADR-0073),
+ * without icons: an entry appears only when the account may use what it leads to (NFR-SEC-015),
+ * and a group only when it has an entry; the server checks every request again.
  */
-export function mainNavigation(permissions: readonly string[]): NavItem[] {
-    const items: NavItem[] = [
-        { title: 'nav.dashboard', href: dashboard() },
-        { title: 'nav.bookings', href: bookings() },
-    ];
+export function mainNavigationGroups(
+    permissions: readonly string[],
+): NavGroup[] {
+    const may = (permission: string): boolean =>
+        permissions.includes(permission);
+    const administers = may('tenant.administer');
 
-    if (
-        permissions.includes('rooms.approve') ||
-        permissions.includes('equipment.approve')
-    ) {
-        items.push({ title: 'nav.approvals', href: approvals() });
+    const schedule: NavItem[] = [{ title: 'nav.bookings', href: bookings() }];
+
+    if (may('rooms.approve') || may('equipment.approve')) {
+        schedule.push({ title: 'nav.approvals', href: approvals() });
     }
 
-    if (permissions.includes('resources.maintain')) {
-        items.push({ title: 'nav.resources', href: resources() });
+    const setUp: NavItem[] = [];
+
+    if (may('resources.maintain')) {
+        setUp.push({ title: 'nav.resources', href: resources() });
     }
 
-    if (permissions.includes('tenant.administer')) {
-        items.push(
-            { title: 'nav.accounts', href: accounts() },
+    if (administers) {
+        setUp.push(
             { title: 'nav.parishes', href: parishes() },
             { title: 'nav.catalogs', href: catalogs() },
-            { title: 'nav.publication_areas', href: publicationAreas() },
             { title: 'nav.holidays', href: holidays() },
-            { title: 'nav.audit', href: audit() },
-            { title: 'nav.tenant_settings', href: tenantSettings() },
         );
     }
 
-    return items;
+    const publishing: NavItem[] = administers
+        ? [{ title: 'nav.publication_areas', href: publicationAreas() }]
+        : [];
+
+    const access: NavItem[] = administers
+        ? [
+              { title: 'nav.accounts', href: accounts() },
+              { title: 'nav.audit', href: audit() },
+              { title: 'nav.tenant_settings', href: tenantSettings() },
+          ]
+        : [];
+
+    return [
+        { label: 'nav.schedule', items: schedule },
+        { label: 'nav.publishing', items: publishing },
+        { label: 'nav.setup', items: setUp },
+        { label: 'nav.access', items: access },
+    ].filter((group) => group.items.length > 0);
+}
+
+/** The same entries as one flat list, for the header. */
+export function mainNavigation(permissions: readonly string[]): NavItem[] {
+    return mainNavigationGroups(permissions).flatMap((group) => group.items);
 }
