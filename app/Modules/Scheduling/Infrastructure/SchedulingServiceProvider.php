@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Scheduling\Infrastructure;
 
+use App\Modules\Scheduling\Application\ListFilter;
 use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
+use App\Modules\Scheduling\Contracts\BookingListing;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
@@ -24,6 +26,7 @@ final class SchedulingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ResourceCatalog::class, ResourceTable::class);
         $this->app->singleton(BookingCatalogs::class, CatalogTable::class);
+        $this->app->singleton(BookingListing::class, ListFilter::class);
         $this->app->singleton(Bookings::class, BookingTable::class);
         $this->app->singleton(Availability::class, AvailabilityTable::class);
         $this->app->singleton(Approvals::class, ApprovalTable::class);

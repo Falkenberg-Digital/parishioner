@@ -274,7 +274,7 @@ final class BookingGuardTest extends TestCase
         self::assertNull($this->bookings->update($concert, $this->event(['start' => '2026-12-21 17:00', 'end' => '2026-12-21 19:00']), $this->account));
         $this->saved($draft);
         self::assertNull($this->bookings->update($concert, $this->event(['start' => '2026-12-21 17:00', 'end' => '2026-12-21 19:00', 'rooms' => [$this->foyer]]), $this->account));
-        $this->saved($this->event(['start' => '2026-12-21 17:00', 'end' => '2026-12-21 19:00']));
+        $this->saved($this->event(['title' => 'Vesper', 'start' => '2026-12-21 17:00', 'end' => '2026-12-21 19:00']));
         self::assertSame(1, DB::table('booking_slots')->where('booking_id', $concert)->count());
     }
 

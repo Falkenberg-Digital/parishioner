@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Scheduling\Infrastructure;
 
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
@@ -38,6 +39,8 @@ final readonly class CatalogTable implements BookingCatalogs
             self::optional($row['name']),
             (bool) $row['active'],
             $kind === CatalogKind::Service ? ServiceCarries::from(is_string($row['carries'] ?? null) ? $row['carries'] : '') : null,
+            $kind === CatalogKind::PublicationArea ? AreaLayer::from(is_string($row['layer'] ?? null) ? $row['layer'] : '') : null,
+            $kind === CatalogKind::PublicationArea && is_numeric($row['parent_id'] ?? null) ? (int) $row['parent_id'] : null,
         ), self::order($kind)->rows($this->db()));
     }
 
@@ -60,6 +63,18 @@ final readonly class CatalogTable implements BookingCatalogs
         return $this->add($kind, $name, []);
     }
 
+    public function addArea(string $name, AreaLayer $layer, ?int $parent): int|CatalogProblem
+    {
+        if ($parent !== null) {
+            $above = $this->db()->table('publication_areas')->where('id', $parent)->first(['layer', 'parent_id', 'active']);
+            if ($above === null || ($above->layer ?? null) !== $layer->value || ($above->parent_id ?? null) !== null || ! (bool) ($above->active ?? false)) {
+                return CatalogProblem::InvalidParent;
+            }
+        }
+
+        return $this->add(CatalogKind::PublicationArea, $name, ['layer' => $layer->value] + ($parent === null ? [] : ['parent_id' => $parent]));
+    }
+
     public function rename(CatalogKind $kind, int $id, string $name): ?CatalogProblem
     {
         $stored = ResourceRules::name($name);
@@ -70,7 +85,7 @@ final readonly class CatalogTable implements BookingCatalogs
 
         return $this->db()->transaction(function () use ($kind, $id, $stored): ?CatalogProblem {
             $row = $this->row($kind, $id);
-            if ($this->taken($kind, $stored, $id)) {
+            if ($this->taken($kind, $stored, $id, $row)) {
                 return CatalogProblem::NameTaken;
             }
             if ($row['name'] !== $stored) {
@@ -124,7 +139,7 @@ final readonly class CatalogTable implements BookingCatalogs
         });
     }
 
-    /** @param array<string, string> $extra */
+    /** @param array<string, string|int> $extra */
     private function add(CatalogKind $kind, string $name, array $extra): int|CatalogProblem
     {
         $stored = ResourceRules::name($name);
@@ -134,7 +149,7 @@ final readonly class CatalogTable implements BookingCatalogs
         $this->defaults($kind);
 
         return $this->db()->transaction(function () use ($kind, $stored, $extra): int|CatalogProblem {
-            if ($this->taken($kind, $stored, null)) {
+            if ($this->taken($kind, $stored, null, $extra)) {
                 return CatalogProblem::NameTaken;
             }
             $now = $this->clock->now();
@@ -160,6 +175,7 @@ final readonly class CatalogTable implements BookingCatalogs
             CatalogKind::Service => array_map(static fn (string $carries): array => ['carries' => $carries], CatalogDefaults::SERVICES),
             CatalogKind::BlockReason => array_fill_keys(CatalogDefaults::BLOCK_REASONS, []),
             CatalogKind::RentalStatus => array_fill_keys(CatalogDefaults::RENTAL_STATUSES, []),
+            CatalogKind::PublicationArea => [],
         };
         if ($this->db()->table($table)->whereNotNull('default_key')->count() >= count($shipped)) {
             return;
@@ -171,10 +187,17 @@ final readonly class CatalogTable implements BookingCatalogs
         }
     }
 
-    private function taken(CatalogKind $kind, string $name, ?int $except): bool
+    /**
+     * Whether another entry has the name; a publication area is compared with the areas beside it,
+     * those of its layer under the same area (ADR-0063 item 2).
+     *
+     * @param  array<string, mixed>  $beside  the layer and the parent of the area
+     */
+    private function taken(CatalogKind $kind, string $name, ?int $except, array $beside): bool
     {
         $names = $this->db()->table(self::table($kind))
             ->whereNotNull('name')
+            ->when($kind === CatalogKind::PublicationArea, static fn ($query) => $query->where('layer', $beside['layer'] ?? null)->where('parent_id', $beside['parent_id'] ?? null))
             ->when($except !== null, static fn ($query) => $query->where('id', '!=', $except))
             ->lockForUpdate()
             ->pluck('name')
@@ -207,6 +230,7 @@ final readonly class CatalogTable implements BookingCatalogs
             CatalogKind::Service => 'services',
             CatalogKind::BlockReason => 'block_reasons',
             CatalogKind::RentalStatus => 'rental_statuses',
+            CatalogKind::PublicationArea => 'publication_areas',
         };
     }
 

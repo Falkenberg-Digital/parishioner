@@ -20,6 +20,7 @@ final readonly class BookingDraft
      * @param  list<int>  $contributors
      * @param  list<BookingAssignment>  $roles
      * @param  list<BookingAssignment>  $services
+     * @param  list<int>  $publicationAreas  the publication areas of an event or a rental (FR-EVT-021, ADR-0063)
      * @param  list<string>  $confirmed  the keys of the warnings the user confirmed (ADR-0055 item 5)
      */
     public function __construct(
@@ -53,5 +54,6 @@ final readonly class BookingDraft
         public ?int $renter = null,
         public ?int $series = null,
         public ?string $seriesDate = null,
+        public array $publicationAreas = [],
     ) {}
 }

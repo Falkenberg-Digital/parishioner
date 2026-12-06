@@ -16,10 +16,13 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
+    import { show } from '@/routes/bookings';
 
     type Choice = { id: number; name: string };
     type Warning = { key: string; text: string };
+    type Resembling = { key: string; id: number; title: string; start: number; organizer: string | null; rooms: string[] };
     type Entry = Choice & { key: string | null };
     type Assignment = { entry: number; person: number | null; note: string };
     type Values = {
@@ -50,6 +53,7 @@
         publish_website: boolean;
         publish_local_press: boolean;
         publish_notice_board: boolean;
+        publication_areas: number[];
     };
 
     let {
@@ -64,6 +68,7 @@
         statuses,
         rentalStatuses,
         blockReasons,
+        publicationAreas,
         limits,
         duplicate = null,
         inSeries = false,
@@ -79,6 +84,7 @@
         statuses: string[];
         rentalStatuses: Entry[];
         blockReasons: Entry[];
+        publicationAreas: Choice[];
         limits: Record<string, number>;
         duplicate?: { source: number; documents: { id: number; title: string }[] } | null;
         inSeries?: boolean;
@@ -86,6 +92,9 @@
 
     // Soft conflicts and tight turnarounds of the last save, to be confirmed by saving again (ADR-0055 item 5).
     const warnings = $derived(((page.flash as { warnings?: Warning[] } | undefined)?.warnings ?? []) as Warning[]);
+
+    // Bookings the last save resembles, to be confirmed by saving again (FR-EVT-030, ADR-0065).
+    const duplicates = $derived(((page.flash as { duplicates?: Resembling[] } | undefined)?.duplicates ?? []) as Resembling[]);
 
     // The kind of a new booking is chosen here; a stored booking keeps its kind (FR-EVT-002).
     let chosenKind = $state(untrack(() => kinds[0] ?? 'event'));
@@ -467,6 +476,9 @@
                     </div>
                     <p class="text-sm text-muted-foreground">{t('bookings.publication_hint')}</p>
                 </fieldset>
+                {#if publicationAreas.length > 0}
+                    {@render choices('publication_areas', t('bookings.field.publication_areas'), publicationAreas, booking?.publication_areas ?? [], errors.publication_areas, false)}
+                {/if}
             {/if}
 
             {@render choices('parishes', t('bookings.field.parishes'), parishes, booking?.parishes ?? [], errors.parishes, kind !== 'blocked_period')}
@@ -490,6 +502,35 @@
                 </div>
             {/if}
 
+            {#if duplicates.length > 0}
+                <div role="alert" class="space-y-2 rounded-md border border-border bg-muted p-4" data-test="booking-duplicates">
+                    <h2 class="font-medium">{t('bookings.duplicates.title')}</h2>
+                    <InputError message={errors.duplicates} />
+                    <ul class="space-y-1 text-sm">
+                        {#each duplicates as resembling (resembling.key)}
+                            <li>
+                                <a
+                                    href={show(resembling.id).url}
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="inline-flex min-h-6 items-center font-medium underline underline-offset-4"
+                                >
+                                    {resembling.title}
+                                    <span class="sr-only">{t('common.opens_new_tab')}</span>
+                                </a>
+                                <span class="block text-muted-foreground">
+                                    {[formatDateTime(resembling.start, formatting()), resembling.organizer, resembling.rooms.join(', ')]
+                                        .filter((part) => part !== null && part !== '')
+                                        .join(' · ')}
+                                </span>
+                                <input type="hidden" name="confirmed[]" value={resembling.key} />
+                            </li>
+                        {/each}
+                    </ul>
+                    <p class="text-sm text-muted-foreground">{t('bookings.duplicates.hint')}</p>
+                </div>
+            {/if}
+
             {#if inSeries && !creating}
                 <fieldset class="space-y-1" data-test="series-scope">
                     <legend class="text-sm font-medium">{t('series.scope.legend')}</legend>
@@ -506,7 +547,7 @@
             {/if}
 
             <Button type="submit" disabled={processing} data-test="save-booking">
-                {warnings.length > 0 ? t('bookings.warnings.confirm') : t('common.save')}
+                {warnings.length > 0 || duplicates.length > 0 ? t('bookings.warnings.confirm') : t('common.save')}
             </Button>
         {/snippet}
     </Form>

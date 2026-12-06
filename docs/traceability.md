@@ -52,7 +52,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-015 | Must | Agreed | P2 | Scheduling | 15 | complete |
 | FR-ADM-016 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-ADM-017 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| FR-ADM-018 | Must | Agreed | P5 | Communication | 0 | not implemented |
+| FR-ADM-018 | Must | Agreed | P5 | Communication | 8 | complete |
 | FR-ADM-019 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-020 | Should | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-021 | Must | Open | P2 | Accounts | 23 | complete |
@@ -102,7 +102,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-029 | Must | Agreed | P2 | Scheduling | 12 | complete |
 | FR-BKG-030 | Could | Open | P2 | Scheduling | 1 | complete |
 | FR-BKG-031 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| FR-BKG-032 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-032 | Must | Agreed | P2 | Scheduling | 19 | complete |
 | FR-BKG-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
 | FR-BKG-034 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-035 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -230,7 +230,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-018 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-019 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-020 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-021 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-021 | Must | Agreed | P2 | Scheduling | 10 | complete |
 | FR-EVT-022 | Must | Agreed | P2 | Scheduling | 25 | complete |
 | FR-EVT-023 | Should | Agreed | P5 | Scheduling | 0 | not implemented |
 | FR-EVT-024 | Must | Agreed | P2 | Scheduling | 5 | complete |
@@ -239,7 +239,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-027 | Must | Agreed | P2 | Scheduling | 10 | complete |
 | FR-EVT-028 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-EVT-029 | Must | Agreed | P2 | Scheduling | 5 | complete |
-| FR-EVT-030 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-030 | Must | Open | P2 | Scheduling | 19 | complete |
 | FR-EVT-031 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-032 | Must | Agreed | P2 | Scheduling | 11 | complete |
 | FR-EVT-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
@@ -356,7 +356,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-NTF-002 | Must | Agreed | P4 | Communication | 0 | not implemented |
 | FR-NTF-003 | Must | Agreed | P4 | Communication | 10 | complete |
 | FR-NTF-004 | Must | Open | P4 | Communication | 0 | not implemented |
-| FR-NTF-005 | Must | Open | P4 | Communication | 5 | complete |
+| FR-NTF-005 | Must | Open | P4 | Communication | 6 | complete |
 | FR-NTF-006 | Could | Open | P4 | Communication | 0 | not implemented |
 | FR-NTF-007 | Must | Agreed | P4 | Communication | 0 | not implemented |
 | FR-NTF-008 | Must | Agreed | P4 | Communication | 0 | not implemented |
@@ -771,7 +771,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-008 | Should | Agreed | P1 | Accounts | 2 | complete |
 | NFR-SEC-009 | Should | Open | P1 | Accounts | 1 | complete |
 | NFR-SEC-010 | Should | Open | P1 | Accounts | 0 | deferred |
-| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 15 | complete |
+| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 16 | complete |
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
@@ -786,7 +786,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-023 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-SEC-024 | Must | Agreed | P1 | Http | 16 | complete |
 | NFR-SEC-025 | Must | Agreed | P1 | Http | 8 | complete |
-| NFR-SEC-026 | Must | Agreed | P1 | Http | 25 | complete |
+| NFR-SEC-026 | Must | Agreed | P1 | Http | 27 | complete |
 | NFR-SEC-027 | Must | Agreed | P1 | Http | 10 | complete |
 | NFR-SEC-028 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | NFR-SEC-029 | Must | Agreed | P2 | Scheduling | 20 | complete |

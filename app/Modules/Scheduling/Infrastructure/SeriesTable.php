@@ -260,9 +260,9 @@ final readonly class SeriesTable implements Series
             $draft = $this->draftOf($source, $from, $until, series: $series, seriesDate: $date);
             $result = $this->bookings->create($draft, $account);
             $warnings = [];
-            if ($result instanceof BookingProblems && array_keys($result->fields) === ['warnings']) {
+            if ($result instanceof BookingProblems && $result->confirmable()) {
                 $warnings = $result->warnings;
-                $result = $this->bookings->create(self::moved($draft, $draft->start, $draft->end, $warnings), $account);
+                $result = $this->bookings->create(self::moved($draft, $draft->start, $draft->end, $result->confirmations()), $account);
             }
             $this->record($series, is_int($result)
                 ? new SeriesDate($date, SeriesDateOutcome::Created, $result, [], $warnings)
@@ -274,8 +274,8 @@ final readonly class SeriesTable implements Series
     private function saved(int $booking, BookingDraft $draft, int $account): SeriesChange
     {
         $problems = $this->bookings->update($booking, $draft, $account);
-        if ($problems !== null && array_keys($problems->fields) === ['warnings']) {
-            $problems = $this->bookings->update($booking, self::moved($draft, $draft->start, $draft->end, $problems->warnings), $account);
+        if ($problems !== null && $problems->confirmable()) {
+            $problems = $this->bookings->update($booking, self::moved($draft, $draft->start, $draft->end, $problems->confirmations()), $account);
         }
 
         return new SeriesChange($booking, $problems);
@@ -310,6 +310,7 @@ final readonly class SeriesTable implements Series
             publishWebsite: $booking->publishWebsite,
             publishLocalPress: $booking->publishLocalPress,
             publishNoticeBoard: $booking->publishNoticeBoard,
+            publicationAreas: $booking->publicationAreas,
             renter: $booking->renter,
             series: $series,
             seriesDate: $seriesDate,
@@ -317,11 +318,11 @@ final readonly class SeriesTable implements Series
     }
 
     /**
-     * The draft at other wall times, confirming the given warnings.
+     * The draft at other wall times, confirming the given warnings and resembling bookings (ADR-0065 item 2).
      *
-     * @param  list<Obstacle>  $warnings
+     * @param  list<string>  $confirmed
      */
-    private static function moved(BookingDraft $draft, string $start, ?string $end, array $warnings = []): BookingDraft
+    private static function moved(BookingDraft $draft, string $start, ?string $end, array $confirmed = []): BookingDraft
     {
         return new BookingDraft(
             $draft->kind, $draft->title, $start, $end, $end === null ? $draft->durationMinutes : null, $draft->shortTitle, $draft->topic,
@@ -329,7 +330,7 @@ final readonly class SeriesTable implements Series
             $draft->rentalStatus, $draft->externalPartyName, $draft->externalPartyContact, $draft->blockReason, $draft->blockNote,
             $draft->parishes, $draft->rooms, $draft->equipment, $draft->contributors, $draft->roles, $draft->services,
             $draft->publishWebsite, $draft->publishLocalPress, $draft->publishNoticeBoard,
-            array_map(static fn (Obstacle $warning): string => $warning->key(), $warnings), $draft->renter, $draft->series, $draft->seriesDate,
+            $confirmed, $draft->renter, $draft->series, $draft->seriesDate, $draft->publicationAreas,
         );
     }
 
