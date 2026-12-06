@@ -2,15 +2,15 @@
 
 The state of each phase of the catalog's plan, updated at every phase exit gate.
 
-| Phase                              | Milestone | State     | Catalog commit     | Tag |
-| ---------------------------------- | --------- | --------- | ------------------ | --- |
-| P0 Foundation and walking skeleton | M0        | In review | see `catalog.lock` | —   |
+| Phase                              | Milestone | State | Catalog commit | Tag |
+| ---------------------------------- | --------- | ----- | -------------- | --- |
+| P0 Foundation and walking skeleton | M0        | Done  | `96a1e7f`      | m0  |
 
 ## P0 — Foundation and walking skeleton
 
 Decisions: ADR-0015 (versions and containers), ADR-0016 (conventions), ADR-0017 (Vite+ instead of
 ESLint and Prettier), ADR-0018 (MIT licence),
-ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021, ADR-0022 and ADR-0026 (release delivery, password sign-in, preflight, settings written by the deploy).
+ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021, ADR-0022 and ADR-0026 (release delivery, password sign-in, preflight, settings written by the deploy), ADR-0027 (CI scope by changed paths), ADR-0028 (the hosting's site folder as a link to the release), ADR-0029 (logo).
 
 - Starter kit pinned to exact versions; project-owned Compose file (PHP-FPM 8.4, nginx,
   MariaDB 10.11 configured like the target, Mailpit, Playwright).
@@ -30,11 +30,19 @@ ADR-0019 (database provisioning), ADR-0020 (PHP alone), ADR-0021, ADR-0022 and A
   `deploy` workflow and the runbook [deploy.md](deploy.md). CI rehearses a deploy, a second deploy,
   a rollback, a broken release and a release the PHP cannot run against the replica.
 
+Exit gate M0, met on 2026-12-06:
+
+- `make check`, `make selftest`, `make rehearse` and `make gate PHASE=0` pass on main in CI, and the
+  nightly pipeline passed on main ([run 47626602963](https://github.com/Falkenberg-Digital/parishioner/actions/runs/47626602963), 1,000 cases per property, started by hand because GitHub dropped the first
+  scheduled run).
+- On the owner's Mac with OrbStack, from a clean checkout: the README's setup block, `make selftest`
+  and `make e2e` pass.
+- The owner's first deploy to the demo site (deploy run 47587420051, release
+  `20261206T002336Z-b88656d`) answered the hosting's open questions: the probe found the web
+  server's PHP extensions; the site folder `~/sites/<host>` is now a link to the current release's
+  `public` folder (ADR-0028); the cache reset and the health check passed.
+
 Open items:
 
 - French and Italian catalogues are machine drafts waiting for a native reviewer; German waits for
-  the owner's review (ADR-0012).
-- Not yet run: the M0 checks on the owner's Mac with OrbStack, the first nightly run, and the
-  owner's first deploy to the demo site, which answers the hosting's open questions (web server
-  extensions, the link as site folder, the cache reset).
-- The tag `m0` follows when the exit gate and the nightly run pass on main.
+  the owner's review (ADR-0012). Neither is part of the M0 exit gate.
