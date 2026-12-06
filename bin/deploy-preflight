@@ -81,7 +81,7 @@ if [ "$mode" = deploy ] && is_set APP_SETTINGS; then
         [[ $line =~ ^[A-Z][A-Z0-9_]*= ]] || problem "APP_SETTINGS has a line that is not KEY=VALUE (key '${line%%=*}')."
     done < "$work/settings"
     value() { grep -m 1 "^$1=" "$work/settings" | cut -d= -f2- | sed 's/^"\(.*\)"$/\1/'; }
-    required=(APP_NAME APP_URL DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_MIGRATION_USERNAME DB_MIGRATION_PASSWORD)
+    required=(APP_NAME APP_URL DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_MIGRATION_USERNAME DB_MIGRATION_PASSWORD)
     [ "$(value MAIL_MAILER)" = smtp ] && required+=(MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS)
     for key in "${required[@]}"; do
         [ -n "$(value "$key")" ] || problem "APP_SETTINGS needs $key=… (see docs/deploy.md, first set-up)."

@@ -6,7 +6,9 @@ namespace Tests\Integration\Platform;
 
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 /**
@@ -17,10 +19,12 @@ use Tests\TestCase;
 #[Requirement('NFR-MNT-008')]
 final class DatabaseSettingsTest extends TestCase
 {
-    private function variable(string $name, string $scope = 'GLOBAL'): string
+    use TenantDatabases;
+
+    private function variable(string $name, string $scope = 'GLOBAL', string $connection = 'central'): string
     {
         self::assertMatchesRegularExpression('/^[a-z_]+$/', $name);
-        $row = DB::selectOne("SELECT @@{$scope}.{$name} AS value");
+        $row = DB::connection($connection)->selectOne("SELECT @@{$scope}.{$name} AS value");
         self::assertIsObject($row, "Variable {$name} not found.");
 
         return (string) $row->value;
@@ -39,12 +43,20 @@ final class DatabaseSettingsTest extends TestCase
         self::assertSame('CET', $this->variable('time_zone') === 'SYSTEM' ? $this->variable('system_time_zone') : $this->variable('time_zone'));
     }
 
-    public function test_the_application_connection_uses_utf8mb4_utc_and_strict_mode(): void
+    /** @return iterable<string, array{string}> */
+    public static function applicationConnections(): iterable
     {
-        self::assertSame('utf8mb4', $this->variable('character_set_connection', 'SESSION'));
-        self::assertSame('+00:00', $this->variable('time_zone', 'SESSION'));
-        self::assertStringContainsString('STRICT_TRANS_TABLES', $this->variable('sql_mode', 'SESSION'));
-        self::assertSame('utf8mb4', DB::selectOne('SELECT @@character_set_database AS c')->c);
+        yield 'central' => ['central'];
+        yield 'tenant' => ['tenant'];
+    }
+
+    #[DataProvider('applicationConnections')]
+    public function test_the_application_connections_use_utf8mb4_utc_and_strict_mode(string $connection): void
+    {
+        self::assertSame('utf8mb4', $this->variable('character_set_connection', 'SESSION', $connection));
+        self::assertSame('+00:00', $this->variable('time_zone', 'SESSION', $connection));
+        self::assertStringContainsString('STRICT_TRANS_TABLES', $this->variable('sql_mode', 'SESSION', $connection));
+        self::assertSame('utf8mb4', $this->variable('character_set_database', 'SESSION', $connection));
     }
 
     public function test_each_tenant_database_has_its_own_user(): void
@@ -52,7 +64,7 @@ final class DatabaseSettingsTest extends TestCase
         foreach (['tenant_a', 'tenant_b'] as $tenant) {
             $password = env(strtoupper($tenant).'_DB_PASSWORD');
             self::assertIsString($password);
-            $host = (string) config('database.connections.mariadb.host');
+            $host = (string) config('database.connections.central.host');
             $pdo = new \PDO("mysql:host={$host};dbname={$tenant}", $tenant, $password);
             $databases = $pdo->query('SHOW DATABASES')?->fetchAll(\PDO::FETCH_COLUMN) ?: [];
 

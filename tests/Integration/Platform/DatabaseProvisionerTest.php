@@ -121,7 +121,7 @@ final class DatabaseProvisionerTest extends TestCase
     public function test_the_command_defaults_to_the_central_database(): void
     {
         $this->artisan('platform:provision-database')
-            ->expectsOutput(config()->string('database.connections.mariadb.database').': already converted')
+            ->expectsOutput(config()->string('database.connections.central.database').': already converted')
             ->assertSuccessful();
     }
 }

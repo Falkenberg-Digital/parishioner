@@ -259,10 +259,10 @@ deploy_release() {
     remote "cd releases/$(q "$name") && php bin/check-settings.php vendor/autoload.php < ../../shared/.env" \
         || fail "the server's settings file (shared/.env) is refused, line and key above; correct APP_SETTINGS and run the deploy again, which rewrites it. Nothing changed."
 
-    # 5.3 caches, 5.4 database (central now; each tenant database from phase P1) as the migration user.
+    # 5.3 caches, 5.4 databases as the migration user: the central one, then every registered tenant's (ADR-0031 item 8).
     remote "cd releases/$(q "$name") && php artisan config:cache --no-interaction && php artisan route:cache --no-interaction && php artisan view:cache --no-interaction
         php artisan platform:provision-database --no-interaction
-        php artisan migrate --database=migration --force --no-interaction"
+        php artisan platform:migrate --no-interaction"
 
     # 5.5 each site's folder (ADR-0028), switch, 5.6 reset and health, 5.7 switch back.
     link_sites

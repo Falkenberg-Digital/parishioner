@@ -26,13 +26,13 @@ final class ProvisionDatabaseCommand extends Command
         $connection = $databases->connection('migration');
         $provisioner = new DatabaseProvisioner(
             $connection,
-            config()->string('database.connections.mariadb.charset'),
-            config()->string('database.connections.mariadb.collation'),
+            config()->string('database.connections.central.charset'),
+            config()->string('database.connections.central.collation'),
         );
 
         $names = $this->argument('databases');
         if ($names === []) {
-            $names = [config()->string('database.connections.mariadb.database')];
+            $names = [config()->string('database.connections.central.database')];
         }
 
         $failed = false;

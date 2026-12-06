@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Tests\Adapter\Http\Auth;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 // The starter kit shell has no Adapters layer yet (ADR-0016); these tests cover the HTTP routes end to end.
 #[CoversNothing]
 class PasswordConfirmationTest extends TestCase
 {
-    use RefreshDatabase;
+    use TenantDatabases;
 
     public function test_confirm_password_screen_can_be_rendered()
     {

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Platform;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 /**
@@ -22,13 +22,15 @@ use Tests\TestCase;
 #[Requirement('NFR-SEC-040')]
 final class DatabaseUsersTest extends TestCase
 {
-    use RefreshDatabase;
+    use TenantDatabases;
 
     /** @return iterable<string, array{string, string, string}> */
     public static function runtimeUsers(): iterable
     {
         yield 'tenant a' => ['tenant_a', 'tenant_a', 'TENANT_A_DB_PASSWORD'];
         yield 'tenant b' => ['tenant_b', 'tenant_b', 'TENANT_B_DB_PASSWORD'];
+        yield 'test tenant a' => ['tenant_a', 'parishioner_test_a', 'TENANT_A_DB_PASSWORD'];
+        yield 'test tenant b' => ['tenant_b', 'parishioner_test_b', 'TENANT_B_DB_PASSWORD'];
         yield 'replica' => ['replica_app', 'replica', 'REPLICA_DB_PASSWORD'];
     }
 
@@ -37,7 +39,7 @@ final class DatabaseUsersTest extends TestCase
     {
         $password = env($passwordKey);
         self::assertIsString($password);
-        $host = (string) config('database.connections.mariadb.host');
+        $host = (string) config('database.connections.central.host');
         $pdo = new PDO("mysql:host={$host};dbname={$database}", $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
         self::assertSame('1', (string) $pdo->query('SELECT 1')?->fetchColumn());
@@ -50,16 +52,24 @@ final class DatabaseUsersTest extends TestCase
         }
     }
 
-    public function test_every_table_and_text_column_is_utf8mb4(): void
+    /** @return iterable<string, array{string}> */
+    public static function migratedDatabases(): iterable
     {
-        $database = DB::connection()->getDatabaseName();
-        self::assertNotEmpty(DB::select('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?', [$database]));
+        yield 'central' => ['migration'];
+        yield 'tenant' => ['tenant'];
+    }
 
-        $tables = DB::select(
+    #[DataProvider('migratedDatabases')]
+    public function test_every_table_and_text_column_is_utf8mb4(string $connection): void
+    {
+        $database = DB::connection($connection)->getDatabaseName();
+        self::assertNotEmpty(DB::connection('migration')->select('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?', [$database]));
+
+        $tables = DB::connection('migration')->select(
             "SELECT TABLE_NAME AS name, TABLE_COLLATION AS collation FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_COLLATION NOT LIKE 'utf8mb4%'",
             [$database],
         );
-        $columns = DB::select(
+        $columns = DB::connection('migration')->select(
             "SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME) AS name, CHARACTER_SET_NAME AS charset FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4'",
             [$database],
         );
