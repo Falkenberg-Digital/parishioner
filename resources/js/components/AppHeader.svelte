@@ -2,7 +2,6 @@
     import { t } from '@/lib/i18n';
     import { Link, page } from '@inertiajs/svelte';
     import AppLogo from '@/components/AppLogo.svelte';
-    import AppLogoIcon from '@/components/AppLogoIcon.svelte';
     import Breadcrumbs from '@/components/Breadcrumbs.svelte';
     import {
         Avatar,
@@ -10,6 +9,7 @@
         AvatarImage,
     } from '@/components/ui/avatar';
     import { Button } from '@/components/ui/button';
+    import { Logo } from '@/components/ui/logo';
     import {
         DropdownMenu,
         DropdownMenuContent,
@@ -88,9 +88,7 @@
                     <SheetContent side="left" class="w-75 p-6">
                         <SheetTitle class="sr-only">{t('nav.menu')}</SheetTitle>
                         <SheetHeader class="flex justify-start text-left">
-                            <AppLogoIcon
-                                class="size-6 fill-current text-foreground"
-                            />
+                            <Logo class="size-6" />
                         </SheetHeader>
                         <div
                             class="flex h-full flex-1 flex-col justify-between space-y-4 pt-6 pb-10"

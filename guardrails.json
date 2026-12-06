@@ -129,11 +129,6 @@
                 "decision": "ADR-0016"
             },
             {
-                "file": "resources/js/components/AppLogoIcon.svelte",
-                "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
-                "decision": "ADR-0016"
-            },
-            {
                 "file": "resources/js/components/AppShell.svelte",
                 "reason": "Starter kit code of the transitional shell, covered by the sign-in end-to-end test only. Phase P1 moves it into the Accounts module with component tests and removes this entry.",
                 "decision": "ADR-0016"

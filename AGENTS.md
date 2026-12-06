@@ -31,5 +31,7 @@ read `.catalog/AGENTS.md`, `.catalog/requirements/architecture/guardrails.md` an
 ## Where things are
 
 See the layout table in [README.md](README.md). Generated files (`deptrac.yaml`,
-`docs/architecture/modules.md`, `docs/traceability.md`, `lang/de_CH.json`, `lang/en_XA.json`) are
-rewritten by `make generate`; edit their sources instead.
+`docs/architecture/modules.md`, `docs/traceability.md`, `lang/de_CH.json`, `lang/en_XA.json`, and the
+favicons `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`) are rewritten by
+`make generate`; edit their sources instead. The logo's source is
+`resources/js/components/ui/logo/shapes.json` with the `--logo-*` tokens (ADR-0029).

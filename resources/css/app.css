@@ -73,6 +73,13 @@
     --color-status-warning-foreground: var(--status-warning-foreground);
     --color-status-danger: var(--status-danger);
     --color-status-danger-foreground: var(--status-danger-foreground);
+
+    --color-logo-wall: var(--logo-wall);
+    --color-logo-wall-shade: var(--logo-wall-shade);
+    --color-logo-roof: var(--logo-roof);
+    --color-logo-roof-shade: var(--logo-roof-shade);
+    --color-logo-opening: var(--logo-opening);
+    --color-logo-cross: var(--logo-cross);
 }
 
 @layer base {
