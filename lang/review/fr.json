@@ -4409,6 +4409,12 @@
         "date": "2026-12-06",
         "source": "d125397de5cdbc5f"
     },
+    "resources.reorder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a578e19616ccf69f"
+    },
     "resources.room_needs": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -4444,6 +4450,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "34bc9f4e8410496e"
+    },
+    "resources.show_deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7f2ae12f90b57550"
     },
     "resources.site": {
         "state": "machine",

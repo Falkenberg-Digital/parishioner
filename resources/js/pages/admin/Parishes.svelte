@@ -7,16 +7,21 @@
 </script>
 
 <script lang="ts">
-    import { Form } from '@inertiajs/svelte';
+    import { Form, router } from '@inertiajs/svelte';
     import ParishesController from '@/actions/App/Adapters/Http/Administration/ParishesController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import ReorderList from '@/components/resources/ReorderList.svelte';
     import { Button } from '@/components/ui/button';
+    import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { SegmentedControl } from '@/components/ui/segmented-control';
     import { StatusBadge } from '@/components/ui/status-badge';
+    import { Switch } from '@/components/ui/switch';
     import { t } from '@/lib/i18n';
+    import { visible as shown, wholeListSteps } from '@/lib/ordering';
 
     type Parish = {
         id: number;
@@ -44,302 +49,292 @@
 
     const select =
         'h-9 rounded-md border border-input bg-background px-3 text-sm';
+
+    const regionName = (id: number | null): string | null =>
+        regions.find((region) => region.id === id)?.name ?? null;
+    type Tab = 'parishes' | 'regions';
+    let tab = $state<Tab>('parishes');
+    const tabs = $derived([
+        { value: 'parishes', label: t('admin.parishes.parishes') },
+        { value: 'regions', label: t('admin.parishes.regions') },
+    ]);
+
+    // Deactivated entries are hidden unless asked for, and always come last (ADR-0066, ADR-0068).
+    let showOff = $state(false);
+    const deactivated = $derived(
+        (tab === 'parishes' ? parishes : regions).filter((entry) => !entry.active).length,
+    );
+    const visible = <E extends { id: number; active: boolean }>(entries: E[]): E[] => shown(entries, showOff);
+    const inRegion = (region: number | null): Parish[] =>
+        visible(parishes).filter((parish) => parish.region === region);
+
+    // One entry at a time: the dialog edits `entry`, or adds a new one when `entry` is null.
+    let editing = $state<
+        { kind: 'parish'; entry: Parish | null } | { kind: 'region'; entry: Region | null } | null
+    >(null);
+
+    // The server moves an entry one place per request, so a drag over several places is several requests.
+    // `steps` counts places in the list as shown; the server counts places in the whole list.
+    async function moveEntry<E extends { id: number; active: boolean }>(
+        entries: E[],
+        entry: E,
+        steps: number,
+        controller: { form: (id: number) => { action: string } },
+    ): Promise<void> {
+        const global = wholeListSteps(entries, entry, steps, showOff);
+        const { action } = controller.form(entry.id);
+        for (let done = 0; done < Math.abs(global); done++) {
+            await new Promise<void>((resolve) =>
+                router.post(action, { step: Math.sign(global) }, { preserveScroll: true, onFinish: () => resolve() }),
+            );
+        }
+    }
+
+    function setActive(action: string, active: boolean): void {
+        router.post(action, { active: active ? '0' : '1' }, { preserveScroll: true, onSuccess: () => (editing = null) });
+    }
 </script>
+
 
 <AppHead title={t('admin.parishes.title')} />
 
-<div class="max-w-4xl space-y-10 p-4">
-    <Heading
-        level={1}
-        title={t('admin.parishes.title')}
-        description={t('admin.parishes.description')}
-    />
+<div class="max-w-4xl space-y-6 p-4">
+    <Heading level={1} title={t('admin.parishes.title')} description={t('admin.parishes.description')} />
 
-    <section class="space-y-4" aria-labelledby="parishes-heading">
-        <h2 id="parishes-heading" class="text-base font-medium">
-            {t('admin.parishes.parishes')}
-        </h2>
-        <ul class="divide-y divide-border rounded-lg border border-border">
-            {#each parishes as parish, position (parish.id)}
-                <li class="space-y-3 p-4" data-test="parish">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-mono text-sm" title={t('admin.parishes.short_code')}>
-                            {parish.shortCode}
-                        </span>
-                        {#if !parish.active}
-                            <StatusBadge
-                                label={t('admin.parishes.deactivated')}
-                                tone="neutral"
-                            />
-                        {/if}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+            label={t('admin.parishes.title')}
+            options={tabs}
+            bind:value={() => tab, (value) => (tab = value as Tab)}
+        />
+        {#if deactivated > 0 || showOff}
+            <label class="flex items-center gap-2 text-sm">
+                {t('resources.show_deactivated', { count: String(deactivated) })}
+                <Switch bind:checked={showOff} data-test="show-deactivated" />
+            </label>
+        {/if}
+    </div>
+
+    {#if tab === 'parishes'}
+        <section class="space-y-3" aria-labelledby="parishes-heading">
+            <h2 id="parishes-heading" class="sr-only">{t('admin.parishes.parishes')}</h2>
+            <div class="flex justify-end">
+                <Button type="button" data-test="add-parish" onclick={() => (editing = { kind: 'parish', entry: null })}>
+                    {t('admin.parishes.add')}
+                </Button>
+            </div>
+            <ReorderList
+                items={visible(parishes)}
+                label={(parish) => parish.name}
+                onmove={(parish, steps) => moveEntry(parishes, parish, steps, ParishesController.move)}
+                test="parish"
+            >
+                {#snippet row(parish)}
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+                        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                            <span class="font-mono text-sm" title={t('admin.parishes.short_code')}>{parish.shortCode}</span>
+                            <span class="font-medium">{parish.name}</span>
+                            <span class="text-sm text-muted-foreground">
+                                {regionName(parish.region) ?? t('admin.parishes.no_region')}
+                            </span>
+                            {#if !parish.active}
+                                <StatusBadge label={t('admin.parishes.deactivated')} tone="neutral" />
+                            {/if}
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onclick={() => (editing = { kind: 'parish', entry: parish })}
+                        >
+                            {t('common.edit')}<span class="sr-only"> {parish.name}</span>
+                        </Button>
                     </div>
-                    <Form
-                        {...ParishesController.update.form(parish.id)}
-                        class="flex flex-wrap items-end gap-3"
-                        options={{ preserveScroll: true }}
-                    >
-                        {#snippet children({ errors, processing })}
-                            <div class="grid gap-1">
-                                <Label for={`parish-name-${parish.id}`}>
-                                    {t('admin.parishes.name')}
-                                </Label>
-                                <Input
-                                    id={`parish-name-${parish.id}`}
-                                    name="name"
-                                    value={parish.name}
-                                    required
-                                    maxlength={limits.name}
-                                    autocomplete="off"
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-                            <div class="grid gap-1">
-                                <Label for={`parish-region-${parish.id}`}>
-                                    {t('admin.parishes.region')}
-                                </Label>
-                                <select
-                                    id={`parish-region-${parish.id}`}
-                                    name="region"
-                                    value={parish.region === null ? '' : String(parish.region)}
-                                    class={select}
-                                >
-                                    <option value="">{t('admin.parishes.no_region')}</option>
-                                    {#each regionsFor(parish.region) as region (region.id)}
-                                        <option value={String(region.id)}>{region.name}</option>
-                                    {/each}
-                                </select>
-                                <InputError message={errors.region} />
-                            </div>
-                            <Button type="submit" variant="outline" disabled={processing}>
-                                {t('common.save')}
-                            </Button>
-                        {/snippet}
-                    </Form>
-                    <div class="flex flex-wrap gap-2">
-                        <Form
-                            {...ParishesController.move.form(parish.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            <input type="hidden" name="step" value="-1" />
-                            <Button
-                                type="submit"
-                                variant="ghost"
-                                size="sm"
-                                disabled={position === 0}
-                                aria-label={t('admin.parishes.move_up', { name: parish.name })}
-                            >
-                                {t('admin.parishes.up')}
-                            </Button>
-                        </Form>
-                        <Form
-                            {...ParishesController.move.form(parish.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            <input type="hidden" name="step" value="1" />
-                            <Button
-                                type="submit"
-                                variant="ghost"
-                                size="sm"
-                                disabled={position === parishes.length - 1}
-                                aria-label={t('admin.parishes.move_down', { name: parish.name })}
-                            >
-                                {t('admin.parishes.down')}
-                            </Button>
-                        </Form>
-                        <Form
-                            {...ParishesController.activate.form(parish.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            {#snippet children({ errors, processing })}
-                                <input
-                                    type="hidden"
-                                    name="active"
-                                    value={parish.active ? '0' : '1'}
-                                />
+                {/snippet}
+            </ReorderList>
+        </section>
+    {:else}
+        <section class="space-y-3" aria-labelledby="regions-heading">
+            <h2 id="regions-heading" class="sr-only">{t('admin.parishes.regions')}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-muted-foreground">{t('admin.parishes.regions_description')}</p>
+                <Button type="button" data-test="add-region" onclick={() => (editing = { kind: 'region', entry: null })}>
+                    {t('admin.parishes.add_region')}
+                </Button>
+            </div>
+            {#if visible(regions).length > 0}
+                <ReorderList
+                    items={visible(regions)}
+                    label={(region) => region.name}
+                    onmove={(region, steps) => moveEntry(regions, region, steps, ParishesController.moveRegion)}
+                    test="region"
+                >
+                    {#snippet row(region)}
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <span class="font-medium">{region.name}</span>
+                                    {#if !region.active}
+                                        <StatusBadge label={t('admin.parishes.deactivated')} tone="neutral" />
+                                    {/if}
+                                </div>
                                 <Button
-                                    type="submit"
+                                    type="button"
                                     variant="outline"
                                     size="sm"
-                                    disabled={processing}
-                                    data-test="toggle-parish"
+                                    onclick={() => (editing = { kind: 'region', entry: region })}
                                 >
-                                    {parish.active
-                                        ? t('admin.parishes.deactivate')
-                                        : t('admin.parishes.reactivate')}
+                                    {t('common.edit')}<span class="sr-only"> {region.name}</span>
                                 </Button>
-                                <InputError message={errors.active} />
-                            {/snippet}
-                        </Form>
-                    </div>
-                </li>
-            {/each}
-        </ul>
+                            </div>
+                            {@render members(inRegion(region.id))}
+                        </div>
+                    {/snippet}
+                </ReorderList>
+            {/if}
+            {#if inRegion(null).length > 0}
+                <div class="space-y-2 rounded-lg border border-dashed border-border px-3 py-3" data-test="no-region">
+                    <span class="font-medium text-muted-foreground">{t('admin.parishes.no_region')}</span>
+                    {@render members(inRegion(null))}
+                </div>
+            {/if}
+        </section>
+    {/if}
+</div>
 
-        <Form
-            {...ParishesController.store.form()}
-            class="space-y-4 rounded-lg border border-border p-4"
-            resetOnSuccess
-        >
-            {#snippet children({ errors, processing })}
-                <h3 class="text-sm font-medium">{t('admin.parishes.add')}</h3>
-                <div class="flex flex-wrap items-end gap-3">
+{#snippet members(list: Parish[])}
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {#each list as parish (parish.id)}
+            <li class="flex items-center gap-2">
+                <span class="font-mono text-xs text-muted-foreground">{parish.shortCode}</span>
+                <span>{parish.name}</span>
+                {#if !parish.active}
+                    <StatusBadge label={t('admin.parishes.deactivated')} tone="neutral" />
+                {/if}
+            </li>
+        {/each}
+    </ul>
+{/snippet}
+
+<Dialog open={editing !== null} onOpenChange={(value: boolean) => !value && (editing = null)}>
+    <DialogContent class="max-w-xl">
+        {#if editing?.kind === 'parish'}
+            {@const parish = editing.entry}
+            <DialogTitle>{parish ? parish.name : t('admin.parishes.add')}</DialogTitle>
+            <Form
+                {...parish ? ParishesController.update.form(parish.id) : ParishesController.store.form()}
+                class="grid gap-4"
+                options={{ preserveScroll: true }}
+                onSuccess={() => (editing = null)}
+            >
+                {#snippet children({ errors, processing })}
                     <div class="grid gap-1">
-                        <Label for="new-parish-name">{t('admin.parishes.name')}</Label>
+                        <Label for="entry-name">{t('admin.parishes.name')}</Label>
                         <Input
-                            id="new-parish-name"
+                            id="entry-name"
                             name="name"
+                            value={parish?.name ?? ''}
                             required
                             maxlength={limits.name}
                             autocomplete="off"
                         />
                         <InputError message={errors.name} />
                     </div>
+                    {#if parish !== null}
+                        <div class="grid gap-1">
+                            <span class="text-sm font-medium leading-none">{t('admin.parishes.short_code')}</span>
+                            <span class="font-mono text-sm" data-test="short-code">{parish.shortCode}</span>
+                            <p class="text-sm text-muted-foreground">{t('admin.parishes.short_code_hint')}</p>
+                        </div>
+                    {:else}
+                        <div class="grid gap-1">
+                            <Label for="entry-code">{t('admin.parishes.short_code')}</Label>
+                            <Input
+                                id="entry-code"
+                                name="short_code"
+                                required
+                                maxlength={limits.shortCode}
+                                autocomplete="off"
+                                class="w-32 uppercase"
+                            />
+                            <InputError message={errors.short_code} />
+                            <p class="text-sm text-muted-foreground">{t('admin.parishes.short_code_hint')}</p>
+                        </div>
+                    {/if}
                     <div class="grid gap-1">
-                        <Label for="new-parish-code">{t('admin.parishes.short_code')}</Label>
-                        <Input
-                            id="new-parish-code"
-                            name="short_code"
-                            required
-                            maxlength={limits.shortCode}
-                            autocomplete="off"
-                            class="w-32 uppercase"
-                        />
-                        <InputError message={errors.short_code} />
-                    </div>
-                    <div class="grid gap-1">
-                        <Label for="new-parish-region">{t('admin.parishes.region')}</Label>
-                        <select id="new-parish-region" name="region" class={select}>
+                        <Label for="entry-region">{t('admin.parishes.region')}</Label>
+                        <select
+                            id="entry-region"
+                            name="region"
+                            value={parish?.region == null ? '' : String(parish.region)}
+                            class={select}
+                        >
                             <option value="">{t('admin.parishes.no_region')}</option>
-                            {#each regionsFor(null) as region (region.id)}
+                            {#each regionsFor(parish?.region ?? null) as region (region.id)}
                                 <option value={String(region.id)}>{region.name}</option>
                             {/each}
                         </select>
                         <InputError message={errors.region} />
                     </div>
-                    <Button type="submit" disabled={processing} data-test="add-parish">
-                        {t('admin.parishes.add')}
-                    </Button>
-                </div>
-                <p class="text-sm text-muted-foreground">
-                    {t('admin.parishes.short_code_hint')}
-                </p>
-            {/snippet}
-        </Form>
-    </section>
-
-    <section class="space-y-4" aria-labelledby="regions-heading">
-        <h2 id="regions-heading" class="text-base font-medium">
-            {t('admin.parishes.regions')}
-        </h2>
-        <p class="text-sm text-muted-foreground">
-            {t('admin.parishes.regions_description')}
-        </p>
-        {#if regions.length > 0}
-            <ul class="divide-y divide-border rounded-lg border border-border">
-                {#each regions as region, position (region.id)}
-                    <li class="flex flex-wrap items-end gap-3 p-4" data-test="region">
-                        <Form
-                            {...ParishesController.updateRegion.form(region.id)}
-                            class="flex flex-wrap items-end gap-3"
-                            options={{ preserveScroll: true }}
-                        >
-                            {#snippet children({ errors, processing })}
-                                <div class="grid gap-1">
-                                    <Label for={`region-name-${region.id}`}>
-                                        {t('admin.parishes.name')}
-                                    </Label>
-                                    <Input
-                                        id={`region-name-${region.id}`}
-                                        name="region_name"
-                                        value={region.name}
-                                        required
-                                        maxlength={limits.name}
-                                        autocomplete="off"
-                                    />
-                                    <InputError message={errors.region_name} />
-                                </div>
-                                <Button type="submit" variant="outline" disabled={processing}>
-                                    {t('common.save')}
-                                </Button>
-                            {/snippet}
-                        </Form>
-                        {#if !region.active}
-                            <StatusBadge
-                                label={t('admin.parishes.deactivated')}
-                                tone="neutral"
-                            />
+                    <DialogFooter>
+                        {#if parish}
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                class="text-destructive-foreground sm:mr-auto"
+                                data-test="toggle-parish"
+                                onclick={() => setActive(ParishesController.activate.form(parish.id).action, parish.active)}
+                            >
+                                {parish.active ? t('admin.parishes.deactivate') : t('admin.parishes.reactivate')}
+                            </Button>
                         {/if}
-                        <Form
-                            {...ParishesController.moveRegion.form(region.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            <input type="hidden" name="step" value="-1" />
+                        <Button type="button" variant="outline" onclick={() => (editing = null)}>
+                            {t('common.cancel')}
+                        </Button>
+                        <Button type="submit" disabled={processing}>{t('common.save')}</Button>
+                    </DialogFooter>
+                {/snippet}
+            </Form>
+        {:else if editing?.kind === 'region'}
+            {@const region = editing.entry}
+            <DialogTitle>{region ? region.name : t('admin.parishes.add_region')}</DialogTitle>
+            <Form
+                {...region ? ParishesController.updateRegion.form(region.id) : ParishesController.storeRegion.form()}
+                class="grid gap-4"
+                options={{ preserveScroll: true }}
+                onSuccess={() => (editing = null)}
+            >
+                {#snippet children({ errors, processing })}
+                    <div class="grid gap-1">
+                        <Label for="entry-region-name">{t('admin.parishes.name')}</Label>
+                        <Input
+                            id="entry-region-name"
+                            name="region_name"
+                            value={region?.name ?? ''}
+                            required
+                            maxlength={limits.name}
+                            autocomplete="off"
+                        />
+                        <InputError message={errors.region_name} />
+                    </div>
+                    <DialogFooter>
+                        {#if region}
                             <Button
-                                type="submit"
+                                type="button"
                                 variant="ghost"
-                                size="sm"
-                                disabled={position === 0}
-                                aria-label={t('admin.parishes.move_up', { name: region.name })}
+                                class="text-destructive-foreground sm:mr-auto"
+                                onclick={() => setActive(ParishesController.activateRegion.form(region.id).action, region.active)}
                             >
-                                {t('admin.parishes.up')}
+                                {region.active ? t('admin.parishes.deactivate') : t('admin.parishes.reactivate')}
                             </Button>
-                        </Form>
-                        <Form
-                            {...ParishesController.moveRegion.form(region.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            <input type="hidden" name="step" value="1" />
-                            <Button
-                                type="submit"
-                                variant="ghost"
-                                size="sm"
-                                disabled={position === regions.length - 1}
-                                aria-label={t('admin.parishes.move_down', { name: region.name })}
-                            >
-                                {t('admin.parishes.down')}
-                            </Button>
-                        </Form>
-                        <Form
-                            {...ParishesController.activateRegion.form(region.id)}
-                            options={{ preserveScroll: true }}
-                        >
-                            <input
-                                type="hidden"
-                                name="active"
-                                value={region.active ? '0' : '1'}
-                            />
-                            <Button type="submit" variant="outline" size="sm">
-                                {region.active
-                                    ? t('admin.parishes.deactivate')
-                                    : t('admin.parishes.reactivate')}
-                            </Button>
-                        </Form>
-                    </li>
-                {/each}
-            </ul>
+                        {/if}
+                        <Button type="button" variant="outline" onclick={() => (editing = null)}>
+                            {t('common.cancel')}
+                        </Button>
+                        <Button type="submit" disabled={processing}>{t('common.save')}</Button>
+                    </DialogFooter>
+                {/snippet}
+            </Form>
         {/if}
-
-        <Form
-            {...ParishesController.storeRegion.form()}
-            class="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
-            resetOnSuccess
-        >
-            {#snippet children({ errors, processing })}
-                <div class="grid gap-1">
-                    <Label for="new-region-name">{t('admin.parishes.add_region')}</Label>
-                    <Input
-                        id="new-region-name"
-                        name="region_name"
-                        required
-                        maxlength={limits.name}
-                        autocomplete="off"
-                    />
-                    <InputError message={errors.region_name} />
-                </div>
-                <Button type="submit" disabled={processing} data-test="add-region">
-                    {t('admin.parishes.add_region')}
-                </Button>
-            {/snippet}
-        </Form>
-    </section>
-</div>
+    </DialogContent>
+</Dialog>
