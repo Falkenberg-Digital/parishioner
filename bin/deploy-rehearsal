@@ -24,7 +24,11 @@ heading() { step=$((step + 1)); printf '\nrehearsal: %d. %s\n' "$step" "$*"; }
 setting() { grep -m 1 "^$1=" .env | cut -d= -f2-; }
 random() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
 
-export DEPLOY_HOST=replica DEPLOY_USER=deploy DEPLOY_PORT=22 DEPLOY_ROOT=parishioner
+# The SSH host is the replica's address, not the sites' host name, as at the hosting where the two
+# differ: a site name must never take the place of the SSH host.
+DEPLOY_HOST=$(getent hosts replica | awk '{print $1; exit}')
+[ -n "$DEPLOY_HOST" ] || fail "the replica has no address"
+export DEPLOY_HOST DEPLOY_USER=deploy DEPLOY_PORT=22 DEPLOY_ROOT=parishioner
 # The hosting signs in with a password only, so the rehearsal does too; one step uses the key.
 DEPLOY_SSH_PASSWORD=$(cat "$dir/password")
 export DEPLOY_SSH_PASSWORD DEPLOY_KNOWN_HOSTS="$dir/known_hosts"
@@ -56,7 +60,7 @@ copy_release() {
 
 heading "replica reachable over SSH"
 for _ in $(seq 1 30); do
-    ssh-keyscan -T 2 -t ed25519 replica > "$dir/known_hosts" 2> /dev/null && [ -s "$dir/known_hosts" ] && break
+    ssh-keyscan -T 2 -t ed25519 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null && [ -s "$dir/known_hosts" ] && break
     sleep 1
 done
 [ -s "$dir/known_hosts" ] || fail "the replica does not answer on SSH"
@@ -70,7 +74,7 @@ pass "a settings line the dotenv parser refuses is named and nothing is sent"
 
 heading "first set-up (docs/deploy.md): an empty folder, a new utf8mb3 database, the settings file"
 printf '#!/bin/sh\ncat %s\n' "$PWD/$dir/password" > "$dir/askpass"; chmod 700 "$dir/askpass"
-SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no "deploy@$DEPLOY_HOST" \
     'rm -rf ~/parishioner ~/sites/replica && mkdir -p ~/sites/replica && echo "the hosting placeholder" > ~/sites/replica/index.html' < /dev/null
 migration_user=$(setting DB_MIGRATION_USERNAME)
 migration_password=$(setting DB_MIGRATION_PASSWORD)
@@ -107,14 +111,14 @@ done
 grep -q 'nothing was built or changed' <<< "$output" || fail "the preflight did not say that nothing changed: $output"
 pass "the preflight lists every problem at once ($(grep -c '^  [0-9]*\. ' <<< "$output") problems)"
 DEPLOY_SSH_PASSWORD=wrong bin/deploy-preflight deploy > "$dir/preflight.log" 2>&1 && fail "the preflight passed a wrong SSH password"
-grep -q 'SSH sign-in as deploy@replica failed' "$dir/preflight.log" || fail "the preflight did not report the failed sign-in: $(cat "$dir/preflight.log")"
+grep -q "SSH sign-in as deploy@$DEPLOY_HOST failed" "$dir/preflight.log" || fail "the preflight did not report the failed sign-in: $(cat "$dir/preflight.log")"
 pass "the preflight reports a wrong SSH password"
 rm -f "$dir/other-host-key" "$dir/other-host-key.pub"
 ssh-keygen -q -t ed25519 -N '' -f "$dir/other-host-key"
-printf 'replica %s\n' "$(cut -d' ' -f1,2 "$dir/other-host-key.pub")" > "$dir/other-known-hosts"
+printf '%s %s\n' "$DEPLOY_HOST" "$(cut -d' ' -f1,2 "$dir/other-host-key.pub")" > "$dir/other-known-hosts"
 DEPLOY_KNOWN_HOSTS=$dir/other-known-hosts bin/deploy-preflight deploy > "$dir/preflight.log" 2>&1 && fail "the preflight passed a known_hosts line of another key"
-grep -q 'SSH refuses the host key of replica (.*). DEPLOY_KNOWN_HOSTS holds SHA256:.*the server presents SHA256:' "$dir/preflight.log" \
-    && grep -q '^preflight:   replica ssh-ed25519 AAAA' "$dir/preflight.log" \
+grep -q "SSH refuses the host key of $DEPLOY_HOST (WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!). DEPLOY_KNOWN_HOSTS holds SHA256:.*the server presents SHA256:" "$dir/preflight.log" \
+    && grep -q "^preflight:   $DEPLOY_HOST ssh-ed25519 AAAA" "$dir/preflight.log" \
     || fail "the preflight did not name the fingerprints, the reason and the server's line: $(cat "$dir/preflight.log")"
 pass "the preflight names both fingerprints when the stored host key is not the server's"
 PREFLIGHT_CI=success bin/deploy-preflight deploy || fail "the preflight refused good values"
@@ -138,7 +142,7 @@ heading "first deploy"
 bin/deploy release "$first" | tee "$dir/first.log"
 serves "$(basename "$first")"
 grep -q 'the folder ~/sites/replica was moved aside' "$dir/first.log" || fail "the hosting's site folder was not moved aside"
-SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no "deploy@$DEPLOY_HOST" \
     'test "$(readlink ~/sites/replica)" = ~/parishioner/current/public && grep -q placeholder ~/parishioner/site-backups/replica-*/index.html' < /dev/null \
     || fail "~/sites/replica is not linked to current/public, or the folder moved aside is lost"
 pass "the hosting's site folder ~/sites/replica was moved aside and linked to current/public"
@@ -167,13 +171,13 @@ if bin/deploy release "$broken"; then fail "the broken release was not refused";
 serves "$(basename "$first")"
 
 heading "a settings file on the server the parser refuses stops the deploy"
-SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no "deploy@$DEPLOY_HOST" \
     'cp ~/parishioner/shared/.env ~/parishioner/shared/.env.good && echo "MAIL_FROM_NAME=Parishioner Demo" >> ~/parishioner/shared/.env' < /dev/null
 unsettled=$(copy_release "$first" 4)
 if output=$(bin/deploy release "$unsettled" 2>&1); then fail "a release was deployed over a settings file the parser refuses"; fi
 grep -q "line [0-9]* (MAIL_FROM_NAME)" <<< "$output" || fail "the refused settings line was not named: $output"
 grep -q "shared/.env) is refused" <<< "$output" || fail "the deploy did not say what to do: $output"
-SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no deploy@replica \
+SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no "deploy@$DEPLOY_HOST" \
     'mv ~/parishioner/shared/.env.good ~/parishioner/shared/.env' < /dev/null
 serves "$(basename "$first")"
 

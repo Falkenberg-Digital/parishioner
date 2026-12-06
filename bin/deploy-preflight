@@ -121,7 +121,7 @@ if is_set DEPLOY_HOST && is_set DEPLOY_USER && is_set DEPLOY_KNOWN_HOSTS && { is
         ssh-keyscan -T 10 -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" 2> /dev/null > "$work/presented" || true
         stored=$(fingerprints "$work/known_hosts")
         presented=$(fingerprints "$work/presented")
-        reason=$(grep -m 1 -i 'host key is known\|IDENTIFICATION HAS CHANGED\|key for .* has changed\|Offending' <<< "$output" | sed 's/^[@ ]*//; s/[@ ]*$//' || true)
+        reason=$(grep -m 1 -i 'host key is known\|IDENTIFICATION HAS CHANGED\|key for .* has changed\|Offending' <<< "$output" | tr -d '\r' | sed 's/^[@ ]*//; s/[@ ]*$//' || true)
         addresses=$(getent ahosts "$DEPLOY_HOST" 2> /dev/null | awk '{print $1}' | sort -u | paste -sd ',' - | sed 's/,/, /g' || true)
         problem "SSH refuses the host key of $DEPLOY_HOST${reason:+ ($reason)}. DEPLOY_KNOWN_HOSTS holds ${stored:-no readable key}; from this runner the server presents ${presented:-nothing that could be read}${addresses:+, at ${addresses}}. Compare those fingerprints with the one the provider shows for the hosting."
         line=$(awk '$2 == "ssh-ed25519"' "$work/presented" | head -n 1)

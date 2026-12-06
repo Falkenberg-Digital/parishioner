@@ -34,6 +34,7 @@
 set -euo pipefail
 
 command=${1:-}
+# remote() reads host and user; no function may declare a local of either name.
 host=${DEPLOY_HOST:?set DEPLOY_HOST}
 user=${DEPLOY_USER:?set DEPLOY_USER}
 port=${DEPLOY_PORT:-22}
@@ -178,31 +179,31 @@ reset_and_check() {
 
 # The host name of each site, once.
 site_hosts() {
-    local site host
+    local site name
     for site in $(sites); do
-        host=${site#*://}
-        printf '%s\n' "${host%%[:/]*}"
+        name=${site#*://}
+        printf '%s\n' "${name%%[:/]*}"
     done | sort -u
 }
 
 # ADR-0028: ~/sites/<host> becomes a link to current/public; a folder there is moved aside, never
 # deleted. Nothing happens for a site without ~/sites/<host>, or whose link is right already.
 link_sites() {
-    local host
-    for host in $(site_hosts); do
-        remote "folder=\$HOME/sites/$(q "$host"); target=\$HOME/$(q "$root")/current/public
+    local site_host
+    for site_host in $(site_hosts); do
+        remote "folder=\$HOME/sites/$(q "$site_host"); target=\$HOME/$(q "$root")/current/public
             if [ ! -e \"\$folder\" ] && [ ! -L \"\$folder\" ]; then exit 0; fi
             if [ \"\$(readlink \"\$folder\" || true)\" = \"\$target\" ]; then exit 0; fi
             if [ -L \"\$folder\" ]; then
                 rm \"\$folder\"
             else
                 mkdir -p site-backups
-                aside=site-backups/$(q "$host")-\$(date -u +%Y%m%dT%H%M%SZ)
+                aside=site-backups/$(q "$site_host")-\$(date -u +%Y%m%dT%H%M%SZ)
                 mv \"\$folder\" \"\$aside\"
-                echo \"deploy: the folder ~/sites/$host was moved aside to ~/$root/\$aside\"
+                echo \"deploy: the folder ~/sites/$site_host was moved aside to ~/$root/\$aside\"
             fi
             ln -s \"\$target\" \"\$folder\"
-            echo \"deploy: ~/sites/$host -> \$target\""
+            echo \"deploy: ~/sites/$site_host -> \$target\""
     done
 }
 
@@ -341,13 +342,13 @@ check() {
     remote "test -w . || { echo 'the deploy folder ~/$root cannot be written' >&2; exit 1; }
         command -v php > /dev/null || { echo 'no php on the command line' >&2; exit 1; }
         echo \"signed in; \$(php -r 'echo \"PHP \", PHP_VERSION;'); \$(pwd) can be written\""
-    local host
-    for host in $(site_hosts); do
-        remote "folder=\$HOME/sites/$(q "$host"); target=\$HOME/$(q "$root")/current/public
-            if [ \"\$(readlink \"\$folder\" || true)\" = \"\$target\" ]; then echo \"~/sites/$host is linked to \$target\"
-            elif [ -L \"\$folder\" ]; then echo \"~/sites/$host is a link to \$(readlink \"\$folder\"); the deploy points it at \$target\"
-            elif [ -e \"\$folder\" ]; then echo \"~/sites/$host is a folder; the deploy moves it aside to ~/$root/site-backups and links it to \$target\"
-            else echo \"no ~/sites/$host; set the site's folder to \$target in the hosting's console\"; fi"
+    local site_host
+    for site_host in $(site_hosts); do
+        remote "folder=\$HOME/sites/$(q "$site_host"); target=\$HOME/$(q "$root")/current/public
+            if [ \"\$(readlink \"\$folder\" || true)\" = \"\$target\" ]; then echo \"~/sites/$site_host is linked to \$target\"
+            elif [ -L \"\$folder\" ]; then echo \"~/sites/$site_host is a link to \$(readlink \"\$folder\"); the deploy points it at \$target\"
+            elif [ -e \"\$folder\" ]; then echo \"~/sites/$site_host is a folder; the deploy moves it aside to ~/$root/site-backups and links it to \$target\"
+            else echo \"no ~/sites/$site_host; set the site's folder to \$target in the hosting's console\"; fi"
     done
 }
 
