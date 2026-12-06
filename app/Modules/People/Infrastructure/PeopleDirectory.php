@@ -43,6 +43,18 @@ final readonly class PeopleDirectory implements HolderIdentity, People
         return $names;
     }
 
+    public function everyone(): array
+    {
+        $people = Person::query()->get(['id', 'first_name', 'last_name'])->all();
+        usort($people, static fn (Person $a, Person $b): int => [$a->last_name, $a->first_name, $a->id] <=> [$b->last_name, $b->first_name, $b->id]);
+        $names = [];
+        foreach ($people as $person) {
+            $names[$person->id] = new PersonName($person->first_name, $person->last_name);
+        }
+
+        return $names;
+    }
+
     public function profile(int $personId, int $viewer): ?PersonProfile
     {
         $person = Person::query()->find($personId);

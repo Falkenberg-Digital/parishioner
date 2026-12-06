@@ -12,6 +12,9 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingDraft;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
@@ -35,10 +38,10 @@ final class EndToEndSeeder extends Seeder
     /** A development value in base32, shared with `tests/e2e/totp.ts`; never used outside the end-to-end suite. */
     public const string TOTP_KEY = 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5CQ';
 
-    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources): void
+    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
     {
         foreach ($registry->all() as $tenant) {
-            $tenancy->run($tenant, static function () use ($tenant, $people, $accounts, $permissions, $tokens, $settings, $parishes, $resources): void {
+            $tenancy->run($tenant, static function () use ($tenant, $people, $accounts, $permissions, $tokens, $settings, $parishes, $resources, $bookings): void {
                 foreach (['en', 'de_CH', 'fr', 'it', 'en_XA', 'sessions', 'headers', 'dialogs', 'm1'] as $journey) {
                     DatabaseSeeder::account($people, $accounts, 'e2e-'.strtolower(str_replace('_', '-', $journey)), 'E2E', $journey);
                 }
@@ -49,7 +52,7 @@ final class EndToEndSeeder extends Seeder
                     $settings->putMany([RegionalPreferences::ENABLED => 'de']);
                 }
                 $admin = DatabaseSeeder::account($people, $accounts, 'e2e-admin', 'E2E', 'Administrator');
-                $permissions->replace($admin, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources)]);
+                $permissions->replace($admin, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
                 DB::table('accounts')->where('id', $admin)->whereNull('two_factor_confirmed_at')->update([
                     'two_factor_secret' => encrypt(self::TOTP_KEY),
                     'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),
@@ -60,8 +63,29 @@ final class EndToEndSeeder extends Seeder
                     $tokens->issue($admin, TokenKind::Feed, 'list:e2e', 'E2E calendar');
                 }
                 self::resources($parishes, $resources);
+                self::booking($bookings, $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
             });
         }
+    }
+
+    /** One event in the hall, so the detail view and the form show every section (`/bookings/1`). */
+    private static function booking(Bookings $bookings, ResourceCatalog $resources, Parishes $parishes, int $admin, int $person): void
+    {
+        if ($bookings->all() !== [] || $resources->rooms() === []) {
+            return;
+        }
+        $bookings->create(new BookingDraft(
+            BookingKind::Event,
+            'E2E Concert',
+            '2026-12-20 17:00',
+            '2026-12-20 19:00',
+            description: 'With the choir.',
+            internalRemarks: 'Key at the sacristy.',
+            organizer: $person,
+            parishes: [$parishes->all()[0]->id],
+            rooms: [$resources->rooms()[0]->id],
+            equipment: [$resources->equipment()[0]->id],
+        ), $admin);
     }
 
     /** One parish, building, room group, two rooms, a piece of equipment and a coupling, so the catalog page shows every form. */

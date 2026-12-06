@@ -210,51 +210,51 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-DIR-034 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-DIR-035 | Must | Open | P4 | People | 0 | not implemented |
 | FR-DIR-036 | Should | Proposed | P4 | People | 0 | not implemented |
-| FR-EVT-001 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-002 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-003 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-004 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-001 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-002 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-003 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-004 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-EVT-005 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-006 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-007 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-009 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-010 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-012 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-013 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-006 | Must | Agreed | P2 | Scheduling | 29 | complete |
+| FR-EVT-007 | Should | Agreed | P2 | Scheduling | 25 | complete |
+| FR-EVT-008 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-009 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-010 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-EVT-011 | Must | Agreed | P2 | Scheduling | 6 | complete |
+| FR-EVT-012 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-EVT-013 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-016 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-017 | Should | Open | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-018 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-019 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-018 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-019 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-020 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-021 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-022 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-023 | Should | Agreed | P5 | Scheduling | 0 | not implemented |
-| FR-EVT-024 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-025 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-026 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-027 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-028 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-029 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-024 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-025 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-026 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-027 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-028 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-029 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-030 | Must | Open | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-031 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-032 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-033 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-034 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-032 | Must | Agreed | P2 | Scheduling | 10 | complete |
+| FR-EVT-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
+| FR-EVT-034 | Must | Open | P2 | Scheduling | 9 | complete |
 | FR-EVT-035 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-036 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-037 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-036 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-037 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-038 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-039 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-039 | Should | Agreed | P2 | Scheduling | 1 | complete |
 | FR-EVT-040 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-041 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-042 | Must | Agreed | P4 | Scheduling | 0 | not implemented |
 | FR-EVT-043 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-EVT-044 | Must | Agreed | P2 | Scheduling | 4 | complete |
-| FR-EVT-045 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-045 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-LST-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-002 | Must | Open | P3 | Lists | 0 | not implemented |
 | FR-LST-003 | Must | Agreed | P3 | Lists | 0 | not implemented |
@@ -668,7 +668,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-I18N-005 | Must | Agreed | P1 | Platform | 22 | complete |
 | NFR-I18N-006 | Must | Agreed | P1 | Platform | 26 | complete |
 | NFR-I18N-007 | Must | Agreed | P1 | Platform | 29 | complete |
-| NFR-I18N-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| NFR-I18N-008 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | NFR-I18N-009 | Must | Agreed | P2 | Scheduling | 23 | complete |
 | NFR-I18N-010 | Must | Agreed | P3 | Platform | 0 | not implemented |
 | NFR-I18N-011 | Must | Agreed | P3 | Platform | 0 | not implemented |
@@ -771,11 +771,11 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-008 | Should | Agreed | P1 | Accounts | 2 | complete |
 | NFR-SEC-009 | Should | Open | P1 | Accounts | 1 | complete |
 | NFR-SEC-010 | Should | Open | P1 | Accounts | 0 | deferred |
-| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 14 | complete |
+| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 15 | complete |
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
-| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 9 | complete |
+| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 10 | complete |
 | NFR-SEC-016 | Must | Agreed | P1 | Accounts | 5 | complete |
 | NFR-SEC-017 | Must | Agreed | P1 | Accounts | 10 | complete |
 | NFR-SEC-018 | Must | Agreed | P1 | Accounts | 2 | complete |

@@ -1,0 +1,298 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Adapter\Http\Bookings;
+
+use App\Adapters\Http\Administration\AuditController;
+use App\Adapters\Http\Bookings\BookingsController;
+use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\Accounts\Infrastructure\Account;
+use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingDraft;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\BuildingDetails;
+use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\RoomDetails;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
+use Tests\TestCase;
+
+/** The booking pages (FR-EVT-001 to FR-EVT-039, ADR-0050 item 9, ADR-0051). */
+#[CoversClass(BookingsController::class)]
+#[CoversClass(AuditController::class)]
+final class BookingsTest extends TestCase
+{
+    use TenantDatabases;
+
+    private int $martin;
+
+    private int $baden;
+
+    private int $anna;
+
+    private int $saal;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $parishes = $this->app->make(Parishes::class);
+        $martin = $parishes->add('St. Martin', 'STM');
+        $baden = $parishes->add('Baden', 'BAD');
+        self::assertIsInt($martin);
+        self::assertIsInt($baden);
+        $this->martin = $martin;
+        $this->baden = $baden;
+        $this->anna = $this->app->make(People::class)->register('Anna', 'Muster', 'anna@example.ch');
+        $catalog = $this->app->make(ResourceCatalog::class);
+        $building = $catalog->addBuilding(new BuildingDetails($martin, 'Pfarreizentrum', 'Kirchplatz 1'));
+        self::assertIsInt($building);
+        $group = $catalog->addGroup('Zentrum');
+        self::assertIsInt($group);
+        $saal = $catalog->addRoom(new RoomDetails($building, $group, 'STM-SAAL', 'Saal'));
+        self::assertIsInt($saal);
+        $this->saal = $saal;
+    }
+
+    /** @param list<Grant> $grants */
+    private function account(array $grants, ?int $person = null): Account
+    {
+        $account = AccountFactory::new()->withTwoFactor()->create($person === null ? [] : ['person_id' => $person]);
+        $this->app->make(Permissions::class)->replace($account->id, $grants);
+
+        return $account;
+    }
+
+    private function organizer(): Account
+    {
+        return $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditOwnBookings)], $this->anna);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function form(array $changes = []): array
+    {
+        return [
+            'kind' => 'event',
+            'title' => 'Adventskonzert',
+            'start' => '2026-12-20T17:00',
+            'end' => '2026-12-20T19:30',
+            'status' => 'planned',
+            'organizer' => $this->anna,
+            'contact_internal_only' => '1',
+            'parishes' => [$this->martin],
+            'rooms' => [$this->saal],
+            'internal_remarks' => 'Schlüssel beim Sakristan',
+            'description' => 'Mit Chor.',
+            ...$changes,
+        ];
+    }
+
+    private function bookings(): Bookings
+    {
+        return $this->app->make(Bookings::class);
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function stored(Account $account, array $changes = []): int
+    {
+        $this->actingAs($account);
+        $this->post(route('bookings.store'), $this->form($changes))->assertSessionHasNoErrors();
+
+        return $this->bookings()->all()[array_key_last($this->bookings()->all())]->id;
+    }
+
+    #[Requirement('FR-EVT-001')]
+    #[Requirement('FR-EVT-009')]
+    #[Requirement('NFR-SEC-011')]
+    public function test_every_signed_in_account_lists_the_bookings_and_only_creators_are_offered_a_new_one(): void
+    {
+        $this->get(route('bookings.index'))->assertRedirect(route('login'));
+        $id = $this->stored($this->organizer());
+
+        $this->actingAs($this->account([]));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page
+            ->component('bookings/Bookings')
+            ->where('mayCreate', false)
+            ->where('bookings.0.id', $id)
+            ->where('bookings.0.kind', 'event')
+            ->where('bookings.0.status', 'planned')
+            ->where('bookings.0.parishes', ['STM'])
+            ->where('bookings.0.rooms', ['STM-SAAL']));
+        $this->get(route('bookings.create'))->assertForbidden();
+        $this->post(route('bookings.store'), $this->form())->assertForbidden();
+
+        $this->actingAs($this->account([new Grant(Permission::CreateBookings, [$this->baden])]));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('mayCreate', true));
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page
+            ->component('bookings/BookingForm')
+            ->where('booking', null)
+            ->where('kinds', ['event', 'rental', 'blocked_period'])
+            ->where('statuses', ['planned', 'confirmed', 'cancelled'])
+            ->where('people', fn ($people): bool => collect($people)->contains(['id' => $this->anna, 'name' => 'Anna Muster']))
+            ->where('rooms.0', ['id' => $this->saal, 'name' => 'STM-SAAL Saal'])
+            ->has('parishes', 2)
+            ->where('limits.title', 200));
+        $this->post(route('bookings.store'), $this->form())->assertSessionHasErrors(['parishes' => __('bookings.problem.not_permitted')]);
+    }
+
+    #[Requirement('FR-EVT-028')]
+    #[Requirement('FR-EVT-029')]
+    public function test_a_refused_save_reports_every_field_and_writes_nothing(): void
+    {
+        $this->actingAs($this->organizer());
+
+        $this->post(route('bookings.store'), ['kind' => 'event', 'title' => '', 'start' => '', 'end' => 'morgen'])->assertSessionHasErrors([
+            'title' => __('bookings.problem.required'),
+            'start' => __('bookings.problem.required'),
+            'end' => __('bookings.problem.invalid_time'),
+            'organizer' => __('bookings.problem.required'),
+            'parishes' => __('bookings.problem.required'),
+        ]);
+        $this->post(route('bookings.store'), ['kind' => 'meeting'])->assertSessionHasErrors('kind');
+        $this->post(route('bookings.store'), $this->form(['status' => 'done', 'parishes' => 'STM']))->assertSessionHasErrors(['status', 'parishes']);
+        self::assertSame([], $this->bookings()->all());
+    }
+
+    #[Requirement('FR-EVT-037')]
+    #[Requirement('FR-EVT-039')]
+    #[Requirement('FR-EVT-011')]
+    #[Requirement('FR-EVT-012')]
+    #[Requirement('FR-EVT-024')]
+    #[Requirement('FR-EVT-036')]
+    #[Requirement('FR-EVT-045')]
+    public function test_the_detail_view_shows_internal_data_only_to_those_who_may_edit(): void
+    {
+        $organizer = $this->organizer();
+        $id = $this->stored($organizer);
+
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->component('bookings/Booking')
+            ->where('booking.title', 'Adventskonzert')
+            ->where('booking.status', 'planned')
+            ->where('booking.organizer', ['id' => $this->anna, 'name' => 'Anna Muster'])
+            ->where('booking.internalRemarks', 'Schlüssel beim Sakristan')
+            ->where('booking.parishes', ['St. Martin'])
+            ->where('booking.rooms', ['STM-SAAL'])
+            ->where('booking.equipment', [])
+            ->where('booking.createdBy', 'Anna Muster')
+            ->where('booking.lastChangedBy', 'Anna Muster')
+            ->where('booking.deletedAt', null)
+            ->where('access', ['edit' => true, 'delete' => false, 'missing' => null]));
+
+        $this->actingAs($this->account([]));
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.internalRemarks', null)
+            ->where('booking.organizer', null)
+            ->where('booking.description', 'Mit Chor.')
+            ->where('access', ['edit' => false, 'delete' => false, 'missing' => 'permission.bookings.edit-all']));
+        $this->get(route('bookings.edit', $id))->assertForbidden();
+        $this->put(route('bookings.update', $id), $this->form(['title' => 'X']))->assertForbidden();
+
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.internalRemarks', 'Schlüssel beim Sakristan')
+            ->where('booking.organizer.name', 'Anna Muster'));
+
+        $this->get(route('bookings.show', 999))->assertNotFound();
+    }
+
+    #[Requirement('FR-EVT-025')]
+    #[Requirement('FR-EVT-026')]
+    #[Requirement('FR-EVT-032')]
+    #[Requirement('FR-EVT-003')]
+    public function test_the_organizer_edits_and_cancels_an_event_and_its_address_stays(): void
+    {
+        $organizer = $this->organizer();
+        $id = $this->stored($organizer);
+
+        $this->get(route('bookings.edit', $id))->assertInertia(fn (Assert $page) => $page
+            ->component('bookings/BookingForm')
+            ->where('booking.id', $id)
+            ->where('booking.start', '2026-12-20T17:00')
+            ->where('booking.end', '2026-12-20T19:30')
+            ->where('booking.parishes', [$this->martin])
+            ->where('booking.contact_internal_only', true));
+
+        $this->put(route('bookings.update', $id), $this->form(['status' => 'cancelled', 'kind' => 'rental']))
+            ->assertRedirect(route('bookings.show', $id))
+            ->assertInertiaFlash('toast.message', __('bookings.saved'));
+        $booking = $this->bookings()->find($id);
+        self::assertSame([BookingKind::Event, EventStatus::Cancelled], [$booking?->kind, $booking?->status]);
+
+        $this->put(route('bookings.update', $id), $this->form(['end' => '2026-12-20T16:00']))->assertSessionHasErrors(['end' => __('bookings.problem.end_not_after_start')]);
+        $this->put(route('bookings.update', 999), $this->form())->assertNotFound();
+        $this->get(route('bookings.show', $id))->assertOk();
+    }
+
+    #[Requirement('FR-EVT-027')]
+    #[Requirement('FR-EVT-037')]
+    public function test_a_booking_entered_in_error_is_deleted_after_confirmation_and_hidden_from_others(): void
+    {
+        $organizer = $this->organizer();
+        $id = $this->stored($organizer);
+        $this->delete(route('bookings.destroy', $id), ['confirm' => '1'])->assertForbidden();
+
+        $deleter = $this->account([new Grant(Permission::DeleteBookings, [$this->martin])]);
+        $this->actingAs($deleter);
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('access.delete', true));
+        $this->delete(route('bookings.destroy', $id), [])->assertSessionHasErrors(['confirm' => __('bookings.delete_confirm_required')]);
+        $this->delete(route('bookings.destroy', $id), ['confirm' => '1'])
+            ->assertRedirect(route('bookings.index'))
+            ->assertInertiaFlash('toast.message', __('bookings.deleted'));
+
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('access', ['edit' => false, 'delete' => false, 'missing' => 'permission.bookings.edit-all'])->whereNot('booking.deletedAt', null));
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $this->get(route('bookings.show', $id))->assertOk();
+        $this->get(route('admin.audit.index', ['action' => 'bookings.booking-deleted']))->assertInertia(fn (Assert $page) => $page
+            ->where('records.0.action', 'bookings.booking-deleted')
+            ->where('records.0.subject', 'Adventskonzert'));
+
+        $this->actingAs($organizer);
+        $this->get(route('bookings.show', $id))->assertNotFound();
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('bookings', []));
+        $this->delete(route('bookings.destroy', $id), ['confirm' => '1'])->assertNotFound();
+    }
+
+    #[Requirement('FR-EVT-002')]
+    public function test_a_rental_and_a_blocked_period_are_created_with_their_own_fields(): void
+    {
+        $this->actingAs($this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]));
+
+        $this->post(route('bookings.store'), ['kind' => 'rental', 'title' => 'Geburtstag', 'start' => '2026-12-19T10:00', 'duration' => 240, 'rental_status' => 'requested', 'external_party_name' => 'Familie Huber', 'external_party_contact' => 'Tel.', 'parishes' => [$this->baden]])->assertSessionHasNoErrors();
+        $this->post(route('bookings.store'), ['kind' => 'blocked_period', 'title' => 'Umbau', 'start' => '2027-01-04T00:00', 'end' => '2027-01-10T00:00', 'block_reason' => 'renovation', 'block_note' => 'Boden', 'rooms' => [$this->saal]])->assertSessionHasNoErrors();
+
+        [$rental, $blocked] = $this->bookings()->all();
+        self::assertSame(['Familie Huber', '2026-12-19 13:00'], [$rental->externalPartyName, $rental->endsAt->format('Y-m-d H:i')]);
+        self::assertSame(['Boden', []], [$blocked->blockNote, $blocked->parishes]);
+
+        $this->get(route('bookings.show', $rental->id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.rentalStatus', 'requested')
+            ->where('booking.externalPartyContact', 'Tel.'));
+        $this->get(route('bookings.edit', $blocked->id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.block_reason', 'renovation')
+            ->where('booking.rooms', [$this->saal]));
+    }
+
+    public function test_a_booking_by_an_account_that_was_deleted_names_no_one(): void
+    {
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);
+        $id = $this->bookings()->create(new BookingDraft(BookingKind::Event, 'Konzert', '2026-12-20 17:00', '2026-12-20 18:00', organizer: $this->anna, parishes: [$this->martin]), $account->id);
+        self::assertIsInt($id);
+        DB::table('bookings')->where('id', $id)->update(['created_by' => 999]);
+
+        $this->actingAs($account);
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('booking.createdBy', null));
+    }
+}
