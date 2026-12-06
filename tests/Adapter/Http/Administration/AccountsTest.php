@@ -109,7 +109,8 @@ final class AccountsTest extends TestCase
             ->has('permissions', count(Permission::cases()))
             ->where('permissions.0', ['key' => 'bookings.create', 'granted' => true, 'parishes' => [$baden]])
             ->where('permissions.1.granted', false)
-            ->where('parishes', [['id' => $baden, 'name' => 'Baden', 'active' => true]]));
+            ->where('parishes', [['id' => $baden, 'name' => 'Baden', 'active' => true, 'region' => null]])
+            ->where('regions', []));
         $this->get(route('admin.accounts.show', ['account' => 999_999]))->assertNotFound();
     }
 

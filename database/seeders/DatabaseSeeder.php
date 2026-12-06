@@ -33,7 +33,8 @@ class DatabaseSeeder extends Seeder
                 $admin = self::account($people, $accounts, 'admin', 'Admin', 'User');
                 $permissions->replace($admin, [new Grant(Permission::AdministerTenant)]);
                 if ($parishes->all() === []) {
-                    $parishes->add('Parish '.$tenant->key, strtoupper(substr($tenant->key, 0, 10)));
+                    $code = substr((string) preg_replace('/[^A-Za-z0-9]/', '', $tenant->key), 0, 10);
+                    $parishes->add('Parish '.$tenant->key, $code === '' ? 'P1' : $code);
                 }
             });
         }

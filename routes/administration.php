@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\InvitationsController;
+use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,15 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::delete('invitations/{invitation}', [InvitationsController::class, 'withdraw'])->whereNumber('invitation')->name('invitations.withdraw');
     Route::post('invitations/{invitation}/send', [InvitationsController::class, 'sendAgain'])->whereNumber('invitation')->name('invitations.send');
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
+    Route::get('parishes', [ParishesController::class, 'index'])->name('parishes.index');
+    Route::post('parishes', [ParishesController::class, 'store'])->name('parishes.store');
+    Route::patch('parishes/{parish}', [ParishesController::class, 'update'])->whereNumber('parish')->name('parishes.update');
+    Route::put('parishes/{parish}/active', [ParishesController::class, 'activate'])->whereNumber('parish')->name('parishes.activate');
+    Route::post('parishes/{parish}/move', [ParishesController::class, 'move'])->whereNumber('parish')->name('parishes.move');
+    Route::post('regions', [ParishesController::class, 'storeRegion'])->name('regions.store');
+    Route::patch('regions/{region}', [ParishesController::class, 'updateRegion'])->whereNumber('region')->name('regions.update');
+    Route::put('regions/{region}/active', [ParishesController::class, 'activateRegion'])->whereNumber('region')->name('regions.activate');
+    Route::post('regions/{region}/move', [ParishesController::class, 'moveRegion'])->whereNumber('region')->name('regions.move');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');

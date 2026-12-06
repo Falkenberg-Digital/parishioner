@@ -1,10 +1,17 @@
-import { LayoutGrid, ScrollText, Settings, Users } from '@/components/ui/icon';
+import {
+    Church,
+    LayoutGrid,
+    ScrollText,
+    Settings,
+    Users,
+} from '@/components/ui/icon';
 import { mainNavigation } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 const icons: Record<string, NavItem['icon']> = {
     'nav.dashboard': LayoutGrid,
     'nav.accounts': Users,
+    'nav.parishes': Church,
     'nav.audit': ScrollText,
     'nav.tenant_settings': Settings,
 };

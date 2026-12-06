@@ -165,4 +165,41 @@ final class PermissionStoreTest extends TestCase
         self::assertTrue(new Grant(Permission::ManageNews)->wholeTenant());
         self::assertFalse(new Grant(Permission::ManageNews, [1])->wholeTenant());
     }
+
+    #[Requirement('FR-ADM-003')]
+    public function test_a_deactivated_parish_stays_on_a_grant_and_is_never_added(): void
+    {
+        $account = AccountFactory::new()->create()->id;
+        $baden = $this->parishes()->add('Baden', 'BAD');
+        $wettingen = $this->parishes()->add('Wettingen', 'WET');
+        $this->parishes()->add('Brugg', 'BRU');
+        self::assertIsInt($baden);
+        self::assertIsInt($wettingen);
+        $this->permissions()->replace($account, [new Grant(Permission::ManageNews, [$baden])]);
+        $this->parishes()->setActive($baden, false);
+        $this->parishes()->setActive($wettingen, false);
+
+        $this->permissions()->replace($account, [new Grant(Permission::ManageNews, [$baden]), new Grant(Permission::CreateBookings)]);
+        self::assertEquals([new Grant(Permission::ManageNews, [$baden]), new Grant(Permission::CreateBookings)], $this->sorted($this->permissions()->grantsOf($account)));
+
+        foreach ([[new Grant(Permission::ManageNews, [$baden, $wettingen])], [new Grant(Permission::CreateBookings, [$baden])]] as $grants) {
+            try {
+                $this->permissions()->replace($account, $grants);
+                self::fail('A deactivated parish was added to a grant.');
+            } catch (InvalidArgumentException) {
+                self::assertCount(2, $this->permissions()->grantsOf($account));
+            }
+        }
+    }
+
+    /**
+     * @param  list<Grant>  $grants
+     * @return list<Grant>
+     */
+    private function sorted(array $grants): array
+    {
+        usort($grants, static fn (Grant $a, Grant $b): int => count($b->parishes) <=> count($a->parishes));
+
+        return $grants;
+    }
 }

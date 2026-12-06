@@ -14,6 +14,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\Accounts\Contracts\RegionSummary;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,11 @@ final readonly class AccountsController
                 'granted' => array_key_exists($permission->value, $grants),
                 'parishes' => $grants[$permission->value] ?? [],
             ], Permission::cases()),
-            'parishes' => array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name, 'active' => $parish->active], $this->parishes->all()),
+            'parishes' => array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name, 'active' => $parish->active, 'region' => $parish->regionId], $this->parishes->all()),
+            'regions' => array_values(array_map(
+                static fn (RegionSummary $region): array => ['id' => $region->id, 'name' => $region->name],
+                array_filter($this->parishes->regions(), static fn (RegionSummary $region): bool => $region->active),
+            )),
         ]);
     }
 
