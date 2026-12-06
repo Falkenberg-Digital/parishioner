@@ -70,9 +70,9 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
 
         | Name                 | Value (example)                                                                                             |
         | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-        | `DEPLOY_HOST`        | `<account>.ftp.example-host.com` (host name only: no user, no `ssh://`)                                           |
-        | `DEPLOY_USER`        | `acct_parish`                                                                                              |
-        | `DEPLOY_KNOWN_HOSTS` | the one line of step 3, e.g. `<account>.ftp.example-host.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…`               |
+        | `DEPLOY_HOST`        | `<account>.ftp.example-host.com` (host name only: no user, no `ssh://`)                                     |
+        | `DEPLOY_USER`        | `acct_parish`                                                                                               |
+        | `DEPLOY_KNOWN_HOSTS` | the one line of step 3, e.g. `<account>.ftp.example-host.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…`         |
         | `DEPLOY_SITES`       | `https://parishioner-demo.falkenberg.digital` (several separated by spaces; without `https://` it is added) |
 
     `APP_SETTINGS` for the demo. The host names are the provider's; the database and user names
