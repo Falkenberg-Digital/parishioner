@@ -651,7 +651,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-A11Y-006 | Must | Agreed | P1 | Http | 0 | not implemented |
 | NFR-A11Y-007 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-008 | Must | Agreed | P3 | Http | 0 | not implemented |
-| NFR-A11Y-009 | Must | Agreed | P1 | Http | 0 | not implemented |
+| NFR-A11Y-009 | Must | Agreed | P1 | Http | 22 | complete |
 | NFR-A11Y-010 | Must | Agreed | P1 | Http | 0 | not implemented |
 | NFR-A11Y-011 | Must | Agreed | P1 | Http | 0 | not implemented |
 | NFR-A11Y-012 | Must | Agreed | P3 | Http | 0 | not implemented |
@@ -695,7 +695,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-MNT-015 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-MNT-016 | Must | Proposed | P0 | Repository | 12 | complete |
 | NFR-MNT-017 | Must | Proposed | P0 | Repository | 5 | complete |
-| NFR-MNT-018 | Must | Proposed | P5 | Repository | 0 | not implemented |
+| NFR-MNT-018 | Must | Proposed | P5 | Repository | 4 | complete |
 | NFR-OPS-001 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-002 | Must | Agreed | P6 | Repository | 12 | complete |
 | NFR-OPS-003 | Must | Agreed | P1 | Platform | 0 | not implemented |

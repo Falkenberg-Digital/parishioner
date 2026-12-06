@@ -269,6 +269,12 @@
         "date": "2026-12-05",
         "source": "f73308308e09fd55"
     },
+    "gallery.section.logo": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d707dc2f1936efd8"
+    },
     "gallery.theme_dark": {
         "state": "machine",
         "by": "Claude (AI draft)",

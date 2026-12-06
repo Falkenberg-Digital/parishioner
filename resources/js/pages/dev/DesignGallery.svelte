@@ -8,6 +8,7 @@
     import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { Logo } from '@/components/ui/logo';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Separator } from '@/components/ui/separator';
     import { Skeleton } from '@/components/ui/skeleton';
@@ -116,6 +117,16 @@
                             </TooltipTrigger>
                             <TooltipContent>{t('gallery.sample.tooltip')}</TooltipContent>
                         </Tooltip>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <h3 class="font-medium">{t('gallery.section.logo')}</h3>
+                    <div class="flex items-end gap-4 rounded-md bg-sidebar p-3">
+                        <Logo class="size-4" />
+                        <Logo class="size-6" />
+                        <Logo class="size-9" />
+                        <Logo class="size-16" label={t('gallery.section.logo')} />
                     </div>
                 </div>
 

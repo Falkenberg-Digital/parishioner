@@ -37,7 +37,7 @@ final class Cli
                 'images' => $this->gate($this->gates()->images()),
                 'pins' => $this->gate($this->gates()->pins()),
                 'suppressions' => $this->gate($this->gates()->suppressions()),
-                'tokens' => (int) $this->gate($this->gates()->tokens()) + (int) $this->gate($this->gates()->statusColours()) === 2,
+                'tokens' => $this->tokens(),
                 'staff-api' => $this->gate($this->gates()->staffApi()),
                 'leaks' => $this->gate($this->gates()->secrets()),
                 'ui-tests' => $this->gate($this->gates()->uiTests()),
@@ -82,7 +82,7 @@ final class Cli
             'L1 images' => fn (): bool => $this->gate($this->gates()->images()),
             'NFR-MNT-008 pins' => fn (): bool => $this->gate($this->gates()->pins()),
             'S2 suppressions' => fn (): bool => $this->gate($this->gates()->suppressions()),
-            'U1 U3 tokens' => fn (): bool => (int) $this->gate($this->gates()->tokens()) + (int) $this->gate($this->gates()->statusColours()) === 2,
+            'U1 U3 U4 tokens' => fn (): bool => $this->tokens(),
             'B7 staff api' => fn (): bool => $this->gate($this->gates()->staffApi()),
             'U5 ui tests' => fn (): bool => $this->gate($this->gates()->uiTests()),
             'NFR-SEC-040 secrets' => fn (): bool => $this->gate($this->gates()->secrets()),
@@ -189,6 +189,9 @@ final class Cli
         foreach ($translations->generated() as $file => $messages) {
             $files[$file] = json_encode($messages, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
         }
+        $logo = new Logo($this->root);
+        $files['public/favicon.svg'] = $logo->svg();
+        $rasters = $logo->rasters();
 
         $result = new Result('D5 generated files are current');
         foreach ($files as $file => $content) {
@@ -202,9 +205,29 @@ final class Cli
                 file_put_contents($path, $content);
             }
         }
-        $result->metric('generated files', count($files));
+        // Raster icons: compared by pixels, because PNG bytes depend on the zlib version (ADR-0029).
+        foreach ($rasters as $file => $content) {
+            $path = $this->root.'/'.$file;
+            if ($check) {
+                if (! is_file($path) || ! Logo::samePixels((string) file_get_contents($path), $content)) {
+                    $result->fail("{$file} differs from a fresh generation; run `make generate`.");
+                }
+            } else {
+                file_put_contents($path, $content);
+            }
+        }
+        $result->metric('generated files', count($files) + count($rasters));
 
         return $this->gate($result);
+    }
+
+    /** U1 and U3 over the code, U4 over the logo's tokens (ADR-0029). */
+    private function tokens(): bool
+    {
+        $ok = $this->gate($this->gates()->tokens());
+        $ok = $this->gate($this->gates()->statusColours()) && $ok;
+
+        return $this->gate((new Logo($this->root))->contrast()) && $ok;
     }
 
     private function translations(bool $release): bool

@@ -33,17 +33,17 @@ make check
 
 ## Everyday commands
 
-| Command                                                                                     | What it does                                                                      |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `make up` / `make down`                                                                     | Start or stop everything; data stays in the database volume                       |
-| `make shell`                                                                                | A shell in the application container                                              |
-| `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                       |
-| `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                         |
-| `make generate`                                                                             | Regenerate `deptrac.yaml`, `docs/`, the Swiss German and pseudo-locale catalogues |
-| `make selftest`                                                                             | Plant three defects and check that the gates catch each one                       |
-| `make gate PHASE=0`                                                                         | The exit gate of a phase                                                          |
-| `make release`                                                                              | Build a release folder from HEAD into `build/release`                             |
-| `make rehearse`                                                                             | Rehearse deploy, rollback and failed releases against the container replica       |
+| Command                                                                                     | What it does                                                                                    |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `make up` / `make down`                                                                     | Start or stop everything; data stays in the database volume                                     |
+| `make shell`                                                                                | A shell in the application container                                                            |
+| `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                                     |
+| `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                                       |
+| `make generate`                                                                             | Regenerate `deptrac.yaml`, `docs/`, the Swiss German and pseudo-locale catalogues, the favicons |
+| `make selftest`                                                                             | Plant three defects and check that the gates catch each one                                     |
+| `make gate PHASE=0`                                                                         | The exit gate of a phase                                                                        |
+| `make release`                                                                              | Build a release folder from HEAD into `build/release`                                           |
+| `make rehearse`                                                                             | Rehearse deploy, rollback and failed releases against the container replica                     |
 
 `make help` lists every target.
 
