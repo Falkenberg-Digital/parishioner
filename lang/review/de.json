@@ -2795,6 +2795,12 @@
         "date": "2026-12-05",
         "source": "31fbef162594de01"
     },
+    "common.edit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "464c4ffd019e1e96"
+    },
     "common.email_address": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3952,6 +3958,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "d125397de5cdbc5f"
+    },
+    "resources.reorder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a578e19616ccf69f"
     },
     "resources.room_needs": {
         "state": "machine",
