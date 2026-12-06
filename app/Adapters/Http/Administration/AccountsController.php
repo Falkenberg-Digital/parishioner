@@ -8,6 +8,8 @@ use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Invitations;
+use App\Modules\Accounts\Contracts\InvitationSummary;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\Permission;
@@ -24,7 +26,8 @@ use InvalidArgumentException;
 
 /**
  * The tenant's accounts for holders of administer tenant (ADR-0034 item 4): grants with their parish
- * scope, deactivation and reactivation, a one-time password, and ending every session.
+ * scope, deactivation and reactivation, a one-time password, ending every session, the pending
+ * invitations and deleting a deactivated account (ADR-0037).
  */
 final readonly class AccountsController
 {
@@ -34,6 +37,7 @@ final readonly class AccountsController
         private Parishes $parishes,
         private Sessions $sessions,
         private People $people,
+        private Invitations $invitations,
     ) {}
 
     public function index(): Response
@@ -43,6 +47,15 @@ final readonly class AccountsController
                 ...$this->row($account),
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $this->permissions->held($account->id)),
             ], $this->accounts->all()),
+            'invitations' => array_map(fn (InvitationSummary $invitation): array => [
+                'id' => $invitation->id,
+                'name' => $this->people->displayName($invitation->personId),
+                'language' => $invitation->language,
+                'state' => $invitation->state->value,
+                'createdAt' => $invitation->createdAt,
+                'expiresAt' => $invitation->expiresAt,
+                'sentAt' => $invitation->sentAt,
+            ], $this->invitations->pending()),
         ]);
     }
 
@@ -127,6 +140,20 @@ final readonly class AccountsController
             'account' => $this->row($summary),
             'password' => $this->accounts->issueOneTimePassword($account),
         ]);
+    }
+
+    /** Only a deactivated account is deleted, so never one's own; the person stays (ADR-0037 item 5). */
+    public function destroy(int $account): RedirectResponse
+    {
+        $this->find($account);
+        try {
+            $this->accounts->delete($account);
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['status' => __('admin.accounts.delete_deactivated_only')]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.accounts.deleted')]);
+
+        return to_route('admin.accounts.index');
     }
 
     public function endSessions(int $account): RedirectResponse

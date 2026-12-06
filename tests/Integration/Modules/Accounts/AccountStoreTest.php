@@ -7,7 +7,10 @@ namespace Tests\Integration\Modules\Accounts;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountStatus;
 use App\Modules\Accounts\Contracts\AccountSummary;
+use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\PasswordProblem;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\UsernameProblem;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\Accounts\Infrastructure\AccountStore;
@@ -21,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Factories\PersonFactory;
 use Tests\Support\Requirement;
@@ -248,5 +252,49 @@ final class AccountStoreTest extends TestCase
         foreach ($records as $record) {
             self::assertSame(['account', (string) $id], [$record->subjectType, $record->subjectId]);
         }
+    }
+
+    #[Requirement('FR-ADM-005')]
+    #[Requirement('FR-USR-032')]
+    public function test_a_deactivated_account_is_deleted_with_its_grants_and_sessions_and_its_person_stays(): void
+    {
+        $person = PersonFactory::new()->create();
+        $id = $this->accounts->open($person->id, 'anna', 'Kirchturm-Glocke-7', AccountStatus::Active);
+        $this->app->make(Permissions::class)->replace($id, [new Grant(Permission::ManageNews)]);
+        $this->accounts->deactivate($id);
+        $this->sessionRow('anna-laptop', $id);
+
+        $this->accounts->delete($id);
+
+        self::assertNull($this->accounts->find($id));
+        self::assertSame(0, DB::table('account_permissions')->count());
+        self::assertSame(0, DB::table('sessions')->count());
+        self::assertSame(1, DB::table('people')->where('id', $person->id)->count());
+        $record = $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'accounts.deleted'), 1, 10)->records[0];
+        self::assertSame([(string) $id, ['username' => 'anna', 'status' => 'deactivated']], [$record->subjectId, $record->before]);
+        self::assertGreaterThan($id, $this->accounts->open($person->id, 'anna', 'Kirchturm-Glocke-7', AccountStatus::Active), 'the person may hold an account again');
+    }
+
+    /** @return iterable<string, array{AccountStatus|null}> */
+    public static function undeletable(): iterable
+    {
+        yield 'active' => [AccountStatus::Active];
+        yield 'invited' => [AccountStatus::Invited];
+        yield 'missing' => [null];
+    }
+
+    #[DataProvider('undeletable')]
+    #[Requirement('FR-ADM-005')]
+    public function test_only_a_deactivated_account_is_deleted(?AccountStatus $status): void
+    {
+        $id = $status === null ? 999_999 : AccountFactory::new()->withStatus($status)->create()->id;
+
+        try {
+            $this->accounts->delete($id);
+            self::fail('Only a deactivated account is deleted.');
+        } catch (InvalidArgumentException) {
+        }
+
+        self::assertSame($status === null ? 0 : 1, DB::table('accounts')->count());
     }
 }

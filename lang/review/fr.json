@@ -23,6 +23,30 @@
         "date": "2026-12-06",
         "source": "22ffe541185971e1"
     },
+    "admin.accounts.delete": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a2e20a33570001ae"
+    },
+    "admin.accounts.delete_deactivated_only": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d7ff14ea05a129fd"
+    },
+    "admin.accounts.delete_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3a138fc2f7bd823d"
+    },
+    "admin.accounts.deleted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a000b06f4ed97eca"
+    },
     "admin.accounts.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -34,6 +58,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "8155dd5883c6fe59"
+    },
+    "admin.accounts.invite": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f76f965ea88c9603"
     },
     "admin.accounts.keep_own_account": {
         "state": "machine",
@@ -257,6 +287,12 @@
         "date": "2026-12-06",
         "source": "6a840b97adfd0e74"
     },
+    "admin.audit.deleted_account": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bc3c136826191873"
+    },
     "admin.audit.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -353,6 +389,126 @@
         "date": "2026-12-06",
         "source": "7caf856e8015823f"
     },
+    "admin.invitations.cannot_send": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0cddd6fe4f640df7"
+    },
+    "admin.invitations.create_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4a46bc4aff1d7ec9"
+    },
+    "admin.invitations.create_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f76f965ea88c9603"
+    },
+    "admin.invitations.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1663134230b3ce9d"
+    },
+    "admin.invitations.expires": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f6725f3af08a06a2"
+    },
+    "admin.invitations.first_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "702ef921ed1d89bf"
+    },
+    "admin.invitations.language": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "319105375b6c4a29"
+    },
+    "admin.invitations.last_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7b4888049459f04a"
+    },
+    "admin.invitations.mailed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8aa091e64144a972"
+    },
+    "admin.invitations.not_mailed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a9549d7d06368d83"
+    },
+    "admin.invitations.send_again": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "feead925e2600648"
+    },
+    "admin.invitations.sent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ff4df5c09078b5a6"
+    },
+    "admin.invitations.state.accepted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a00fb0c50741f81b"
+    },
+    "admin.invitations.state.expired": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "424a2551d356754c"
+    },
+    "admin.invitations.state.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ed077f3d8125d60d"
+    },
+    "admin.invitations.state.withdrawn": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "00c0b03fcfa2ac02"
+    },
+    "admin.invitations.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dba4038b651b7bf1"
+    },
+    "admin.invitations.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "14210e691c877f63"
+    },
+    "admin.invitations.withdraw": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "164546a9c5481480"
+    },
+    "admin.invitations.withdrawn": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "40b2fd9b365e8e8c"
+    },
     "appearance.dark": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -376,6 +532,30 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "e3f6d923af9e48f2"
+    },
+    "audit.action.accounts.deleted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5d670c14e5b19647"
+    },
+    "audit.action.accounts.invitation-accepted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b8df024000b6d2ce"
+    },
+    "audit.action.accounts.invitation-withdrawn": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "18b8006ca8c8d7b5"
+    },
+    "audit.action.accounts.invited": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0dac9fbcde393056"
     },
     "audit.action.accounts.one-time-password-issued": {
         "state": "machine",
@@ -754,6 +934,96 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "62f2ccfffcc5103e"
+    },
+    "invitation.accepted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ae7b8065aa821e0d"
+    },
+    "invitation.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "37dcd97a22c44750"
+    },
+    "invitation.invalid": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a496eb7b9526cdfa"
+    },
+    "invitation.invalid_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "72c9ce898bf36bc3"
+    },
+    "invitation.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "81046a4ce8a6e009"
+    },
+    "invitation.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "65d365ad25f41f1c"
+    },
+    "language.de": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "801cfe0fa1182664"
+    },
+    "language.en": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ba118bf7fc9c1aed"
+    },
+    "language.fr": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e495d53b967a7b04"
+    },
+    "language.it": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "432a99a172ddd26e"
+    },
+    "mail.invitation.greeting": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2ea6ed19d4076f10"
+    },
+    "mail.invitation.invited": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d9b4a138a20516f5"
+    },
+    "mail.invitation.link": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "cf4598d0590986a6"
+    },
+    "mail.invitation.subject": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "967f3e03c4bfb483"
+    },
+    "mail.invitation.unexpected": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d177b8a37105934e"
     },
     "nav.accounts": {
         "state": "machine",

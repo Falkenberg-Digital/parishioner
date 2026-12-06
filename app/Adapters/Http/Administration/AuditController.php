@@ -6,6 +6,7 @@ namespace App\Adapters\Http\Administration;
 
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
+use App\Modules\People\Contracts\People;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
@@ -23,7 +24,7 @@ final readonly class AuditController
 {
     public const int PER_PAGE = 50;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts) {}
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people) {}
 
     public function index(Request $request): Response
     {
@@ -48,12 +49,12 @@ final readonly class AuditController
         }
 
         return Inertia::render('admin/Audit', [
-            'records' => array_map(static fn (AuditRecord $record): array => [
+            'records' => array_map(fn (AuditRecord $record): array => [
                 'id' => $record->id,
                 'occurredAt' => $record->occurredAt->getTimestamp(),
                 'action' => $record->action,
-                'actor' => $record->actorAccount === null ? $record->actorLabel : ($usernames[$record->actorAccount] ?? '#'.$record->actorAccount),
-                'subject' => self::subject($record, $usernames),
+                'actor' => $record->actorAccount === null ? $record->actorLabel : ($usernames[$record->actorAccount] ?? self::deleted($record->actorAccount)),
+                'subject' => $this->subject($record, $usernames),
                 'before' => $record->before,
                 'after' => $record->after,
                 'channel' => $record->channel->value,
@@ -73,14 +74,29 @@ final readonly class AuditController
         ]);
     }
 
-    /** @param array<int, string> $usernames */
-    private static function subject(AuditRecord $record, array $usernames): ?string
+    /**
+     * An account by its username, a person by their name; an account that was deleted by its number
+     * (ADR-0037 item 5).
+     *
+     * @param  array<int, string>  $usernames
+     */
+    private function subject(AuditRecord $record, array $usernames): ?string
     {
-        if ($record->subjectType === 'account' && is_numeric($record->subjectId)) {
-            return $usernames[(int) $record->subjectId] ?? '#'.$record->subjectId;
+        if (! is_numeric($record->subjectId)) {
+            return $record->subjectId;
         }
+        $id = (int) $record->subjectId;
 
-        return $record->subjectId;
+        return match ($record->subjectType) {
+            'account' => $usernames[$id] ?? self::deleted($id),
+            'person' => $this->people->displayName($id) ?? $record->subjectId,
+            default => $record->subjectId,
+        };
+    }
+
+    private static function deleted(int $account): string
+    {
+        return __('admin.audit.deleted_account', ['id' => (string) $account]);
     }
 
     private static function int(mixed $value): ?int

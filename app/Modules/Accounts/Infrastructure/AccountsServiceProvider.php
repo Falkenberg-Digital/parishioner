@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Invitations;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
@@ -53,6 +54,8 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->alias(PermissionStore::class, Permissions::class);
         $this->app->singleton(ParishTable::class);
         $this->app->alias(ParishTable::class, Parishes::class);
+        $this->app->singleton(InvitationStore::class);
+        $this->app->alias(InvitationStore::class, Invitations::class);
     }
 
     public function boot(): void

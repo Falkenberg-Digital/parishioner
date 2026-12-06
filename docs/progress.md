@@ -53,7 +53,8 @@ Open items:
 Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
 tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
 with parish scope, account administration, second factor for administrators), ADR-0035 (audit
-trail), ADR-0036 (drain, outbox and scheduled tasks).
+trail), ADR-0036 (drain, outbox and scheduled tasks), ADR-0037 (invitations and deleting
+accounts).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -97,6 +98,12 @@ trail), ADR-0036 (drain, outbox and scheduled tasks).
   outcome, and logs a missed window as critical. The first task, `audit.retention`, removes audit
   records older than `audit.retention_months` (24 by default, at least 6) and records the removal.
 
-Still to come in P1:
-invitations and deleting accounts, time and language, regions and parishes, the application shell
+- Invitations and deleting accounts (ADR-0037): under **Accounts → Invite a person** an
+  administrator enters name, e-mail address and the language of the mail. The drain mails a
+  single-use link (only its hash is stored), which works for 7 days by default; the person chooses
+  a username and a password and signs in with no permissions until granted. Invitations can be
+  withdrawn or sent again. A deactivated account can be deleted; the person stays. Locally the mail
+  arrives in Mailpit at <http://localhost:8025>.
+
+Still to come in P1: time and language, regions and parishes, the application shell
 and the milestone test.

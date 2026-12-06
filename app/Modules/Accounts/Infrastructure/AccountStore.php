@@ -118,6 +118,37 @@ final readonly class AccountStore implements Accounts
         });
     }
 
+    public function delete(int $account): void
+    {
+        $holder = Account::query()->find($account);
+        if ($holder === null || $holder->status !== AccountStatus::Deactivated) {
+            throw new InvalidArgumentException("Account {$account} is not deactivated.");
+        }
+        DB::transaction(function () use ($holder): void {
+            $this->sessions->endAll($holder->id);
+            // Grants go with the account (foreign keys); the person stays.
+            $holder->delete();
+            $this->audit->record('accounts.deleted', 'account', $holder->id, ['username' => $holder->username, 'status' => AccountStatus::Deactivated->value]);
+        });
+        $this->attempts->clear($holder->username);
+    }
+
+    /**
+     * Why a person may not take this username and password for a new account (ADR-0037 item 4).
+     *
+     * @return list<UsernameProblem|PasswordProblem>
+     */
+    public function refusals(int $personId, string $username, #[SensitiveParameter] string $password): array
+    {
+        $name = Username::normalise($username);
+        if ($name === null) {
+            return [UsernameProblem::Invalid, ...$this->problems($personId, $username, $password)];
+        }
+        $taken = Account::query()->where('username', $name)->toBase()->exists() ? [UsernameProblem::Taken] : [];
+
+        return [...$taken, ...$this->problems($personId, $name, $password)];
+    }
+
     public function issueOneTimePassword(int $account): string
     {
         $holder = Account::query()->findOrFail($account);

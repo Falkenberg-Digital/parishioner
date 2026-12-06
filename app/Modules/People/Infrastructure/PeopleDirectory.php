@@ -23,6 +23,18 @@ final class PeopleDirectory implements HolderIdentity, People
         return Person::query()->find($personId)?->displayName();
     }
 
+    public function nameOf(int $personId): ?string
+    {
+        return $this->displayName($personId);
+    }
+
+    public function emailOf(int $personId): ?string
+    {
+        $email = Person::query()->whereKey($personId)->value('email');
+
+        return is_string($email) && $email !== '' ? $email : null;
+    }
+
     public function identifiersOf(int $personId): array
     {
         $person = Person::query()->find($personId);
