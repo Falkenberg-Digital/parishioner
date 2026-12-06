@@ -7,6 +7,7 @@ namespace App\Modules\Scheduling\Infrastructure;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Scheduling\Contracts\Booking;
+use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblem;
@@ -49,6 +50,7 @@ final readonly class SeriesTable implements Series
         private Regional $regional,
         private Clock $clock,
         private AuditTrail $audit,
+        private ChangeEvents $events,
     ) {}
 
     public function calculate(int $booking, int $interval, string $last): array|SeriesProblem
@@ -184,8 +186,11 @@ final readonly class SeriesTable implements Series
         if ($record === null || $record->series === null || ! $this->bookings->access($record, $account)->edit) {
             return false;
         }
-        $this->db()->table('bookings')->where('id', $booking)->update(['series_id' => null, 'series_date' => null, 'last_changed_by' => $account, 'last_changed_at' => $this->now()]);
-        $this->audit->record('bookings.series-detached', 'booking', $booking, ['series' => $record->series], ['series' => null]);
+        $this->db()->transaction(function () use ($booking, $record, $account): void {
+            $this->db()->table('bookings')->where('id', $booking)->update(['series_id' => null, 'series_date' => null, 'last_changed_by' => $account, 'last_changed_at' => $this->now()]);
+            $this->audit->record('bookings.series-detached', 'booking', $booking, ['series' => $record->series], ['series' => null]);
+            $this->events->record($booking, BookingChangeKind::Changed, ['series' => [$record->series, null]], $account);
+        });
 
         return true;
     }
@@ -242,7 +247,11 @@ final readonly class SeriesTable implements Series
         foreach ($dates as $date) {
             if ($date === substr($start, 0, 10) && $source->series === null) {
                 // The source is the occurrence of its own date (ADR-0058 item 6).
-                $this->db()->table('bookings')->where('id', $source->id)->whereNull('series_id')->update(['series_id' => $series, 'series_date' => $date]);
+                $this->db()->transaction(function () use ($source, $series, $date, $account): void {
+                    if ($this->db()->table('bookings')->where('id', $source->id)->whereNull('series_id')->update(['series_id' => $series, 'series_date' => $date]) === 1) {
+                        $this->events->record($source->id, BookingChangeKind::Changed, ['series' => [null, $series]], $account);
+                    }
+                });
                 $this->record($series, new SeriesDate($date, SeriesDateOutcome::Created, $source->id), $position++);
 
                 continue;
