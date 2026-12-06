@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Scheduling\Infrastructure;
 
+use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -11,7 +12,7 @@ use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use Illuminate\Support\ServiceProvider;
 
-/** The Scheduling module (ADR-0014): the resource catalog (ADR-0047) the role and service catalogs (ADR-0049) and the booking record (ADR-0050), bookings later in phase P2. */
+/** The Scheduling module (ADR-0014): the resource catalog (ADR-0047) the role and service catalogs (ADR-0049) and the booking record (ADR-0050) and its approvals (ADR-0056). */
 final class SchedulingServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -20,6 +21,7 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(BookingCatalogs::class, CatalogTable::class);
         $this->app->singleton(Bookings::class, BookingTable::class);
         $this->app->singleton(Availability::class, AvailabilityTable::class);
+        $this->app->singleton(Approvals::class, ApprovalTable::class);
         $this->app->singleton(BookingDocuments::class, DocumentStore::class);
     }
 }

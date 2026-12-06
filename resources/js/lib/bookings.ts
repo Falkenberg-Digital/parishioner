@@ -32,3 +32,19 @@ export function bookingState(booking: {
 
     return null;
 }
+
+/** An approval state as a label key and a tone (FR-BKG-020 criterion 4: always shown as text). */
+export function approvalState(state: string): { label: string; tone: Tone } {
+    const tones: Record<string, Tone> = {
+        approved: 'success',
+        approved_with_conflict: 'warning',
+        approved_with_tight_turnaround: 'warning',
+        not_approved: 'info',
+        not_required: 'neutral',
+    };
+
+    return {
+        label: `bookings.approval.state.${state}`,
+        tone: tones[state] ?? 'neutral',
+    };
+}

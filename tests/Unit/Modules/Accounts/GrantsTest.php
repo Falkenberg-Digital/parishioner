@@ -51,7 +51,7 @@ final class GrantsTest extends TestCase
     public function test_the_permission_set_has_stable_keys_and_labels(): void
     {
         self::assertSame(
-            ['bookings.create', 'bookings.edit-own', 'bookings.edit-all', 'bookings.delete', 'resources.approve', 'resources.maintain', 'news.manage', 'tenant.administer', 'people.contact-data'],
+            ['bookings.create', 'bookings.edit-own', 'bookings.edit-all', 'bookings.delete', 'rooms.approve', 'equipment.approve', 'resources.maintain', 'news.manage', 'tenant.administer', 'people.contact-data'],
             array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()),
         );
         self::assertSame('permission.news.manage', Permission::ManageNews->label());

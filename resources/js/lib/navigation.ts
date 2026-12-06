@@ -3,6 +3,7 @@ import { index as audit } from '@/routes/admin/audit';
 import { index as catalogs } from '@/routes/admin/catalogs';
 import { index as parishes } from '@/routes/admin/parishes';
 import { edit as tenantSettings } from '@/routes/admin/settings';
+import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as resources } from '@/routes/resources';
 import { dashboard } from '@/routes';
@@ -17,6 +18,13 @@ export function mainNavigation(permissions: readonly string[]): NavItem[] {
         { title: 'nav.dashboard', href: dashboard() },
         { title: 'nav.bookings', href: bookings() },
     ];
+
+    if (
+        permissions.includes('rooms.approve') ||
+        permissions.includes('equipment.approve')
+    ) {
+        items.push({ title: 'nav.approvals', href: approvals() });
+    }
 
     if (permissions.includes('resources.maintain')) {
         items.push({ title: 'nav.resources', href: resources() });

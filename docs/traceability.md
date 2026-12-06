@@ -88,12 +88,12 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-015 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-BKG-016 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-BKG-017 | Must | Agreed | P2 | Scheduling | 8 | complete |
-| FR-BKG-018 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-019 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-020 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-021 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-018 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-BKG-019 | Must | Agreed | P2 | Scheduling | 4 | complete |
+| FR-BKG-020 | Must | Agreed | P2 | Scheduling | 20 | complete |
+| FR-BKG-021 | Must | Agreed | P2 | Scheduling | 12 | complete |
 | FR-BKG-022 | Should | Open | P5 | Scheduling | 0 | not implemented |
-| FR-BKG-023 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-023 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-BKG-024 | Should | Open | P4 | Scheduling | 0 | not implemented |
 | FR-BKG-025 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-026 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -109,7 +109,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-036 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-037 | Must | Open | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-038 | Must | Open | P2 | Scheduling | 2 | complete |
-| FR-BKG-039 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-039 | Must | Open | P2 | Scheduling | 11 | complete |
 | FR-CAL-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-CAL-002 | Must | Open | P3 | Lists | 0 | not implemented |
 | FR-CAL-003 | Must | Agreed | P3 | Lists | 0 | not implemented |
@@ -775,7 +775,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
-| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 10 | complete |
+| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 11 | complete |
 | NFR-SEC-016 | Must | Agreed | P1 | Accounts | 5 | complete |
 | NFR-SEC-017 | Must | Agreed | P1 | Accounts | 10 | complete |
 | NFR-SEC-018 | Must | Agreed | P1 | Accounts | 2 | complete |

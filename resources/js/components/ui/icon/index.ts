@@ -3,6 +3,7 @@ export { default as Check } from '@lucide/svelte/icons/check';
 export { default as Church } from '@lucide/svelte/icons/church';
 export { default as ChevronsUpDown } from '@lucide/svelte/icons/chevrons-up-down';
 export { default as CircleAlert } from '@lucide/svelte/icons/circle-alert';
+export { default as ClipboardCheck } from '@lucide/svelte/icons/clipboard-check';
 export { default as Copy } from '@lucide/svelte/icons/copy';
 export { default as Eye } from '@lucide/svelte/icons/eye';
 export { default as EyeOff } from '@lucide/svelte/icons/eye-off';

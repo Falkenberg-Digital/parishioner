@@ -8,7 +8,8 @@ use DateTimeImmutable;
 
 /**
  * A stored booking (ADR-0050). Instants are UTC; text that was not given is null. The fields of
- * other kinds are null or empty. Roles and services keep the order they were given in (ADR-0052).
+ * other kinds are null or empty. Roles and services keep the order they were given in (ADR-0052). Each approval
+ * holds one of the five states (ADR-0056 item 2).
  */
 final readonly class Booking
 {
@@ -53,5 +54,7 @@ final readonly class Booking
         public bool $publishWebsite = false,
         public bool $publishLocalPress = false,
         public bool $publishNoticeBoard = false,
+        public ApprovalState $roomApproval = ApprovalState::NotRequired,
+        public ApprovalState $equipmentApproval = ApprovalState::NotRequired,
     ) {}
 }

@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\ApprovalState;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\AvailabilityQuery;
 use App\Modules\Scheduling\Contracts\BlockReason;
@@ -80,6 +81,7 @@ final readonly class BookingTable implements Bookings
         private BookingCatalogs $catalogs,
         private SlotTable $slots,
         private Availability $availability,
+        private ApprovalLedger $approvals,
     ) {}
 
     public function all(): array
@@ -128,6 +130,7 @@ final readonly class BookingTable implements Bookings
                     'last_changed_at' => $now,
                 ]));
                 $this->link($id, $links);
+                $this->approvals->start($id, $draft->kind, $links['rooms'], $links['equipment']);
                 $this->guard($id, $draft->kind, $row, $links);
                 $this->confirmed($id, $warnings);
 
@@ -175,8 +178,8 @@ final readonly class BookingTable implements Bookings
     }
 
     /**
-     * Writes the changed columns and links of a booking, and moves its slots when its span, status,
-     * rooms or equipment changed (ADR-0054 item 1).
+     * Writes the changed columns and links of a booking, moves its slots when its span, status, rooms
+     * or equipment changed (ADR-0054 item 1), and resets its approvals as ADR-0056 item 5 says.
      *
      * @param  array<string, mixed>  $row
      * @param  Links  $links
@@ -207,6 +210,12 @@ final readonly class BookingTable implements Bookings
         if ($moved || $storedLinks['rooms'] !== $links['rooms'] || $storedLinks['equipment'] !== $links['equipment']) {
             $this->guard($id, $current->kind, $row, $links);
         }
+        $this->approvals->follow($id, $current->kind, $links['rooms'], $links['equipment'], array_keys(array_filter([
+            'start' => array_key_exists('starts_at', $changed),
+            'end' => array_key_exists('ends_at', $changed),
+            'rooms' => $storedLinks['rooms'] !== $links['rooms'],
+            'equipment' => $storedLinks['equipment'] !== $links['equipment'],
+        ])), $account);
     }
 
     /**
@@ -664,6 +673,8 @@ final readonly class BookingTable implements Bookings
                 (bool) $row['publish_website'],
                 (bool) $row['publish_local_press'],
                 (bool) $row['publish_notice_board'],
+                ApprovalState::from(self::text($row['room_approval'])),
+                ApprovalState::from(self::text($row['equipment_approval'])),
             );
         }, $rows);
     }

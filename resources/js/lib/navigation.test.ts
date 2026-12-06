@@ -50,4 +50,15 @@ describe('mainNavigation @NFR-SEC-015', () => {
             url: '/resources',
         });
     });
+
+    it('offers the approval queue to an account that approves rooms or equipment @FR-BKG-021', () => {
+        for (const permission of ['rooms.approve', 'equipment.approve']) {
+            expect(
+                mainNavigation([permission]).map((item) => item.title),
+            ).toEqual(['nav.dashboard', 'nav.bookings', 'nav.approvals']);
+        }
+        expect(mainNavigation(['rooms.approve'])[2].href).toMatchObject({
+            url: '/approvals',
+        });
+    });
 });
