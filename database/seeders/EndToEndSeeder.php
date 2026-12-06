@@ -52,6 +52,8 @@ final class EndToEndSeeder extends Seeder
                 }
                 // The milestone grants this account a permission; every run starts without one.
                 $permissions->replace((int) $accounts->findByUsername('e2e-m1')?->id, []);
+                // Milestone M2: two sessions of one account book the same room at the same moment.
+                $permissions->replace(DatabaseSeeder::account($people, $accounts, 'e2e-m2', 'E2E', 'm2'), [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);
                 // Milestone M1: tenant A speaks English, tenant B German.
                 if ($tenant->key === 'tenant-b') {
                     $settings->putMany([RegionalPreferences::ENABLED => 'de']);

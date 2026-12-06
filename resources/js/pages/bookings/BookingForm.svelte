@@ -230,7 +230,7 @@
             {label}
             {#if required}<span class="text-muted-foreground"> ({t('bookings.required')})</span>{/if}
         </Label>
-        <Input id={`booking-${name}`} {name} {value} maxlength={limit} {required} autocomplete="off" />
+        <Input id={`booking-${name}`} {name} defaultValue={value} maxlength={limit} {required} autocomplete="off" />
         <InputError message={error} />
     </div>
 {/snippet}
