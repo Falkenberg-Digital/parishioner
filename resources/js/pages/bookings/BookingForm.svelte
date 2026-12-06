@@ -65,6 +65,8 @@
         rentalStatuses,
         blockReasons,
         limits,
+        duplicate = null,
+        inSeries = false,
     }: {
         booking: Values | null;
         parishes: Choice[];
@@ -78,6 +80,8 @@
         rentalStatuses: Entry[];
         blockReasons: Entry[];
         limits: Record<string, number>;
+        duplicate?: { source: number; documents: { id: number; title: string }[] } | null;
+        inSeries?: boolean;
     } = $props();
 
     // Soft conflicts and tight turnarounds of the last save, to be confirmed by saving again (ADR-0055 item 5).
@@ -86,9 +90,17 @@
     // The kind of a new booking is chosen here; a stored booking keeps its kind (FR-EVT-002).
     let chosenKind = $state(untrack(() => kinds[0] ?? 'event'));
     const kind = $derived(booking?.kind ?? chosenKind);
-    const title = $derived(booking === null ? t('bookings.create') : t('bookings.edit'));
+    // A duplicate is a new booking filled from its source (FR-SER-001, ADR-0058 item 1).
+    const creating = $derived(booking === null || duplicate !== null);
+    const title = $derived.by(() => {
+        if (duplicate !== null) {
+            return t('bookings.duplicate.title');
+        }
+
+        return booking === null ? t('bookings.create') : t('bookings.edit');
+    });
     const form = $derived(
-        booking === null
+        booking === null || duplicate !== null
             ? BookingsController.store.form()
             : BookingsController.update.form(booking.id),
     );
@@ -250,6 +262,27 @@
                 <p class="text-sm">
                     {t('bookings.field.kind')}: {t(`bookings.kind.${kind}`)}
                 </p>
+                {#if creating}
+                    <input type="hidden" name="kind" value={kind} />
+                {/if}
+            {/if}
+
+            {#if duplicate !== null}
+                <input type="hidden" name="source" value={duplicate.source} />
+                <div class="space-y-2 rounded-md border border-border p-4" data-test="duplicate-note">
+                    <p class="text-sm">{t('bookings.duplicate.not_copied')}</p>
+                    {#if duplicate.documents.length > 0}
+                        <fieldset class="space-y-1">
+                            <legend class="text-sm font-medium">{t('bookings.duplicate.documents')}</legend>
+                            {#each duplicate.documents as document (document.id)}
+                                <label class="flex min-h-9 items-center gap-2 text-sm">
+                                    <input type="checkbox" name="documents[]" value={document.id} checked class="size-4" />
+                                    {document.title}
+                                </label>
+                            {/each}
+                        </fieldset>
+                    {/if}
+                </div>
             {/if}
 
             {@render text('title', t('bookings.field.title'), booking?.title ?? '', limits.title, errors.title, true)}
@@ -455,6 +488,21 @@
                         {/each}
                     </ul>
                 </div>
+            {/if}
+
+            {#if inSeries && !creating}
+                <fieldset class="space-y-1" data-test="series-scope">
+                    <legend class="text-sm font-medium">{t('series.scope.legend')}</legend>
+                    <label class="flex min-h-9 items-center gap-2 text-sm">
+                        <input type="radio" name="scope" value="booking" checked class="size-4" />
+                        {t('series.scope.booking')}
+                    </label>
+                    <label class="flex min-h-9 items-center gap-2 text-sm">
+                        <input type="radio" name="scope" value="series" class="size-4" />
+                        {t('series.scope.series')}
+                    </label>
+                    <p class="text-sm text-muted-foreground">{t('series.scope.hint')}</p>
+                </fieldset>
             {/if}
 
             <Button type="submit" disabled={processing} data-test="save-booking">

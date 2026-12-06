@@ -58,5 +58,7 @@ final readonly class Booking
         public ApprovalState $roomApproval = ApprovalState::NotRequired,
         public ApprovalState $equipmentApproval = ApprovalState::NotRequired,
         public ?int $renter = null,
+        public ?int $series = null,
+        public ?string $seriesDate = null,
     ) {}
 }

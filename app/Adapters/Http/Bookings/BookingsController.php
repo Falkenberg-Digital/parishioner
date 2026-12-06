@@ -35,6 +35,8 @@ use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
+use App\Modules\Scheduling\Contracts\Series;
+use App\Modules\Scheduling\Contracts\SeriesChange;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
 use DateTimeImmutable;
@@ -67,12 +69,15 @@ final readonly class BookingsController
         private BookingDocuments $documents,
         private ConflictText $texts,
         private Approvals $approvals,
+        private Series $series,
+        private SeriesController $seriesPages,
     ) {}
 
     public function index(Request $request): Response
     {
         $bookings = $this->bookings->all();
         $rooms = $this->roomCodes();
+        $positions = self::positions($bookings);
 
         return Inertia::render('bookings/Bookings', [
             'bookings' => array_map(fn (Booking $booking): array => [
@@ -87,8 +92,10 @@ final readonly class BookingsController
                 'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $booking->rooms),
                 'roomApproval' => $booking->roomApproval->value,
                 'equipmentApproval' => $booking->equipmentApproval->value,
+                'series' => $positions[$booking->id] ?? 'none',
             ], $bookings),
             'mayCreate' => $this->bookings->mayCreate(self::account($request)),
+            'creatable' => array_map(static fn (BookingKind $kind): string => $kind->value, $this->bookings->creatableKinds(self::account($request))),
         ]);
     }
 
@@ -120,7 +127,10 @@ final readonly class BookingsController
 
             return to_route('bookings.index');
         }
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.created')]);
+        $missed = $this->copyDocuments($request, $id, $account);
+        Inertia::flash('toast', $missed === []
+            ? ['type' => 'success', 'message' => __('bookings.created')]
+            : ['type' => 'warning', 'message' => __('bookings.duplicate.documents_missed', ['documents' => implode(', ', $missed)])]);
 
         return to_route('bookings.show', $id);
     }
@@ -187,7 +197,15 @@ final readonly class BookingsController
                 'uploadedBy' => $this->accountName($document->uploadedBy),
             ], $this->documents->of($record->id)),
             'uploads' => $access->edit ? $this->uploads() : null,
-            'access' => self::access($access),
+            'access' => self::access($access) + [
+                'duplicate' => $record->deletedAt === null && in_array($record->kind, $this->bookings->creatableKinds($account), true),
+                'series' => $record->series === null && $this->series->mayGenerate($record, $account),
+            ],
+            'series' => $record->series === null ? null : [
+                'id' => $record->series,
+                'position' => self::positions($this->bookings->all())[$record->id] ?? 'member',
+                'date' => $record->seriesDate,
+            ],
             'approvals' => $this->approvalsOf($record, $account),
         ]);
     }
@@ -245,39 +263,104 @@ final readonly class BookingsController
         if (! $this->bookings->access($record, $account)->edit) {
             throw new AccessDeniedHttpException;
         }
-        $zone = $this->regional->current()->timeZone;
+
+        return Inertia::render('bookings/BookingForm', ['booking' => $this->formValues($record, true), 'inSeries' => $record->series !== null] + $this->choices($record, $account));
+    }
+
+    /**
+     * The form to create a duplicate, filled from the source, for an account that may create its kind
+     * without the right to edit it (FR-SER-001 to FR-SER-005, ADR-0058 items 1 and 2).
+     */
+    public function duplicate(Request $request, int $booking): Response
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        if ($record->deletedAt !== null || ! in_array($record->kind, $this->bookings->creatableKinds($account), true)) {
+            throw new AccessDeniedHttpException;
+        }
+        $internal = $this->bookings->access($record, $account)->internal;
 
         return Inertia::render('bookings/BookingForm', [
-            'booking' => [
-                'id' => $record->id,
-                'kind' => $record->kind->value,
-                'title' => $record->title,
-                'short_title' => $record->shortTitle ?? '',
-                'topic' => $record->topic ?? '',
-                'description' => $record->description ?? '',
-                'internal_remarks' => $record->internalRemarks ?? '',
-                'start' => self::wallTime($record->startsAt->getTimestamp(), $zone),
-                'end' => self::wallTime($record->endsAt->getTimestamp(), $zone),
-                'status' => $record->status?->value,
-                'organizer' => $record->organizer,
-                'contact_internal_only' => $record->contactInternalOnly,
-                'rental_status' => $record->rentalStatus,
-                'renter' => $record->renter,
-                'external_party_name' => $record->externalPartyName ?? '',
-                'external_party_contact' => $record->externalPartyContact ?? '',
-                'block_reason' => $record->blockReason,
-                'block_note' => $record->blockNote ?? '',
-                'parishes' => $record->parishes,
-                'rooms' => $record->rooms,
-                'equipment' => $record->equipment,
-                'contributors' => $record->contributors,
-                'roles' => self::assignmentValues($record->roles),
-                'services' => self::assignmentValues($record->services),
-                'publish_website' => $record->publishWebsite,
-                'publish_local_press' => $record->publishLocalPress,
-                'publish_notice_board' => $record->publishNoticeBoard,
+            'booking' => $this->formValues($record, $internal),
+            'duplicate' => [
+                'source' => $record->id,
+                'documents' => array_map(static fn (BookingDocument $document): array => ['id' => $document->id, 'title' => $document->title()], $this->documents->of($record->id)),
             ],
-        ] + $this->choices($record, $account));
+        ] + $this->choices(null, $account));
+    }
+
+    /**
+     * A booking's values as the form takes them; the internal remarks and the renter's contact only
+     * for an account that reads them (ADR-0051 item 5).
+     *
+     * @return array<string, mixed>
+     */
+    private function formValues(Booking $record, bool $internal): array
+    {
+        $zone = $this->regional->current()->timeZone;
+
+        return [
+            'id' => $record->id,
+            'kind' => $record->kind->value,
+            'title' => $record->title,
+            'short_title' => $record->shortTitle ?? '',
+            'topic' => $record->topic ?? '',
+            'description' => $record->description ?? '',
+            'internal_remarks' => $internal ? ($record->internalRemarks ?? '') : '',
+            'start' => self::wallTime($record->startsAt->getTimestamp(), $zone),
+            'end' => self::wallTime($record->endsAt->getTimestamp(), $zone),
+            'status' => $record->status?->value,
+            'organizer' => $record->organizer,
+            'contact_internal_only' => $record->contactInternalOnly,
+            'rental_status' => $record->rentalStatus,
+            'renter' => $record->renter,
+            'external_party_name' => $record->externalPartyName ?? '',
+            'external_party_contact' => $internal ? ($record->externalPartyContact ?? '') : '',
+            'block_reason' => $record->blockReason,
+            'block_note' => $record->blockNote ?? '',
+            'parishes' => $record->parishes,
+            'rooms' => $record->rooms,
+            'equipment' => $record->equipment,
+            'contributors' => $record->contributors,
+            'roles' => self::assignmentValues($record->roles),
+            'services' => self::assignmentValues($record->services),
+            'publish_website' => $record->publishWebsite,
+            'publish_local_press' => $record->publishLocalPress,
+            'publish_notice_board' => $record->publishNoticeBoard,
+        ];
+    }
+
+    /**
+     * Copies the documents of the source that the duplicate keeps (FR-SER-003 criterion 3); a copy the
+     * new booking cannot take, for its rights or the tenant's space, is left out and named.
+     *
+     * @return list<string> the titles of the documents that were not copied
+     */
+    private function copyDocuments(Request $request, int $id, int $account): array
+    {
+        $input = Validator::make($request->all(), ['source' => ['nullable', 'integer'], 'documents' => ['nullable', 'array'], 'documents.*' => ['integer']])->validate();
+        $source = self::number($input['source'] ?? null);
+        $kept = self::numbers($input['documents'] ?? null);
+        if ($source === null || $kept === [] || $this->bookings->find($source) === null) {
+            return [];
+        }
+        $missed = [];
+        foreach ($this->documents->of($source) as $document) {
+            if (! in_array($document->id, $kept, true)) {
+                continue;
+            }
+            $path = (string) tempnam(sys_get_temp_dir(), 'copy');
+            try {
+                file_put_contents($path, $this->documents->content($document));
+                if (! is_int($this->documents->add($id, $path, $document->fileName, $document->audience, $document->label ?? '', $account))) {
+                    $missed[] = $document->title();
+                }
+            } finally {
+                @unlink($path);
+            }
+        }
+
+        return $missed;
     }
 
     public function update(Request $request, int $booking): RedirectResponse
@@ -287,7 +370,17 @@ final readonly class BookingsController
         if (! $this->bookings->access($record, $account)->edit) {
             throw new AccessDeniedHttpException;
         }
-        $problems = $this->bookings->update($record->id, $this->draft($request, $record->kind), $account);
+        $draft = $this->draft($request, $record->kind);
+        if ($record->series !== null && $request->input('scope') === 'series') {
+            // A change to the series reaches its future occurrences only (ADR-0058 item 10).
+            $refused = array_values(array_filter($this->series->applyToFuture($record->id, $draft, $account), static fn (SeriesChange $change): bool => $change->problems !== null));
+            Inertia::flash('toast', $refused === []
+                ? ['type' => 'success', 'message' => __('series.saved')]
+                : ['type' => 'warning', 'message' => __('series.saved_partly', ['count' => (string) count($refused), 'bookings' => $this->seriesPages->named($refused)])]);
+
+            return to_route('series.show', $record->series);
+        }
+        $problems = $this->bookings->update($record->id, $draft, $account);
         if ($problems !== null) {
             $this->refuse($problems);
         }
@@ -547,6 +640,31 @@ final readonly class BookingsController
     private static function access(BookingAccess $access): array
     {
         return ['edit' => $access->edit, 'delete' => $access->delete, 'missing' => $access->missing?->label()];
+    }
+
+    /**
+     * The series position of each occurrence: the first by start, or a member (the enumeration Series
+     * position, ADR-0058 item 11).
+     *
+     * @param  list<Booking>  $bookings
+     * @return array<int, string>
+     */
+    private static function positions(array $bookings): array
+    {
+        $first = [];
+        foreach ($bookings as $booking) {
+            if ($booking->series !== null && $booking->deletedAt === null && (! isset($first[$booking->series]) || $booking->startsAt < $first[$booking->series]->startsAt)) {
+                $first[$booking->series] = $booking;
+            }
+        }
+        $positions = [];
+        foreach ($bookings as $booking) {
+            if ($booking->series !== null) {
+                $positions[$booking->id] = ($first[$booking->series] ?? null)?->id === $booking->id ? 'first' : 'member';
+            }
+        }
+
+        return $positions;
     }
 
     /**

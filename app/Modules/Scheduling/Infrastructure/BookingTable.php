@@ -117,7 +117,9 @@ final readonly class BookingTable implements Bookings
 
         try {
             return $this->db()->transaction(function () use ($row, $links, $account, $draft, $warnings): int {
-                $ids = array_map(fn (array $target): int => $this->insert($draft->kind, $row, $target, $account), self::targets($draft->kind, $links));
+                // An occurrence of a series names it from the start (ADR-0058 item 8); a save never changes it.
+                $series = $draft->series === null || $draft->kind !== BookingKind::Event ? [] : ['series_id' => $draft->series, 'series_date' => $draft->seriesDate];
+                $ids = array_map(fn (array $target): int => $this->insert($draft->kind, $row + $series, $target, $account), self::targets($draft->kind, $links));
                 $this->confirmed($ids[0], $warnings);
                 $this->released($ids, $row, null);
 
@@ -855,6 +857,8 @@ final readonly class BookingTable implements Bookings
                 ApprovalState::from(self::text($row['room_approval'])),
                 ApprovalState::from(self::text($row['equipment_approval'])),
                 self::optionalInt($row['renter_person_id']),
+                self::optionalInt($row['series_id'] ?? null),
+                self::optional($row['series_date'] ?? null),
             );
         }, $rows);
     }

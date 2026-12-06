@@ -7,10 +7,11 @@
 </script>
 
 <script lang="ts">
-    import { Form, router } from '@inertiajs/svelte';
+    import { Form, Link, router } from '@inertiajs/svelte';
     import ApprovalsController from '@/actions/App/Adapters/Http/Bookings/ApprovalsController';
     import BookingDocumentsController from '@/actions/App/Adapters/Http/Bookings/BookingDocumentsController';
     import BookingsController from '@/actions/App/Adapters/Http/Bookings/BookingsController';
+    import SeriesController from '@/actions/App/Adapters/Http/Bookings/SeriesController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
@@ -22,7 +23,9 @@
     import { Label } from '@/components/ui/label';
     import { formatBytes, formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { edit } from '@/routes/bookings';
+    import { duplicate, edit } from '@/routes/bookings';
+    import { create as createSeries } from '@/routes/bookings/series';
+    import { show as showSeries } from '@/routes/series';
     import { download } from '@/routes/bookings/documents';
 
     type Detail = {
@@ -94,12 +97,14 @@
         documents,
         uploads,
         access,
+        series,
         approvals,
     }: {
         booking: Detail;
         documents: Document[];
         uploads: Uploads | null;
-        access: { edit: boolean; delete: boolean; missing: string | null };
+        access: { edit: boolean; delete: boolean; missing: string | null; duplicate: boolean; series: boolean };
+        series: { id: number; position: string; date: string | null } | null;
         approvals: { groups: Approval[]; history: Decision[]; remarkLength: number };
     } = $props();
 
@@ -135,7 +140,37 @@
                 {t('bookings.no_edit', { permission: t(access.missing) })}
             </p>
         {/if}
+        {#if access.series}
+            <Button variant="secondary" onclick={() => router.visit(createSeries(booking.id))} data-test="repeat-booking">
+                {t('series.repeat')}
+            </Button>
+        {/if}
+        {#if access.duplicate}
+            <Button variant="secondary" onclick={() => router.visit(duplicate(booking.id))} data-test="duplicate-booking">
+                {t('bookings.duplicate.action')}
+            </Button>
+        {/if}
     </div>
+
+    {#if series !== null}
+        <section aria-labelledby="series-heading" class="space-y-2" data-test="booking-series">
+            <h2 id="series-heading" class="text-base font-medium">{t('series.title')}</h2>
+            <p class="text-sm">
+                {t(`series.position.${series.position}`)}
+                <Link href={showSeries(series.id)} class="underline underline-offset-4">{t('series.open')}</Link>
+            </p>
+            {#if access.edit}
+                <Form {...SeriesController.detach.form(booking.id)}>
+                    {#snippet children({ processing })}
+                        <Button type="submit" variant="secondary" disabled={processing} data-test="detach-booking">
+                            {t('series.detach')}
+                        </Button>
+                    {/snippet}
+                </Form>
+                <p class="text-sm text-muted-foreground">{t('series.detach_hint')}</p>
+            {/if}
+        </section>
+    {/if}
 
     <section aria-labelledby="when-heading" class="space-y-2">
         <h2 id="when-heading" class="text-base font-medium">{t('bookings.section.when')}</h2>

@@ -476,28 +476,28 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ROS-014 | Should | Proposed | P7 | Rosters | 0 | not implemented |
 | FR-ROS-015 | Could | Proposed | P7 | Rosters | 0 | not implemented |
 | FR-ROS-016 | Could | Proposed | P7 | Rosters | 0 | not implemented |
-| FR-SER-001 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-002 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-003 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-004 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-005 | Must | Open | P2 | Scheduling | 0 | not implemented |
-| FR-SER-006 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-SER-001 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-SER-002 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-SER-003 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-SER-004 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-SER-005 | Must | Open | P2 | Scheduling | 1 | complete |
+| FR-SER-006 | Must | Agreed | P2 | Scheduling | 14 | complete |
 | FR-SER-007 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-009 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-SER-008 | Must | Agreed | P2 | Scheduling | 4 | complete |
+| FR-SER-009 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-SER-010 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-012 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-013 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-SER-011 | Must | Agreed | P2 | Scheduling | 4 | complete |
+| FR-SER-012 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-SER-013 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-SER-014 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-SER-015 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-SER-016 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-017 | Must | Open | P2 | Scheduling | 0 | not implemented |
-| FR-SER-018 | Should | Open | P2 | Scheduling | 0 | not implemented |
-| FR-SER-019 | Should | Proposed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-020 | Should | Proposed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-021 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-SER-022 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-SER-017 | Must | Open | P2 | Scheduling | 3 | complete |
+| FR-SER-018 | Should | Open | P2 | Scheduling | 1 | complete |
+| FR-SER-019 | Should | Proposed | P2 | Scheduling | 2 | complete |
+| FR-SER-020 | Should | Proposed | P2 | Scheduling | 2 | complete |
+| FR-SER-021 | Should | Agreed | P2 | Scheduling | 2 | complete |
+| FR-SER-022 | Must | Open | P2 | Scheduling | 2 | complete |
 | FR-SRC-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-SRC-002 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-SRC-003 | Must | Agreed | P3 | Lists | 0 | not implemented |
@@ -669,7 +669,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-I18N-006 | Must | Agreed | P1 | Platform | 26 | complete |
 | NFR-I18N-007 | Must | Agreed | P1 | Platform | 29 | complete |
 | NFR-I18N-008 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| NFR-I18N-009 | Must | Agreed | P2 | Scheduling | 23 | complete |
+| NFR-I18N-009 | Must | Agreed | P2 | Scheduling | 24 | complete |
 | NFR-I18N-010 | Must | Agreed | P3 | Platform | 0 | not implemented |
 | NFR-I18N-011 | Must | Agreed | P3 | Platform | 0 | not implemented |
 | NFR-I18N-012 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
