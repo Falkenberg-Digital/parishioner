@@ -10,6 +10,7 @@ use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\Series;
 use Illuminate\Support\ServiceProvider;
 
 /** The Scheduling module (ADR-0014): the resource catalog (ADR-0047) the role and service catalogs (ADR-0049) and the booking record (ADR-0050) and its approvals (ADR-0056). */
@@ -23,5 +24,6 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(Availability::class, AvailabilityTable::class);
         $this->app->singleton(Approvals::class, ApprovalTable::class);
         $this->app->singleton(BookingDocuments::class, DocumentStore::class);
+        $this->app->singleton(Series::class, SeriesTable::class);
     }
 }

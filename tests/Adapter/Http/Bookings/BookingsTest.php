@@ -246,14 +246,14 @@ final class BookingsTest extends TestCase
             ->where('booking.createdBy', 'Anna Muster')
             ->where('booking.lastChangedBy', 'Anna Muster')
             ->where('booking.deletedAt', null)
-            ->where('access', ['edit' => true, 'delete' => false, 'missing' => null]));
+            ->where('access', ['edit' => true, 'delete' => false, 'duplicate' => true, 'series' => true, 'missing' => null]));
 
         $this->actingAs($this->account([]));
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
             ->where('booking.internalRemarks', null)
             ->where('booking.organizer', null)
             ->where('booking.description', 'Mit Chor.')
-            ->where('access', ['edit' => false, 'delete' => false, 'missing' => 'permission.bookings.edit-all']));
+            ->where('access', ['edit' => false, 'delete' => false, 'duplicate' => false, 'series' => false, 'missing' => 'permission.bookings.edit-all']));
         $this->get(route('bookings.edit', $id))->assertForbidden();
         $this->put(route('bookings.update', $id), $this->form(['title' => 'X']))->assertForbidden();
 
@@ -366,7 +366,7 @@ final class BookingsTest extends TestCase
             ->assertRedirect(route('bookings.index'))
             ->assertInertiaFlash('toast.message', __('bookings.deleted'));
 
-        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('access', ['edit' => false, 'delete' => false, 'missing' => 'permission.bookings.edit-all'])->whereNot('booking.deletedAt', null));
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('access', ['edit' => false, 'delete' => false, 'duplicate' => false, 'series' => false, 'missing' => 'permission.bookings.edit-all'])->whereNot('booking.deletedAt', null));
         $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
         $this->get(route('bookings.show', $id))->assertOk();
         $this->get(route('admin.audit.index', ['action' => 'bookings.booking-deleted']))->assertInertia(fn (Assert $page) => $page

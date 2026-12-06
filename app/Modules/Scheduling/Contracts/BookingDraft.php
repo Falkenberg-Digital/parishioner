@@ -51,5 +51,7 @@ final readonly class BookingDraft
         public bool $publishNoticeBoard = false,
         public array $confirmed = [],
         public ?int $renter = null,
+        public ?int $series = null,
+        public ?string $seriesDate = null,
     ) {}
 }

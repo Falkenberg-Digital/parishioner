@@ -274,3 +274,18 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   status or take it back, and the release is audited. A rental names its renter, a person of the
   directory or an external name. List criteria and colours per kind follow with phase P3. ADR-0057,
   which settles OQ-001, OQ-007, OQ-008 and OQ-020, is proposed to the owner.
+
+- Duplicates and series (step 8, ADR-0058): **Duplicate** opens the booking form filled from an
+  existing booking: descriptive and resource attributes are copied, and the kept documents the user
+  ticks; approval decisions, the series, the history and the audit fields are not. Whoever may create
+  the kind for the booking's parishes may duplicate it. **Repeat as series** turns an event into the
+  first occurrence of a series: an interval of 1 to 365 days and a last date at most two years ahead
+  give at most 200 dates, kept at the same wall time across daylight-saving changes. The user edits
+  the list before generation; removed dates are recorded. Generation refuses a date whose hard
+  conflict blocks it and names the cause, creates a date with warnings and reports them, and stores
+  each outcome for the series view. A series can be extended with further dates. An occurrence
+  edited alone keeps its mark and shows as an exception when it moved to another day; **Take out of
+  series** detaches it. A change saved for the series reaches the future occurrences only, and
+  cancelling the future works the same way. The list shows each booking's place in a series.
+  Holidays follow with phase P3. ADR-0058, which settles OQ-011, OQ-012, OQ-014, OQ-025, OQ-026,
+  OQ-027 and OQ-122, is proposed to the owner.

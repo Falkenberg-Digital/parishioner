@@ -16,7 +16,7 @@
     import type { RentalStatus } from '@/lib/bookings';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { create, show } from '@/routes/bookings';
+    import { create, duplicate, show } from '@/routes/bookings';
 
     type Row = {
         id: number;
@@ -30,9 +30,10 @@
         rooms: string[];
         roomApproval: string;
         equipmentApproval: string;
+        series: string;
     };
 
-    let { bookings, mayCreate }: { bookings: Row[]; mayCreate: boolean } = $props();
+    let { bookings, mayCreate, creatable }: { bookings: Row[]; mayCreate: boolean; creatable: string[] } = $props();
 </script>
 
 <AppHead title={t('bookings.title')} />
@@ -62,7 +63,9 @@
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.parishes')}</th>
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.rooms')}</th>
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.approval.group.rooms')}</th>
-                    <th scope="col" class="py-2 font-medium">{t('bookings.approval.group.equipment')}</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.approval.group.equipment')}</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">{t('series.column')}</th>
+                    <th scope="col" class="py-2 font-medium"><span class="sr-only">{t('bookings.actions')}</span></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -94,6 +97,15 @@
                                 <StatusBadge label={t(shown.label)} tone={shown.tone} />
                             </td>
                         {/each}
+                        <td class="py-2 pr-4">{booking.series === 'none' ? '' : t(`series.position.${booking.series}`)}</td>
+                        <td class="py-2">
+                            {#if creatable.includes(booking.kind)}
+                                <Link href={duplicate(booking.id)} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="duplicate-row">
+                                    {t('bookings.duplicate.action')}
+                                    <span class="sr-only">: {booking.title}</span>
+                                </Link>
+                            {/if}
+                        </td>
                     </tr>
                 {/each}
             </tbody>
