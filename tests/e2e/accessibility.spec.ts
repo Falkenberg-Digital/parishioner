@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
-import { totp } from './totp';
+import { signInAsAdministrator } from './administrator';
 
 const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string,
@@ -27,32 +27,7 @@ const INTERACTIVE =
     'a[href], button, input:not([type="hidden"]), select, textarea, [role="menuitem"], [role="menuitemradio"], [tabindex]:not([tabindex="-1"])';
 
 async function signIn(page: Page): Promise<void> {
-    await page.goto('/login');
-    await page.getByLabel(messages['common.username']).fill('e2e-admin');
-    await page
-        .getByLabel(messages['common.password'], { exact: true })
-        .fill('parishioner-dev');
-    await page.getByRole('button', { name: messages['signin.submit'] }).click();
-    await expect(page).toHaveURL(/two-factor-challenge/);
-    // A code is accepted once: an earlier run in the same 30 seconds has used it, so wait for the next.
-    for (
-        let attempt = 0;
-        attempt < 2 && /two-factor-challenge/.test(page.url());
-        attempt++
-    ) {
-        if (attempt > 0) {
-            await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
-        }
-        await page.getByRole('textbox').fill('');
-        await page.getByRole('textbox').pressSequentially(totp());
-        await page
-            .getByRole('button', { name: messages['common.continue'] })
-            .click();
-        await page
-            .waitForURL(/\/dashboard$/, { timeout: 5_000 })
-            .catch(() => undefined);
-    }
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await signInAsAdministrator(page, messages);
 }
 
 /** Interactive elements that are visible and smaller than the size, measured on their label when they have one. */

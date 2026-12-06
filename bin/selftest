@@ -67,8 +67,10 @@ rm -f "$planted_domain"
 #    the planted scope, so the matrix is restored with it.
 cp scope.json "$scope_backup"
 cp docs/traceability.md "$trace_backup"
-php -r '$s = json_decode(file_get_contents("scope.json"), true); $s["phases"][] = "P1"; file_put_contents("scope.json", json_encode($s));'
-expect_failure "an untested Must requirement" "(phase P1) has no passing test" bin/trace
+#    The planted phase is the one after the last in scope, so the test holds as the scope grows.
+next_phase=$(php -r '$s = json_decode(file_get_contents("scope.json"), true); echo "P" . (max(array_map(fn ($p) => (int) substr($p, 1), $s["phases"])) + 1);')
+php -r '$s = json_decode(file_get_contents("scope.json"), true); $s["phases"][] = $argv[1]; file_put_contents("scope.json", json_encode($s));' "$next_phase"
+expect_failure "an untested Must requirement" "(phase $next_phase) has no passing test" bin/trace
 mv "$scope_backup" scope.json
 mv "$trace_backup" docs/traceability.md
 

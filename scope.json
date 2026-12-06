@@ -1,7 +1,11 @@
 {
     "comment": "Phases in scope for the traceability gate (D1) and the deferrals of Should requirements, each with a reason. Read by bin/trace.",
-    "phases": ["P0"],
-    "deferred": {},
+    "phases": ["P0", "P1"],
+    "deferred": {
+        "FR-USR-035": "Its criteria are the start page, the weekly agenda list and notices, which arrive with lists (P3) and notices (P4). The personal settings of P1, the language among them, already apply on the next request. Traced when those settings exist.",
+        "NFR-SEC-010": "Federated sign-in is Open in the catalog and no identity provider has been chosen; it needs the owner's decision first.",
+        "NFR-SEC-039": "The export formats come with the export interface in phase P3; the audit trail it exports is in place and searchable."
+    },
     "openAssumptions": {},
     "domainModelDifferences": {}
 }

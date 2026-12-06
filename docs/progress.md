@@ -55,7 +55,9 @@ tenant), ADR-0033 (session limits, no remember-me, session list and warning), AD
 with parish scope, account administration, second factor for administrators), ADR-0035 (audit
 trail), ADR-0036 (drain, outbox and scheduled tasks), ADR-0037 (invitations and deleting
 accounts), ADR-0038 (time zones and languages per tenant), ADR-0039 (regions and parishes, proposed),
-ADR-0040 (security headers, error pages and structured logs).
+ADR-0040 (security headers, error pages and structured logs), ADR-0041 (application shell),
+ADR-0042 (request rules), ADR-0043 (names), ADR-0044 (contact fields), ADR-0045 (access tokens),
+ADR-0046 (token lifetimes, proposed).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -161,4 +163,12 @@ ADR-0040 (security headers, error pages and structured logs).
   or machine token keeps working for one day, a personal page token not at all. The lifetimes (12
   months, 90 days, 30 days) are proposed to the owner in ADR-0046.
 
-Still to come in P1: the milestone test and the phase gate.
+- Milestone M1 (`tests/e2e/milestone-m1.spec.ts`, `@M1`): tenant A answers in English and tenant B
+  in German on their own host names; the administrator of tenant B signs in with a second factor
+  and grants a permission; the audit trail shows the change with actor and time; the user's next
+  request shows the new reach without a new sign-in; and the sessions of tenant B are not valid on
+  tenant A. The isolation of every route and job is proven by the tenancy tests of steps 1 and 2.
+  `scope.json` now holds P0 and P1; three Should requirements are deferred with their reasons
+  (FR-USR-035, NFR-SEC-010, NFR-SEC-039). `make gate PHASE=1` passes.
+
+Exit gate M1, still open: `make check` and the nightly pipeline green on main, and the tag `m1`.
