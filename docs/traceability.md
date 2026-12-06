@@ -644,24 +644,24 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | INT-WEB-019 | Should | Agreed | P5 | Interfaces | 0 | not implemented |
 | INT-WEB-020 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | NFR-A11Y-001 | Must | Agreed | P8 | Http | 0 | not implemented |
-| NFR-A11Y-002 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-003 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-004 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-005 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-006 | Must | Agreed | P1 | Http | 0 | not implemented |
+| NFR-A11Y-002 | Must | Agreed | P1 | Http | 1 | complete |
+| NFR-A11Y-003 | Must | Agreed | P1 | Http | 1 | complete |
+| NFR-A11Y-004 | Must | Agreed | P1 | Http | 4 | complete |
+| NFR-A11Y-005 | Must | Agreed | P1 | Http | 1 | complete |
+| NFR-A11Y-006 | Must | Agreed | P1 | Http | 11 | complete |
 | NFR-A11Y-007 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-008 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-009 | Must | Agreed | P1 | Http | 22 | complete |
-| NFR-A11Y-010 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-011 | Must | Agreed | P1 | Http | 0 | not implemented |
+| NFR-A11Y-010 | Must | Agreed | P1 | Http | 1 | complete |
+| NFR-A11Y-011 | Must | Agreed | P1 | Http | 2 | complete |
 | NFR-A11Y-012 | Must | Agreed | P3 | Http | 0 | not implemented |
-| NFR-A11Y-013 | Must | Agreed | P1 | Http | 0 | not implemented |
+| NFR-A11Y-013 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-A11Y-014 | Must | Agreed | P1 | Http | 12 | complete |
-| NFR-A11Y-015 | Must | Agreed | P1 | Http | 0 | not implemented |
-| NFR-A11Y-016 | Must | Agreed | P1 | Http | 0 | not implemented |
+| NFR-A11Y-015 | Must | Agreed | P1 | Http | 3 | complete |
+| NFR-A11Y-016 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-A11Y-017 | Should | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-018 | Should | Open | P8 | Http | 0 | not implemented |
-| NFR-I18N-001 | Must | Agreed | P1 | Platform | 48 | complete |
+| NFR-I18N-001 | Must | Agreed | P1 | Platform | 50 | complete |
 | NFR-I18N-002 | Must | Agreed | P1 | Platform | 72 | complete |
 | NFR-I18N-003 | Must | Agreed | P1 | Platform | 72 | complete |
 | NFR-I18N-004 | Must | Agreed | P1 | Platform | 3 | complete |
@@ -775,7 +775,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
-| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 6 | complete |
+| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 7 | complete |
 | NFR-SEC-016 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-017 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-018 | Must | Agreed | P1 | Accounts | 0 | not implemented |
@@ -809,14 +809,14 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-TEN-002 | Must | Agreed | P1 | Platform | 36 | complete |
 | NFR-TEN-003 | Must | Agreed | P1 | Platform | 28 | complete |
 | NFR-TEN-004 | Must | Agreed | P1 | Platform | 13 | complete |
-| NFR-TEN-005 | Must | Agreed | P1 | Platform | 3 | complete |
+| NFR-TEN-005 | Must | Agreed | P1 | Platform | 4 | complete |
 | NFR-TEN-006 | Must | Agreed | P5 | Platform | 0 | not implemented |
 | NFR-TEN-007 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-008 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-009 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-010 | Must | Agreed | P1 | Platform | 4 | complete |
 | NFR-TEN-011 | Must | Agreed | P6 | Platform | 0 | not implemented |
-| NFR-TEN-012 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-012 | Must | Agreed | P1 | Platform | 20 | complete |
 | NFR-TEN-013 | Must | Agreed | P1 | Platform | 23 | complete |
 | NFR-TEN-014 | Won't | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-015 | Should | Open | P6 | Platform | 0 | not implemented |

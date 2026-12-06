@@ -93,3 +93,26 @@
         @apply bg-background text-foreground;
     }
 }
+
+/*
+ * Outside the layers on purpose, so no utility can take it away: every focused control shows the
+ * ring (NFR-A11Y-005, ADR-0041 item 5). An element focused only by script (tabindex -1, such as the
+ * main region after the skip link) shows none.
+ */
+:focus-visible:not([tabindex='-1']) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* No movement for a user who asks for reduced motion (NFR-A11Y-013, ADR-0041 item 6). */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        /* No transition at all: even a very short one shows the old colour for a frame. */
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -8,7 +8,7 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
         .analyze();
     const summary = results.violations.map(
         (violation) =>
-            `${violation.id}: ${violation.help} (${violation.nodes.map((node) => node.target.join(' ')).join(', ')})`,
+            `${violation.id}: ${violation.help} (${violation.nodes.map((node) => `${node.target.join(' ')}: ${node.failureSummary ?? ''}`).join(', ')})`,
     );
 
     expect(summary).toEqual([]);

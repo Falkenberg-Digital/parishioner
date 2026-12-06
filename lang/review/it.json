@@ -737,6 +737,24 @@
         "date": "2026-12-06",
         "source": "1e5d585ea1b11117"
     },
+    "admin.settings.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2414ba31ed182936"
+    },
+    "admin.settings.name_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "05066343427af5fa"
+    },
+    "admin.settings.name_invalid": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d06fe105a3133cb0"
+    },
     "admin.settings.region": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1882,6 +1900,24 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "74a883a037bc227f"
+    },
+    "shell.all_parishes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "aa4ec63bed9570b9"
+    },
+    "shell.context": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f65e083c4b362275"
+    },
+    "shell.skip": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "786999ccfc3ecf7c"
     },
     "signin.description": {
         "state": "machine",

@@ -1,10 +1,13 @@
 <script lang="ts">
     import { t } from '@/lib/i18n';
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
+    import ProfileController from '@/actions/App/Adapters/Http/Settings/ProfileController';
     import {
         DropdownMenuGroup,
         DropdownMenuItem,
         DropdownMenuLabel,
+        DropdownMenuRadioGroup,
+        DropdownMenuRadioItem,
         DropdownMenuSeparator,
     } from '@/components/ui/dropdown-menu';
     import UserInfo from '@/components/UserInfo.svelte';
@@ -20,11 +23,13 @@
         user: User;
     } = $props();
 
-    function handleLogout(propsOnClick?: () => void) {
-        return () => {
-            propsOnClick?.();
-            router.flushAll();
-        };
+    const i18n = $derived(page.props.i18n);
+
+    // The same choice as on the profile page; the next page is rendered in it (ADR-0041 item 3).
+    function chooseLanguage(language: string) {
+        if (language !== i18n.language) {
+            router.put(toUrl(ProfileController.updateLanguage()), { language }, { preserveScroll: true });
+        }
     }
 </script>
 
@@ -37,28 +42,31 @@
 <DropdownMenuGroup>
     <DropdownMenuItem asChild>
         {#snippet children(props)}
-            <Link
-                class={props.class}
-                href={toUrl(edit())}
-                prefetch
-                onclick={props.onClick}
-            >
+            <Link {...props} href={toUrl(edit())} prefetch>
                 <Settings class="mr-2 h-4 w-4" />
                 {t('settings.title')}
             </Link>
         {/snippet}
     </DropdownMenuItem>
 </DropdownMenuGroup>
+{#if i18n.languages.length > 1}
+    <DropdownMenuSeparator />
+    <DropdownMenuRadioGroup
+        label={t('settings.profile.language')}
+        value={i18n.language}
+        onValueChange={chooseLanguage}
+    >
+        {#each i18n.languages as language (language)}
+            <DropdownMenuRadioItem value={language}>
+                <span lang={language}>{t(`language.${language}`)}</span>
+            </DropdownMenuRadioItem>
+        {/each}
+    </DropdownMenuRadioGroup>
+{/if}
 <DropdownMenuSeparator />
-<DropdownMenuItem asChild>
+<DropdownMenuItem asChild onSelect={() => router.flushAll()}>
     {#snippet children(props)}
-        <Link
-            class={props.class}
-            href={logout()}
-            as="button"
-            onclick={handleLogout(props.onClick)}
-            data-test="logout-button"
-        >
+        <Link {...props} href={logout()} as="button" data-test="logout-button">
             <LogOut class="mr-2 h-4 w-4" />
             {t('common.log_out')}
         </Link>

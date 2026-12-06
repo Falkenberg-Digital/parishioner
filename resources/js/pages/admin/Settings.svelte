@@ -9,6 +9,7 @@
 <script lang="ts">
     import { Form } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
+    import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
@@ -27,11 +28,15 @@
     };
 
     let {
+        name,
+        nameLength,
         settings,
         languages,
         zones,
         dateOrders,
     }: {
+        name: string;
+        nameLength: number;
         settings: Settings;
         languages: string[];
         zones: string[];
@@ -62,9 +67,39 @@
 
 <div class="max-w-xl space-y-6 p-4">
     <Heading
+        level={1}
         title={t('admin.settings.title')}
         description={t('admin.settings.description')}
     />
+
+    <Form
+        {...TenantNameController.update.form()}
+        class="grid gap-2"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <Label for="tenant_name">{t('admin.settings.name')}</Label>
+            <div class="flex flex-wrap gap-2">
+                <Input
+                    id="tenant_name"
+                    name="name"
+                    value={name}
+                    required
+                    maxlength={nameLength}
+                    autocomplete="organization"
+                    aria-describedby="tenant_name_hint"
+                    class="max-w-sm flex-1"
+                />
+                <Button type="submit" variant="secondary" disabled={processing} data-test="save-name">
+                    {t('common.save')}
+                </Button>
+            </div>
+            <p id="tenant_name_hint" class="text-sm text-muted-foreground">
+                {t('admin.settings.name_hint', { max: nameLength })}
+            </p>
+            <InputError message={errors.name} />
+        {/snippet}
+    </Form>
 
     <Form
         {...RegionalSettingsController.update.form()}
@@ -78,8 +113,9 @@
                 </legend>
                 <input type="hidden" name="enabled[]" value="en" />
                 {#each languages as language (language)}
-                    <label class="flex items-center gap-2 text-sm">
+                    <label class="flex min-h-6 items-center gap-2 text-sm">
                         <input
+                            class="size-4"
                             type="checkbox"
                             name="enabled[]"
                             value={language}

@@ -50,6 +50,7 @@
 
 <div class="max-w-4xl space-y-10 p-4">
     <Heading
+        level={1}
         title={t('admin.parishes.title')}
         description={t('admin.parishes.description')}
     />

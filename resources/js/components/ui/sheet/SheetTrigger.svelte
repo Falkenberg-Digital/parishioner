@@ -1,25 +1,21 @@
 <script lang="ts">
+    import { Dialog as SheetPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
-    import { SHEET_CONTEXT, type SheetContext } from './context';
 
-    type TriggerProps = {
-        onclick?: (event: MouseEvent) => void;
-        'aria-expanded'?: boolean;
-        [key: string]: unknown;
-    };
-
-    let { asChild = false, children }: { asChild?: boolean; children?: Snippet<[TriggerProps]> } = $props();
-
-    const { setOpen, open } = getContext<SheetContext>(SHEET_CONTEXT);
-
-    const handleClick = () => setOpen(!open());
+    let {
+        asChild = false,
+        children,
+    }: { asChild?: boolean; children?: Snippet<[Record<string, unknown>]> } = $props();
 </script>
 
 {#if asChild}
-    {@render children?.({ onclick: handleClick, 'aria-expanded': open() })}
+    <SheetPrimitive.Trigger>
+        {#snippet child({ props })}
+            {@render children?.(props)}
+        {/snippet}
+    </SheetPrimitive.Trigger>
 {:else}
-    <button type="button" onclick={handleClick} aria-expanded={open()}>
+    <SheetPrimitive.Trigger>
         {@render children?.({})}
-    </button>
+    </SheetPrimitive.Trigger>
 {/if}

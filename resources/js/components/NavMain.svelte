@@ -21,6 +21,7 @@
     const url = currentUrlState();
 </script>
 
+<nav aria-label={t('nav.main')}>
 <SidebarGroup class="px-2 py-0">
     <SidebarGroupLabel>{t('nav.main')}</SidebarGroupLabel>
     <SidebarMenu>
@@ -48,3 +49,4 @@
         {/each}
     </SidebarMenu>
 </SidebarGroup>
+</nav>

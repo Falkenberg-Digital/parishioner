@@ -1,20 +1,11 @@
 <script lang="ts">
+    import { Dialog as SheetPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
     import { cn } from '@/lib/utils';
-    import { SHEET_CONTEXT, type SheetContext } from './context';
 
-    let {
-        class: className = '',
-        children,
-    }: {
-        class?: string;
-        children?: Snippet;
-    } = $props();
-
-    const { titleId } = getContext<SheetContext>(SHEET_CONTEXT);
+    let { class: className = '', children }: { class?: string; children?: Snippet } = $props();
 </script>
 
-<h2 id={titleId} class={cn('text-lg font-semibold text-foreground', className)}>
+<SheetPrimitive.Title level={2} class={cn('text-lg font-semibold text-foreground', className)}>
     {@render children?.()}
-</h2>
+</SheetPrimitive.Title>

@@ -6,6 +6,7 @@
     import { cn } from '@/lib/utils';
     import { SIDEBAR_CONTEXT, type SidebarContext } from './context';
 
+    // Opens the main menu: at least 44 by 44 CSS pixels (NFR-A11Y-011, ADR-0041 item 6).
     let { class: className = '' } = $props();
 
     const { isMobile, state, toggleSidebar } = getContext<SidebarContext>(SIDEBAR_CONTEXT);
@@ -16,7 +17,7 @@
     data-slot="sidebar-trigger"
     variant="ghost"
     size="icon"
-    class={cn('h-7 w-7', className)}
+    class={cn('size-11', className)}
     onclick={toggleSidebar}
 >
     {#if $isMobile || $state === 'collapsed'}

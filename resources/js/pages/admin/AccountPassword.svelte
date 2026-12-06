@@ -27,6 +27,7 @@
 
 <div class="max-w-xl space-y-6 p-4">
     <Heading
+        level={1}
         title={t('admin.accounts.password_title')}
         description={t('admin.accounts.password_description', {
             username: account.username,

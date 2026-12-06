@@ -15,4 +15,15 @@ describe('sidebar', () => {
         expect(container.querySelector('[data-state]')?.getAttribute('data-state')).toBe('expanded');
         await expectNoAxeViolations(container);
     });
+
+    it('keeps the name of a collapsed item on the control itself, not only in its tooltip @NFR-A11Y-003', async () => {
+        render(Fixture);
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
+
+        expect(screen.getByRole('button', { name: 'Dashboard' })).toBeTruthy();
+        expect(screen.queryByRole('tooltip')).toBeNull();
+        // The state lives in a cookie; leave it expanded for the other test.
+        await fireEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
+    });
 });
