@@ -65,6 +65,7 @@
 <div class="space-y-6 p-4">
     <div class="flex flex-wrap items-start justify-between gap-4">
         <Heading
+            level={1}
             title={t('admin.accounts.title')}
             description={t('admin.accounts.description')}
         />
@@ -97,7 +98,7 @@
                         <td class="px-4 py-2">
                             <Link
                                 href={show(account.id)}
-                                class="font-medium underline-offset-4 hover:underline"
+                                class="inline-flex min-h-6 items-center font-medium underline-offset-4 hover:underline"
                             >
                                 {account.name ?? account.username}
                             </Link>

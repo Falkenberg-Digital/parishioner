@@ -34,6 +34,7 @@
 
 <div class="max-w-xl space-y-6 p-4">
     <Heading
+        level={1}
         title={t('admin.invitations.create_title')}
         description={t('admin.invitations.create_description')}
     />

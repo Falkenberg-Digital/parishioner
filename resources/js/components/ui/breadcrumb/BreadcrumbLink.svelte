@@ -14,7 +14,7 @@
         [key: string]: unknown;
     } = $props();
 
-    const classes = () => cn('transition-colors hover:text-foreground', className);
+    const classes = () => cn('inline-flex min-h-6 items-center transition-colors hover:text-foreground', className);
 </script>
 
 {#if asChild}

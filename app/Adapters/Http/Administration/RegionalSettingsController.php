@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Administration;
 
 use App\Platform\Infrastructure\Settings\RegionalSettings;
+use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\RegionalPreferences;
+use App\Platform\Tenancy\TenantNames;
 use App\Platform\Time\Zones;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,18 +17,21 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The tenant's languages and regional formats for holders of administer tenant (NFR-I18N-003,
- * NFR-I18N-006, NFR-I18N-014, ADR-0038 item 1). Every change is audited by the settings.
+ * The tenant's settings page for holders of administer tenant: its name (ADR-0041 item 1, saved by
+ * TenantNameController), languages and regional formats (NFR-I18N-003, NFR-I18N-006, NFR-I18N-014,
+ * ADR-0038 item 1). Every change is audited by the settings.
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name) {}
 
     public function edit(): Response
     {
         $current = $this->regional->current();
 
         return Inertia::render('admin/Settings', [
+            'name' => $this->name->current(),
+            'nameLength' => TenantNames::LENGTH,
             'settings' => [
                 'enabled' => $current->enabled,
                 'region' => $current->region,

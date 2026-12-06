@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { TenantIdentity } from '@/types/tenant';
 import type { Formatting } from '@/lib/format';
 import type { SessionDeadlines } from '@/lib/session';
 
@@ -24,7 +25,13 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
-            i18n: { locale: string; messages: Record<string, string> };
+            i18n: {
+                locale: string;
+                messages: Record<string, string>;
+                language: string;
+                languages: string[];
+            };
+            tenant: TenantIdentity | null;
             formatting: Formatting;
             session: SessionDeadlines | null;
             [key: string]: unknown;

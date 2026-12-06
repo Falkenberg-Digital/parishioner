@@ -1,35 +1,27 @@
 <script lang="ts">
-    import { t } from '@/lib/i18n';
+    import X from '@lucide/svelte/icons/x';
+    import { Dialog as DialogPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
+    import { t } from '@/lib/i18n';
     import { cn } from '@/lib/utils';
-    import { DIALOG_CONTEXT, type DialogContext } from './context';
 
     let { class: className = '', children }: { class?: string; children?: Snippet } = $props();
-
-    const { open, setOpen, titleId } = getContext<DialogContext>(DIALOG_CONTEXT);
-
-    const close = () => setOpen(false);
 </script>
 
-{#if open()}
-    <div class="fixed inset-0 z-50 flex items-center justify-center">
-        <button
-            type="button"
-            class="fixed inset-0 bg-overlay"
-            aria-label={t('common.close')}
-            onclick={close}
-        ></button>
-        <div
-            class={cn(
-                'relative z-10 w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg',
-                className,
-            )}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
+<DialogPrimitive.Portal>
+    <DialogPrimitive.Overlay class="fixed inset-0 z-50 bg-overlay" />
+    <DialogPrimitive.Content
+        class={cn(
+            'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg',
+            className,
+        )}
+    >
+        {@render children?.()}
+        <DialogPrimitive.Close
+            class="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm opacity-70 hover:opacity-100"
         >
-            {@render children?.()}
-        </div>
-    </div>
-{/if}
+            <X class="size-4" aria-hidden="true" />
+            <span class="sr-only">{t('common.close')}</span>
+        </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+</DialogPrimitive.Portal>

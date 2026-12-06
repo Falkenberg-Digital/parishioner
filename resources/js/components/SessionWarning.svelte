@@ -4,6 +4,7 @@
     import { Button } from '@/components/ui/button';
     import {
         Dialog,
+        DialogClose,
         DialogContent,
         DialogDescription,
         DialogFooter,
@@ -76,13 +77,14 @@
                         {t('session_warning.stay')}
                     </Button>
                 {:else}
-                    <Button
-                        variant="secondary"
-                        onclick={() =>
-                            (dismissedFor = deadlines?.lifetimeEndsAt ?? null)}
-                    >
-                        {t('common.close')}
-                    </Button>
+                    <!-- Closing goes through the dialog, which then returns focus (ADR-0041 item 5). -->
+                    <DialogClose asChild>
+                        {#snippet children(props)}
+                            <Button {...props} variant="secondary">
+                                {t('common.close')}
+                            </Button>
+                        {/snippet}
+                    </DialogClose>
                 {/if}
             </DialogFooter>
         </DialogContent>

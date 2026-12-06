@@ -129,4 +129,15 @@ ADR-0040 (security headers, error pages and structured logs).
   sign-in, password change, invitation and a database error with markers and fails on any marker in
   the log.
 
-Still to come in P1: the application shell and the milestone test.
+- Application shell (step 8, ADR-0041): every signed-in page shows the tenant's name and the
+  parishes the account's grants reach; administrators name the tenant under **Settings** (until
+  then its key stands in). The account menu switches the interface language. Dialogs, sheets and
+  menus are Bits UI primitives, so focus moves in, stays and comes back; the main menu on a phone
+  is a sheet. A skip link, landmarks, one level-one heading per page, a focus ring that no utility
+  removes, targets of at least 24 pixels (44 for the main menu) and no motion under reduced motion
+  are part of the shell. An end-to-end test signs in as an administrator with a second factor and
+  checks every signed-in page with axe in both themes, the skip link and focus ring, the target
+  sizes and reflow at 320 pixels.
+
+Still to come in P1: the remaining checks of the phase (addresses, cookies, request forgery,
+transport, request limits, name sorting, access tokens) and the milestone test.

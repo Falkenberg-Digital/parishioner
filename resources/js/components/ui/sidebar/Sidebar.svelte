@@ -2,14 +2,9 @@
     import { t } from '@/lib/i18n';
     import type { Snippet } from 'svelte';
     import { getContext } from 'svelte';
-    import { cubicOut } from 'svelte/easing';
-    import { fade, fly } from 'svelte/transition';
+    import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
     import { cn } from '@/lib/utils';
-    import {
-        SIDEBAR_CONTEXT,
-        SIDEBAR_WIDTH_MOBILE,
-        type SidebarContext,
-    } from './context';
+    import { SIDEBAR_CONTEXT, type SidebarContext } from './context';
 
     let {
         side = 'left',
@@ -36,33 +31,18 @@
         {@render children?.()}
     </div>
 {:else if $isMobile}
-    {#if $openMobile}
-        <div class="fixed inset-0 z-50">
-            <button
-                type="button"
-                class="fixed inset-0 bg-overlay"
-                aria-label={t('common.close')}
-                onclick={() => setOpenMobile(false)}
-                transition:fade={{ duration: 200 }}
-            ></button>
-            <div
-                data-sidebar="sidebar"
-                data-slot="sidebar"
-                data-mobile="true"
-                class={cn(
-                    'fixed inset-y-0 bg-sidebar text-sidebar-foreground h-svh w-(--sidebar-width) p-0',
-                    side === 'left' ? 'left-0 border-r' : 'right-0 border-l',
-                    className,
-                )}
-                style={`--sidebar-width: ${SIDEBAR_WIDTH_MOBILE};`}
-                transition:fly={{ x: side === 'left' ? -320 : 320, duration: 300, opacity: 1, easing: cubicOut }}
-            >
-                <div class="flex h-full w-full flex-col">
-                    {@render children?.()}
-                </div>
+    <!-- On a small screen the menu is a sheet, so focus moves into it and back (ADR-0041 item 5). -->
+    <Sheet open={$openMobile} onOpenChange={setOpenMobile}>
+        <SheetContent
+            {side}
+            class={cn('w-(--sidebar-width) gap-0 bg-sidebar p-0 text-sidebar-foreground [--sidebar-width:18rem]', className)}
+        >
+            <SheetTitle class="sr-only">{t('nav.menu')}</SheetTitle>
+            <div data-sidebar="sidebar" data-slot="sidebar" data-mobile="true" class="flex h-full w-full flex-col">
+                {@render children?.()}
             </div>
-        </div>
-    {/if}
+        </SheetContent>
+    </Sheet>
 {:else}
     <div
         class="group peer text-sidebar-foreground hidden md:block"

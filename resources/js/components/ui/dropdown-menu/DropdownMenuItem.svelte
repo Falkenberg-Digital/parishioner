@@ -1,47 +1,36 @@
 <script lang="ts">
+    import { DropdownMenu as MenuPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
     import { cn } from '@/lib/utils';
-    import { DROPDOWN_MENU_CONTEXT, type DropdownMenuContext } from './context';
-
-    type AsChildProps = {
-        class?: string;
-        onClick?: () => void;
-        [key: string]: any;
-    };
 
     let {
         asChild = false,
         class: className = '',
-        onclick,
+        onSelect,
         children,
     }: {
         asChild?: boolean;
         class?: string;
-        onclick?: (event: MouseEvent) => void;
-        children?: Snippet<[AsChildProps]>;
+        onSelect?: () => void;
+        children?: Snippet<[Record<string, unknown>]>;
     } = $props();
 
-    const { setOpen } = getContext<DropdownMenuContext>(DROPDOWN_MENU_CONTEXT);
-
-    const handleClick = (event?: MouseEvent) => {
-        if (event) {
-            onclick?.(event);
-        }
-        setOpen(false);
-    };
-
-    const classes = () =>
+    const classes = $derived(
         cn(
-            'flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground',
+            'flex min-h-8 w-full cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm outline-none select-none hover:bg-accent hover:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground',
             className,
-        );
+        ),
+    );
 </script>
 
 {#if asChild}
-    {@render children?.({ class: classes(), onClick: handleClick })}
+    <MenuPrimitive.Item {onSelect}>
+        {#snippet child({ props })}
+            {@render children?.({ ...props, class: classes })}
+        {/snippet}
+    </MenuPrimitive.Item>
 {:else}
-    <button type="button" class={classes()} onclick={handleClick}>
+    <MenuPrimitive.Item class={classes} {onSelect}>
         {@render children?.({})}
-    </button>
+    </MenuPrimitive.Item>
 {/if}

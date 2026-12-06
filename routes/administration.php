@@ -7,6 +7,7 @@ use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
+use App\Adapters\Http\Administration\TenantNameController;
 use Illuminate\Support\Facades\Route;
 
 // Administration of the tenant: only for holders of administer tenant (ADR-0034 item 4).
@@ -34,5 +35,6 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::post('regions/{region}/move', [ParishesController::class, 'moveRegion'])->whereNumber('region')->name('regions.move');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
+    Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
 });

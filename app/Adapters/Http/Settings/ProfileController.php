@@ -48,7 +48,8 @@ final readonly class ProfileController
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('profile.updated')]);
 
-        return to_route('profile.edit');
+        // From the account menu the user stays on the page they were on (ADR-0041 item 3).
+        return back(fallback: route('profile.edit'));
     }
 
     public function update(Request $request): RedirectResponse

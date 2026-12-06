@@ -5,23 +5,31 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Middleware;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
+use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\Messages;
 use App\Platform\Localisation\Regional;
+use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Time\Clock;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
-/** The props every page receives: the signed-in account's name and username, the interface texts and the formatting context. */
+/**
+ * The props every page receives: the signed-in account's name and username, the tenant and the
+ * parishes in reach, the interface texts and languages, and the formatting context.
+ */
 final class HandleInertiaRequests extends Middleware
 {
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -35,7 +43,10 @@ final class HandleInertiaRequests extends Middleware
             'i18n' => [
                 'locale' => str_replace('_', '-', app()->getLocale()),
                 'messages' => Messages::forLocale(app()->getLocale()),
+                'language' => substr(app()->getLocale(), 0, 2),
+                'languages' => $this->tenant->find() === null ? [] : $this->regional->current()->enabled,
             ],
+            'tenant' => $this->tenantIdentity($request),
             'formatting' => $this->formatting(),
             'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
@@ -58,6 +69,28 @@ final class HandleInertiaRequests extends Middleware
             'dateOrder' => $regional->dateOrder,
             'weekStart' => $regional->weekStart,
         ];
+    }
+
+    /**
+     * The tenant's name and the parishes the account's grants reach (NFR-TEN-012, ADR-0041 item 2).
+     *
+     * @return array{name: string, allParishes: bool, parishes: list<string>}|null
+     */
+    private function tenantIdentity(Request $request): ?array
+    {
+        $id = $request->user()?->getAuthIdentifier();
+        if ($this->tenant->find() === null || ! is_int($id)) {
+            return null;
+        }
+        $grants = $this->permissions->grantsOf($id);
+        $whole = array_any($grants, static fn (Grant $grant): bool => $grant->wholeTenant());
+        $listed = $whole ? [] : array_merge([], ...array_map(static fn (Grant $grant): array => $grant->parishes, $grants));
+        $names = array_map(
+            static fn (ParishSummary $parish): string => $parish->name,
+            array_values(array_filter($this->parishes->all(), static fn (ParishSummary $parish): bool => in_array($parish->id, $listed, true))),
+        );
+
+        return ['name' => $this->tenantName->current(), 'allParishes' => $whole, 'parishes' => $names];
     }
 
     /**

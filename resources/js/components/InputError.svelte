@@ -8,8 +8,9 @@
     } = $props();
 </script>
 
+<!-- An error that appears is read out at once; its text names the field and the correction (NFR-A11Y-015). -->
 {#if message}
     <div class={className}>
-        <p class="text-sm text-destructive-foreground">{message}</p>
+        <p role="alert" class="text-sm text-destructive-foreground">{message}</p>
     </div>
 {/if}

@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/svelte';
+import { createInertiaApp, router } from '@inertiajs/svelte';
 import AppLayout from '@/layouts/AppLayout.svelte';
 import AuthLayout from '@/layouts/AuthLayout.svelte';
 import SettingsLayout from '@/layouts/settings/Layout.svelte';
@@ -26,6 +26,11 @@ void createInertiaApp({
         includeCSS: false,
         showSpinner: false,
     },
+});
+
+// The page declares the language it is rendered in, also after a visit that changed it (ADR-0041 item 4).
+router.on('success', (event) => {
+    document.documentElement.lang = event.detail.page.props.i18n.locale;
 });
 
 // This will set light / dark mode on page load...

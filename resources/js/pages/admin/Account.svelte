@@ -86,6 +86,7 @@
 <div class="max-w-3xl space-y-8 p-4">
     <div class="space-y-2">
         <Heading
+            level={1}
             title={account.name ?? account.username}
             description={t('admin.accounts.signs_in_as', {
                 username: account.username,

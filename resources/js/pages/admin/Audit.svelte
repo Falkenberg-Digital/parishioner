@@ -106,6 +106,7 @@
 
 <div class="space-y-6 p-4">
     <Heading
+        level={1}
         title={t('admin.audit.title')}
         description={t('admin.audit.description')}
     />

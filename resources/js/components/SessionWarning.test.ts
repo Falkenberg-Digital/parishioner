@@ -1,5 +1,11 @@
 import { page, router } from '@inertiajs/svelte';
-import { act, fireEvent, render, screen } from '@testing-library/svelte';
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '@/test/axe';
 import SessionWarning from './SessionWarning.svelte';
@@ -74,7 +80,14 @@ describe('SessionWarning @NFR-A11Y-014', () => {
             screen.getAllByRole('button', { name: 'Close' })[0],
         );
 
-        expect(screen.queryByRole('dialog')).toBeNull();
+        // Closed; jsdom cannot tell when the dialog's exit has finished, so the
+        // end-to-end suite checks that it leaves the page and returns focus.
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('dialog')?.getAttribute('data-state') ??
+                    'closed',
+            ).toBe('closed'),
+        );
         expect(reload).not.toHaveBeenCalled();
     });
 
