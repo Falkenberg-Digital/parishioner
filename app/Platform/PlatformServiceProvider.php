@@ -9,6 +9,7 @@ use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Localisation\TranslationTable;
 use App\Platform\Infrastructure\Outbox\OutboxRelay;
 use App\Platform\Infrastructure\Outbox\OutboxTable;
 use App\Platform\Infrastructure\Queue\DeadLettersCommand;
@@ -29,7 +30,9 @@ use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
 use App\Platform\Infrastructure\Tenancy\TenantStatusCommand;
+use App\Platform\Localisation\ContentTranslations;
 use App\Platform\Localisation\Regional;
+use App\Platform\Localisation\TranslatableFields;
 use App\Platform\Outbox\Outbox;
 use App\Platform\Release\ReleaseName;
 use App\Platform\Tenancy\CurrentTenant;
@@ -74,6 +77,9 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(TenantSettings::class);
         // Languages, region and time zone of the tenant (ADR-0038).
         $this->app->singleton(RegionalSettings::class);
+        // Translations of user-entered text, and the register modules add their fields to (ADR-0060).
+        $this->app->singleton(TranslatableFields::class);
+        $this->app->singleton(ContentTranslations::class, TranslationTable::class);
         $this->app->alias(RegionalSettings::class, Regional::class);
 
         // The audit trail (ADR-0035): who acts comes from the context of the process.
