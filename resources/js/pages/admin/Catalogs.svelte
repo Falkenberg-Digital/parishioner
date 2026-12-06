@@ -87,7 +87,7 @@
                                 <Input
                                     id={`${kind}-name-${entry.id}`}
                                     name="name"
-                                    value={entry.original}
+                                    value={entry.name}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"
@@ -165,7 +165,7 @@
                                 <Input
                                     id={`role-name-${role.id}`}
                                     name="name"
-                                    value={role.original}
+                                    value={role.name}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"
@@ -244,7 +244,7 @@
                                 <Input
                                     id={`service-name-${service.id}`}
                                     name="name"
-                                    value={service.original}
+                                    value={service.name}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"

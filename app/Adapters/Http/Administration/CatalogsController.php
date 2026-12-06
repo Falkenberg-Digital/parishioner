@@ -124,8 +124,9 @@ final readonly class CatalogsController
     private function renameEntry(Request $request, CatalogKind $kind, int $entry): RedirectResponse
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);
-        self::refuse($this->found(fn (): ?CatalogProblem => $this->rename($kind, $entry, self::text($input['name']))));
-        $this->translate($request, $kind, $entry);
+        $before = $this->stored($kind, $entry);
+        self::refuse($this->found(fn (): ?CatalogProblem => $this->rename($request, $kind, $entry, self::text($input['name']))));
+        $this->translate($request, $kind, $entry, $before);
 
         return $this->done('catalogs.saved');
     }
@@ -133,8 +134,9 @@ final readonly class CatalogsController
     public function updateRole(Request $request, int $role): RedirectResponse
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);
-        self::refuse($this->found(fn (): ?CatalogProblem => $this->rename(CatalogKind::Role, $role, self::text($input['name']))));
-        $this->translate($request, CatalogKind::Role, $role);
+        $before = $this->stored(CatalogKind::Role, $role);
+        self::refuse($this->found(fn (): ?CatalogProblem => $this->rename($request, CatalogKind::Role, $role, self::text($input['name']))));
+        $this->translate($request, CatalogKind::Role, $role, $before);
 
         return $this->done('catalogs.saved');
     }
@@ -142,15 +144,16 @@ final readonly class CatalogsController
     public function updateService(Request $request, int $service): RedirectResponse
     {
         $input = $this->validate($request, ['name' => ['required', 'string'], 'carries' => self::carriesRule()]);
-        self::refuse($this->found(function () use ($service, $input): ?CatalogProblem {
-            $problem = $this->rename(CatalogKind::Service, $service, self::text($input['name']));
+        $before = $this->stored(CatalogKind::Service, $service);
+        self::refuse($this->found(function () use ($request, $service, $input): ?CatalogProblem {
+            $problem = $this->rename($request, CatalogKind::Service, $service, self::text($input['name']));
             if ($problem === null) {
                 $this->catalogs->setCarries($service, ServiceCarries::from(self::text($input['carries'])));
             }
 
             return $problem;
         }));
-        $this->translate($request, CatalogKind::Service, $service);
+        $this->translate($request, CatalogKind::Service, $service, $before);
 
         return $this->done('catalogs.saved');
     }
@@ -203,8 +206,10 @@ final readonly class CatalogsController
     /**
      * Saves the translations the form sent that differ from the stored ones (ADR-0060 item 6); none
      * is required, and an empty one removes it.
+     *
+     * @param  array<string, Translation>  $before  the stored translations the form was filled from
      */
-    private function translate(Request $request, CatalogKind $kind, int $id): void
+    private function translate(Request $request, CatalogKind $kind, int $id, array $before): void
     {
         $input = $this->validate($request, ['translations' => ['sometimes', 'array'], 'translations.*' => ['nullable', 'string']]);
         $sent = is_array($input['translations'] ?? null) ? $input['translations'] : [];
@@ -215,7 +220,8 @@ final readonly class CatalogsController
         if ($sent === [] || $entry === null) {
             return;
         }
-        $stored = $this->translations->of(CatalogNames::type($kind), CatalogNames::FIELD, [$id => $entry->name])[$id] ?? [];
+        // What the form was filled from: a field left as it was does not undo the Name field's edit.
+        $stored = $before;
         $problems = [];
         foreach ($sent as $locale => $text) {
             $text = trim(self::text($text));
@@ -233,14 +239,43 @@ final readonly class CatalogsController
     }
 
     /**
-     * Renames an entry, unless it is a default that was sent back with the name it shows: that keeps
-     * it in each reader's language (ADR-0049 item 2).
+     * What the form was filled from: the translations stored for the entry, by language.
+     *
+     * @return array<string, Translation>
      */
-    private function rename(CatalogKind $kind, int $id, string $name): ?CatalogProblem
+    private function stored(CatalogKind $kind, int $id): array
     {
         foreach ($this->catalogs->entries($kind) as $entry) {
-            $label = $entry->defaultLabel();
-            if ($entry->id === $id && $label !== null && trim($name) === __($label)) {
+            if ($entry->id === $id) {
+                return $this->translations->of(CatalogNames::type($kind), CatalogNames::FIELD, [$id => $entry->name])[$id] ?? [];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * The Name field holds the name as the editor reads it. Sent back as shown, it changes nothing
+     * (that keeps a default in each reader's language, ADR-0049 item 2). Changed, it is the editor's
+     * language: a translation into it when the shown name is one (of any language), otherwise the entered name itself (ADR-0060, ADR-0062).
+     */
+    private function rename(Request $request, CatalogKind $kind, int $id, string $name): ?CatalogProblem
+    {
+        foreach ($this->catalogs->entries($kind) as $entry) {
+            if ($entry->id !== $id) {
+                continue;
+            }
+            $shown = $this->names->resolve($entry);
+            if (trim($name) === $shown['text']) {
+                return null;
+            }
+            $locale = app()->getLocale();
+            if ($shown['locale'] !== null) {
+                $problem = $this->translations->save(CatalogNames::type($kind), $id, CatalogNames::FIELD, $locale, trim($name), $entry->name, TranslationSource::Person, SignedIn::account($request));
+                if ($problem !== null) {
+                    throw ValidationException::withMessages(['name' => __($problem->message())]);
+                }
+
                 return null;
             }
         }
