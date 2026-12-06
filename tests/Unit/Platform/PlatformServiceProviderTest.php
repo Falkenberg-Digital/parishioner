@@ -5,19 +5,45 @@ declare(strict_types=1);
 namespace Tests\Unit\Platform;
 
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Tenancy\OperationLog;
+use App\Platform\Infrastructure\Tenancy\Tenancy;
+use App\Platform\Infrastructure\Tenancy\TenantJobs;
+use App\Platform\Infrastructure\Tenancy\TenantRegistry;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Release\ReleaseName;
+use App\Platform\Tenancy\CurrentTenant;
+use App\Platform\Tenancy\JobTenant;
+use App\Platform\Tenancy\Tenant;
+use App\Platform\Tenancy\TenantPrefixes;
+use App\Platform\Tenancy\TenantStatus;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Queue\Job;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Queue;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
+use RuntimeException;
+use Tests\Support\Jobs\RecordPlatformWork;
 use Tests\Support\Requirement;
 use Tests\TestCase;
 
-/** ADR-0021, ADR-0022: the platform names the release and offers the provisioning command. */
+/** ADR-0021, ADR-0022, ADR-0031: the platform names the release, offers its commands and hooks tenancy into the queue. */
 #[CoversClass(PlatformServiceProvider::class)]
 #[UsesClass(ReleaseName::class)]
+#[UsesClass(CurrentTenant::class)]
+#[UsesClass(TenantJobs::class)]
+#[UsesClass(Tenancy::class)]
+#[UsesClass(TenantPrefixes::class)]
+#[UsesClass(TenantRegistry::class)]
+#[UsesClass(OperationLog::class)]
+#[UsesClass(JobTenant::class)]
+#[UsesClass(Tenant::class)]
 #[UsesClass(ProvisionDatabaseCommand::class)]
 #[UsesClass(AppServiceProvider::class)]
 #[UsesClass(FortifyServiceProvider::class)]
@@ -30,6 +56,76 @@ final class PlatformServiceProviderTest extends TestCase
 
         self::assertSame('development', $name->current());
         self::assertSame($name, $this->app->make(ReleaseName::class));
+    }
+
+    /** @return iterable<string, array{class-string}> */
+    public static function tenancyServices(): iterable
+    {
+        foreach ([CurrentTenant::class, TenantJobs::class, TenantPrefixes::class, TenantRegistry::class, OperationLog::class] as $class) {
+            yield class_basename($class) => [$class];
+        }
+    }
+
+    /** @param class-string $class */
+    #[DataProvider('tenancyServices')]
+    #[Requirement('NFR-TEN-002')]
+    public function test_each_tenancy_service_exists_once_per_request_or_job(string $class): void
+    {
+        self::assertSame($this->app->make($class), $this->app->make($class));
+    }
+
+    #[Requirement('NFR-TEN-004')]
+    public function test_the_prefixes_start_from_the_configured_cache_prefix_and_the_storage_folder(): void
+    {
+        $tenant = new Tenant(3, 'baden', TenantStatus::Active, 'db', 'user', 'pw');
+        $prefixes = $this->app->make(TenantPrefixes::class);
+
+        self::assertSame(config('cache.prefix').'tenant-3:', $prefixes->cache($tenant));
+        self::assertSame(storage_path('app').'/tenants/baden/local', $prefixes->storage($tenant, 'local'));
+    }
+
+    #[Requirement('NFR-TEN-003')]
+    public function test_a_queued_job_carries_the_tenant_that_is_set(): void
+    {
+        $tenant = new Tenant(3, 'baden', TenantStatus::Active, 'db', 'user', 'pw');
+        $this->app->make(CurrentTenant::class)->set($tenant);
+        $queue = new class extends Queue
+        {
+            /** @return array<mixed> */
+            public function payloadFor(object $job): array
+            {
+                return (array) json_decode($this->createPayload($job, 'default'), true);
+            }
+        };
+        $queue->setContainer($this->app);
+
+        self::assertSame(3, $queue->payloadFor(new RecordPlatformWork)['tenant']);
+    }
+
+    /** @return iterable<string, array{callable(Job): object}> */
+    public static function endsOfAJob(): iterable
+    {
+        yield 'processed' => [static fn (Job $job): object => new JobProcessed('database', $job)];
+        yield 'failed' => [static fn (Job $job): object => new JobExceptionOccurred('database', $job, new RuntimeException('failed'))];
+    }
+
+    /** @param callable(Job): object $end */
+    #[DataProvider('endsOfAJob')]
+    #[Requirement('NFR-TEN-003')]
+    public function test_a_job_runs_with_its_tenant_and_the_previous_tenant_is_set_again_after_it(callable $end): void
+    {
+        $tenant = new Tenant(3, 'baden', TenantStatus::Active, 'db', 'user', 'pw');
+        $current = $this->app->make(CurrentTenant::class);
+        $current->set($tenant);
+        $job = $this->createStub(Job::class);
+        $job->method('payload')->willReturn(['displayName' => RecordPlatformWork::class, 'tenant' => 3]);
+        $events = $this->app->make(Dispatcher::class);
+
+        $events->dispatch(new JobProcessing('database', $job));
+        self::assertNull($current->find(), 'Platform work runs without a tenant.');
+
+        $events->dispatch($end($job));
+        self::assertSame($tenant, $current->find());
     }
 
     public function test_the_console_offers_the_provisioning_command(): void

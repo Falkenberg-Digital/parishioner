@@ -15,7 +15,7 @@ final class HostName
     public static function normalise(string $host): ?string
     {
         $host = strtolower(trim($host));
-        $host = (string) preg_replace('/:\d+$/', '', $host);
+        $host = preg_replace('/:\d+$/', '', $host) ?? $host;
         $host = rtrim($host, '.');
 
         return preg_match(self::NAME, $host) === 1 ? $host : null;

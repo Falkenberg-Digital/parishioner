@@ -60,6 +60,13 @@ final class TenantTest extends TestCase
         Tenant::assertKey($key);
     }
 
+    public function test_a_tenant_with_a_bad_key_cannot_be_made(): void
+    {
+        $this->expectExceptionObject(new InvalidArgumentException('../b is not a tenant key: use 2 to 40 lower case letters, digits and inner hyphens.'));
+
+        $this->tenant(key: '../b');
+    }
+
     public function test_the_identifier_is_positive(): void
     {
         $this->expectExceptionObject(new InvalidArgumentException('A tenant identifier is a positive number.'));
