@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Modules\Scheduling;
 
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
@@ -254,5 +255,65 @@ final class CatalogTableTest extends TestCase
             ['catalogs.service-reactivated', (string) $service, null, null],
             ['catalogs.role-moved', (string) $role, ['position' => 8], ['position' => 7]],
         ], $this->audited());
+    }
+
+    #[Requirement('FR-ADM-018')]
+    #[Requirement('FR-EVT-021')]
+    public function test_a_tenant_starts_without_publication_areas_and_adds_areas_and_sub_areas(): void
+    {
+        self::assertSame([], $this->catalogs->entries(CatalogKind::PublicationArea));
+
+        $services = $this->catalogs->addArea(' Gottesdienste ', AreaLayer::Website, null);
+        self::assertIsInt($services);
+        $family = $this->catalogs->addArea('Familien', AreaLayer::Website, $services);
+        self::assertIsInt($family);
+        $letter = $this->catalogs->addArea('Gottesdienste', AreaLayer::Newsletter, null);
+        self::assertIsInt($letter);
+
+        $entries = $this->catalogs->entries(CatalogKind::PublicationArea);
+        self::assertSame(
+            [['Gottesdienste', AreaLayer::Website, null], ['Familien', AreaLayer::Website, $services], ['Gottesdienste', AreaLayer::Newsletter, null]],
+            array_map(static fn (CatalogEntry $entry): array => [$entry->name, $entry->layer, $entry->parent], $entries),
+        );
+        self::assertNull($entries[0]->key);
+        self::assertContains(['catalogs.publication_area-added', (string) $family, null, ['name' => 'Familien', 'layer' => 'website', 'parent_id' => $services]], $this->audited());
+    }
+
+    #[Requirement('FR-ADM-018')]
+    public function test_an_area_sits_under_an_active_top_area_of_its_own_layer(): void
+    {
+        $services = $this->catalogs->addArea('Gottesdienste', AreaLayer::Website, null);
+        self::assertIsInt($services);
+        $family = $this->catalogs->addArea('Familien', AreaLayer::Website, $services);
+        self::assertIsInt($family);
+
+        self::assertSame(CatalogProblem::InvalidParent, $this->catalogs->addArea('Taufen', AreaLayer::Website, $family), 'One level only.');
+        self::assertSame(CatalogProblem::InvalidParent, $this->catalogs->addArea('Taufen', AreaLayer::Newsletter, $services), 'Another layer.');
+        self::assertSame(CatalogProblem::InvalidParent, $this->catalogs->addArea('Taufen', AreaLayer::Website, 9999));
+        self::assertNull($this->catalogs->setActive(CatalogKind::PublicationArea, $services, false));
+        self::assertSame(CatalogProblem::InvalidParent, $this->catalogs->addArea('Taufen', AreaLayer::Website, $services), 'A deactivated area.');
+        self::assertSame('catalogs.problem.invalid_parent', CatalogProblem::InvalidParent->message());
+    }
+
+    #[Requirement('FR-ADM-018')]
+    public function test_an_area_is_renamed_deactivated_and_moved_and_its_name_is_free_under_another_area(): void
+    {
+        $services = $this->catalogs->addArea('Gottesdienste', AreaLayer::Website, null);
+        $events = $this->catalogs->addArea('Anlässe', AreaLayer::Website, null);
+        self::assertIsInt($services);
+        self::assertIsInt($events);
+        self::assertIsInt($this->catalogs->addArea('Familien', AreaLayer::Website, $services));
+        $other = $this->catalogs->addArea('Familien', AreaLayer::Website, $events);
+        self::assertIsInt($other, 'The same name under another area.');
+
+        self::assertSame(CatalogProblem::NameTaken, $this->catalogs->addArea('familien', AreaLayer::Website, $services));
+        self::assertSame(CatalogProblem::NameTaken, $this->catalogs->rename(CatalogKind::PublicationArea, $events, 'Gottesdienste'));
+        self::assertNull($this->catalogs->rename(CatalogKind::PublicationArea, $other, 'Jugend'));
+        self::assertNull($this->catalogs->rename(CatalogKind::PublicationArea, $events, 'Veranstaltungen'));
+        self::assertNull($this->catalogs->setActive(CatalogKind::PublicationArea, $other, false));
+        $this->catalogs->move(CatalogKind::PublicationArea, $events, -1);
+
+        self::assertSame(['Veranstaltungen', 'Gottesdienste', 'Familien', 'Jugend'], $this->names(CatalogKind::PublicationArea));
+        self::assertFalse($this->catalogs->entries(CatalogKind::PublicationArea)[3]->active);
     }
 }

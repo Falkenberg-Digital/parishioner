@@ -10,6 +10,7 @@ enum CatalogProblem: string
     case InvalidName = 'invalid_name';
     case NameTaken = 'name_taken';
     case Needed = 'needed';
+    case InvalidParent = 'invalid_parent';
 
     public function message(): string
     {

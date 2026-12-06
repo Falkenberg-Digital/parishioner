@@ -31,6 +31,7 @@ use App\Modules\Scheduling\Domain\BookingRights;
 use App\Modules\Scheduling\Domain\BookingRules;
 use App\Modules\Scheduling\Domain\CatalogDefaults;
 use App\Modules\Scheduling\Domain\ChangeRules;
+use App\Modules\Scheduling\Domain\Duplicates;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
@@ -38,6 +39,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
 
 /**
@@ -46,7 +48,7 @@ use InvalidArgumentException;
  * it would be saved, and writes the row and its links in one transaction.
  *
  * @phpstan-type Assignment array{int, ?int, ?string}
- * @phpstan-type Links array{parishes: list<int>, rooms: list<int>, equipment: list<int>, contributors: list<int>, roles: list<Assignment>, services: list<Assignment>}
+ * @phpstan-type Links array{parishes: list<int>, rooms: list<int>, equipment: list<int>, contributors: list<int>, roles: list<Assignment>, services: list<Assignment>, publicationAreas: list<int>}
  */
 final readonly class BookingTable implements Bookings
 {
@@ -58,6 +60,7 @@ final readonly class BookingTable implements Bookings
         ['rooms', 'booking_rooms', 'room_id'],
         ['equipment', 'booking_equipment', 'equipment_id'],
         ['contributors', 'booking_contributors', 'person_id'],
+        ['publicationAreas', 'booking_publication_areas', 'publication_area_id'],
     ];
 
     /** The tables of role assignments and services: key, table, column of the catalog entry. */
@@ -67,7 +70,7 @@ final readonly class BookingTable implements Bookings
     ];
 
     /** Every link table, in the order they are cleared. */
-    private const array LINKS = [['booking_parishes'], ['booking_rooms'], ['booking_equipment'], ['booking_contributors'], ['booking_roles'], ['booking_services']];
+    private const array LINKS = [['booking_parishes'], ['booking_rooms'], ['booking_equipment'], ['booking_contributors'], ['booking_roles'], ['booking_services'], ['booking_publication_areas']];
 
     public function __construct(
         private DatabaseManager $databases,
@@ -113,7 +116,7 @@ final readonly class BookingTable implements Bookings
             return new BookingProblems([$refusal => BookingProblem::NotPermitted]);
         }
 
-        $warnings = $this->warnings($draft->kind, $row, $links, null, $draft->confirmed);
+        $warnings = $this->confirmations($draft->kind, $row, $links, null, $draft->confirmed, true, true);
         if ($warnings instanceof BookingProblems) {
             return $warnings;
         }
@@ -297,7 +300,11 @@ final readonly class BookingTable implements Bookings
 
         $moved = $this->stamp($row) !== [$current->startsAt->format(self::FORMAT), $current->endsAt->format(self::FORMAT), $this->holding(['status' => $current->status?->value, 'rental_status_id' => $current->rentalStatus])]
             || $current->rooms !== $links['rooms'] || $current->equipment !== $links['equipment'];
-        $warnings = $moved ? $this->warnings($current->kind, $row, $links, $current->id, $draft->confirmed) : [];
+        // The comparison for duplicates runs again only when what it compares changed (ADR-0065 item 2).
+        $renamed = Duplicates::title(self::text($row['title'] ?? null)) !== Duplicates::title($current->title)
+            || self::text($row['starts_at'] ?? null) !== $current->startsAt->format(self::FORMAT)
+            || $current->parishes !== $links['parishes'];
+        $warnings = $this->confirmations($current->kind, $row, $links, $current->id, $draft->confirmed, $moved, $renamed);
         if ($warnings instanceof BookingProblems) {
             return $warnings;
         }
@@ -363,6 +370,65 @@ final readonly class BookingTable implements Bookings
             ChangeRules::changes($stored, $changed, $storedLinks, $links) + ChangeRules::approvals(self::states($approvals), self::states($this->approvals->states($id))),
             $account,
         );
+    }
+
+    /**
+     * What a save must confirm before it is written (ADR-0055 item 5, ADR-0065 item 3): the confirmed
+     * warnings when nothing is left to confirm, otherwise the refusal that lists the unconfirmed
+     * warnings and the unconfirmed resembling bookings together.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     * @param  list<string>  $confirmed
+     * @return list<Obstacle>|BookingProblems
+     */
+    private function confirmations(BookingKind $kind, array $row, array $links, ?int $excluding, array $confirmed, bool $moved, bool $renamed): array|BookingProblems
+    {
+        $warnings = $moved ? $this->warnings($kind, $row, $links, $excluding, $confirmed) : [];
+        $duplicates = $renamed ? Duplicates::unconfirmed($this->resembling($kind, $row, $links, $excluding), $confirmed) : [];
+        if (! $warnings instanceof BookingProblems && $duplicates === []) {
+            return $warnings;
+        }
+        $fields = $warnings instanceof BookingProblems ? $warnings->fields : [];
+        if ($duplicates !== []) {
+            $fields['duplicates'] = BookingProblem::Resembles;
+        }
+
+        return new BookingProblems($fields, [], $warnings instanceof BookingProblems ? $warnings->warnings : [], $duplicates);
+    }
+
+    /**
+     * The events and rentals that resemble the row about to be saved: same start, same title, a
+     * parish in common, not deleted and not cancelled (ADR-0065 item 1).
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     * @return list<int>
+     */
+    private function resembling(BookingKind $kind, array $row, array $links, ?int $excluding): array
+    {
+        if ($links['parishes'] === [] || ! Duplicates::compared($kind->value, $this->holding($row))) {
+            return [];
+        }
+        $rows = $this->db()->table('bookings')
+            ->whereNull('deleted_at')
+            ->where('starts_at', self::text($row['starts_at'] ?? null))
+            ->whereIn('kind', [BookingKind::Event->value, BookingKind::Rental->value])
+            ->when($excluding !== null, static fn (Builder $query): Builder => $query->where('id', '!=', $excluding))
+            ->orderBy('id')
+            ->get(['id', 'kind', 'title', 'status', 'rental_status_id'])
+            ->all();
+        $candidates = [];
+        foreach ($rows as $other) {
+            $other = ['id' => $other->id ?? null, 'kind' => $other->kind ?? null, 'title' => $other->title ?? null, 'status' => $other->status ?? null, 'rental_status_id' => $other->rental_status_id ?? null];
+            if (Duplicates::compared(self::text($other['kind']), $this->holding($other))) {
+                $id = self::int($other['id'] ?? null);
+                $parishes = $this->db()->table('booking_parishes')->where('booking_id', $id)->pluck('parish_id')->all();
+                $candidates[] = ['id' => $id, 'title' => self::text($other['title'] ?? null), 'parishes' => array_values(array_map(self::int(...), $parishes))];
+            }
+        }
+
+        return Duplicates::resembling(self::text($row['title'] ?? null), $links['parishes'], $candidates);
     }
 
     /**
@@ -578,7 +644,9 @@ final readonly class BookingTable implements Bookings
             'contributors' => $event ? self::ids($draft->contributors) : [],
             'roles' => [],
             'services' => [],
+            'publicationAreas' => $blocked ? [] : self::ids($draft->publicationAreas),
         ];
+        $problems += $this->areaProblems($links['publicationAreas'], $current === null ? [] : $current->publicationAreas);
         if ($event) {
             [$links['roles'], $roleProblem] = $this->assignments($draft->roles, CatalogKind::Role, BookingRules::ROLE_NOTE_LENGTH, $current === null ? [] : $current->roles);
             [$links['services'], $serviceProblem] = $this->assignments($draft->services, CatalogKind::Service, BookingRules::SERVICE_NOTE_LENGTH, $current === null ? [] : $current->services);
@@ -596,6 +664,34 @@ final readonly class BookingTable implements Bookings
         }
 
         return new BookingProblems($problems);
+    }
+
+    /**
+     * A new assignment needs an active publication area; one the booking carries stays (ADR-0063 item 5).
+     *
+     * @param  list<int>  $areas
+     * @param  list<int>  $held
+     * @return array<string, BookingProblem>
+     */
+    private function areaProblems(array $areas, array $held): array
+    {
+        if ($areas === []) {
+            return [];
+        }
+        $known = [];
+        foreach ($this->catalogs->entries(CatalogKind::PublicationArea) as $entry) {
+            $known[$entry->id] = $entry->active;
+        }
+        foreach ($areas as $area) {
+            if (! isset($known[$area])) {
+                return ['publication_areas' => BookingProblem::UnknownEntry];
+            }
+            if (! $known[$area] && ! in_array($area, $held, true)) {
+                return ['publication_areas' => BookingProblem::InactiveEntry];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -800,16 +896,17 @@ final readonly class BookingTable implements Bookings
             'contributors' => $links['contributors'][$id] ?? [],
             'roles' => $links['roles'][$id] ?? [],
             'services' => $links['services'][$id] ?? [],
+            'publicationAreas' => $links['publicationAreas'][$id] ?? [],
         ];
     }
 
     /**
      * @param  list<int>  $ids
-     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>, contributors: array<int, list<int>>, roles: array<int, list<Assignment>>, services: array<int, list<Assignment>>}
+     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>, contributors: array<int, list<int>>, roles: array<int, list<Assignment>>, services: array<int, list<Assignment>>, publicationAreas: array<int, list<int>>}
      */
     private function links(array $ids): array
     {
-        $links = ['parishes' => [], 'rooms' => [], 'equipment' => [], 'contributors' => [], 'roles' => [], 'services' => []];
+        $links = ['parishes' => [], 'rooms' => [], 'equipment' => [], 'contributors' => [], 'roles' => [], 'services' => [], 'publicationAreas' => []];
         foreach (self::IDS as [$key, $table, $column]) {
             foreach ($this->db()->table($table)->whereIn('booking_id', $ids)->orderBy($column)->get(['booking_id', $column])->all() as $row) {
                 $links[$key][self::int($row->booking_id ?? null)][] = self::int($row->{$column} ?? null);
@@ -873,6 +970,7 @@ final readonly class BookingTable implements Bookings
                 self::optionalInt($row['renter_person_id']),
                 self::optionalInt($row['series_id'] ?? null),
                 self::optional($row['series_date'] ?? null),
+                $links['publicationAreas'][$id] ?? [],
             );
         }, $rows);
     }

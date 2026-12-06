@@ -210,7 +210,7 @@ final class BookingTableTest extends TestCase
         self::assertSame('2026-12-20 17:30', $booking->endsAt->format('Y-m-d H:i'));
 
         self::assertSame(['duration' => BookingProblem::DurationMismatch], $this->problems($this->bookings->create($this->event(['durationMinutes' => 60]), $this->creator())));
-        self::assertIsInt($this->bookings->create($this->event(['durationMinutes' => 150, 'rooms' => []]), $this->creator()), 'A duration that agrees with the end is accepted.');
+        self::assertIsInt($this->bookings->create($this->event(['title' => 'Probe', 'durationMinutes' => 150, 'rooms' => []]), $this->creator()), 'A duration that agrees with the end is accepted.');
     }
 
     #[Requirement('FR-EVT-028')]
@@ -284,6 +284,50 @@ final class BookingTableTest extends TestCase
         );
         self::assertNull($this->bookings->update($booking->id, $this->event(['title' => 'Konzert', 'equipment' => [$this->beamer]]), $account), 'Resources the booking holds stay allowed.');
         self::assertSame('Konzert', $this->bookings->find($booking->id)?->title);
+    }
+
+    #[Requirement('FR-EVT-030')]
+    public function test_a_save_that_resembles_a_booking_is_refused_once_and_goes_through_when_confirmed(): void
+    {
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);
+        $first = $this->created($this->event(['rooms' => []]), $account)->id;
+        $other = $this->created($this->event(['rooms' => [], 'parishes' => [$this->baden]]), $account)->id;
+        $before = DB::table('bookings')->count();
+
+        $refused = $this->bookings->create($this->event(['title' => ' adventsKONZERT ', 'rooms' => [], 'parishes' => [$this->martin, $this->baden]]), $account);
+        self::assertInstanceOf(BookingProblems::class, $refused);
+        self::assertSame(['duplicates' => BookingProblem::Resembles], $refused->fields);
+        self::assertSame([$first, $other], $refused->duplicates);
+        self::assertSame(["duplicate:{$first}", "duplicate:{$other}"], $refused->confirmations());
+        self::assertTrue($refused->confirmable());
+        self::assertSame($before, DB::table('bookings')->count(), 'The warning comes before anything is written.');
+
+        $half = $this->bookings->create($this->event(['rooms' => [], 'parishes' => [$this->martin, $this->baden], 'confirmed' => ["duplicate:{$first}"]]), $account);
+        self::assertInstanceOf(BookingProblems::class, $half);
+        self::assertSame([$other], $half->duplicates, 'A resembling booking that was not shown is not confirmed.');
+
+        $third = $this->bookings->create($this->event(['rooms' => [], 'parishes' => [$this->martin, $this->baden], 'confirmed' => $refused->confirmations()]), $account);
+        self::assertIsInt($third);
+
+        self::assertIsInt($this->bookings->create($this->event(['rooms' => [], 'start' => '2026-12-20 17:01', 'end' => '2026-12-20 19:30']), $account), 'Another start does not resemble.');
+        self::assertIsInt($this->bookings->create($this->event(['rooms' => [], 'title' => 'Adventskonzert II']), $account), 'Another title does not resemble.');
+    }
+
+    #[Requirement('FR-EVT-030')]
+    public function test_a_change_is_compared_only_when_title_start_or_parishes_change_and_never_with_cancelled_or_deleted_bookings(): void
+    {
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+        $first = $this->created($this->event(['rooms' => []]), $account)->id;
+        $second = $this->created($this->event(['rooms' => [], 'title' => 'Probe']), $account)->id;
+
+        self::assertSame(['duplicates' => BookingProblem::Resembles], $this->problems($this->bookings->update($second, $this->event(['rooms' => []]), $account)));
+        self::assertNull($this->bookings->update($second, $this->event(['rooms' => [], 'confirmed' => ["duplicate:{$first}"]]), $account));
+        self::assertNull($this->bookings->update($second, $this->event(['rooms' => [], 'topic' => 'Musik']), $account), 'An edit that keeps title, start and parishes is not compared again.');
+        self::assertNull($this->bookings->update($first, $this->event(['rooms' => [], 'description' => 'Mit Chor.']), $account), 'A booking never resembles itself.');
+
+        self::assertNull($this->bookings->update($second, $this->event(['rooms' => [], 'status' => EventStatus::Cancelled]), $account));
+        self::assertTrue($this->bookings->delete($first, $account));
+        self::assertIsInt($this->bookings->create($this->event(['rooms' => []]), $account), 'Cancelled and deleted bookings are not compared.');
     }
 
     #[Requirement('FR-EVT-002')]

@@ -59,6 +59,7 @@
         roles: Shown[];
         services: Shown[];
         publication: string[];
+        publicationAreas: string[];
     };
     type Shown = { name: string; key: string | null; person: string | null; note: string | null };
 
@@ -271,6 +272,12 @@
                     ? t('bookings.publication_none')
                     : booking.publication.map((flag) => t(`bookings.publication.${flag}`)).join(', ')}
             </p>
+            {#if booking.publicationAreas.length > 0}
+                <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm" data-test="publication-areas">
+                    <dt class="text-muted-foreground">{t('bookings.field.publication_areas')}</dt>
+                    <dd>{booking.publicationAreas.join(', ')}</dd>
+                </dl>
+            {/if}
         </section>
     {/if}
 

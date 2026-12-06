@@ -7,6 +7,7 @@ use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\CatalogsController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
+use App\Adapters\Http\Administration\PublicationAreasController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
 use App\Adapters\Http\Administration\TenantNameController;
 use App\Adapters\Http\Administration\UploadSettingsController;
@@ -53,6 +54,12 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('rental-statuses/{rentalStatus}', [CatalogsController::class, 'updateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.update');
     Route::put('rental-statuses/{rentalStatus}/active', [CatalogsController::class, 'activateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.activate');
     Route::post('rental-statuses/{rentalStatus}/move', [CatalogsController::class, 'moveRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.move');
+    // Publication areas (ADR-0063).
+    Route::get('publication-areas', [PublicationAreasController::class, 'index'])->name('publication-areas.index');
+    Route::post('publication-areas', [PublicationAreasController::class, 'store'])->name('publication-areas.store');
+    Route::patch('publication-areas/{area}', [PublicationAreasController::class, 'update'])->whereNumber('area')->name('publication-areas.update');
+    Route::put('publication-areas/{area}/active', [PublicationAreasController::class, 'activate'])->whereNumber('area')->name('publication-areas.activate');
+    Route::post('publication-areas/{area}/move', [PublicationAreasController::class, 'move'])->whereNumber('area')->name('publication-areas.move');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');

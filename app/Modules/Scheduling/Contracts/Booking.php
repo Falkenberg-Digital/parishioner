@@ -19,6 +19,7 @@ final readonly class Booking
      * @param  list<int>  $rooms
      * @param  list<int>  $equipment
      * @param  list<int>  $contributors
+     * @param  list<int>  $publicationAreas
      * @param  list<BookingAssignment>  $roles
      * @param  list<BookingAssignment>  $services
      */
@@ -60,5 +61,6 @@ final readonly class Booking
         public ?int $renter = null,
         public ?int $series = null,
         public ?string $seriesDate = null,
+        public array $publicationAreas = [],
     ) {}
 }

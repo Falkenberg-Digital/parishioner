@@ -2,6 +2,7 @@ import { index as accounts } from '@/routes/admin/accounts';
 import { index as audit } from '@/routes/admin/audit';
 import { index as catalogs } from '@/routes/admin/catalogs';
 import { index as parishes } from '@/routes/admin/parishes';
+import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
@@ -35,6 +36,7 @@ export function mainNavigation(permissions: readonly string[]): NavItem[] {
             { title: 'nav.accounts', href: accounts() },
             { title: 'nav.parishes', href: parishes() },
             { title: 'nav.catalogs', href: catalogs() },
+            { title: 'nav.publication_areas', href: publicationAreas() },
             { title: 'nav.audit', href: audit() },
             { title: 'nav.tenant_settings', href: tenantSettings() },
         );
