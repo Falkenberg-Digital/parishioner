@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Administration;
 
 use App\Adapters\Http\SignedIn;
+use App\Modules\Accounts\Contracts\AccessTokens;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Grant;
@@ -17,6 +18,8 @@ use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\RegionSummary;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
+use App\Modules\People\Contracts\PersonName;
+use App\Platform\Localisation\PersonNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -39,15 +42,27 @@ final readonly class AccountsController
         private Sessions $sessions,
         private People $people,
         private Invitations $invitations,
+        private AccessTokens $tokens,
     ) {}
 
-    public function index(): Response
+    /** Sorted by name in the active locale and searched by name or username (NFR-I18N-005, ADR-0043). */
+    public function index(Request $request): Response
     {
+        $query = $request->string('q')->trim()->limit(100, '')->toString();
+        $accounts = $this->accounts->all();
+        $names = $this->people->names(array_map(static fn (AccountSummary $account): int => $account->personId, $accounts));
+        $accounts = array_values(array_filter($accounts, static fn (AccountSummary $account): bool => PersonNames::matches(isset($names[$account->personId]) ? $names[$account->personId]->display() : '', $query)
+            || PersonNames::matches($account->username, $query)));
+        $accounts = PersonNames::sort($accounts, static fn (AccountSummary $account): array => isset($names[$account->personId])
+            ? [$names[$account->personId]->given, $names[$account->personId]->family]
+            : ['', $account->username], app()->getLocale());
+
         return Inertia::render('admin/Accounts', [
+            'query' => $query,
             'accounts' => array_map(fn (AccountSummary $account): array => [
-                ...$this->row($account),
+                ...$this->row($account, $names[$account->personId] ?? null),
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $this->permissions->held($account->id)),
-            ], $this->accounts->all()),
+            ], $accounts),
             'invitations' => array_map(fn (InvitationSummary $invitation): array => [
                 'id' => $invitation->id,
                 'name' => $this->people->displayName($invitation->personId),
@@ -69,7 +84,13 @@ final readonly class AccountsController
         }
 
         return Inertia::render('admin/Account', [
-            'account' => [...$this->row($summary), 'self' => $account === SignedIn::account($request)],
+            // The holder's contact fields only for a viewer who may see them (NFR-SEC-016, ADR-0044).
+            'account' => [
+                ...$this->row($summary),
+                'self' => $account === SignedIn::account($request),
+                'activeTokens' => $this->tokens->activeCount($account),
+                ...($this->people->profile($summary->personId, SignedIn::account($request))?->contact?->toArray() ?? []),
+            ],
             'permissions' => array_map(static fn (Permission $permission): array => [
                 'key' => $permission->value,
                 'granted' => array_key_exists($permission->value, $grants),
@@ -170,18 +191,28 @@ final readonly class AccountsController
         return to_route('admin.accounts.show', ['account' => $account]);
     }
 
+    /** Revokes every access token of the account (NFR-SEC-017 criterion 3, ADR-0045 item 7). */
+    public function revokeTokens(int $account): RedirectResponse
+    {
+        $this->find($account);
+        $this->tokens->revokeAll($account);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.accounts.tokens_revoked')]);
+
+        return to_route('admin.accounts.show', ['account' => $account]);
+    }
+
     private function find(int $account): AccountSummary
     {
         return $this->accounts->find($account) ?? abort(404);
     }
 
     /** @return array{id: int, username: string, name: string|null, status: string, twoFactor: bool} */
-    private function row(AccountSummary $account): array
+    private function row(AccountSummary $account, ?PersonName $name = null): array
     {
         return [
             'id' => $account->id,
             'username' => $account->username,
-            'name' => $this->people->displayName($account->personId),
+            'name' => $name !== null ? $name->display() : $this->people->displayName($account->personId),
             'status' => $account->status->value,
             'twoFactor' => $account->twoFactorEnabled,
         ];

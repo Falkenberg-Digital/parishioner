@@ -89,6 +89,18 @@
         "date": "2026-12-06",
         "source": "dcd1d5223f73b3a9"
     },
+    "admin.accounts.no_email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9137f20309d3099f"
+    },
+    "admin.accounts.no_match": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "672e8547c0dc7446"
+    },
     "admin.accounts.no_permissions": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -161,6 +173,12 @@
         "date": "2026-12-06",
         "source": "e0edfeb3a71a1002"
     },
+    "admin.accounts.revoke_tokens": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "da8934a954aecedc"
+    },
     "admin.accounts.scope.all": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -178,6 +196,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "dda05459c3aa6cc4"
+    },
+    "admin.accounts.search": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "82bb9d99f6f685ea"
+    },
+    "admin.accounts.search_submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "49c266baaaa70981"
     },
     "admin.accounts.sessions_ended": {
         "state": "machine",
@@ -220,6 +250,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "8a7c8b67fe8bde8b"
+    },
+    "admin.accounts.tokens_revoked": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4b3e6414d241307f"
     },
     "admin.accounts.two_factor_off": {
         "state": "machine",
@@ -1043,6 +1079,24 @@
         "date": "2026-12-06",
         "source": "27ad3ac18a87b2f4"
     },
+    "audit.action.tokens.issued": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "35004fdb71649675"
+    },
+    "audit.action.tokens.revoked": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1a4f841961c3a3d1"
+    },
+    "audit.action.tokens.rotated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c05963ccce5962e0"
+    },
     "auth.failed": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1763,6 +1817,12 @@
         "date": "2026-12-06",
         "source": "6fa3cbf451b2a1d5"
     },
+    "settings.nav.tokens": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8891979cd9e9dec7"
+    },
     "settings.profile.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1955,6 +2015,96 @@
         "date": "2026-12-05",
         "source": "74a883a037bc227f"
     },
+    "settings.tokens.dates": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "926365f6c25d9340"
+    },
+    "settings.tokens.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "45043f7d46e8b0f3"
+    },
+    "settings.tokens.heading": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "fbef1a8c526e7a21"
+    },
+    "settings.tokens.last_used": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f2da5a1413198a9d"
+    },
+    "settings.tokens.never_used": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9de87487a30ed4ae"
+    },
+    "settings.tokens.new_value": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "39ec2f162fb4bb9a"
+    },
+    "settings.tokens.new_value_once": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "613e636fff6ffcf0"
+    },
+    "settings.tokens.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d0764017873aa7b7"
+    },
+    "settings.tokens.revoke": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "87e6d00bbf53ec5a"
+    },
+    "settings.tokens.revoked": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "26cab508503de95e"
+    },
+    "settings.tokens.rotate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "95e154398a4bc009"
+    },
+    "settings.tokens.state.active": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "92340695899bd2d8"
+    },
+    "settings.tokens.state.expired": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "424a2551d356754c"
+    },
+    "settings.tokens.state.revoked": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f6f738d043929f59"
+    },
+    "settings.tokens.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8891979cd9e9dec7"
+    },
     "shell.all_parishes": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -2020,6 +2170,24 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "fb6f7c93e6bf3dfa"
+    },
+    "tokens.kind.feed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8f428e50f50d3e57"
+    },
+    "tokens.kind.machine": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a537dbed831963ac"
+    },
+    "tokens.kind.personal_page": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "851a65537edfdcf8"
     },
     "two_factor.continue_setup": {
         "state": "machine",

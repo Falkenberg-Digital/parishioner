@@ -25,7 +25,7 @@
         type ParishChoice,
         type ServerGrant,
     } from '@/lib/grants';
-    import { t } from '@/lib/i18n';
+    import { t, tc } from '@/lib/i18n';
 
     type Account = {
         id: number;
@@ -34,6 +34,9 @@
         status: 'invited' | 'active' | 'deactivated';
         twoFactor: boolean;
         self: boolean;
+        activeTokens: number;
+        /** Present only when the viewer may see contact data (ADR-0044). */
+        email?: string | null;
     };
 
     let {
@@ -104,6 +107,12 @@
                 tone={account.twoFactor ? 'success' : 'warning'}
             />
         </div>
+        {#if account.email !== undefined}
+            <dl class="text-sm" data-test="contact">
+                <dt class="sr-only">{t('common.email_address')}</dt>
+                <dd>{account.email ?? t('admin.accounts.no_email')}</dd>
+            </dl>
+        {/if}
     </div>
 
     <section class="space-y-4" aria-labelledby="permissions-heading">
@@ -225,6 +234,16 @@
             >
                 {t('admin.accounts.end_sessions')}
             </Button>
+            {#if account.activeTokens > 0}
+                <Button
+                    variant="outline"
+                    onclick={() =>
+                        post(AccountsController.revokeTokens(account.id))}
+                    data-test="revoke-tokens"
+                >
+                    {tc('admin.accounts.revoke_tokens', account.activeTokens)}
+                </Button>
+            {/if}
             {#if account.status === 'deactivated'}
                 <Button
                     variant="outline"

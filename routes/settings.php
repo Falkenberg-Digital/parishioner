@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Settings\AccessTokensController;
 use App\Adapters\Http\Settings\ProfileController;
 use App\Adapters\Http\Settings\SecurityController;
 use App\Adapters\Http\Settings\SessionsController;
@@ -28,6 +29,14 @@ Route::middleware(['auth'])->group(function (): void {
     Route::delete('settings/sessions/{handle}', [SessionsController::class, 'destroy'])
         ->where('handle', '[0-9a-f]{32}')
         ->name('sessions.destroy');
+
+    Route::get('settings/tokens', [AccessTokensController::class, 'edit'])->name('tokens.edit');
+    Route::delete('settings/tokens/{accessToken}', [AccessTokensController::class, 'destroy'])
+        ->whereNumber('accessToken')
+        ->name('tokens.destroy');
+    Route::post('settings/tokens/{accessToken}/rotate', [AccessTokensController::class, 'rotate'])
+        ->whereNumber('accessToken')
+        ->name('tokens.rotate');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });

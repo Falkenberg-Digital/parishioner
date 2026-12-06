@@ -37,4 +37,5 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
+    Route::delete('accounts/{account}/tokens', [AccountsController::class, 'revokeTokens'])->whereNumber('account')->name('accounts.tokens');
 });

@@ -8,14 +8,16 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import InvitationsController from '@/actions/App/Adapters/Http/Administration/InvitationsController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { locale, t } from '@/lib/i18n';
     import { formatDateTime, formatting } from '@/lib/format';
-    import { show } from '@/routes/admin/accounts';
+    import { index as accountsIndex, show } from '@/routes/admin/accounts';
     import { create } from '@/routes/admin/invitations';
 
     type Account = {
@@ -40,7 +42,20 @@
     let {
         accounts,
         invitations,
-    }: { accounts: Account[]; invitations: Invitation[] } = $props();
+        query,
+    }: { accounts: Account[]; invitations: Invitation[]; query: string } =
+        $props();
+
+    // The field starts with the search that produced the list and then belongs to the user.
+    let search = $state(untrack(() => query));
+
+    function find(event: SubmitEvent): void {
+        event.preventDefault();
+        const q = search.trim();
+        router.visit(accountsIndex(q === '' ? {} : { query: { q } }), {
+            preserveState: true,
+        });
+    }
 
     const tones = {
         invited: 'info',
@@ -73,6 +88,35 @@
             {t('admin.accounts.invite')}
         </Button>
     </div>
+
+    <form
+        role="search"
+        class="flex flex-wrap items-end gap-2"
+        onsubmit={find}
+        data-test="account-search"
+    >
+        <div class="grid gap-1">
+            <label for="account-search" class="text-sm font-medium">
+                {t('admin.accounts.search')}
+            </label>
+            <Input
+                id="account-search"
+                name="q"
+                type="search"
+                class="w-72 max-w-full"
+                bind:value={search}
+            />
+        </div>
+        <Button type="submit" variant="secondary">
+            {t('admin.accounts.search_submit')}
+        </Button>
+    </form>
+
+    {#if accounts.length === 0 && query !== ''}
+        <p class="text-sm text-muted-foreground" role="status">
+            {t('admin.accounts.no_match', { query })}
+        </p>
+    {/if}
 
     <div class="overflow-x-auto rounded-lg border border-border">
         <table class="w-full text-left text-sm">
