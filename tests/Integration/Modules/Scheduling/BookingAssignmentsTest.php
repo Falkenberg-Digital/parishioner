@@ -32,6 +32,7 @@ use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -47,6 +48,7 @@ use Tests\TestCase;
 #[UsesClass(BookingRights::class)]
 final class BookingAssignmentsTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private Bookings $bookings;
@@ -77,7 +79,7 @@ final class BookingAssignmentsTest extends TestCase
         $this->beat = $people->register('Beat', 'Keller', null);
         $this->clara = $people->register('Clara', 'Huber', null);
         $this->account = AccountFactory::new()->create()->id;
-        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditOwnBookings)]);
+        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditOwnBookings), new Grant(Permission::MaintainResources)]);
     }
 
     private function entry(CatalogKind $kind, string $key): int
@@ -297,13 +299,13 @@ final class BookingAssignmentsTest extends TestCase
             'publishLocalPress' => true,
             'publishNoticeBoard' => true,
         ];
-        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'rentalStatus' => RentalStatus::Requested, ...$everything]));
+        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'rentalStatus' => $this->catalogId(RentalStatus::Requested), 'externalPartyName' => 'Familie Huber', ...$everything]));
         self::assertSame([[], [], []], [$rental->contributors, $rental->roles, $rental->services]);
         self::assertSame([true, true, true], [$rental->publishWebsite, $rental->publishLocalPress, $rental->publishNoticeBoard]);
 
         $beamer = $this->app->make(ResourceCatalog::class)->addEquipment(new EquipmentDetails('Beamer'));
         self::assertIsInt($beamer);
-        $blocked = $this->created($this->draft(['kind' => BookingKind::BlockedPeriod, 'blockReason' => BlockReason::Repair, 'equipment' => [$beamer], ...$everything]));
+        $blocked = $this->created($this->draft(['kind' => BookingKind::BlockedPeriod, 'blockReason' => $this->catalogId(BlockReason::Repair), 'equipment' => [$beamer], ...$everything]));
         self::assertSame([[], [], []], [$blocked->contributors, $blocked->roles, $blocked->services]);
         self::assertSame([false, false, false], [$blocked->publishWebsite, $blocked->publishLocalPress, $blocked->publishNoticeBoard], 'A blocked period is never published.');
     }

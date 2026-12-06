@@ -18,7 +18,8 @@ use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
 
 /**
- * The role and service catalogs of the current tenant (ADR-0049). The defaults are written the first
+ * The role, service, block reason and rental status catalogs of the current tenant (ADR-0049,
+ * ADR-0057). The defaults are written the first
  * time a catalog is read or changed; their unique keys keep a second writer from doubling them.
  * Every change runs in a transaction and is audited in it (ADR-0035).
  */
@@ -48,6 +49,15 @@ final readonly class CatalogTable implements BookingCatalogs
     public function addService(string $name, ServiceCarries $carries): int|CatalogProblem
     {
         return $this->add(CatalogKind::Service, $name, ['carries' => $carries->value]);
+    }
+
+    public function addEntry(CatalogKind $kind, string $name): int|CatalogProblem
+    {
+        if ($kind !== CatalogKind::BlockReason && $kind !== CatalogKind::RentalStatus) {
+            throw new InvalidArgumentException("Entries of {$kind->value} are added on their own.");
+        }
+
+        return $this->add($kind, $name, []);
     }
 
     public function rename(CatalogKind $kind, int $id, string $name): ?CatalogProblem
@@ -84,15 +94,21 @@ final readonly class CatalogTable implements BookingCatalogs
         });
     }
 
-    public function setActive(CatalogKind $kind, int $id, bool $active): void
+    public function setActive(CatalogKind $kind, int $id, bool $active): ?CatalogProblem
     {
         $this->defaults($kind);
-        $this->db()->transaction(function () use ($kind, $id, $active): void {
+
+        return $this->db()->transaction(function () use ($kind, $id, $active): ?CatalogProblem {
             $row = $this->row($kind, $id);
+            if (! $active && $kind === CatalogKind::RentalStatus && $row['default_key'] === CatalogDefaults::RELEASED) {
+                return CatalogProblem::Needed;
+            }
             if ((bool) $row['active'] !== $active) {
                 $this->db()->table(self::table($kind))->where('id', $id)->update(['active' => $active, 'updated_at' => $this->clock->now()]);
                 $this->audit->record('catalogs.'.$kind->value.($active ? '-reactivated' : '-deactivated'), $kind->value, $id);
             }
+
+            return null;
         });
     }
 
@@ -139,7 +155,12 @@ final readonly class CatalogTable implements BookingCatalogs
     private function defaults(CatalogKind $kind): void
     {
         $table = self::table($kind);
-        $shipped = $kind === CatalogKind::Role ? array_fill_keys(CatalogDefaults::ROLES, []) : array_map(static fn (string $carries): array => ['carries' => $carries], CatalogDefaults::SERVICES);
+        $shipped = match ($kind) {
+            CatalogKind::Role => array_fill_keys(CatalogDefaults::ROLES, []),
+            CatalogKind::Service => array_map(static fn (string $carries): array => ['carries' => $carries], CatalogDefaults::SERVICES),
+            CatalogKind::BlockReason => array_fill_keys(CatalogDefaults::BLOCK_REASONS, []),
+            CatalogKind::RentalStatus => array_fill_keys(CatalogDefaults::RENTAL_STATUSES, []),
+        };
         if ($this->db()->table($table)->whereNotNull('default_key')->count() >= count($shipped)) {
             return;
         }
@@ -181,7 +202,12 @@ final readonly class CatalogTable implements BookingCatalogs
 
     private static function table(CatalogKind $kind): string
     {
-        return $kind === CatalogKind::Role ? 'roles' : 'services';
+        return match ($kind) {
+            CatalogKind::Role => 'roles',
+            CatalogKind::Service => 'services',
+            CatalogKind::BlockReason => 'block_reasons',
+            CatalogKind::RentalStatus => 'rental_statuses',
+        };
     }
 
     private function db(): ConnectionInterface

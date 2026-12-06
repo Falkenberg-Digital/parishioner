@@ -22,10 +22,14 @@ make up
 The first run creates `.env` with random local passwords, builds the image, installs the
 dependencies, builds the assets, migrates the central database and registers two development
 tenants (ADR-0031). Each tenant is reached by its own host name: tenant A at
-<http://tenant-a.localhost:8080>, tenant B at <http://tenant-b.localhost:8080> (sign in as
-username `test` or, as administrator, `admin`, both with password `parishioner-dev`, after `make shell` and
-`php artisan db:seed`). A host name that
-belongs to no tenant answers 404. The mail catcher runs at <http://localhost:8025>. Continuous integration
+<http://tenant-a.localhost:8080>, tenant B at <http://tenant-b.localhost:8080>. A host name that
+belongs to no tenant answers 404, `localhost:8080` too.
+
+To sign in the first time, run `make seed`: it adds the accounts `test` (a user) and `admin` (the
+tenant's administrator) to both tenants, both with the password `parishioner-dev`. Open
+<http://tenant-a.localhost:8080/login> and sign in as `admin`; at the first sign-in the
+administrator enrols a second factor with an authenticator app (ADR-0034). A tenant without seed
+data gets its first administrator from `php artisan accounts:create-administrator <tenant>`. The mail catcher runs at <http://localhost:8025>. Continuous integration
 runs exactly this block on a clean checkout (guardrail D6, `bin/readme-setup`).
 
 To run the gates, also check out the pinned catalog (needs read access to the catalog repository):
@@ -41,6 +45,7 @@ make check
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `make up` / `make down`                                                                     | Start or stop everything; data stays in the database volume                                     |
 | `make migrate` / `make fresh`                                                               | Migrate the central and every tenant database; `fresh` empties the tenant databases first       |
+| `make seed`                                                                                 | Add the development accounts `test` and `admin` (password `parishioner-dev`) to every tenant    |
 | `make shell`                                                                                | A shell in the application container                                                            |
 | `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                                     |
 | `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                                       |

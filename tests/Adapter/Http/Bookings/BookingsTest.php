@@ -12,6 +12,7 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
@@ -20,6 +21,7 @@ use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
 use App\Modules\Scheduling\Contracts\RoomGroupSummary;
@@ -28,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use IntlDateFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -38,6 +41,7 @@ use Tests\TestCase;
 #[CoversClass(AuditController::class)]
 final class BookingsTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private int $martin;
@@ -47,6 +51,8 @@ final class BookingsTest extends TestCase
     private int $anna;
 
     private int $saal;
+
+    private int $foyer;
 
     protected function setUp(): void
     {
@@ -67,6 +73,9 @@ final class BookingsTest extends TestCase
         $saal = $catalog->addRoom(new RoomDetails($building, $group, 'STM-SAAL', 'Saal'));
         self::assertIsInt($saal);
         $this->saal = $saal;
+        $foyer = $catalog->addRoom(new RoomDetails($building, $group, 'STM-NEB', 'Nebenraum'));
+        self::assertIsInt($foyer);
+        $this->foyer = $foyer;
     }
 
     /** @param list<Grant> $grants */
@@ -186,7 +195,7 @@ final class BookingsTest extends TestCase
         $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page
             ->component('bookings/BookingForm')
             ->where('booking', null)
-            ->where('kinds', ['event', 'rental', 'blocked_period'])
+            ->where('kinds', ['event', 'rental'])
             ->where('statuses', ['planned', 'confirmed', 'cancelled'])
             ->where('people', fn ($people): bool => collect($people)->contains(['id' => $this->anna, 'name' => 'Anna Muster']))
             ->where('rooms.0', ['id' => $this->saal, 'name' => 'STM-SAAL Saal'])
@@ -373,21 +382,40 @@ final class BookingsTest extends TestCase
     #[Requirement('FR-EVT-002')]
     public function test_a_rental_and_a_blocked_period_are_created_with_their_own_fields(): void
     {
-        $this->actingAs($this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]));
+        $this->actingAs($this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::MaintainResources)]));
+        $requested = $this->catalogId(RentalStatus::Requested);
+        $renovation = $this->catalogId(BlockReason::Renovation);
 
-        $this->post(route('bookings.store'), ['kind' => 'rental', 'title' => 'Geburtstag', 'start' => '2026-12-19T10:00', 'duration' => 240, 'rental_status' => 'requested', 'external_party_name' => 'Familie Huber', 'external_party_contact' => 'Tel.', 'parishes' => [$this->baden]])->assertSessionHasNoErrors();
-        $this->post(route('bookings.store'), ['kind' => 'blocked_period', 'title' => 'Umbau', 'start' => '2027-01-04T00:00', 'end' => '2027-01-10T00:00', 'block_reason' => 'renovation', 'block_note' => 'Boden', 'rooms' => [$this->saal]])->assertSessionHasNoErrors();
+        $this->post(route('bookings.store'), ['kind' => 'rental', 'title' => 'Geburtstag', 'start' => '2026-12-19T10:00', 'duration' => 240, 'rental_status' => $requested, 'external_party_name' => 'Familie Huber', 'external_party_contact' => 'Tel.', 'parishes' => [$this->baden]])->assertSessionHasNoErrors();
+        $this->post(route('bookings.store'), ['kind' => 'blocked_period', 'title' => 'Umbau', 'start' => '2027-01-04T00:00', 'end' => '2027-01-10T00:00', 'block_reason' => $renovation, 'block_note' => 'Boden', 'rooms' => [$this->saal]])->assertSessionHasNoErrors();
 
         [$rental, $blocked] = $this->bookings()->all();
         self::assertSame(['Familie Huber', '2026-12-19 13:00'], [$rental->externalPartyName, $rental->endsAt->format('Y-m-d H:i')]);
         self::assertSame(['Boden', []], [$blocked->blockNote, $blocked->parishes]);
 
         $this->get(route('bookings.show', $rental->id))->assertInertia(fn (Assert $page) => $page
-            ->where('booking.rentalStatus', 'requested')
+            ->where('booking.rentalStatus', ['key' => 'requested', 'name' => __('catalogs.default.rental_status.requested')])
             ->where('booking.externalPartyContact', 'Tel.'));
         $this->get(route('bookings.edit', $blocked->id))->assertInertia(fn (Assert $page) => $page
-            ->where('booking.block_reason', 'renovation')
+            ->where('booking.block_reason', $renovation)
             ->where('booking.rooms', [$this->saal]));
+    }
+
+    #[Requirement('FR-BKG-028')]
+    #[Requirement('FR-BKG-025')]
+    public function test_a_maintainer_of_resources_creates_one_blocked_period_per_target(): void
+    {
+        $foyer = $this->foyer;
+        $this->actingAs($this->account([new Grant(Permission::MaintainResources)]));
+
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->where('kinds', ['blocked_period']));
+        $this->post(route('bookings.store'), ['kind' => 'blocked_period', 'title' => 'Reinigung', 'start' => '2027-01-04T08:00', 'end' => '2027-01-04T12:00', 'block_reason' => $this->catalogId(BlockReason::Cleaning), 'rooms' => [$this->saal, $foyer]])
+            ->assertRedirect(route('bookings.index'))
+            ->assertInertiaFlash('toast.message', __('bookings.blocked_created', ['count' => '2']));
+        self::assertSame([[$this->saal], [$foyer]], array_map(static fn ($booking): array => $booking->rooms, $this->bookings()->all()));
+
+        $this->post(route('bookings.store'), ['kind' => 'rental', 'title' => 'Geburtstag', 'start' => '2026-12-19T10:00', 'duration' => 60, 'rental_status' => $this->catalogId(RentalStatus::Requested), 'external_party_name' => 'Familie Huber', 'parishes' => [$this->martin]])
+            ->assertSessionHasErrors('parishes');
     }
 
     public function test_a_booking_by_an_account_that_was_deleted_names_no_one(): void

@@ -13,6 +13,7 @@
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { approvalState, bookingState } from '@/lib/bookings';
+    import type { RentalStatus } from '@/lib/bookings';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import { create, show } from '@/routes/bookings';
@@ -24,7 +25,7 @@
         start: number;
         end: number;
         status: string | null;
-        rentalStatus: string | null;
+        rentalStatus: RentalStatus | null;
         parishes: string[];
         rooms: string[];
         roomApproval: string;
@@ -66,7 +67,7 @@
             </thead>
             <tbody class="divide-y divide-border">
                 {#each bookings as booking (booking.id)}
-                    {@const state = bookingState(booking)}
+                    {@const state = bookingState(booking, t)}
                     <tr data-test="booking">
                         <td class="py-2 pr-4 whitespace-nowrap">
                             {formatDateTime(booking.start, formatting())}
@@ -82,7 +83,7 @@
                         <td class="py-2 pr-4">{t(`bookings.kind.${booking.kind}`)}</td>
                         <td class="py-2 pr-4">
                             {#if state !== null}
-                                <StatusBadge label={t(state.label)} tone={state.tone} />
+                                <StatusBadge label={state.text} tone={state.tone} />
                             {/if}
                         </td>
                         <td class="py-2 pr-4">{booking.parishes.join(', ')}</td>

@@ -1121,11 +1121,77 @@
         "date": "2026-12-06",
         "source": "dc8f532b1eef972a"
     },
+    "audit.action.bookings.rental-released": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1695edde5f59c9b0"
+    },
     "audit.action.bookings.warnings-confirmed": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "a59a4de991b51e31"
+    },
+    "audit.action.catalogs.block_reason-added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6f29534f55b463f9"
+    },
+    "audit.action.catalogs.block_reason-deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1b6963cce5bede4c"
+    },
+    "audit.action.catalogs.block_reason-moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "803dd9f0f7378640"
+    },
+    "audit.action.catalogs.block_reason-reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "610b1ebaf6bac54c"
+    },
+    "audit.action.catalogs.block_reason-renamed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1d9c56fbec47cfa8"
+    },
+    "audit.action.catalogs.rental_status-added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5fc566ef404331ce"
+    },
+    "audit.action.catalogs.rental_status-deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f6716004e5576740"
+    },
+    "audit.action.catalogs.rental_status-moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a3829b92eab28799"
+    },
+    "audit.action.catalogs.rental_status-reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "56669ea7da34850f"
+    },
+    "audit.action.catalogs.rental_status-renamed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e2eae979b6056953"
     },
     "audit.action.catalogs.role-added": {
         "state": "machine",
@@ -1595,29 +1661,23 @@
         "date": "2026-12-06",
         "source": "3dc5e2eadb7c414d"
     },
-    "bookings.block_reason.cleaning": {
+    "bookings.block_target_hint": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "019f34ed2b1963f4"
+        "source": "ec79e83bb4843be2"
     },
-    "bookings.block_reason.other": {
+    "bookings.block_targets_hint": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "f97e9da0e3b879f0"
+        "source": "d0369c464fec52e8"
     },
-    "bookings.block_reason.renovation": {
+    "bookings.blocked_created": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "33e2827719c7d32d"
-    },
-    "bookings.block_reason.repair": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "1196b6c538ecc61a"
+        "source": "eb926beb0852df2d"
     },
     "bookings.by": {
         "state": "machine",
@@ -1847,6 +1907,12 @@
         "date": "2026-12-06",
         "source": "3ba7f6dad24d470c"
     },
+    "bookings.field.renter": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6a47b211054b304b"
+    },
     "bookings.field.responsible": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -2033,6 +2099,12 @@
         "date": "2026-12-06",
         "source": "43fb86b75a66094d"
     },
+    "bookings.problem.one_target": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ec79e83bb4843be2"
+    },
     "bookings.problem.required": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -2123,23 +2195,17 @@
         "date": "2026-12-06",
         "source": "4e833b2c42f1c113"
     },
-    "bookings.rental_status.confirmed": {
+    "bookings.renter_external": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "fe00b67b6dd1143f"
+        "source": "78ee46d13aa74bb6"
     },
-    "bookings.rental_status.released_for_invoicing": {
+    "bookings.renter_hint": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "90e63de510d5cc00"
-    },
-    "bookings.rental_status.requested": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "2d9e28289facab94"
+        "source": "cab86b420944e884"
     },
     "bookings.required": {
         "state": "machine",
@@ -2249,6 +2315,18 @@
         "date": "2026-12-06",
         "source": "0e04cd10f9afd7e5"
     },
+    "catalogs.add_block_reason": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b239cd9917416b5d"
+    },
+    "catalogs.add_rental_status": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4a57a186650a25eb"
+    },
     "catalogs.add_role": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -2266,6 +2344,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "838d61db3cd5261e"
+    },
+    "catalogs.block_reasons": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2be0b338a92ee0bc"
     },
     "catalogs.carries": {
         "state": "machine",
@@ -2296,6 +2380,54 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "4840a57222fc401c"
+    },
+    "catalogs.default.block_reason.cleaning": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "019f34ed2b1963f4"
+    },
+    "catalogs.default.block_reason.other": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f97e9da0e3b879f0"
+    },
+    "catalogs.default.block_reason.renovation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "33e2827719c7d32d"
+    },
+    "catalogs.default.block_reason.repair": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1196b6c538ecc61a"
+    },
+    "catalogs.default.rental_status.cancelled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d353a99eb4556847"
+    },
+    "catalogs.default.rental_status.confirmed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "fe00b67b6dd1143f"
+    },
+    "catalogs.default.rental_status.released_for_invoicing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "90e63de510d5cc00"
+    },
+    "catalogs.default.rental_status.requested": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2d9e28289facab94"
     },
     "catalogs.default.role.altar_server": {
         "state": "machine",
@@ -2386,6 +2518,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "386694b6ffdcc08b"
+    },
+    "catalogs.problem.needed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a0eccf7ad28f0eff"
+    },
+    "catalogs.rental_statuses": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d745a06b98978dfe"
     },
     "catalogs.roles": {
         "state": "machine",
@@ -3214,6 +3358,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "0c3221c11e3d834e"
+    },
+    "permission.rentals.release": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f336f8ba73a2bd08"
     },
     "permission.resources.maintain": {
         "state": "machine",

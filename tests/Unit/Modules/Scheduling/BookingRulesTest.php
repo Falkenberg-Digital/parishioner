@@ -155,11 +155,13 @@ final class BookingRulesTest extends TestCase
         yield 'a cancelled event' => ['event', 'cancelled', false];
         yield 'an event without a status' => ['event', null, false];
         yield 'a rental' => ['rental', null, true];
+        yield 'a cancelled rental' => ['rental', 'cancelled', false];
         yield 'a blocked period' => ['blocked_period', null, true];
     }
 
     #[DataProvider('occupancy')]
     #[Requirement('FR-BKG-014')]
+    #[Requirement('FR-BKG-029')]
     #[Requirement('FR-EVT-025')]
     public function test_what_holds_its_resources(string $kind, ?string $status, bool $occupies): void
     {

@@ -17,6 +17,7 @@
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { approvalState, bookingState } from '@/lib/bookings';
+    import type { RentalStatus } from '@/lib/bookings';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { formatBytes, formatDateTime, formatting } from '@/lib/format';
@@ -37,7 +38,8 @@
         status: string | null;
         organizer: { id: number; name: string } | null;
         contactInternalOnly: boolean;
-        rentalStatus: string | null;
+        rentalStatus: RentalStatus | null;
+        renter: string | null;
         externalPartyName: string | null;
         externalPartyContact: string | null;
         blockReason: string | null;
@@ -103,7 +105,7 @@
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
-    const state = $derived(bookingState(booking));
+    const state = $derived(bookingState(booking, t));
 </script>
 
 <AppHead title={booking.title} />
@@ -118,7 +120,7 @@
         <div class="flex flex-wrap items-center gap-2 text-sm">
             <span>{t(`bookings.kind.${booking.kind}`)}</span>
             {#if state !== null}
-                <StatusBadge label={t(state.label)} tone={state.tone} />
+                <StatusBadge label={state.text} tone={state.tone} />
             {/if}
             {#if booking.deletedAt !== null}
                 <StatusBadge label={t('bookings.deleted_state')} tone="danger" />
@@ -153,7 +155,7 @@
         </dl>
     </section>
 
-    {#if booking.organizer !== null || booking.externalPartyName !== null || booking.externalPartyContact !== null}
+    {#if booking.organizer !== null || booking.renter !== null || booking.externalPartyName !== null || booking.externalPartyContact !== null}
         <section aria-labelledby="people-heading" class="space-y-2">
             <h2 id="people-heading" class="text-base font-medium">{t('bookings.section.people')}</h2>
             <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
@@ -165,6 +167,10 @@
                             <span class="text-muted-foreground">({t('bookings.contact_internal_only')})</span>
                         {/if}
                     </dd>
+                {/if}
+                {#if booking.renter !== null}
+                    <dt class="text-muted-foreground">{t('bookings.field.renter')}</dt>
+                    <dd>{booking.renter}</dd>
                 {/if}
                 {#if booking.externalPartyName !== null}
                     <dt class="text-muted-foreground">{t('bookings.field.external_party_name')}</dt>
@@ -325,7 +331,7 @@
     {#if booking.blockReason !== null}
         <section aria-labelledby="block-heading" class="space-y-2">
             <h2 id="block-heading" class="text-base font-medium">{t('bookings.field.block_reason')}</h2>
-            <p class="text-sm">{t(`bookings.block_reason.${booking.blockReason}`)}</p>
+            <p class="text-sm">{booking.blockReason}</p>
             {#if booking.blockNote !== null}
                 <p class="text-sm whitespace-pre-line">{booking.blockNote}</p>
             {/if}

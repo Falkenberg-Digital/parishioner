@@ -44,6 +44,15 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('services/{service}', [CatalogsController::class, 'updateService'])->whereNumber('service')->name('services.update');
     Route::put('services/{service}/active', [CatalogsController::class, 'activateService'])->whereNumber('service')->name('services.activate');
     Route::post('services/{service}/move', [CatalogsController::class, 'moveService'])->whereNumber('service')->name('services.move');
+    // Block reasons and rental statuses (ADR-0057 items 3 and 4).
+    Route::post('block-reasons', [CatalogsController::class, 'storeBlockReason'])->name('block-reasons.store');
+    Route::patch('block-reasons/{blockReason}', [CatalogsController::class, 'updateBlockReason'])->whereNumber('blockReason')->name('block-reasons.update');
+    Route::put('block-reasons/{blockReason}/active', [CatalogsController::class, 'activateBlockReason'])->whereNumber('blockReason')->name('block-reasons.activate');
+    Route::post('block-reasons/{blockReason}/move', [CatalogsController::class, 'moveBlockReason'])->whereNumber('blockReason')->name('block-reasons.move');
+    Route::post('rental-statuses', [CatalogsController::class, 'storeRentalStatus'])->name('rental-statuses.store');
+    Route::patch('rental-statuses/{rentalStatus}', [CatalogsController::class, 'updateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.update');
+    Route::put('rental-statuses/{rentalStatus}/active', [CatalogsController::class, 'activateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.activate');
+    Route::post('rental-statuses/{rentalStatus}/move', [CatalogsController::class, 'moveRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.move');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');

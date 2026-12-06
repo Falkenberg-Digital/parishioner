@@ -9,7 +9,8 @@ use DateTimeImmutable;
 /**
  * A stored booking (ADR-0050). Instants are UTC; text that was not given is null. The fields of
  * other kinds are null or empty. Roles and services keep the order they were given in (ADR-0052). Each approval
- * holds one of the five states (ADR-0056 item 2).
+ * holds one of the five states (ADR-0056 item 2). A rental status and a block reason are catalog
+ * entries, and a renter a person of the directory (ADR-0057).
  */
 final readonly class Booking
 {
@@ -34,10 +35,10 @@ final readonly class Booking
         public ?EventStatus $status,
         public ?int $organizer,
         public bool $contactInternalOnly,
-        public ?RentalStatus $rentalStatus,
+        public ?int $rentalStatus,
         public ?string $externalPartyName,
         public ?string $externalPartyContact,
-        public ?BlockReason $blockReason,
+        public ?int $blockReason,
         public ?string $blockNote,
         public array $parishes,
         public array $rooms,
@@ -56,5 +57,6 @@ final readonly class Booking
         public bool $publishNoticeBoard = false,
         public ApprovalState $roomApproval = ApprovalState::NotRequired,
         public ApprovalState $equipmentApproval = ApprovalState::NotRequired,
+        public ?int $renter = null,
     ) {}
 }

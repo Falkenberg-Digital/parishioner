@@ -26,6 +26,7 @@ use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomDetails;
 use App\Modules\Scheduling\Domain\BookingRules;
+use App\Modules\Scheduling\Domain\CatalogDefaults;
 use App\Modules\Scheduling\Infrastructure\BookingTable;
 use App\Modules\Scheduling\Infrastructure\SlotsTaken;
 use App\Modules\Scheduling\Infrastructure\SlotTable;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -50,6 +52,7 @@ use Tests\TestCase;
 #[UsesClass(BookingRules::class)]
 final class BookingGuardTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private Bookings $bookings;
@@ -97,7 +100,7 @@ final class BookingGuardTest extends TestCase
         self::assertIsInt($beamer);
         $this->beamer = $beamer;
         $this->account = AccountFactory::new()->create()->id;
-        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings), new Grant(Permission::MaintainResources), new Grant(Permission::ReleaseRentals)]);
     }
 
     /** @param array<string, mixed> $changes */
@@ -116,14 +119,14 @@ final class BookingGuardTest extends TestCase
         ]);
     }
 
-    private function rental(RentalStatus $status, string $start = '2026-12-20 16:00', string $end = '2026-12-20 18:00'): BookingDraft
+    private function rental(RentalStatus|string $status, string $start = '2026-12-20 16:00', string $end = '2026-12-20 18:00'): BookingDraft
     {
-        return new BookingDraft(BookingKind::Rental, 'Geburtstag', $start, $end, rentalStatus: $status, parishes: [$this->martin], rooms: [$this->saal]);
+        return new BookingDraft(BookingKind::Rental, 'Geburtstag', $start, $end, rentalStatus: $this->catalogId($status), externalPartyName: 'Familie Huber', parishes: [$this->martin], rooms: [$this->saal]);
     }
 
     private function blocked(string $start = '2026-12-20 16:00', string $end = '2026-12-20 18:00'): BookingDraft
     {
-        return new BookingDraft(BookingKind::BlockedPeriod, 'Reinigung', $start, $end, blockReason: BlockReason::Cleaning, rooms: [$this->saal]);
+        return new BookingDraft(BookingKind::BlockedPeriod, 'Reinigung', $start, $end, blockReason: $this->catalogId(BlockReason::Cleaning), rooms: [$this->saal]);
     }
 
     private function saved(BookingDraft $draft): int
@@ -183,6 +186,7 @@ final class BookingGuardTest extends TestCase
         yield 'a requested rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Requested), true, false];
         yield 'a confirmed rental' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::Confirmed), true, false];
         yield 'a rental released for invoicing' => [static fn (self $test): BookingDraft => $test->rental(RentalStatus::ReleasedForInvoicing), true, false];
+        yield 'a cancelled rental' => [static fn (self $test): BookingDraft => $test->rental(CatalogDefaults::CANCELLED), false, false];
         yield 'a blocked period' => [static fn (self $test): BookingDraft => $test->blocked(), true, false];
     }
 

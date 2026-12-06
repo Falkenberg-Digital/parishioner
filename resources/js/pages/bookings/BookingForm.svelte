@@ -35,10 +35,11 @@
         status: string | null;
         organizer: number | null;
         contact_internal_only: boolean;
-        rental_status: string | null;
+        rental_status: number | null;
+        renter: number | null;
         external_party_name: string;
         external_party_contact: string;
-        block_reason: string | null;
+        block_reason: number | null;
         block_note: string;
         parishes: number[];
         rooms: number[];
@@ -74,8 +75,8 @@
         services: Entry[];
         kinds: string[];
         statuses: string[];
-        rentalStatuses: string[];
-        blockReasons: string[];
+        rentalStatuses: Entry[];
+        blockReasons: Entry[];
         limits: Record<string, number>;
     } = $props();
 
@@ -83,7 +84,7 @@
     const warnings = $derived(((page.flash as { warnings?: Warning[] } | undefined)?.warnings ?? []) as Warning[]);
 
     // The kind of a new booking is chosen here; a stored booking keeps its kind (FR-EVT-002).
-    let chosenKind = $state('event');
+    let chosenKind = $state(untrack(() => kinds[0] ?? 'event'));
     const kind = $derived(booking?.kind ?? chosenKind);
     const title = $derived(booking === null ? t('bookings.create') : t('bookings.edit'));
     const form = $derived(
@@ -366,12 +367,34 @@
                         {t('bookings.field.rental_status')}
                         <span class="text-muted-foreground"> ({t('bookings.required')})</span>
                     </Label>
-                    <select id="booking-rental-status" name="rental_status" value={booking?.rental_status ?? 'requested'} class={field}>
-                        {#each rentalStatuses as option (option)}
-                            <option value={option}>{t(`bookings.rental_status.${option}`)}</option>
+                    <select
+                        id="booking-rental-status"
+                        name="rental_status"
+                        value={String(booking?.rental_status ?? rentalStatuses.find((option) => option.key === 'requested')?.id ?? '')}
+                        class={field}
+                    >
+                        {#each rentalStatuses as option (option.id)}
+                            <option value={String(option.id)}>{option.name}</option>
                         {/each}
                     </select>
                     <InputError message={errors.rental_status} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="booking-renter">{t('bookings.field.renter')}</Label>
+                    <select
+                        id="booking-renter"
+                        name="renter"
+                        value={booking?.renter === null || booking === null ? '' : String(booking.renter)}
+                        aria-describedby="booking-renter-hint"
+                        class={field}
+                    >
+                        <option value="">{t('bookings.renter_external')}</option>
+                        {#each people as person (person.id)}
+                            <option value={String(person.id)}>{person.name}</option>
+                        {/each}
+                    </select>
+                    <p id="booking-renter-hint" class="text-sm text-muted-foreground">{t('bookings.renter_hint')}</p>
+                    <InputError message={errors.renter} />
                 </div>
                 {@render text('external_party_name', t('bookings.field.external_party_name'), booking?.external_party_name ?? '', limits.partyName, errors.external_party_name)}
                 {@render area('external_party_contact', t('bookings.field.external_party_contact'), booking?.external_party_contact ?? '', limits.partyContact, errors.external_party_contact)}
@@ -381,14 +404,20 @@
                         {t('bookings.field.block_reason')}
                         <span class="text-muted-foreground"> ({t('bookings.required')})</span>
                     </Label>
-                    <select id="booking-block-reason" name="block_reason" value={booking?.block_reason ?? 'other'} class={field}>
-                        {#each blockReasons as option (option)}
-                            <option value={option}>{t(`bookings.block_reason.${option}`)}</option>
+                    <select
+                        id="booking-block-reason"
+                        name="block_reason"
+                        value={String(booking?.block_reason ?? blockReasons[0]?.id ?? '')}
+                        class={field}
+                    >
+                        {#each blockReasons as option (option.id)}
+                            <option value={String(option.id)}>{option.name}</option>
                         {/each}
                     </select>
                     <InputError message={errors.block_reason} />
                 </div>
                 {@render area('block_note', t('bookings.field.block_note'), booking?.block_note ?? '', limits.blockNote, errors.block_note)}
+                <p class="text-sm text-muted-foreground">{booking === null ? t('bookings.block_targets_hint') : t('bookings.block_target_hint')}</p>
             {/if}
 
             {#if kind !== 'blocked_period'}

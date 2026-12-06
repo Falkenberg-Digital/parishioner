@@ -12,7 +12,6 @@ use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\ApprovalState;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\AvailabilityQuery;
-use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
@@ -26,10 +25,10 @@ use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\Obstacle;
-use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Domain\BookingRights;
 use App\Modules\Scheduling\Domain\BookingRules;
+use App\Modules\Scheduling\Domain\CatalogDefaults;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
@@ -105,10 +104,10 @@ final readonly class BookingTable implements Bookings
             return $values;
         }
         [$row, $links] = $values;
-        foreach ($links['parishes'] === [] ? [null] : $links['parishes'] as $parish) {
-            if (! $this->permissions->allows($account, Permission::CreateBookings, $parish)) {
-                return new BookingProblems(['parishes' => BookingProblem::NotPermitted]);
-            }
+        $refusal = $this->mayCreateThis($draft->kind, $links['parishes'], $account) ? null : ($draft->kind === BookingKind::BlockedPeriod ? 'kind' : 'parishes');
+        $refusal ??= $this->releaseRefused($row, null, $account) ? 'rental_status' : null;
+        if ($refusal !== null) {
+            return new BookingProblems([$refusal => BookingProblem::NotPermitted]);
         }
 
         $warnings = $this->warnings($draft->kind, $row, $links, null, $draft->confirmed);
@@ -118,27 +117,152 @@ final readonly class BookingTable implements Bookings
 
         try {
             return $this->db()->transaction(function () use ($row, $links, $account, $draft, $warnings): int {
-                if (BookingRules::occupies($draft->kind->value, self::optional($row['status']))) {
-                    $this->slots->lock($links['rooms']);
-                }
-                $now = $this->now();
-                $id = self::int($this->db()->table('bookings')->insertGetId($row + [
-                    'kind' => $draft->kind->value,
-                    'created_by' => $account,
-                    'created_at' => $now,
-                    'last_changed_by' => $account,
-                    'last_changed_at' => $now,
-                ]));
-                $this->link($id, $links);
-                $this->approvals->start($id, $draft->kind, $links['rooms'], $links['equipment']);
-                $this->guard($id, $draft->kind, $row, $links);
-                $this->confirmed($id, $warnings);
+                $ids = array_map(fn (array $target): int => $this->insert($draft->kind, $row, $target, $account), self::targets($draft->kind, $links));
+                $this->confirmed($ids[0], $warnings);
+                $this->released($ids, $row, null);
 
-                return $id;
+                return $ids[0];
             });
         } catch (SlotsTaken $taken) {
             return $taken->problems();
         }
+    }
+
+    /**
+     * Writes one new booking with its links, approvals and slots.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     */
+    private function insert(BookingKind $kind, array $row, array $links, int $account): int
+    {
+        if (BookingRules::occupies($kind->value, $this->holding($row))) {
+            $this->slots->lock($links['rooms']);
+        }
+        $now = $this->now();
+        $id = self::int($this->db()->table('bookings')->insertGetId($row + [
+            'kind' => $kind->value,
+            'created_by' => $account,
+            'created_at' => $now,
+            'last_changed_by' => $account,
+            'last_changed_at' => $now,
+        ]));
+        $this->link($id, $links);
+        $this->approvals->start($id, $kind, $links['rooms'], $links['equipment']);
+        $this->guard($id, $kind, $row, $links);
+
+        return $id;
+    }
+
+    /**
+     * The links of each booking a draft creates: a blocked period with several targets becomes one
+     * blocked period per target (ADR-0057 item 2); anything else is one booking.
+     *
+     * @param  Links  $links
+     * @return non-empty-list<Links>
+     */
+    private static function targets(BookingKind $kind, array $links): array
+    {
+        if ($kind !== BookingKind::BlockedPeriod || count($links['rooms']) + count($links['equipment']) < 2) {
+            return [$links];
+        }
+
+        $each = [];
+        foreach ($links['rooms'] as $room) {
+            $each[] = ['rooms' => [$room], 'equipment' => []] + $links;
+        }
+        foreach ($links['equipment'] as $piece) {
+            $each[] = ['rooms' => [], 'equipment' => [$piece]] + $links;
+        }
+
+        return $each === [] ? [$links] : $each;
+    }
+
+    /**
+     * Whether the account may create a booking of the kind in these parishes: a blocked period needs
+     * the maintenance of resources (ADR-0057 item 1), anything else the creation of bookings in every
+     * parish (ADR-0051 item 1).
+     *
+     * @param  list<int>  $parishes
+     */
+    private function mayCreateThis(BookingKind $kind, array $parishes, int $account): bool
+    {
+        if ($kind === BookingKind::BlockedPeriod) {
+            return $this->permissions->allows($account, Permission::MaintainResources);
+        }
+        foreach ($parishes === [] ? [null] : $parishes as $parish) {
+            if (! $this->permissions->allows($account, Permission::CreateBookings, $parish)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a save sets a rental to released for invoicing, or takes it back, without the
+     * permission to release rentals (ADR-0057 item 5).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function releaseRefused(array $row, ?Booking $current, int $account): bool
+    {
+        $released = $this->releasedStatus();
+        $now = self::optionalInt($row['rental_status_id'] ?? null) === $released;
+        $before = $current !== null && $current->rentalStatus === $released;
+
+        return $now !== $before && ! $this->permissions->allows($account, Permission::ReleaseRentals);
+    }
+
+    /**
+     * Audits each rental the save released for invoicing (FR-BKG-031 criterion 2); keeping a
+     * released rental released records nothing.
+     *
+     * @param  list<int>  $ids
+     * @param  array<string, mixed>  $row
+     */
+    private function released(array $ids, array $row, ?Booking $current): void
+    {
+        $released = $this->releasedStatus();
+        if (self::optionalInt($row['rental_status_id'] ?? null) !== $released || $current?->rentalStatus === $released) {
+            return;
+        }
+        foreach ($ids as $id) {
+            $this->audit->record('bookings.rental-released', 'booking', $id, ['rental_status' => $current?->rentalStatus], ['rental_status' => $released]);
+        }
+    }
+
+    /** The catalog entry of a shipped rental status. */
+    private function rentalStatus(string $key): ?int
+    {
+        foreach ($this->catalogs->entries(CatalogKind::RentalStatus) as $entry) {
+            if ($entry->key === $key) {
+                return $entry->id;
+            }
+        }
+
+        return null;
+    }
+
+    private function releasedStatus(): ?int
+    {
+        return $this->rentalStatus(CatalogDefaults::RELEASED);
+    }
+
+    /**
+     * The status a row holds its resources by: an event's status, `cancelled` for a cancelled
+     * rental (ADR-0057 item 4), otherwise none.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function holding(array $row): ?string
+    {
+        $rental = self::optionalInt($row['rental_status_id'] ?? null);
+        if ($rental !== null && $rental === $this->rentalStatus(CatalogDefaults::CANCELLED)) {
+            return EventStatus::Cancelled->value;
+        }
+
+        return self::optional($row['status'] ?? null);
     }
 
     public function update(int $id, BookingDraft $draft, int $account): ?BookingProblems
@@ -158,7 +282,14 @@ final readonly class BookingTable implements Bookings
             return new BookingProblems(['parishes' => BookingProblem::NotPermitted]);
         }
 
-        $moved = self::stamp($row) !== [$current->startsAt->format(self::FORMAT), $current->endsAt->format(self::FORMAT), $current->status?->value]
+        if ($current->kind === BookingKind::BlockedPeriod && count($links['rooms']) + count($links['equipment']) > 1) {
+            return new BookingProblems(['rooms' => BookingProblem::OneTarget]);
+        }
+        if ($this->releaseRefused($row, $current, $account)) {
+            return new BookingProblems(['rental_status' => BookingProblem::NotPermitted]);
+        }
+
+        $moved = $this->stamp($row) !== [$current->startsAt->format(self::FORMAT), $current->endsAt->format(self::FORMAT), $this->holding(['status' => $current->status?->value, 'rental_status_id' => $current->rentalStatus])]
             || $current->rooms !== $links['rooms'] || $current->equipment !== $links['equipment'];
         $warnings = $moved ? $this->warnings($current->kind, $row, $links, $current->id, $draft->confirmed) : [];
         if ($warnings instanceof BookingProblems) {
@@ -169,6 +300,7 @@ final readonly class BookingTable implements Bookings
             $this->db()->transaction(function () use ($current, $row, $links, $account, $warnings): void {
                 $this->save($current, $row, $links, $account);
                 $this->confirmed($current->id, $warnings);
+                $this->released([$current->id], $row, $current);
             });
         } catch (SlotsTaken $taken) {
             return $taken->problems();
@@ -187,7 +319,7 @@ final readonly class BookingTable implements Bookings
     private function save(Booking $current, array $row, array $links, int $account): void
     {
         $id = $current->id;
-        if (BookingRules::occupies($current->kind->value, self::optional($row['status']))) {
+        if (BookingRules::occupies($current->kind->value, $this->holding($row))) {
             $this->slots->lock($links['rooms']);
         }
         $stored = get_object_vars($this->db()->table('bookings')->where('id', $id)->lockForUpdate()->first() ?? (object) []);
@@ -206,7 +338,7 @@ final readonly class BookingTable implements Bookings
             }
             $this->link($id, $links);
         }
-        $moved = array_intersect_key($changed, ['starts_at' => true, 'ends_at' => true, 'status' => true]) !== [];
+        $moved = array_intersect_key($changed, ['starts_at' => true, 'ends_at' => true, 'status' => true, 'rental_status_id' => true]) !== [];
         if ($moved || $storedLinks['rooms'] !== $links['rooms'] || $storedLinks['equipment'] !== $links['equipment']) {
             $this->guard($id, $current->kind, $row, $links);
         }
@@ -236,7 +368,7 @@ final readonly class BookingTable implements Bookings
             $links['rooms'],
             $links['equipment'],
             $kind,
-            EventStatus::tryFrom(self::text($row['status'] ?? null)),
+            EventStatus::tryFrom($this->holding($row) ?? ''),
             $excluding,
         ));
         $warnings = array_values(array_filter($obstacles, static fn (Obstacle $obstacle): bool => $obstacle->type->isWarning()));
@@ -261,14 +393,14 @@ final readonly class BookingTable implements Bookings
     }
 
     /**
-     * The start, end and status of a stored row.
+     * The start, end and the status a row holds its resources by.
      *
      * @param  array<string, mixed>  $row
      * @return array{string, string, ?string}
      */
-    private static function stamp(array $row): array
+    private function stamp(array $row): array
     {
-        return [self::text($row['starts_at'] ?? null), self::text($row['ends_at'] ?? null), self::optional($row['status'] ?? null)];
+        return [self::text($row['starts_at'] ?? null), self::text($row['ends_at'] ?? null), $this->holding($row)];
     }
 
     /**
@@ -281,7 +413,7 @@ final readonly class BookingTable implements Bookings
     {
         $conflicts = $this->slots->hold(
             $id,
-            BookingRules::occupies($kind->value, self::optional($row['status'] ?? null)),
+            BookingRules::occupies($kind->value, $this->holding($row)),
             self::text($row['starts_at'] ?? null),
             self::text($row['ends_at'] ?? null),
             $links['rooms'],
@@ -315,6 +447,12 @@ final readonly class BookingTable implements Bookings
 
     public function access(Booking $booking, int $account): BookingAccess
     {
+        if ($booking->kind === BookingKind::BlockedPeriod) {
+            // Blocked periods belong to the maintenance of resources (ADR-0057 item 1).
+            $maintain = $booking->deletedAt === null && $this->permissions->allows($account, Permission::MaintainResources);
+
+            return new BookingAccess($maintain, $maintain, $maintain || $this->permissions->allows($account, Permission::AdministerTenant), $maintain ? null : Permission::MaintainResources);
+        }
         $reaches = fn (Permission $permission): bool => $this->reaches($account, $permission, $booking->parishes);
         $person = $this->accounts->find($account)?->personId;
         $own = $booking->createdBy === $account || ($booking->organizer !== null && $booking->organizer === $person);
@@ -336,16 +474,20 @@ final readonly class BookingTable implements Bookings
 
     public function mayCreate(int $account): bool
     {
-        if ($this->permissions->allows($account, Permission::CreateBookings)) {
-            return true;
-        }
+        return $this->creatableKinds($account) !== [];
+    }
+
+    public function creatableKinds(int $account): array
+    {
+        $bookings = $this->permissions->allows($account, Permission::CreateBookings);
         foreach ($this->parishes->all() as $parish) {
-            if ($parish->active && $this->permissions->allows($account, Permission::CreateBookings, $parish->id)) {
-                return true;
-            }
+            $bookings = $bookings || ($parish->active && $this->permissions->allows($account, Permission::CreateBookings, $parish->id));
         }
 
-        return false;
+        return array_values(array_filter(
+            BookingKind::cases(),
+            fn (BookingKind $kind): bool => $kind === BookingKind::BlockedPeriod ? $this->permissions->allows($account, Permission::MaintainResources) : $bookings,
+        ));
     }
 
     /**
@@ -378,10 +520,11 @@ final readonly class BookingTable implements Bookings
             'status' => $event ? ($draft->status ?? EventStatus::Confirmed)->value : null,
             'organizer_person_id' => $event ? $draft->organizer : null,
             'contact_internal_only' => $event && $draft->contactInternalOnly,
-            'rental_status' => $rental ? $draft->rentalStatus?->value : null,
+            'rental_status_id' => $rental ? $draft->rentalStatus : null,
+            'renter_person_id' => $rental ? $draft->renter : null,
             'external_party_name' => $rental ? $text('external_party_name', BookingRules::line($draft->externalPartyName, BookingRules::PARTY_NAME_LENGTH), false) : null,
             'external_party_contact' => $rental ? $text('external_party_contact', BookingRules::text($draft->externalPartyContact, BookingRules::PARTY_CONTACT_LENGTH), false) : null,
-            'block_reason' => $blocked ? $draft->blockReason?->value : null,
+            'block_reason_id' => $blocked ? $draft->blockReason : null,
             'block_note' => $blocked ? $text('block_note', BookingRules::text($draft->blockNote, BookingRules::BLOCK_NOTE_LENGTH), false) : null,
             'publish_website' => ! $blocked && $draft->publishWebsite,
             'publish_local_press' => ! $blocked && $draft->publishLocalPress,
@@ -403,11 +546,14 @@ final readonly class BookingTable implements Bookings
         } elseif ($event && $draft->organizer !== $current?->organizer && $this->people->displayName($draft->organizer) === null) {
             $problems['organizer'] = BookingProblem::UnknownPerson;
         }
-        if ($rental && $draft->rentalStatus === null) {
-            $problems['rental_status'] = BookingProblem::Required;
+        if ($rental) {
+            $problems += array_filter([
+                'rental_status' => $this->entryProblem(CatalogKind::RentalStatus, $draft->rentalStatus, $current?->rentalStatus),
+                'renter' => $this->renterProblem($draft, $row, $current),
+            ]);
         }
-        if ($blocked && $draft->blockReason === null) {
-            $problems['block_reason'] = BookingProblem::Required;
+        if ($blocked) {
+            $problems += array_filter(['block_reason' => $this->entryProblem(CatalogKind::BlockReason, $draft->blockReason, $current?->blockReason)]);
         }
         $links = [
             'parishes' => self::ids($draft->parishes),
@@ -434,6 +580,39 @@ final readonly class BookingTable implements Bookings
         }
 
         return new BookingProblems($problems);
+    }
+
+    /**
+     * The problem of a rental status or block reason: none given, not in the catalog, or deactivated
+     * and not held by the booking (ADR-0057 items 3 and 4).
+     */
+    private function entryProblem(CatalogKind $kind, ?int $chosen, ?int $held): ?BookingProblem
+    {
+        if ($chosen === null) {
+            return BookingProblem::Required;
+        }
+        foreach ($this->catalogs->entries($kind) as $entry) {
+            if ($entry->id === $chosen) {
+                return $entry->active || $chosen === $held ? null : BookingProblem::InactiveEntry;
+            }
+        }
+
+        return BookingProblem::UnknownEntry;
+    }
+
+    /**
+     * The problem of a rental's renter: a person of the directory or an external party name is
+     * required (ADR-0057 item 6).
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function renterProblem(BookingDraft $draft, array $row, ?Booking $current): ?BookingProblem
+    {
+        if ($draft->renter === null) {
+            return ($row['external_party_name'] ?? null) === null ? BookingProblem::Required : null;
+        }
+
+        return $draft->renter !== $current?->renter && $this->people->displayName($draft->renter) === null ? BookingProblem::UnknownPerson : null;
     }
 
     /**
@@ -653,10 +832,10 @@ final readonly class BookingTable implements Bookings
                 EventStatus::tryFrom(self::text($row['status'])),
                 self::optionalInt($row['organizer_person_id']),
                 (bool) $row['contact_internal_only'],
-                RentalStatus::tryFrom(self::text($row['rental_status'])),
+                self::optionalInt($row['rental_status_id']),
                 self::optional($row['external_party_name']),
                 self::optional($row['external_party_contact']),
-                BlockReason::tryFrom(self::text($row['block_reason'])),
+                self::optionalInt($row['block_reason_id']),
                 self::optional($row['block_note']),
                 $links['parishes'][$id] ?? [],
                 $links['rooms'][$id] ?? [],
@@ -675,6 +854,7 @@ final readonly class BookingTable implements Bookings
                 (bool) $row['publish_notice_board'],
                 ApprovalState::from(self::text($row['room_approval'])),
                 ApprovalState::from(self::text($row['equipment_approval'])),
+                self::optionalInt($row['renter_person_id']),
             );
         }, $rows);
     }

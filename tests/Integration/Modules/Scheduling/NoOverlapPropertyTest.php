@@ -29,6 +29,7 @@ use Eris\Generators;
 use Eris\TestTrait;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\PropertyRuns;
 use Tests\Support\Requirement;
@@ -44,6 +45,7 @@ use Tests\TestCase;
 #[CoversClass(BookingTable::class)]
 final class NoOverlapPropertyTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
     use TestTrait;
 
@@ -81,7 +83,7 @@ final class NoOverlapPropertyTest extends TestCase
         self::assertIsInt($beamer);
         $this->beamer = $beamer;
         $this->account = AccountFactory::new()->create()->id;
-        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+        $this->app->make(Permissions::class)->replace($this->account, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings), new Grant(Permission::MaintainResources)]);
     }
 
     #[Requirement('FR-BKG-014')]
@@ -147,8 +149,8 @@ final class NoOverlapPropertyTest extends TestCase
 
         $fields = match ($kind) {
             0, 1, 2 => ['kind' => BookingKind::Event, 'title' => 'Anlass', 'status' => [EventStatus::Confirmed, EventStatus::Planned, EventStatus::Cancelled][$kind], 'organizer' => $this->anna, 'parishes' => [$this->martin]],
-            3, 4 => ['kind' => BookingKind::Rental, 'title' => 'Vermietung', 'rentalStatus' => $kind === 3 ? RentalStatus::Requested : RentalStatus::Confirmed, 'parishes' => [$this->martin]],
-            default => ['kind' => BookingKind::BlockedPeriod, 'title' => 'Sperre', 'blockReason' => BlockReason::Repair],
+            3, 4 => ['kind' => BookingKind::Rental, 'title' => 'Vermietung', 'rentalStatus' => $this->catalogId($kind === 3 ? RentalStatus::Requested : RentalStatus::Confirmed), 'externalPartyName' => 'Familie Huber', 'parishes' => [$this->martin]],
+            default => ['kind' => BookingKind::BlockedPeriod, 'title' => 'Sperre', 'blockReason' => $this->catalogId(BlockReason::Repair)],
         };
 
         return new BookingDraft(...[...$fields, 'start' => $start, 'end' => $end, ...$named]);

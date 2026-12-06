@@ -8,7 +8,8 @@ use DateTimeImmutable;
 
 /**
  * A question for availability (FR-BKG-013): a span, the rooms and equipment, the kind and status the
- * booking would have, and the booking being edited, which is left out of the answer.
+ * booking would have (a cancelled rental asks with the status cancelled, ADR-0057 item 4), and the
+ * booking being edited, which is left out of the answer.
  */
 final readonly class AvailabilityQuery
 {

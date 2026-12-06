@@ -53,6 +53,9 @@ logs: ## Follow the logs of every container
 migrate: ## Migrate the central database and every tenant database as the migration user
 	$(EXEC) php artisan platform:migrate
 
+seed: ## Add the development sign-in accounts test and admin (password parishioner-dev) to every tenant
+	$(EXEC) php artisan db:seed
+
 fresh: ## Drop and recreate the tables of every development tenant database
 	$(EXEC) php artisan platform:migrate --fresh
 

@@ -2,50 +2,53 @@ import { describe, expect, it } from 'vitest';
 import { approvalState, bookingState } from './bookings';
 
 describe('bookingState @FR-EVT-009', () => {
+    const translate = (key: string) => `[${key}]`;
+
     it('names the status of an event as text with a tone', () => {
-        expect(bookingState({ status: 'planned', rentalStatus: null })).toEqual(
-            {
-                label: 'bookings.status.planned',
-                tone: 'info',
-            },
-        );
         expect(
-            bookingState({ status: 'confirmed', rentalStatus: null }),
-        ).toEqual({
-            label: 'bookings.status.confirmed',
-            tone: 'success',
-        });
+            bookingState({ status: 'planned', rentalStatus: null }, translate),
+        ).toEqual({ text: '[bookings.status.planned]', tone: 'info' });
         expect(
-            bookingState({ status: 'cancelled', rentalStatus: null }),
-        ).toEqual({
-            label: 'bookings.status.cancelled',
-            tone: 'neutral',
-        });
+            bookingState(
+                { status: 'confirmed', rentalStatus: null },
+                translate,
+            ),
+        ).toEqual({ text: '[bookings.status.confirmed]', tone: 'success' });
         expect(
-            bookingState({ status: 'other', rentalStatus: null })?.tone,
+            bookingState(
+                { status: 'cancelled', rentalStatus: null },
+                translate,
+            ),
+        ).toEqual({ text: '[bookings.status.cancelled]', tone: 'neutral' });
+        expect(
+            bookingState({ status: 'other', rentalStatus: null }, translate)
+                ?.tone,
         ).toBe('neutral');
     });
 
-    it('names the status of a rental, and nothing for a blocked period', () => {
-        expect(
-            bookingState({ status: null, rentalStatus: 'requested' }),
-        ).toEqual({
-            label: 'bookings.rental_status.requested',
+    it('names the status of a rental by its name, and nothing for a blocked period @FR-BKG-029', () => {
+        const rental = (key: string | null, name: string) =>
+            bookingState(
+                { status: null, rentalStatus: { key, name } },
+                translate,
+            );
+
+        expect(rental('requested', 'Angefragt')).toEqual({
+            text: 'Angefragt',
+            tone: 'info',
+        });
+        expect(rental('confirmed', 'Zugesagt')?.tone).toBe('success');
+        expect(rental('released_for_invoicing', 'Freigegeben')?.tone).toBe(
+            'neutral',
+        );
+        expect(rental('cancelled', 'Abgesagt')?.tone).toBe('neutral');
+        expect(rental(null, 'Reserviert')).toEqual({
+            text: 'Reserviert',
             tone: 'info',
         });
         expect(
-            bookingState({ status: null, rentalStatus: 'confirmed' })?.tone,
-        ).toBe('success');
-        expect(
-            bookingState({
-                status: null,
-                rentalStatus: 'released_for_invoicing',
-            })?.tone,
-        ).toBe('neutral');
-        expect(
-            bookingState({ status: null, rentalStatus: 'other' })?.tone,
-        ).toBe('neutral');
-        expect(bookingState({ status: null, rentalStatus: null })).toBeNull();
+            bookingState({ status: null, rentalStatus: null }, translate),
+        ).toBeNull();
     });
 });
 
