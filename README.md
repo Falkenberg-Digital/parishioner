@@ -76,6 +76,7 @@ only the owner runs against a real environment. [docs/deploy.md](docs/deploy.md)
 | `docker/replica`                                | The deploy replica: Apache and PHP-FPM shaped like the hosting                                      |
 | `tests/`                                        | Unit, Property, Gates (no database); Integration, Adapter (MariaDB); `e2e` (Playwright)             |
 | `guardrails.json`, `modules.json`, `scope.json` | Thresholds, module boundaries, phases in scope                                                      |
+| `deprecations.json`                             | Deprecated or abandoned dependencies accepted on purpose (gate D6)                                  |
 
 ## Contributing
 

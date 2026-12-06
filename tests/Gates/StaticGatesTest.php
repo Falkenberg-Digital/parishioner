@@ -242,4 +242,82 @@ final class StaticGatesTest extends TestCase
         ], $result->violations());
         self::assertSame(3, $result->metrics()['ui components']);
     }
+
+    private const string NPM_LOCK = '{"packages": {"": {"name": "app"}, "node_modules/old": {"version": "1.2.3", "deprecated": "Use new instead."}, "node_modules/a/node_modules/@s/pkg": {"version": "2.0.0", "deprecated": "Gone."}, "node_modules/fine": {"version": "1.0.0"}}}';
+
+    private function deprecations(string $npm, string $composer, ?string $accepted): Result
+    {
+        $files = ['package-lock.json' => $npm, 'composer.lock' => $composer];
+        if ($accepted !== null) {
+            $files['deprecations.json'] = $accepted;
+        }
+
+        return $this->gates($files)->deprecations();
+    }
+
+    #[Requirement('NFR-MNT-008')]
+    public function test_clean_locks_pass(): void
+    {
+        $result = $this->deprecations('{"packages": {"": {}, "node_modules/x": {"version": "1.0.0"}}}', '{"packages": [{"name": "a/b", "abandoned": false}], "packages-dev": [{"name": "c/d"}]}', null);
+
+        self::assertTrue($result->passed(), $result->render());
+        self::assertSame(0, $result->metrics()['deprecated or abandoned']);
+    }
+
+    #[Requirement('NFR-MNT-008')]
+    public function test_deprecated_npm_packages_fail_with_their_notice(): void
+    {
+        $result = $this->deprecations(self::NPM_LOCK, '{}', null);
+
+        self::assertFails($result, 'npm:old@1.2.3 is deprecated: Use new instead.');
+        self::assertFails($result, 'npm:@s/pkg@2.0.0 is deprecated: Gone.');
+        self::assertCount(2, $result->violations());
+    }
+
+    #[Requirement('NFR-MNT-008')]
+    public function test_abandoned_composer_packages_fail(): void
+    {
+        $lock = '{"packages": [{"name": "a/b", "abandoned": "c/d"}], "packages-dev": [{"name": "e/f", "abandoned": true}]}';
+        $result = $this->deprecations('{}', $lock, null);
+
+        self::assertFails($result, 'composer:a/b is deprecated: abandoned, use c/d instead.');
+        self::assertFails($result, 'composer:e/f is deprecated: abandoned, no replacement named.');
+    }
+
+    #[Requirement('NFR-MNT-008')]
+    public function test_accepted_entries_pass_and_are_counted(): void
+    {
+        $accepted = '{"accepted": [{"package": "npm:old@1.2.3", "reason": "No replacement yet", "decision": "ADR-0075"}, {"package": "npm:@s/pkg@2.0.0", "reason": "r", "decision": "ADR-0075"}]}';
+        $result = $this->deprecations(self::NPM_LOCK, '{}', $accepted);
+
+        self::assertTrue($result->passed(), $result->render());
+        self::assertSame(2, $result->metrics()['accepted']);
+    }
+
+    #[Requirement('NFR-MNT-008')]
+    public function test_an_accepted_entry_for_another_version_still_fails(): void
+    {
+        $accepted = '{"accepted": [{"package": "npm:old@1.2.2", "reason": "r", "decision": "ADR-0075"}]}';
+        $result = $this->deprecations('{"packages": {"node_modules/old": {"version": "1.2.3", "deprecated": "x"}}}', '{}', $accepted);
+
+        self::assertFails($result, 'npm:old@1.2.3 is deprecated');
+        self::assertFails($result, 'npm:old@1.2.2 is no longer deprecated; remove the entry.');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function incompleteEntries(): iterable
+    {
+        yield 'no package' => ['{"accepted": [{"reason": "r", "decision": "ADR-0075"}]}'];
+        yield 'no reason' => ['{"accepted": [{"package": "npm:x@1", "decision": "ADR-0075"}]}'];
+        yield 'blank reason' => ['{"accepted": [{"package": "npm:x@1", "reason": "  ", "decision": "ADR-0075"}]}'];
+        yield 'no decision' => ['{"accepted": [{"package": "npm:x@1", "reason": "r"}]}'];
+        yield 'malformed decision' => ['{"accepted": [{"package": "npm:x@1", "reason": "r", "decision": "75"}]}'];
+    }
+
+    #[DataProvider('incompleteEntries')]
+    #[Requirement('NFR-MNT-008')]
+    public function test_an_entry_needs_package_reason_and_decision(string $accepted): void
+    {
+        self::assertFails($this->deprecations('{}', '{}', $accepted), 'every entry needs package, reason and decision');
+    }
 }

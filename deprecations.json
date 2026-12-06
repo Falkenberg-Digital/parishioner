@@ -1,0 +1,4 @@
+{
+    "comment": "Locked dependencies that are deprecated (npm) or abandoned (Composer) and accepted anyway (ADR-0075). Entry: package (npm:name@version or composer:name), reason, decision. An entry that no longer matches fails the gate, so the list only shrinks.",
+    "accepted": []
+}
