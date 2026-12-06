@@ -223,8 +223,9 @@ final class CatalogsTest extends TestCase
             ->where('roles.7.name', 'Chantre')
             ->where('roles.7.original', 'Kantor')
             ->where('roles.7.translations.fr', ['text' => 'Chantre', 'current' => true, 'source' => 'person']));
+        // German has no entry: the first other language that has one is shown (ADR-0062 item 4).
         $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page
-            ->where('roles.7.name', 'Kantor'));
+            ->where('roles.7.name', 'Chantre'));
         self::assertSame('Kantor', $this->entry(CatalogKind::Role, 7)->name, 'A translation leaves the original as it is.');
     }
 
@@ -265,7 +266,8 @@ final class CatalogsTest extends TestCase
         $reason = $this->entry(CatalogKind::BlockReason, 0);
         $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Umbau', 'translations' => ['fr' => 'Transformation', 'it' => 'Ristrutturazione']]);
 
-        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Grosser Umbau', 'translations' => ['fr' => 'Transformation', 'it' => '']]);
+        $this->catalogs()->rename(CatalogKind::BlockReason, $reason->id, 'Grosser Umbau');
+        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Transformation', 'translations' => ['fr' => 'Transformation', 'it' => '']]);
 
         $this->get(route('admin.catalogs.index'))->assertInertia(fn (Assert $page) => $page
             ->where('blockReasons.0.translations', ['fr' => ['text' => 'Transformation', 'current' => false, 'source' => 'person']]));
