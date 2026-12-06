@@ -775,7 +775,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
-| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 11 | complete |
+| NFR-SEC-015 | Must | Agreed | P1 | Accounts | 15 | complete |
 | NFR-SEC-016 | Must | Agreed | P1 | Accounts | 5 | complete |
 | NFR-SEC-017 | Must | Agreed | P1 | Accounts | 10 | complete |
 | NFR-SEC-018 | Must | Agreed | P1 | Accounts | 2 | complete |
