@@ -35,11 +35,13 @@ use App\Modules\Scheduling\Domain\Duplicates;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use InvalidArgumentException;
 
 /**
@@ -56,9 +58,13 @@ final readonly class BookingTable implements Bookings
 
     /**
      * How often a save runs when the database ends it as the victim of a deadlock between parallel
-     * saves. The work of a save is database statements only, so it can run again (ADR-0054).
+     * saves, or of a lock it waited for too long. The work of a save is database statements only,
+     * so it can run again (ADR-0054).
      */
-    private const int ATTEMPTS = 5;
+    private const int ATTEMPTS = 8;
+
+    /** The error numbers of a deadlock and of a lock wait that ran out. */
+    private const array TRY_AGAIN = [1213, 1205];
 
     /** The link tables of plain identifiers: key, table, column. */
     private const array IDS = [
@@ -129,7 +135,7 @@ final readonly class BookingTable implements Bookings
         }
 
         try {
-            return $this->db()->transaction(function () use ($row, $links, $account, $draft, $warnings): int {
+            return $this->atomically(function () use ($row, $links, $account, $draft, $warnings): int {
                 // An occurrence of a series names it from the start (ADR-0058 item 8); a save never changes it.
                 $series = $draft->series === null || $draft->kind !== BookingKind::Event ? [] : ['series_id' => $draft->series, 'series_date' => $draft->seriesDate];
                 $ids = array_map(fn (array $target): int => $this->insert($draft->kind, $row + $series, $target, $account), self::targets($draft->kind, $links));
@@ -137,9 +143,33 @@ final readonly class BookingTable implements Bookings
                 $this->released($ids, $row, null);
 
                 return $ids[0];
-            }, self::ATTEMPTS);
+            });
         } catch (SlotsTaken $taken) {
             return $taken->problems();
+        }
+    }
+
+    /**
+     * Runs the work of a save in a transaction. When the database ends it as the victim of a deadlock
+     * between parallel saves, the save waits a moment, longer each time, and runs again; inside an
+     * outer transaction it does not, because the database has ended that one too.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    private function atomically(Closure $work): mixed
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->db()->transaction($work);
+            } catch (QueryException $exception) {
+                if ($attempt >= self::ATTEMPTS || $this->db()->transactionLevel() > 0 || ! in_array($exception->errorInfo[1] ?? null, self::TRY_AGAIN, true)) {
+                    throw $exception;
+                }
+                usleep(random_int(5_000, 20_000) * $attempt);
+            }
         }
     }
 
@@ -318,11 +348,11 @@ final readonly class BookingTable implements Bookings
         }
 
         try {
-            $this->db()->transaction(function () use ($current, $row, $links, $account, $warnings): void {
+            $this->atomically(function () use ($current, $row, $links, $account, $warnings): void {
                 $this->save($current, $row, $links, $account);
                 $this->confirmed($current->id, $warnings);
                 $this->released([$current->id], $row, $current);
-            }, self::ATTEMPTS);
+            });
         } catch (SlotsTaken $taken) {
             return $taken->problems();
         }

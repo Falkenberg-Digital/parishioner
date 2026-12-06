@@ -180,7 +180,8 @@ final class ResponseTimeTest extends TestCase
             $started = hrtime(true);
             try {
                 $result = $bookings->create($draft, $this->account);
-                if ($result instanceof BookingProblems && $result->warnings !== [] && $result->conflicts === []) {
+                // Another writer may add a warning between the answer and the confirmation, so the save confirms again.
+                for ($confirmation = 0; $confirmation < 4 && $result instanceof BookingProblems && $result->warnings !== [] && $result->conflicts === []; $confirmation++) {
                     $result = $bookings->create(new BookingDraft(...[...get_object_vars($draft), 'confirmed' => array_map(static fn (Obstacle $warning): string => $warning->key(), $result->warnings)]), $this->account);
                 }
                 $outcome = match (true) {
