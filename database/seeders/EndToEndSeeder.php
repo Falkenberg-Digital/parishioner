@@ -12,10 +12,13 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingAssignment;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
@@ -63,13 +66,13 @@ final class EndToEndSeeder extends Seeder
                     $tokens->issue($admin, TokenKind::Feed, 'list:e2e', 'E2E calendar');
                 }
                 self::resources($parishes, $resources);
-                self::booking($bookings, $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
+                self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
             });
         }
     }
 
-    /** One event in the hall, so the detail view and the form show every section (`/bookings/1`). */
-    private static function booking(Bookings $bookings, ResourceCatalog $resources, Parishes $parishes, int $admin, int $person): void
+    /** One event in the hall with a role, an unfilled role and a service, so the detail view and the form show every section (`/bookings/1`). */
+    private static function booking(Bookings $bookings, BookingCatalogs $catalogs, ResourceCatalog $resources, Parishes $parishes, int $admin, int $person): void
     {
         if ($bookings->all() !== [] || $resources->rooms() === []) {
             return;
@@ -85,6 +88,9 @@ final class EndToEndSeeder extends Seeder
             parishes: [$parishes->all()[0]->id],
             rooms: [$resources->rooms()[0]->id],
             equipment: [$resources->equipment()[0]->id],
+            roles: [new BookingAssignment($catalogs->entries(CatalogKind::Role)[0]->id, $person, 'First reading'), new BookingAssignment($catalogs->entries(CatalogKind::Role)[0]->id)],
+            services: [new BookingAssignment($catalogs->entries(CatalogKind::Service)[0]->id, $person, 'Apéro')],
+            publishWebsite: true,
         ), $admin);
     }
 

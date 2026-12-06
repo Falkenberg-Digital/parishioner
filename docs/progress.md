@@ -204,4 +204,12 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   `bookings.delete` deletes an entry made in error, which then only the deleting account and
   administrators see. Internal remarks reach only those who may edit and administrators. Pages:
   **Bookings** (`/bookings`), the form, and the detail view at `/bookings/{id}`. ADR-0051 is
-  proposed to the owner. Roles, services, publication and documents follow.
+  proposed to the owner.
+- Booking record, second part (step 3, ADR-0052): an event carries contributors, role
+  assignments (a role of the catalog, a person or none, an internal note) and services (a service
+  of the catalog, a responsible person or none, an internal note). A collection is the collection
+  service, whose note is its purpose; no amounts are recorded. A person holds a role once per
+  event. Events and rentals carry the website, local press and notice board flags; print channels,
+  advertising channels and publication areas come with their catalogs in the publishing phase.
+  Notes reach only those who read the booking's internal data. ADR-0052, which settles OQ-010,
+  OQ-135 and OQ-137, is proposed to the owner. Documents and uploads follow.

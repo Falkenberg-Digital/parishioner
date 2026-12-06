@@ -8,7 +8,7 @@ use DateTimeImmutable;
 
 /**
  * A stored booking (ADR-0050). Instants are UTC; text that was not given is null. The fields of
- * other kinds are null.
+ * other kinds are null or empty. Roles and services keep the order they were given in (ADR-0052).
  */
 final readonly class Booking
 {
@@ -16,6 +16,9 @@ final readonly class Booking
      * @param  list<int>  $parishes
      * @param  list<int>  $rooms
      * @param  list<int>  $equipment
+     * @param  list<int>  $contributors
+     * @param  list<BookingAssignment>  $roles
+     * @param  list<BookingAssignment>  $services
      */
     public function __construct(
         public int $id,
@@ -44,5 +47,11 @@ final readonly class Booking
         public DateTimeImmutable $lastChangedAt,
         public ?int $deletedBy = null,
         public ?DateTimeImmutable $deletedAt = null,
+        public array $contributors = [],
+        public array $roles = [],
+        public array $services = [],
+        public bool $publishWebsite = false,
+        public bool $publishLocalPress = false,
+        public bool $publishNoticeBoard = false,
     ) {}
 }

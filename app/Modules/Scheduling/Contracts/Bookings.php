@@ -27,6 +27,10 @@ interface Bookings
 
     public const int BLOCK_NOTE_LENGTH = 500;
 
+    public const int ROLE_NOTE_LENGTH = 500;
+
+    public const int SERVICE_NOTE_LENGTH = 2000;
+
     /** @return list<Booking> every booking that is not deleted, by start, then by id */
     public function all(): array;
 

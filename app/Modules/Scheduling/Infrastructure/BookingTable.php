@@ -12,11 +12,15 @@ use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
+use App\Modules\Scheduling\Contracts\BookingAssignment;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblem;
 use App\Modules\Scheduling\Contracts\BookingProblems;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\CatalogEntry;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
@@ -32,13 +36,33 @@ use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
 
 /**
- * The booking record of the current tenant (ADR-0050) with the rights of ADR-0051. A save checks
- * every field, then the account's right to the booking as it would be saved, and writes the row and
- * its links in one transaction.
+ * The booking record of the current tenant (ADR-0050) with the rights of ADR-0051 and the people,
+ * tasks and flags of ADR-0052. A save checks every field, then the account's right to the booking as
+ * it would be saved, and writes the row and its links in one transaction.
+ *
+ * @phpstan-type Assignment array{int, ?int, ?string}
+ * @phpstan-type Links array{parishes: list<int>, rooms: list<int>, equipment: list<int>, contributors: list<int>, roles: list<Assignment>, services: list<Assignment>}
  */
 final readonly class BookingTable implements Bookings
 {
     private const string FORMAT = 'Y-m-d H:i:s';
+
+    /** The link tables of plain identifiers: key, table, column. */
+    private const array IDS = [
+        ['parishes', 'booking_parishes', 'parish_id'],
+        ['rooms', 'booking_rooms', 'room_id'],
+        ['equipment', 'booking_equipment', 'equipment_id'],
+        ['contributors', 'booking_contributors', 'person_id'],
+    ];
+
+    /** The tables of role assignments and services: key, table, column of the catalog entry. */
+    private const array ASSIGNMENTS = [
+        ['roles', 'booking_roles', 'role_id'],
+        ['services', 'booking_services', 'service_id'],
+    ];
+
+    /** Every link table, in the order they are cleared. */
+    private const array LINKS = [['booking_parishes'], ['booking_rooms'], ['booking_equipment'], ['booking_contributors'], ['booking_roles'], ['booking_services']];
 
     public function __construct(
         private DatabaseManager $databases,
@@ -50,6 +74,7 @@ final readonly class BookingTable implements Bookings
         private Permissions $permissions,
         private Accounts $accounts,
         private Regional $regional,
+        private BookingCatalogs $catalogs,
     ) {}
 
     public function all(): array
@@ -123,7 +148,7 @@ final readonly class BookingTable implements Bookings
                 'last_changed_at' => $this->now(),
             ]);
             if ($linksChanged) {
-                foreach (['booking_parishes', 'booking_rooms', 'booking_equipment'] as $table) {
+                foreach (self::LINKS as [$table]) {
                     $this->db()->table($table)->where('booking_id', $id)->delete();
                 }
                 $this->link($id, $links);
@@ -190,9 +215,9 @@ final readonly class BookingTable implements Bookings
 
     /**
      * The stored values and links of a draft, or every problem it has (ADR-0050 items 4 to 6,
-     * ADR-0051 item 7).
+     * ADR-0051 item 7, ADR-0052).
      *
-     * @return array{array<string, mixed>, array{parishes: list<int>, rooms: list<int>, equipment: list<int>}}|BookingProblems
+     * @return array{array<string, mixed>, Links}|BookingProblems
      */
     private function values(BookingDraft $draft, BookingKind $kind, ?Booking $current): array|BookingProblems
     {
@@ -223,6 +248,9 @@ final readonly class BookingTable implements Bookings
             'external_party_contact' => $rental ? $text('external_party_contact', BookingRules::text($draft->externalPartyContact, BookingRules::PARTY_CONTACT_LENGTH), false) : null,
             'block_reason' => $blocked ? $draft->blockReason?->value : null,
             'block_note' => $blocked ? $text('block_note', BookingRules::text($draft->blockNote, BookingRules::BLOCK_NOTE_LENGTH), false) : null,
+            'publish_website' => ! $blocked && $draft->publishWebsite,
+            'publish_local_press' => ! $blocked && $draft->publishLocalPress,
+            'publish_notice_board' => ! $blocked && $draft->publishNoticeBoard,
         ];
         $span = BookingRules::span($draft->start, $draft->end, $draft->durationMinutes, $this->regional->current()->timeZone);
         $from = $span[0] ?? null;
@@ -250,7 +278,19 @@ final readonly class BookingTable implements Bookings
             'parishes' => self::ids($draft->parishes),
             'rooms' => self::ids($draft->rooms),
             'equipment' => self::ids($draft->equipment),
+            'contributors' => $event ? self::ids($draft->contributors) : [],
+            'roles' => [],
+            'services' => [],
         ];
+        if ($event) {
+            [$links['roles'], $roleProblem] = $this->assignments($draft->roles, CatalogKind::Role, BookingRules::ROLE_NOTE_LENGTH, $current === null ? [] : $current->roles);
+            [$links['services'], $serviceProblem] = $this->assignments($draft->services, CatalogKind::Service, BookingRules::SERVICE_NOTE_LENGTH, $current === null ? [] : $current->services);
+            $problems += array_filter(['roles' => $roleProblem, 'services' => $serviceProblem]);
+            if ($roleProblem === null && BookingRules::repeats(array_map(static fn (array $role): array => [$role[0], $role[1]], $links['roles']))) {
+                $problems['roles'] = BookingProblem::DuplicateAssignment;
+            }
+            $problems += $this->personProblems($links['contributors'], $current === null ? [] : $current->contributors);
+        }
         $problems += $this->parishProblems($links['parishes'], $current === null ? [] : $current->parishes, ! $blocked);
         $problems += $this->resourceProblems($links['rooms'], $links['equipment'], $current, $blocked);
 
@@ -259,6 +299,71 @@ final readonly class BookingTable implements Bookings
         }
 
         return new BookingProblems($problems);
+    }
+
+    /**
+     * The role assignments or services of a draft as they are stored, and the first problem of one
+     * of them: an unknown entry or person, an inactive entry the booking did not hold, a note too
+     * long (ADR-0052 items 2 to 5).
+     *
+     * @param  list<BookingAssignment>  $given
+     * @param  list<BookingAssignment>  $held
+     * @return array{list<Assignment>, ?BookingProblem}
+     */
+    private function assignments(array $given, CatalogKind $kind, int $limit, array $held): array
+    {
+        $entries = [];
+        foreach ($this->catalogs->entries($kind) as $entry) {
+            $entries[$entry->id] = $entry;
+        }
+        $heldEntries = array_map(static fn (BookingAssignment $assignment): int => $assignment->entry, $held);
+        $known = $this->knownPeople($given, $held);
+        $rows = [];
+        $problem = null;
+        foreach ($given as $assignment) {
+            $note = BookingRules::text($assignment->note ?? '', $limit);
+            $entry = $entries[$assignment->entry] ?? null;
+            $problem ??= match (true) {
+                ! $entry instanceof CatalogEntry => BookingProblem::UnknownEntry,
+                ! $entry->active && ! in_array($entry->id, $heldEntries, true) => BookingProblem::InactiveEntry,
+                $assignment->person !== null && ! in_array($assignment->person, $known, true) => BookingProblem::UnknownPerson,
+                $note === false => BookingProblem::TooLong,
+                default => null,
+            };
+            $rows[] = [$assignment->entry, $assignment->person, is_string($note) ? $note : null];
+        }
+
+        return [$rows, $problem];
+    }
+
+    /**
+     * The persons of the assignments that are in the directory or that the booking already held.
+     *
+     * @param  list<BookingAssignment>  $given
+     * @param  list<BookingAssignment>  $held
+     * @return list<int>
+     */
+    private function knownPeople(array $given, array $held): array
+    {
+        $person = static fn (BookingAssignment $assignment): ?int => $assignment->person;
+        $persons = array_values(array_filter(array_map($person, $given), is_int(...)));
+
+        return array_values(array_unique([...array_keys($this->people->names($persons)), ...array_filter(array_map($person, $held), is_int(...))]));
+    }
+
+    /**
+     * @param  list<int>  $persons
+     * @param  list<int>  $held
+     * @return array<string, BookingProblem>
+     */
+    private function personProblems(array $persons, array $held): array
+    {
+        $new = array_values(array_diff($persons, $held));
+        if (count($this->people->names($new)) !== count($new)) {
+            return ['contributors' => BookingProblem::UnknownPerson];
+        }
+
+        return [];
     }
 
     /**
@@ -332,34 +437,57 @@ final readonly class BookingTable implements Bookings
         return false;
     }
 
-    /** @param array{parishes: list<int>, rooms: list<int>, equipment: list<int>} $links */
+    /** @param Links $links */
     private function link(int $id, array $links): void
     {
-        foreach ([['booking_parishes', 'parish_id', $links['parishes']], ['booking_rooms', 'room_id', $links['rooms']], ['booking_equipment', 'equipment_id', $links['equipment']]] as [$table, $column, $ids]) {
-            if ($ids !== []) {
-                $this->db()->table($table)->insert(array_map(static fn (int $other): array => ['booking_id' => $id, $column => $other], $ids));
+        foreach (self::IDS as [$key, $table, $column]) {
+            if ($links[$key] !== []) {
+                $this->db()->table($table)->insert(array_map(static fn (int $other): array => ['booking_id' => $id, $column => $other], $links[$key]));
+            }
+        }
+        foreach (self::ASSIGNMENTS as [$key, $table, $column]) {
+            if ($links[$key] !== []) {
+                $this->db()->table($table)->insert(array_map(static fn (int $position, array $row): array => [
+                    'booking_id' => $id,
+                    'position' => $position,
+                    $column => $row[0],
+                    'person_id' => $row[1],
+                    'note' => $row[2],
+                ], array_keys($links[$key]), $links[$key]));
             }
         }
     }
 
-    /** @return array{parishes: list<int>, rooms: list<int>, equipment: list<int>} */
+    /** @return Links */
     private function linksOf(int $id): array
     {
         $links = $this->links([$id]);
 
-        return ['parishes' => $links['parishes'][$id] ?? [], 'rooms' => $links['rooms'][$id] ?? [], 'equipment' => $links['equipment'][$id] ?? []];
+        return [
+            'parishes' => $links['parishes'][$id] ?? [],
+            'rooms' => $links['rooms'][$id] ?? [],
+            'equipment' => $links['equipment'][$id] ?? [],
+            'contributors' => $links['contributors'][$id] ?? [],
+            'roles' => $links['roles'][$id] ?? [],
+            'services' => $links['services'][$id] ?? [],
+        ];
     }
 
     /**
      * @param  list<int>  $ids
-     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>}
+     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>, contributors: array<int, list<int>>, roles: array<int, list<Assignment>>, services: array<int, list<Assignment>>}
      */
     private function links(array $ids): array
     {
-        $links = ['parishes' => [], 'rooms' => [], 'equipment' => []];
-        foreach (['parishes' => ['booking_parishes', 'parish_id'], 'rooms' => ['booking_rooms', 'room_id'], 'equipment' => ['booking_equipment', 'equipment_id']] as $key => [$table, $column]) {
+        $links = ['parishes' => [], 'rooms' => [], 'equipment' => [], 'contributors' => [], 'roles' => [], 'services' => []];
+        foreach (self::IDS as [$key, $table, $column]) {
             foreach ($this->db()->table($table)->whereIn('booking_id', $ids)->orderBy($column)->get(['booking_id', $column])->all() as $row) {
                 $links[$key][self::int($row->booking_id ?? null)][] = self::int($row->{$column} ?? null);
+            }
+        }
+        foreach (self::ASSIGNMENTS as [$key, $table, $column]) {
+            foreach ($this->db()->table($table)->whereIn('booking_id', $ids)->orderBy('position')->get(['booking_id', $column, 'person_id', 'note'])->all() as $row) {
+                $links[$key][self::int($row->booking_id ?? null)][] = [self::int($row->{$column} ?? null), self::optionalInt($row->person_id ?? null), self::optional($row->note ?? null)];
             }
         }
 
@@ -404,8 +532,23 @@ final readonly class BookingTable implements Bookings
                 self::instant($row['last_changed_at']),
                 self::optionalInt($row['deleted_by']),
                 $row['deleted_at'] === null ? null : self::instant($row['deleted_at']),
+                $links['contributors'][$id] ?? [],
+                self::assigned($links['roles'][$id] ?? []),
+                self::assigned($links['services'][$id] ?? []),
+                (bool) $row['publish_website'],
+                (bool) $row['publish_local_press'],
+                (bool) $row['publish_notice_board'],
             );
         }, $rows);
+    }
+
+    /**
+     * @param  list<Assignment>  $rows
+     * @return list<BookingAssignment>
+     */
+    private static function assigned(array $rows): array
+    {
+        return array_map(static fn (array $row): BookingAssignment => new BookingAssignment(...$row), $rows);
     }
 
     private function existing(int $id): Booking
