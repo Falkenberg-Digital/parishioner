@@ -108,8 +108,11 @@ services:
         image: mcr.microsoft.com/playwright:v1.65.2-noble
         profiles: ['e2e']
         working_dir: /var/www/html
+        # Shares the web container's network, so the browser reaches the system at localhost and
+        # needs no name lookup; looking up the service name `web` failed under OrbStack on macOS.
+        network_mode: service:web
         environment:
-            E2E_BASE_URL: http://web
+            E2E_BASE_URL: http://localhost
             CI: ${CI:-}
         volumes:
             - .:/var/www/html
