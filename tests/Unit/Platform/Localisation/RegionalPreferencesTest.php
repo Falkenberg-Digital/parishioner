@@ -65,6 +65,7 @@ final class RegionalPreferencesTest extends TestCase
         yield 'unknown date order' => [[RegionalPreferences::DATE_ORDER => 'dym'], 'CH', 'Europe/Zurich', 'locale', 1];
         yield 'week start zero' => [[RegionalPreferences::WEEK_START => '0'], 'CH', 'Europe/Zurich', 'locale', 1];
         yield 'week start eight' => [[RegionalPreferences::WEEK_START => '8'], 'CH', 'Europe/Zurich', 'locale', 1];
+        yield 'week start seventeen' => [[RegionalPreferences::WEEK_START => '17'], 'CH', 'Europe/Zurich', 'locale', 1];
         yield 'week start with text' => [[RegionalPreferences::WEEK_START => '3x'], 'CH', 'Europe/Zurich', 'locale', 1];
         yield 'week start three' => [[RegionalPreferences::WEEK_START => '3'], 'CH', 'Europe/Zurich', 'locale', 3];
         yield 'null values' => [[RegionalPreferences::REGION => null, RegionalPreferences::ZONE => null], 'CH', 'Europe/Zurich', 'locale', 1];
