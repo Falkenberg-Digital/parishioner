@@ -33,11 +33,11 @@ for (const [acceptLanguage, lang, file] of [
         await expectNoAxeViolations(page);
 
         await page
-            .getByLabel(messages['common.email_address'])
-            .fill(`e2e-${file}@example.com`);
+            .getByLabel(messages['common.username'])
+            .fill(`e2e-${file.toLowerCase().replace('_', '-')}`);
         await page
             .getByLabel(messages['common.password'], { exact: true })
-            .fill('password');
+            .fill('parishioner-dev');
         await submit.click();
         await expect(page).toHaveURL(/\/dashboard$/);
         await expectNoAxeViolations(page);

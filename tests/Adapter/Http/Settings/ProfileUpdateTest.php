@@ -4,144 +4,65 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Settings;
 
-use App\Models\User;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use App\Adapters\Http\Settings\ProfileController;
+use App\Adapters\Http\SignedIn;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Factories\PersonFactory;
+use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
-// The starter kit shell has no Adapters layer yet (ADR-0016); these tests cover the HTTP routes end to end.
-#[CoversNothing]
-class ProfileUpdateTest extends TestCase
+/** The profile page: the person's name and the username, which the user may change (FR-USR-034). */
+#[CoversClass(ProfileController::class)]
+#[CoversClass(SignedIn::class)]
+#[Requirement('FR-USR-034')]
+final class ProfileUpdateTest extends TestCase
 {
     use TenantDatabases;
 
-    public function test_profile_page_is_displayed()
+    public function test_the_profile_shows_the_name_of_the_person_and_the_username(): void
     {
-        $user = User::factory()->create();
+        $person = PersonFactory::new()->create(['first_name' => 'Anna', 'last_name' => 'Muster']);
+        $account = AccountFactory::new()->create(['person_id' => $person->id, 'username' => 'anna']);
 
-        $response = $this
-            ->actingAs($user)
-            ->get(route('profile.edit'));
-
-        $response->assertOk();
+        $this->actingAs($account)->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('settings/Profile')->where('username', 'anna')->where('name', 'Anna Muster'));
     }
 
-    public function test_profile_information_can_be_updated()
+    public function test_a_free_username_is_stored_and_signs_in(): void
     {
-        $user = User::factory()->create();
+        $account = AccountFactory::new()->create(['username' => 'anna']);
 
-        $response = $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
-
-        $response
+        $this->actingAs($account)->patch(route('profile.update'), ['username' => 'Anna.Muster'])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('profile.edit'));
 
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
-    }
-
-    public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in()
-    {
-        $user = User::factory()->create();
-
-        $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'Test@Example.com',
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame('test@example.com', $user->refresh()->email);
-
+        self::assertSame('anna.muster', $account->refresh()->username);
         $this->post(route('logout'));
-
-        $this->post(route('login.store'), [
-            'email' => 'Test@Example.com',
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($user);
+        $this->post(route('login.store'), ['username' => 'anna.muster', 'password' => 'password']);
+        $this->assertAuthenticatedAs($account);
     }
 
-    public function test_email_must_be_unique_regardless_of_case()
+    public function test_a_username_that_is_taken_or_invalid_is_refused(): void
     {
-        User::factory()->create(['email' => 'taken@example.com']);
+        AccountFactory::new()->create(['username' => 'bruno']);
+        $account = AccountFactory::new()->create(['username' => 'anna']);
 
-        $user = User::factory()->create();
+        $this->actingAs($account)->patch(route('profile.update'), ['username' => 'Bruno'])
+            ->assertSessionHasErrors(['username' => __('username.taken')]);
+        $this->actingAs($account)->patch(route('profile.update'), ['username' => 'a b'])
+            ->assertSessionHasErrors(['username' => __('username.invalid')]);
+        $this->actingAs($account)->patch(route('profile.update'), ['username' => ''])
+            ->assertSessionHasErrors('username');
 
-        $response = $this
-            ->actingAs($user)
-            ->from(route('profile.edit'))
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'Taken@Example.com',
-            ]);
-
-        $response
-            ->assertSessionHasErrors('email')
-            ->assertRedirect(route('profile.edit'));
+        self::assertSame('anna', $account->refresh()->username);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
+    public function test_the_profile_needs_a_sign_in(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
-    }
-
-    public function test_user_can_delete_their_account()
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
-
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account()
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrors('password')
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->fresh());
+        $this->get(route('profile.edit'))->assertRedirect(route('login'));
     }
 }

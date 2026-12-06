@@ -2,9 +2,10 @@
 
 The state of each phase of the catalog's plan, updated at every phase exit gate.
 
-| Phase                              | Milestone | State | Catalog commit | Tag |
-| ---------------------------------- | --------- | ----- | -------------- | --- |
-| P0 Foundation and walking skeleton | M0        | Done  | `96a1e7f`      | m0  |
+| Phase                              | Milestone | State       | Catalog commit     | Tag |
+| ---------------------------------- | --------- | ----------- | ------------------ | --- |
+| P0 Foundation and walking skeleton | M0        | Done        | `96a1e7f`          | m0  |
+| P1 Platform core                   | M1        | In progress | see `catalog.lock` | —   |
 
 ## P0 — Foundation and walking skeleton
 
@@ -46,3 +47,20 @@ Open items:
 
 - French and Italian catalogues are machine drafts waiting for a native reviewer; German waits for
   the owner's review (ADR-0012). Neither is part of the M0 exit gate.
+
+## P1 — Platform core
+
+Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
+tenant).
+
+- Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
+  own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
+  `platform:migrate` onboard, suspend and migrate tenants, and record what they did; jobs carry their
+  tenant. The isolation test tries every entry point of this phase against the other tenant.
+- Accounts (step 3, first part): accounts belong to a person, sign in by username, and choose a
+  password under the policy of ADR-0032; failed sign-ins meet a growing delay; the second factor is
+  Fortify's. The seeded local account is `test` with `parishioner-dev`.
+
+Still to come in P1: session limits per tenant with listing and revocation, permissions and the
+account lifecycle, audit and outbox, time and language, regions and parishes, the application shell
+and the milestone test.

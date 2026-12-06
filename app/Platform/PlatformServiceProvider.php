@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Platform;
 
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\CreateTenantCommand;
 use App\Platform\Infrastructure\Tenancy\MigrateCommand;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
@@ -17,6 +18,7 @@ use App\Platform\Tenancy\JobTenant;
 use App\Platform\Tenancy\TenantPrefixes;
 use App\Platform\Time\Clock;
 use App\Platform\Time\SystemClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\DatabaseManager;
@@ -24,6 +26,8 @@ use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 
 final class PlatformServiceProvider extends ServiceProvider
@@ -45,6 +49,7 @@ final class PlatformServiceProvider extends ServiceProvider
             $this->app->make(DatabaseManager::class)->connection('central'),
             $this->app->make(StringEncrypter::class),
         ));
+        $this->app->singleton(TenantSettings::class);
         $this->app->singleton(OperationLog::class, fn (): OperationLog => new OperationLog(
             $this->app->make(DatabaseManager::class)->connection('central'),
             $this->app->make(Clock::class),
@@ -53,6 +58,10 @@ final class PlatformServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Dates are immutable, and destructive database commands are refused in production.
+        Date::use(CarbonImmutable::class);
+        DB::prohibitDestructiveCommands($this->app->environment('production'));
+
         // Jobs carry their tenant (ADR-0031 item 7); TenantJobs is built only when a job is queued or run.
         $jobs = fn (): TenantJobs => $this->app->make(TenantJobs::class);
         Queue::createPayloadUsing(static fn (): array => JobTenant::payload($jobs()->current->find()));

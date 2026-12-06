@@ -17,7 +17,7 @@
         Form ,
         page,
     } from '@inertiajs/svelte';
-    import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+    import SecurityController from '@/actions/App/Adapters/Http/Settings/SecurityController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';

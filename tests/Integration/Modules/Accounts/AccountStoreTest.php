@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Modules\Accounts;
+
+use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\AccountStatus;
+use App\Modules\Accounts\Contracts\AccountSummary;
+use App\Modules\Accounts\Contracts\PasswordProblem;
+use App\Modules\Accounts\Contracts\UsernameProblem;
+use App\Modules\Accounts\Infrastructure\Account;
+use App\Modules\Accounts\Infrastructure\AccountStore;
+use App\Platform\Infrastructure\Settings\TenantSettings;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Factories\PersonFactory;
+use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
+use Tests\TestCase;
+
+#[CoversClass(AccountStore::class)]
+#[CoversClass(Account::class)]
+final class AccountStoreTest extends TestCase
+{
+    use TenantDatabases;
+
+    private Accounts $accounts;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->accounts = $this->app->make(Accounts::class);
+    }
+
+    #[Requirement('FR-USR-001')]
+    public function test_an_account_is_opened_for_a_person_with_a_hashed_password(): void
+    {
+        $person = PersonFactory::new()->create();
+
+        $id = $this->accounts->open($person->id, ' Anna.Muster ', 'Kirchturm-Glocke-7', AccountStatus::Active);
+
+        self::assertEquals(new AccountSummary($id, $person->id, 'anna.muster', AccountStatus::Active, false), $this->accounts->find($id));
+        self::assertEquals($this->accounts->find($id), $this->accounts->findByUsername('ANNA.MUSTER'));
+        $hash = (string) DB::table('accounts')->where('id', $id)->value('password');
+        self::assertStringStartsWith('$argon2id$', $hash);
+        self::assertTrue(Hash::check('Kirchturm-Glocke-7', $hash));
+    }
+
+    #[Requirement('NFR-SEC-006')]
+    public function test_the_password_is_stored_with_argon2id(): void
+    {
+        self::assertSame('argon2id', config('hashing.driver'));
+    }
+
+    #[Requirement('FR-USR-001')]
+    public function test_a_person_holds_at_most_one_account(): void
+    {
+        $person = PersonFactory::new()->create();
+        $this->accounts->open($person->id, 'anna', 'Kirchturm-Glocke-7', AccountStatus::Active);
+
+        $this->expectExceptionObject(new InvalidArgumentException("Person {$person->id} already holds an account."));
+
+        $this->accounts->open($person->id, 'anna-2', 'Kirchturm-Glocke-7', AccountStatus::Active);
+    }
+
+    #[Requirement('FR-USR-001')]
+    public function test_an_account_cannot_exist_without_its_person(): void
+    {
+        $this->expectException(QueryException::class);
+
+        AccountFactory::new()->create(['person_id' => 999_999]);
+    }
+
+    #[Requirement('FR-USR-004')]
+    public function test_an_invalid_or_taken_username_is_refused_when_opening(): void
+    {
+        AccountFactory::new()->create(['username' => 'anna']);
+
+        foreach (['Anna', 'a b'] as $username) {
+            try {
+                $this->accounts->open(PersonFactory::new()->create()->id, $username, 'Kirchturm-Glocke-7', AccountStatus::Active);
+                self::fail("{$username} was accepted.");
+            } catch (InvalidArgumentException $refused) {
+                self::assertSame('The username is refused.', $refused->getMessage());
+            }
+        }
+    }
+
+    #[Requirement('NFR-SEC-007')]
+    public function test_a_password_equal_to_the_persons_name_or_address_or_the_tenants_name_is_refused(): void
+    {
+        $person = PersonFactory::new()->create(['first_name' => 'Anna', 'last_name' => 'Musterfrau', 'email' => 'anna.musterfrau@example.ch']);
+        $account = AccountFactory::new()->create(['person_id' => $person->id, 'username' => 'anna']);
+        $this->app->make(TenantSettings::class)->put('tenant.name', 'Pfarrei Baden-Wettingen');
+
+        foreach (['Anna Musterfrau', 'anna.musterfrau@example.ch', 'pfarrei baden-wettingen'] as $password) {
+            self::assertSame([PasswordProblem::MatchesIdentity], $this->accounts->changePassword($account->id, $password), $password);
+        }
+        $this->expectExceptionObject(new InvalidArgumentException('The password breaks the password policy.'));
+        $this->accounts->open(PersonFactory::new()->create()->id, 'bruno', 'short', AccountStatus::Active);
+    }
+
+    #[Requirement('NFR-SEC-007')]
+    public function test_a_password_of_the_bundled_list_is_refused(): void
+    {
+        $account = AccountFactory::new()->create();
+
+        self::assertSame([PasswordProblem::Compromised], $this->accounts->changePassword($account->id, '1qaz2wsx3edc'));
+    }
+
+    #[Requirement('FR-USR-009')]
+    public function test_a_new_password_is_stored_and_no_longer_has_to_be_changed(): void
+    {
+        $account = AccountFactory::new()->create(['must_change_password' => true]);
+
+        self::assertSame([], $this->accounts->changePassword($account->id, 'Kirchturm-Glocke-7'));
+
+        $account->refresh();
+        self::assertTrue(Hash::check('Kirchturm-Glocke-7', $account->password));
+        self::assertFalse($account->must_change_password);
+    }
+
+    #[Requirement('FR-USR-034')]
+    public function test_a_username_changes_only_when_it_is_valid_and_free(): void
+    {
+        AccountFactory::new()->create(['username' => 'bruno']);
+        $account = AccountFactory::new()->create(['username' => 'anna']);
+
+        self::assertSame(UsernameProblem::Invalid, $this->accounts->changeUsername($account->id, 'a b'));
+        self::assertSame(UsernameProblem::Taken, $this->accounts->changeUsername($account->id, 'BRUNO'));
+        self::assertNull($this->accounts->changeUsername($account->id, 'anna'));
+        self::assertNull($this->accounts->changeUsername($account->id, 'Anna-M'));
+        self::assertSame('anna-m', $account->refresh()->username);
+        self::assertNull($this->accounts->findByUsername('a b'));
+        self::assertNull($this->accounts->find(999_999));
+    }
+
+    #[Requirement('NFR-SEC-008')]
+    public function test_the_summary_tells_whether_a_second_factor_is_enrolled(): void
+    {
+        $account = AccountFactory::new()->withTwoFactor()->create();
+
+        self::assertTrue($this->accounts->find($account->id)?->twoFactorEnabled);
+    }
+}

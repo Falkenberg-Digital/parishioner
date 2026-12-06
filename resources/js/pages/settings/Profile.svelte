@@ -13,19 +13,22 @@
 
 <script lang="ts">
     import { t } from '@/lib/i18n';
-    import { Form, page } from '@inertiajs/svelte';
-    import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+    import { Form } from '@inertiajs/svelte';
+    import ProfileController from '@/actions/App/Adapters/Http/Settings/ProfileController';
     import AppHead from '@/components/AppHead.svelte';
-    import DeleteUser from '@/components/DeleteUser.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
-    import TextLink from '@/components/TextLink.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-    import { send } from '@/routes/verification';
 
-    const user = $derived(page.props.auth.user);
+    let {
+        username,
+        name,
+    }: {
+        username: string;
+        name: string | null;
+    } = $props();
 </script>
 
 <AppHead title={t('settings.profile.title')} />
@@ -45,51 +48,30 @@
         options={{ preserveScroll: true }}
     >
         {#snippet children({ errors, processing })}
-            <div class="grid gap-2">
-                <Label for="name">{t('settings.profile.name')}</Label>
-                <Input
-                    id="name"
-                    name="name"
-                    class="mt-1 block w-full"
-                    value={user.name}
-                    required
-                    autocomplete="name"
-                    placeholder={t('settings.profile.name_placeholder')}
-                />
-                <InputError class="mt-2" message={errors.name} />
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="email">{t('common.email_address')}</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    name="email"
-                    class="mt-1 block w-full"
-                    value={user.email}
-                    required
-                    autocomplete="username"
-                    placeholder={t('common.email_address')}
-                />
-                <InputError class="mt-2" message={errors.email} />
-            </div>
-
-            {#if Boolean(page.props.mustVerifyEmail) && !user.email_verified_at}
-                <div>
-                    <p class="-mt-4 text-sm text-muted-foreground">
-                        {t('settings.profile.unverified')}
-                        <TextLink href={send()} as="button">
-                            {t('settings.profile.resend')}
-                        </TextLink>
-                    </p>
-
-                    {#if page.props.status === 'verification-link-sent'}
-                        <div class="mt-2 text-sm font-medium text-foreground">
-                            {t('settings.profile.link_sent')}
-                        </div>
-                    {/if}
+            {#if name}
+                <div class="grid gap-2">
+                    <Label for="name">{t('settings.profile.name')}</Label>
+                    <Input
+                        id="name"
+                        class="mt-1 block w-full"
+                        value={name}
+                        readonly
+                    />
                 </div>
             {/if}
+
+            <div class="grid gap-2">
+                <Label for="username">{t('common.username')}</Label>
+                <Input
+                    id="username"
+                    name="username"
+                    class="mt-1 block w-full"
+                    value={username}
+                    required
+                    autocomplete="username"
+                />
+                <InputError class="mt-2" message={errors.username} />
+            </div>
 
             <div class="flex items-center gap-4">
                 <Button
@@ -101,5 +83,3 @@
         {/snippet}
     </Form>
 </div>
-
-<DeleteUser />

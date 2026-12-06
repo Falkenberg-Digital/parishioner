@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Platform\Tenancy;
 
-use App\Models\User;
+use App\Modules\Accounts\Infrastructure\Account;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
@@ -15,7 +15,9 @@ use DateTimeImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Jobs\RecordPlatformWork;
 use Tests\Support\Jobs\RecordTenantDatabase;
 use Tests\Support\Requirement;
@@ -46,8 +48,10 @@ final class TenantIsolationTest extends TestCase
         RecordTenantDatabase::$seen = [];
         RecordPlatformWork::$ranWithoutTenant = [];
 
-        User::factory()->create(['email' => 'anna@tenant-a.example']);
-        $this->asTenantB(static fn () => User::factory()->create(['email' => 'bruno@tenant-b.example']));
+        AccountFactory::new()->create(['username' => 'anna']);
+        // The same username in tenant B is another account, with another password.
+        $this->asTenantB(static fn () => AccountFactory::new()->create(['username' => 'anna', 'password' => Hash::make('password-of-b')]));
+        $this->asTenantB(static fn () => AccountFactory::new()->create(['username' => 'bruno']));
 
         DB::listen(function (QueryExecuted $query): void {
             $this->touched[] = (string) $query->connection->getDatabaseName();
@@ -81,7 +85,7 @@ final class TenantIsolationTest extends TestCase
     public function test_a_tenant_named_in_a_parameter_a_path_a_header_or_a_body_field_is_ignored(): void
     {
         $this->post($this->hostA('/login?tenant=tenant-b&tenant_id='.$this->tenantB->id), [
-            'email' => 'bruno@tenant-b.example',
+            'username' => 'bruno',
             'password' => 'password',
             'tenant' => 'tenant-b',
             'tenant_id' => $this->tenantB->id,
@@ -95,14 +99,16 @@ final class TenantIsolationTest extends TestCase
     #[Requirement('FR-USR-002')]
     public function test_a_signed_in_user_of_tenant_a_reaches_only_tenant_a(): void
     {
-        $this->post($this->hostA('/login'), ['email' => 'anna@tenant-a.example', 'password' => 'password'])
+        $this->post($this->hostA('/login'), ['username' => 'anna', 'password' => 'password-of-b'])->assertSessionHasErrors('username');
+        $this->assertGuest();
+        $this->post($this->hostA('/login'), ['username' => 'anna', 'password' => 'password'])
             ->assertRedirect('/dashboard');
         $this->assertAuthenticated();
 
         $this->get($this->hostA('/settings/profile?tenant=tenant-b'))
             ->assertOk()
-            ->assertSee('anna@tenant-a.example')
-            ->assertDontSee('bruno@tenant-b.example');
+            ->assertSee('anna')
+            ->assertDontSee('bruno');
 
         self::assertContains('parishioner_test_a', $this->touched);
         self::assertNotContains('parishioner_test_b', $this->touched);
@@ -117,7 +123,7 @@ final class TenantIsolationTest extends TestCase
         foreach ([TenantStatus::Suspended, TenantStatus::Closed] as $status) {
             $tenant = $registry->changeStatus($registry->find($this->tenantA->id) ?? $this->tenantA, $status, $at);
             $this->get($this->hostA('/login'))->assertStatus(503);
-            $this->post($this->hostA('/login'), ['email' => 'anna@tenant-a.example', 'password' => 'password'])->assertStatus(503);
+            $this->post($this->hostA('/login'), ['username' => 'anna', 'password' => 'password'])->assertStatus(503);
             $this->assertGuest();
             $this->get('http://tenant-b.localhost/login')->assertOk();
             $registry->changeStatus($tenant, TenantStatus::Active, $at);
@@ -165,7 +171,7 @@ final class TenantIsolationTest extends TestCase
 
         self::assertSame([], RecordTenantDatabase::$seen);
         self::assertStringContainsString("Tenant {$this->tenantB->id} is suspended and is not served.", (string) DB::connection('central')->table('failed_jobs')->value('exception'));
-        self::assertSame(1, $this->asTenantB(static fn (): int => User::query()->count()));
+        self::assertSame(2, $this->asTenantB(static fn (): int => Account::query()->count()));
         self::assertSame($this->tenantA->id, $this->app->make(CurrentTenant::class)->get()->id);
     }
 

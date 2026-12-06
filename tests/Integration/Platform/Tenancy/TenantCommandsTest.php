@@ -100,7 +100,7 @@ final class TenantCommandsTest extends TestCase
         self::assertNotNull($baden);
         self::assertSame([self::SCRATCH, 'tenant_a', 'onboarding-password', TenantStatus::Active], [$baden->database, $baden->username, $baden->password(), $baden->status]);
         self::assertSame($baden->id, $registry->forHost('pfarrei-baden.example.ch')?->id);
-        self::assertContains('users', $this->scratchTables());
+        self::assertContains('accounts', $this->scratchTables());
         self::assertSame('utf8mb4', $this->migration->selectOne('SELECT DEFAULT_CHARACTER_SET_NAME AS charset FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [self::SCRATCH])?->charset);
         $records = $this->app->make(OperationLog::class)->forTenant($baden);
         self::assertSame([['ops@example.ch', 'tenant.create', 'succeeded']], array_map(static fn (array $row): array => [$row['operator'], $row['action'], $row['outcome']], $records));

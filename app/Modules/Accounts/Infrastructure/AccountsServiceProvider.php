@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Accounts\Infrastructure;
+
+use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Domain\PasswordPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Inertia\Inertia;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
+use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Fortify;
+
+/**
+ * The Accounts module (ADR-0032): its store, the password policy with the bundled list of
+ * compromised passwords, and Fortify's sign-in by username with the second factor.
+ */
+final class AccountsServiceProvider extends ServiceProvider
+{
+    public const string COMPROMISED = 'resources/security/compromised-passwords.txt';
+
+    public function register(): void
+    {
+        $this->app->singleton(PasswordPolicy::class, fn (): PasswordPolicy => new PasswordPolicy(self::compromised(base_path(self::COMPROMISED))));
+        $this->app->singleton(AccountStore::class);
+        $this->app->alias(AccountStore::class, Accounts::class);
+        $this->app->singleton(SignInAttempts::class);
+        $this->app->singleton(SignIn::class);
+    }
+
+    public function boot(): void
+    {
+        Fortify::authenticateUsing(fn (Request $request): ?Account => $this->app->make(SignIn::class)->attempt($request));
+        // Fortify's own sign-in limit is left out: SignIn delays failures itself (item 8).
+        Fortify::authenticateThrough(static fn (): array => [
+            RedirectIfTwoFactorAuthenticatable::class,
+            AttemptToAuthenticate::class,
+            PrepareAuthenticatedSession::class,
+        ]);
+
+        Fortify::loginView(static fn (Request $request) => Inertia::render('auth/Login', [
+            'status' => $request->session()->get('status'),
+        ]));
+        Fortify::twoFactorChallengeView(static fn () => Inertia::render('auth/TwoFactorChallenge'));
+        Fortify::confirmPasswordView(static fn () => Inertia::render('auth/ConfirmPassword'));
+
+        RateLimiter::for('two-factor', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::pending($request)));
+    }
+
+    /** The account waiting for its second factor, which the two-factor limiter counts by. */
+    private static function pending(Request $request): string
+    {
+        $id = $request->session()->get('login.id');
+
+        return is_scalar($id) ? (string) $id : '';
+    }
+
+    /** @return list<string> the passwords of the list, without its comment lines */
+    public static function compromised(string $path): array
+    {
+        $lines = is_file($path) ? file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : false;
+
+        return array_values(array_filter($lines === false ? [] : $lines, static fn (string $line): bool => ! str_starts_with($line, '#')));
+    }
+}

@@ -47,7 +47,7 @@ return [
     |
     */
 
-    'username' => 'email',
+    'username' => 'username',
 
     'email' => 'email',
 
@@ -117,7 +117,8 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        // Sign-in failures are counted by the Accounts module itself (ADR-0032 item 8).
+        'login' => null,
         'two-factor' => 'two-factor',
     ],
 
@@ -146,8 +147,7 @@ return [
     */
 
     'features' => [
-        Features::resetPasswords(),
-        Features::emailVerification(),
+        // No registration, no e-mail verification, no self-service reset (ADR-0032 item 4).
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

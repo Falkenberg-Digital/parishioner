@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Auth;
 
-use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Tests\Support\Factories\AccountFactory;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
@@ -18,7 +18,7 @@ class PasswordConfirmationTest extends TestCase
 
     public function test_confirm_password_screen_can_be_rendered()
     {
-        $user = User::factory()->create();
+        $user = AccountFactory::new()->create();
 
         $response = $this->actingAs($user)->get(route('password.confirm'));
 
