@@ -10,6 +10,9 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Infrastructure\CreateAdministratorCommand;
+use App\Platform\Audit\AuditFilter;
+use App\Platform\Audit\AuditRecord;
+use App\Platform\Audit\AuditTrail;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -55,6 +58,14 @@ final class CreateAdministratorCommandTest extends TestCase
             self::assertSame('Anna Muster', $this->app->make(People::class)->displayName($account->personId));
             self::assertEquals([new Grant(Permission::AdministerTenant)], $this->app->make(Permissions::class)->grantsOf($account->id));
             self::assertTrue(Hash::check($match[1], (string) DB::table('accounts')->where('id', $account->id)->value('password')));
+            self::assertSame(
+                ['ops@example.ch'],
+                array_values(array_unique(array_map(
+                    static fn (AuditRecord $record): ?string => $record->actorLabel,
+                    $this->app->make(AuditTrail::class)->search(new AuditFilter, 1, 100)->records,
+                ))),
+                'the operator acts in the tenant\'s trail',
+            );
         });
         self::assertNull($this->app->make(Accounts::class)->findByUsername('anna.muster'), 'tenant A is untouched');
         self::assertSame(

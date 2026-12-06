@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Domain\Grants;
+use App\Platform\Audit\AuditTrail;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
@@ -19,7 +20,7 @@ use InvalidArgumentException;
  */
 final readonly class PermissionStore implements Permissions
 {
-    public function __construct(private DatabaseManager $databases) {}
+    public function __construct(private DatabaseManager $databases, private AuditTrail $audit) {}
 
     public function allows(int $account, Permission $permission, ?int $parish = null): bool
     {
@@ -57,6 +58,7 @@ final readonly class PermissionStore implements Permissions
             if ($parishes !== [] && $this->db()->table('parishes')->whereIn('id', $parishes)->count() !== count($parishes)) {
                 throw new InvalidArgumentException('A grant names a parish that does not exist.');
             }
+            $before = $this->stored($account);
             $this->db()->table('account_permissions')->where('account_id', $account)->delete();
             foreach ($grants as $grant) {
                 $id = $this->db()->table('account_permissions')->insertGetId(['account_id' => $account, 'permission' => $grant->permission->value]);
@@ -64,6 +66,13 @@ final readonly class PermissionStore implements Permissions
                     static fn (int $parish): array => ['account_permission_id' => $id, 'parish_id' => $parish],
                     array_values(array_unique($grant->parishes)),
                 ));
+            }
+            $after = $this->stored($account);
+            ksort($before);
+            ksort($after);
+            if ($before !== $after) {
+                // Each permission with its parishes, empty for the whole tenant (FR-ADM-029).
+                $this->audit->record('accounts.permissions-changed', 'account', $account, ['grants' => $before], ['grants' => $after]);
             }
         });
     }

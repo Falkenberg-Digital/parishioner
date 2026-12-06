@@ -12,6 +12,7 @@ export { default as Menu } from '@lucide/svelte/icons/menu';
 export { default as Monitor } from '@lucide/svelte/icons/monitor';
 export { default as Moon } from '@lucide/svelte/icons/moon';
 export { default as RefreshCw } from '@lucide/svelte/icons/refresh-cw';
+export { default as ScrollText } from '@lucide/svelte/icons/scroll-text';
 export { default as ScanLine } from '@lucide/svelte/icons/scan-line';
 export { default as Search } from '@lucide/svelte/icons/search';
 export { default as Settings } from '@lucide/svelte/icons/settings';

@@ -10,6 +10,7 @@ use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
+use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
@@ -37,7 +38,7 @@ final class CreateAdministratorCommand extends Command
     /** @var string */
     protected $description = 'Create the first administrator of a tenant (ADR-0034)';
 
-    public function handle(TenantRegistry $registry, Tenancy $tenancy, OperationLog $operations, DatabaseManager $databases, People $people, Accounts $accounts, Permissions $permissions): int
+    public function handle(TenantRegistry $registry, Tenancy $tenancy, OperationLog $operations, AuditContext $audit, DatabaseManager $databases, People $people, Accounts $accounts, Permissions $permissions): int
     {
         $options = [];
         foreach (['first-name', 'last-name', 'username', 'operator'] as $name) {
@@ -58,6 +59,8 @@ final class CreateAdministratorCommand extends Command
             return self::FAILURE;
         }
 
+        // The tenant's trail names the operator as the actor of what follows (ADR-0035 item 1).
+        $audit->operator($options['operator']);
         try {
             $password = $tenancy->run($tenant, static fn (): string => $databases->connection()->transaction(static function () use ($people, $accounts, $permissions, $options, $email): string {
                 $person = $people->register($options['first-name'], $options['last-name'], $email);

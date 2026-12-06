@@ -11,9 +11,12 @@ describe('mainNavigation @NFR-SEC-015', () => {
         ).toEqual(['nav.dashboard']);
         expect(
             mainNavigation(['tenant.administer']).map((item) => item.title),
-        ).toEqual(['nav.dashboard', 'nav.accounts']);
+        ).toEqual(['nav.dashboard', 'nav.accounts', 'nav.audit']);
         expect(mainNavigation(['tenant.administer'])[1].href).toMatchObject({
             url: '/admin/accounts',
+        });
+        expect(mainNavigation(['tenant.administer'])[2].href).toMatchObject({
+            url: '/admin/audit',
         });
     });
 });

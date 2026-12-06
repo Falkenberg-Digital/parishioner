@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Platform;
 
+use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Audit\AuditContext;
+use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\CreateTenantCommand;
@@ -50,6 +53,11 @@ final class PlatformServiceProvider extends ServiceProvider
             $this->app->make(StringEncrypter::class),
         ));
         $this->app->singleton(TenantSettings::class);
+
+        // The audit trail (ADR-0035): who acts comes from the context of the process.
+        $this->app->singleton(AuditContext::class);
+        $this->app->singleton(AuditTable::class);
+        $this->app->alias(AuditTable::class, AuditTrail::class);
         $this->app->singleton(OperationLog::class, fn (): OperationLog => new OperationLog(
             $this->app->make(DatabaseManager::class)->connection('central'),
             $this->app->make(Clock::class),

@@ -52,7 +52,8 @@ Open items:
 
 Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
 tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
-with parish scope, account administration, second factor for administrators).
+with parish scope, account administration, second factor for administrators), ADR-0035 (audit
+trail).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -72,5 +73,12 @@ with parish scope, account administration, second factor for administrators).
   they must enrol a second factor first. `accounts:create-administrator` creates a tenant's first
   administrator. The seed adds the account `admin` (also `parishioner-dev`) and one parish per tenant.
 
-Still to come in P1: invitations and deleting accounts, audit and outbox, time and language, regions and parishes, the application shell
+- Audit trail (step 5, first part): sign-ins, failed sign-ins, sign-outs, password and second-factor
+  changes, account changes, ended sessions, permission changes and setting changes are recorded in
+  the tenant's `audit_records`, in the transaction of the change, with the actor, the time and the
+  source; nothing updates or deletes a record. Administrators read and filter it under
+  `/admin/audit`.
+
+Still to come in P1: the outbox, the drain and scheduled work (with the audit retention),
+invitations and deleting accounts, time and language, regions and parishes, the application shell
 and the milestone test.

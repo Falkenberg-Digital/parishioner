@@ -6,6 +6,9 @@ namespace Tests\Unit\Platform;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Audit\AuditContext;
+use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
@@ -51,6 +54,8 @@ use Tests\TestCase;
 #[UsesClass(JobTenant::class)]
 #[UsesClass(Tenant::class)]
 #[UsesClass(TenantSettings::class)]
+#[UsesClass(AuditTable::class)]
+#[UsesClass(AuditContext::class)]
 #[UsesClass(ProvisionDatabaseCommand::class)]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
@@ -79,6 +84,16 @@ final class PlatformServiceProviderTest extends TestCase
     public function test_each_tenancy_service_exists_once_per_request_or_job(string $class): void
     {
         self::assertSame($this->app->make($class), $this->app->make($class));
+    }
+
+    #[Requirement('NFR-SEC-037')]
+    public function test_the_audit_trail_shares_one_context_per_process(): void
+    {
+        $this->app->make(AuditContext::class)->operator('ops@example.ch');
+
+        self::assertSame($this->app->make(AuditTrail::class), $this->app->make(AuditTable::class));
+        self::assertSame($this->app->make(AuditTable::class), $this->app->make(AuditTable::class));
+        self::assertSame('ops@example.ch', $this->app->make(AuditContext::class)->label());
     }
 
     #[Requirement('NFR-TEN-004')]

@@ -12,6 +12,9 @@ use App\Modules\Accounts\Contracts\UsernameProblem;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\Accounts\Infrastructure\AccountStore;
 use App\Modules\Accounts\Infrastructure\SignInAttempts;
+use App\Platform\Audit\AuditFilter;
+use App\Platform\Audit\AuditRecord;
+use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -214,5 +217,36 @@ final class AccountStoreTest extends TestCase
 
         self::assertSame([], $this->accounts->changePassword($account, 'Kirchturm-Glocke-7'));
         self::assertFalse($this->accounts->find($account)?->mustChangePassword);
+    }
+
+    #[Requirement('NFR-SEC-037')]
+    public function test_each_change_of_an_account_is_audited_with_its_values_and_no_change_is_audited_twice(): void
+    {
+        $person = PersonFactory::new()->create();
+        $id = $this->accounts->open($person->id, 'anna', 'Kirchturm-Glocke-7', AccountStatus::Active);
+        $this->accounts->changeUsername($id, 'anna.m');
+        $this->accounts->changeUsername($id, 'anna.m');
+        $this->accounts->changePassword($id, 'Glockenturm-Abendmesse-42');
+        $this->sessionRow('anna-laptop', $id);
+        $this->accounts->deactivate($id);
+        $this->accounts->deactivate($id);
+        $this->accounts->reactivate($id);
+        $this->accounts->reactivate($id);
+        $this->accounts->issueOneTimePassword($id);
+        $this->accounts->deactivate(999_999);
+
+        $records = $this->app->make(AuditTrail::class)->search(new AuditFilter, 1, 100)->records;
+        self::assertSame([
+            ['accounts.one-time-password-issued', null, null],
+            ['accounts.reactivated', ['status' => 'deactivated'], ['status' => 'active']],
+            ['accounts.sessions-ended', null, ['sessions' => 1]],
+            ['accounts.deactivated', ['status' => 'active'], ['status' => 'deactivated']],
+            ['accounts.password-changed', null, null],
+            ['accounts.username-changed', ['username' => 'anna'], ['username' => 'anna.m']],
+            ['accounts.opened', null, ['username' => 'anna', 'status' => 'active']],
+        ], array_map(static fn (AuditRecord $record): array => [$record->action, $record->before, $record->after], $records));
+        foreach ($records as $record) {
+            self::assertSame(['account', (string) $id], [$record->subjectType, $record->subjectId]);
+        }
     }
 }
