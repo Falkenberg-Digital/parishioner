@@ -224,7 +224,7 @@
                         <Input
                             id="entry-name"
                             name="name"
-                            value={entry?.original ?? ''}
+                            value={entry?.name ?? ''}
                             required
                             maxlength={limits.name}
                             autocomplete="off"

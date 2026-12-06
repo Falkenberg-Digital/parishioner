@@ -27,6 +27,8 @@
         interval,
         last,
         dates,
+        skip,
+        skipped,
         problem,
         limits,
     }: {
@@ -34,6 +36,8 @@
         interval: number;
         last: string | null;
         dates: string[] | null;
+        skip: { public: boolean; school: boolean };
+        skipped: { date: string; holidays: string[] }[];
         problem: { field: string; message: string } | null;
         limits: { interval: number; dates: number };
     } = $props();
@@ -85,7 +89,18 @@
         </div>
         <InputError message={problem?.field === 'series' ? problem.message : undefined} />
         <p class="text-sm text-muted-foreground">{t('series.rule_hint', { dates: String(limits.dates) })}</p>
-        <p class="text-sm text-muted-foreground">{t('series.holidays_later')}</p>
+        <fieldset class="space-y-1">
+            <legend class="text-sm font-medium">{t('series.skip.legend')}</legend>
+            <label class="flex min-h-6 items-center gap-2 text-sm">
+                <input type="checkbox" name="skip_public_holidays" value="1" checked={skip.public} />
+                {t('series.skip.public')}
+            </label>
+            <label class="flex min-h-6 items-center gap-2 text-sm">
+                <input type="checkbox" name="skip_school_holidays" value="1" checked={skip.school} />
+                {t('series.skip.school')}
+            </label>
+            <p class="text-sm text-muted-foreground">{t('series.skip.hint')}</p>
+        </fieldset>
         <Button type="submit" variant="secondary" data-test="calculate-series">{t('series.calculate')}</Button>
     </Form>
 
@@ -94,6 +109,8 @@
             {#snippet children({ errors, processing })}
                 <input type="hidden" name="interval" value={interval} />
                 <input type="hidden" name="last" value={last} />
+                <input type="hidden" name="skip_public_holidays" value={skip.public ? '1' : '0'} />
+                <input type="hidden" name="skip_school_holidays" value={skip.school ? '1' : '0'} />
                 <h2 class="text-base font-medium">{t('series.dates', { count: String(list.length) })}</h2>
                 <ol class="space-y-2">
                     {#each list as entry, position (entry.row)}
@@ -123,6 +140,22 @@
                     <Button type="button" variant="secondary" onclick={add} data-test="add-date">{t('series.add')}</Button>
                     <Button type="button" variant="secondary" onclick={sort} data-test="sort-dates">{t('series.sort')}</Button>
                 </div>
+
+                {#if skipped.length > 0}
+                    <div class="space-y-1 text-sm" data-test="series-skipped">
+                        <p class="font-medium">{t('series.skipped_title')}</p>
+                        <ul class="list-disc pl-5">
+                            {#each skipped as entry (entry.date)}
+                                <li>
+                                    {shown(entry.date)}: {entry.holidays.join(', ')}
+                                    {#if list.some((other) => other.date === entry.date)}
+                                        ({t('series.skipped_readded')})
+                                    {/if}
+                                </li>
+                            {/each}
+                        </ul>
+                    </div>
+                {/if}
 
                 {#if removed.length > 0}
                     <div class="space-y-1 text-sm" data-test="series-removed">

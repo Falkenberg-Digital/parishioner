@@ -223,8 +223,9 @@ final class CatalogsTest extends TestCase
             ->where('roles.7.name', 'Chantre')
             ->where('roles.7.original', 'Kantor')
             ->where('roles.7.translations.fr', ['text' => 'Chantre', 'current' => true, 'source' => 'person']));
+        // German has no entry: the first other language that has one is shown (ADR-0062 item 4).
         $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page
-            ->where('roles.7.name', 'Kantor'));
+            ->where('roles.7.name', 'Chantre'));
         self::assertSame('Kantor', $this->entry(CatalogKind::Role, 7)->name, 'A translation leaves the original as it is.');
     }
 
@@ -249,6 +250,35 @@ final class CatalogsTest extends TestCase
     }
 
     #[Requirement('NFR-I18N-003')]
+    public function test_the_name_field_mirrors_the_editors_language_and_edits_that_language(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $this->post(route('admin.roles.store'), ['name' => 'Homily']);
+        $homily = $this->entry(CatalogKind::Role, 7);
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Homily', 'translations' => ['de' => 'Predigt2']]);
+
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page->where('roles.7.name', 'Predigt2')->where('roles.7.original', 'Homily'));
+
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Predigt2', 'translations' => ['de' => 'Predigt2']], ['Accept-Language' => 'de']);
+        self::assertSame('Homily', $this->entry(CatalogKind::Role, 7)->name, 'Sent back as shown, nothing changes.');
+
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Ansprache', 'translations' => ['de' => 'Predigt2']], ['Accept-Language' => 'de']);
+        self::assertSame('Homily', $this->entry(CatalogKind::Role, 7)->name, 'An edit in a language with an entry changes that entry.');
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page->where('roles.7.name', 'Ansprache'));
+
+        // French has no entry: it shows the first one in the order English, German, French, Italian.
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page->where('roles.7.name', 'Ansprache'));
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Sermon', 'translations' => ['de' => 'Ansprache']], ['Accept-Language' => 'fr']);
+        self::assertSame('Homily', $this->entry(CatalogKind::Role, 7)->name, 'Editing a name that comes from another language adds one for the editor\'s.');
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page->where('roles.7.name', 'Sermon'));
+
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Sermon', 'translations' => ['de' => '', 'fr' => '']], ['Accept-Language' => 'fr']);
+        $this->patch(route('admin.roles.update', $homily->id), ['name' => 'Predigt', 'translations' => ['de' => '', 'fr' => '']], ['Accept-Language' => 'fr']);
+        self::assertSame('Predigt', $this->entry(CatalogKind::Role, 7)->name, 'Without any translation the original is renamed.');
+    }
+
+    #[Requirement('NFR-I18N-003')]
     public function test_renaming_marks_translations_outdated_and_an_empty_one_removes_it(): void
     {
         $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr,it');
@@ -256,7 +286,8 @@ final class CatalogsTest extends TestCase
         $reason = $this->entry(CatalogKind::BlockReason, 0);
         $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Umbau', 'translations' => ['fr' => 'Transformation', 'it' => 'Ristrutturazione']]);
 
-        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Grosser Umbau', 'translations' => ['fr' => 'Transformation', 'it' => '']]);
+        $this->catalogs()->rename(CatalogKind::BlockReason, $reason->id, 'Grosser Umbau');
+        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Transformation', 'translations' => ['fr' => 'Transformation', 'it' => '']]);
 
         $this->get(route('admin.catalogs.index'))->assertInertia(fn (Assert $page) => $page
             ->where('blockReasons.0.translations', ['fr' => ['text' => 'Transformation', 'current' => false, 'source' => 'person']]));

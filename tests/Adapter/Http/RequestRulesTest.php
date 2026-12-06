@@ -40,7 +40,7 @@ final class RequestRulesTest extends TestCase
     use TenantDatabases;
 
     /** Route parameters that hold a number or an opaque value, never a name, an address or a session. */
-    private const array OPAQUE_PARAMETERS = ['account', 'accessToken', 'invitation', 'parish', 'region', 'building', 'group', 'room', 'equipment', 'coupling', 'role', 'service', 'blockReason', 'rentalStatus', 'area', 'booking', 'series', 'document', 'handle', 'token', 'signature'];
+    private const array OPAQUE_PARAMETERS = ['account', 'accessToken', 'invitation', 'parish', 'region', 'building', 'group', 'room', 'equipment', 'coupling', 'role', 'service', 'blockReason', 'rentalStatus', 'area', 'holiday', 'booking', 'series', 'document', 'handle', 'token', 'signature'];
 
     private function administrator(): Account
     {
@@ -53,7 +53,7 @@ final class RequestRulesTest extends TestCase
     /** @return list<AuditRecord> */
     private function audited(string $action): array
     {
-        return $this->app->make(AuditTrail::class)->search(new AuditFilter(action: $action), 1, 50)->records;
+        return $this->app->make(AuditTrail::class)->search(new AuditFilter(action: $action), 1, 100)->records;
     }
 
     /** @return iterable<string, array{string, string}> */

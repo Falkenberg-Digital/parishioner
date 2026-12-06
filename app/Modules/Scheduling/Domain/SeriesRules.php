@@ -88,11 +88,37 @@ final class SeriesRules
      *
      * @param  list<string>  $rule
      * @param  list<string>  $list
+     * @param  list<string>  $skipped  the dates a holiday took out, which the user did not remove
      * @return list<string>
      */
-    public static function removed(array $rule, array $list): array
+    public static function removed(array $rule, array $list, array $skipped = []): array
     {
-        return array_values(array_diff($rule, $list));
+        return array_values(array_diff($rule, $list, $skipped));
+    }
+
+    /**
+     * The dates of a rule without those that fall on a holiday, and the holidays that caused each
+     * skip (FR-SER-007, ADR-0067 items 3 and 4): a date is skipped once, whatever number of holidays
+     * it carries, and is reported once with all their names.
+     *
+     * @param  list<string>  $dates
+     * @param  array<string, list<string>>  $holidays  the names of the holidays by date
+     * @return array{list<string>, array<string, list<string>>} the dates kept and the dates skipped
+     */
+    public static function skip(array $dates, array $holidays): array
+    {
+        $kept = [];
+        $skipped = [];
+        foreach ($dates as $date) {
+            $names = array_values(array_unique($holidays[$date] ?? []));
+            if ($names === []) {
+                $kept[] = $date;
+            } else {
+                $skipped[$date] = $names;
+            }
+        }
+
+        return [$kept, $skipped];
     }
 
     /**

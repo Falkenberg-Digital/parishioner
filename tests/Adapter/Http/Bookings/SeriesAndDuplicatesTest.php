@@ -6,6 +6,8 @@ namespace Tests\Adapter\Http\Bookings;
 
 use App\Adapters\Http\Bookings\BookingsController;
 use App\Adapters\Http\Bookings\SeriesController;
+use App\Modules\Accounts\Contracts\CalendarDayKind;
+use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
@@ -213,5 +215,40 @@ final class SeriesAndDuplicatesTest extends TestCase
         $this->post(route('bookings.detach', $second))->assertRedirect(route('bookings.show', $second));
         self::assertNull($this->bookings()->find($second)?->series);
         $this->get(route('series.show', 999))->assertNotFound();
+    }
+
+    #[Requirement('FR-SER-007')]
+    #[Requirement('FR-SER-010')]
+    public function test_the_form_skips_the_chosen_holidays_and_the_series_reports_each_with_its_name(): void
+    {
+        $days = $this->app->make(CalendarDays::class);
+        $days->add(CalendarDayKind::PublicHoliday, '2027-01-14', '2027-01-14', 'Hilariustag', null, null, 1);
+        $days->add(CalendarDayKind::SchoolHoliday, '2027-01-14', '2027-01-21', 'Sportferien', null, $this->martin, 1);
+        $this->actingAs($this->organizer);
+        $rule = [$this->source, 'interval' => 7, 'last' => '2027-01-28'];
+
+        $this->get(route('bookings.series.create', $rule))->assertInertia(fn (Assert $page) => $page
+            ->where('skip', ['public' => false, 'school' => false])
+            ->where('skipped', [])
+            ->has('dates', 4));
+        $this->get(route('bookings.series.create', [...$rule, 'skip_public_holidays' => '1']))->assertInertia(fn (Assert $page) => $page
+            ->where('skip', ['public' => true, 'school' => false])
+            ->where('dates', ['2027-01-07', '2027-01-21', '2027-01-28'])
+            ->where('skipped', [['date' => '2027-01-14', 'holidays' => ['Hilariustag']]]));
+        $this->get(route('bookings.series.create', [...$rule, 'skip_public_holidays' => '1', 'skip_school_holidays' => '1']))->assertInertia(fn (Assert $page) => $page
+            ->where('dates', ['2027-01-07', '2027-01-28'])
+            ->where('skipped', [['date' => '2027-01-14', 'holidays' => ['Hilariustag', 'Sportferien']], ['date' => '2027-01-21', 'holidays' => ['Sportferien']]]));
+        $this->get(route('bookings.series.create', [...$rule, 'skip_public_holidays' => 'often']))->assertSessionHasErrors('skip_public_holidays');
+
+        $this->post(route('bookings.series.store', $this->source), ['interval' => 7, 'last' => '2027-01-28', 'dates' => ['2027-01-07', '2027-01-28'], 'skip_public_holidays' => '1', 'skip_school_holidays' => '0'])
+            ->assertSessionHasNoErrors();
+        $id = $this->bookings()->find($this->source)?->series ?? self::fail('No series.');
+
+        $this->get(route('series.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('series.skipPublic', true)
+            ->where('series.skipSchool', false)
+            ->has('occurrences', 2)
+            ->where('dates.2', ['date' => '2027-01-14', 'outcome' => 'skipped', 'booking' => null, 'reasons' => ['Hilariustag'], 'blockers' => []])
+            ->where('dates.3', ['date' => '2027-01-21', 'outcome' => 'removed', 'booking' => null, 'reasons' => [], 'blockers' => []]));
     }
 }

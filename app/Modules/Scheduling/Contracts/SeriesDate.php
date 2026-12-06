@@ -13,6 +13,7 @@ final readonly class SeriesDate
     /**
      * @param  array<string, BookingProblem>  $problems  the fields a refusal names
      * @param  list<Obstacle>  $obstacles
+     * @param  list<string>  $holidays  the names of the holidays that caused a skip, as they were
      */
     public function __construct(
         public string $date,
@@ -20,5 +21,6 @@ final readonly class SeriesDate
         public ?int $booking = null,
         public array $problems = [],
         public array $obstacles = [],
+        public array $holidays = [],
     ) {}
 }

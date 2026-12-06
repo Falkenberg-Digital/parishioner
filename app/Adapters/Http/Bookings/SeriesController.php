@@ -43,16 +43,30 @@ final readonly class SeriesController
         private Regional $regional,
     ) {}
 
+    /** Which holidays the rule skips (FR-SER-007 criterion 1). */
+    private const array SKIP = ['skip_public_holidays' => ['nullable', 'boolean'], 'skip_school_holidays' => ['nullable', 'boolean']];
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array{bool, bool}
+     */
+    private static function skip(array $input): array
+    {
+        return [filter_var($input['skip_public_holidays'] ?? false, FILTER_VALIDATE_BOOL), filter_var($input['skip_school_holidays'] ?? false, FILTER_VALIDATE_BOOL)];
+    }
+
     /** The rule form; with an interval and a last date it shows the dates they yield (FR-SER-008). */
     public function create(Request $request, int $booking): Response
     {
         $account = self::account($request);
         $source = $this->source($booking, $account);
         $zone = $this->regional->current()->timeZone;
-        $input = Validator::make($request->query(), ['interval' => ['nullable', 'integer'], 'last' => ['nullable', 'string']])->validate();
+        $input = Validator::make($request->query(), ['interval' => ['nullable', 'integer'], 'last' => ['nullable', 'string']] + self::SKIP)->validate();
         $interval = isset($input['interval']) && is_numeric($input['interval']) ? (int) $input['interval'] : 7;
         $last = is_string($input['last'] ?? null) ? $input['last'] : null;
-        $dates = $last === null ? null : $this->series->calculate($source->id, $interval, $last);
+        [$public, $school] = self::skip($input);
+        $dates = $last === null ? null : $this->series->calculate($source->id, $interval, $last, $public, $school);
+        $skipped = $last === null ? [] : $this->series->skipped($source->id, $interval, $last, $public, $school);
 
         return Inertia::render('bookings/SeriesForm', [
             'source' => [
@@ -65,6 +79,9 @@ final readonly class SeriesController
             'interval' => $interval,
             'last' => $last,
             'dates' => is_array($dates) ? $dates : null,
+            'skip' => ['public' => $public, 'school' => $school],
+            // Each skipped date once, with the name of every holiday on it (FR-SER-010).
+            'skipped' => array_map(static fn (string $date, array $holidays): array => ['date' => $date, 'holidays' => $holidays], array_keys($skipped), array_values($skipped)),
             'problem' => $dates instanceof SeriesProblem ? ['field' => $dates->field(), 'message' => __($dates->message())] : null,
             'limits' => $this->series->limits(),
         ]);
@@ -79,8 +96,9 @@ final readonly class SeriesController
             'last' => ['required', 'string'],
             'dates' => ['nullable', 'array'],
             'dates.*' => ['string'],
-        ])->validate();
-        $result = $this->series->create($source->id, self::int($input['interval']), self::text($input['last']), self::texts($input['dates'] ?? []), $account);
+        ] + self::SKIP)->validate();
+        [$public, $school] = self::skip($input);
+        $result = $this->series->create($source->id, self::int($input['interval']), self::text($input['last']), self::texts($input['dates'] ?? []), $account, $public, $school);
         if ($result instanceof SeriesProblem) {
             self::refuse($result);
         }
@@ -113,6 +131,8 @@ final readonly class SeriesController
                 'last' => $record->lastDate,
                 'origin' => $origin === null ? null : ['id' => $origin->id, 'title' => $origin->title],
                 'generatedAt' => $record->generatedAt->getTimestamp(),
+                'skipPublic' => $record->skipPublicHolidays,
+                'skipSchool' => $record->skipSchoolHolidays,
             ],
             'dates' => array_map(fn (SeriesDate $date): array => [
                 'date' => $date->date,
@@ -215,6 +235,10 @@ final readonly class SeriesController
     {
         if ($date->outcome === SeriesDateOutcome::Created) {
             return array_map($this->texts->warning(...), $date->obstacles);
+        }
+        if ($date->outcome === SeriesDateOutcome::Skipped) {
+            // The names of the holidays as text (FR-SER-010 criteria 1 and 2).
+            return $date->holidays;
         }
         $conflicts = array_map(fn (Obstacle $o): string => $this->texts->conflict(new HardConflict($o->kind, $o->resource, $o->booking, $o->type === ObstacleType::Coupled ? $o->coupling : null)), $date->obstacles);
         $fields = array_values(array_map(static fn (BookingProblem $problem): string => __($problem->message()), array_filter($date->problems, static fn (BookingProblem $problem): bool => $problem !== BookingProblem::Conflict)));
