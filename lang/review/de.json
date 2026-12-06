@@ -1511,6 +1511,18 @@
         "date": "2026-12-06",
         "source": "c05963ccce5962e0"
     },
+    "audit.action.translations.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5cf08eb5d4b4301d"
+    },
+    "audit.action.translations.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "87880ba6a81558c4"
+    },
     "auth.failed": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -4648,6 +4660,54 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "851a65537edfdcf8"
+    },
+    "translations.hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "44a9c64982409608"
+    },
+    "translations.machine": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "cb8e29785a34e081"
+    },
+    "translations.outdated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c759f42e45685095"
+    },
+    "translations.problem.made_by_person": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e0be29b47bbfbe3f"
+    },
+    "translations.problem.not_enabled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4b018263251fa869"
+    },
+    "translations.problem.too_long": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f741ef7277d76547"
+    },
+    "translations.problem.unknown_field": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c4dd0ae0fda4ab8d"
+    },
+    "translations.summary": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bd81ab0eb03392f7"
     },
     "two_factor.continue_setup": {
         "state": "machine",

@@ -10,8 +10,11 @@ use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\Series;
+use App\Platform\Localisation\TranslatableField;
+use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
 
 /** The Scheduling module (ADR-0014): the resource catalog (ADR-0047) the role and service catalogs (ADR-0049) and the booking record (ADR-0050) and its approvals (ADR-0056). */
@@ -28,5 +31,25 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(Series::class, SeriesTable::class);
         // Other modules listen to booking changes by tag, so Scheduling names none of them (ADR-0059 item 5).
         $this->app->when(DeliverBookingChange::class)->needs('$listeners')->giveTagged(BookingChangeListener::TAG);
+    }
+
+    public function boot(): void
+    {
+        // The names of the catalogs may carry translations (ADR-0060 item 5), registered when the register is first used.
+        $this->app->afterResolving(TranslatableFields::class, fn (TranslatableFields $fields) => $this->translatable($fields));
+    }
+
+    private function translatable(TranslatableFields $fields): void
+    {
+        foreach (CatalogKind::cases() as $kind) {
+            $fields->add(new TranslatableField($kind->value, 'name', BookingCatalogs::NAME_LENGTH, function () use ($kind): array {
+                $names = [];
+                foreach ($this->app->make(BookingCatalogs::class)->entries($kind) as $entry) {
+                    $names[$entry->id] = $entry->name;
+                }
+
+                return $names;
+            }));
+        }
     }
 }

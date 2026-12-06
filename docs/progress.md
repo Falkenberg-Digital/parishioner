@@ -297,3 +297,13 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   A save that changes nothing, or that is refused, writes none. The drain hands each event once to
   every `BookingChangeListener` registered under the tag `scheduling.booking-change-listeners`; the
   change notices of phase P4 will be one of them.
+
+- Translations of user-entered names (ADR-0060, guardrail U10): a name an administrator types is
+  stored once as its original and may carry an optional translation into each enabled language;
+  none is required. A reader sees the translation of their language, otherwise the original, and a
+  shipped default its built-in translation unless one was entered. Platform keeps the translations
+  in `content_translations` with who made each (a person or a machine) and a hash of its original,
+  so a renamed entry shows its translations as outdated and a machine never overwrites a person.
+  Modules name their translatable fields in Platform's register; the first are the names of roles,
+  services, block reasons and rental statuses, edited under **Catalogs**. Resource names follow with
+  the pages of step 10. ADR-0060 is proposed to the owner.

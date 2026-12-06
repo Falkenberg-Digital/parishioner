@@ -13,15 +13,19 @@
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
     import EntryControls from '@/components/resources/EntryControls.svelte';
+    import TranslationFields from '@/components/translations/TranslationFields.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { t } from '@/lib/i18n';
+    import type { Translations } from '@/lib/translations';
 
     type Entry = {
         id: number;
         name: string;
+        original: string;
+        translations: Translations;
         default: boolean;
         active: boolean;
         carries: string | null;
@@ -34,6 +38,7 @@
         rentalStatuses,
         carries,
         limits,
+        locales,
     }: {
         roles: Entry[];
         services: Entry[];
@@ -41,6 +46,7 @@
         rentalStatuses: Entry[];
         carries: string[];
         limits: { name: number };
+        locales: string[];
     } = $props();
 
     const select =
@@ -81,7 +87,7 @@
                                 <Input
                                     id={`${kind}-name-${entry.id}`}
                                     name="name"
-                                    value={entry.name}
+                                    value={entry.original}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"
@@ -91,6 +97,14 @@
                             <Button type="submit" variant="outline" disabled={processing}>
                                 {t('common.save')}
                             </Button>
+                            <TranslationFields
+                                id={`${kind}-translations-${entry.id}`}
+                                {locales}
+                                translations={entry.translations}
+                                original={entry.original}
+                                maxlength={limits.name}
+                                {errors}
+                            />
                         {/snippet}
                     </Form>
                     {#if !entry.active}
@@ -151,7 +165,7 @@
                                 <Input
                                     id={`role-name-${role.id}`}
                                     name="name"
-                                    value={role.name}
+                                    value={role.original}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"
@@ -161,6 +175,14 @@
                             <Button type="submit" variant="outline" disabled={processing}>
                                 {t('common.save')}
                             </Button>
+                            <TranslationFields
+                                id={`role-translations-${role.id}`}
+                                {locales}
+                                translations={role.translations}
+                                original={role.original}
+                                maxlength={limits.name}
+                                {errors}
+                            />
                         {/snippet}
                     </Form>
                     {#if !role.active}
@@ -222,7 +244,7 @@
                                 <Input
                                     id={`service-name-${service.id}`}
                                     name="name"
-                                    value={service.name}
+                                    value={service.original}
                                     required
                                     maxlength={limits.name}
                                     autocomplete="off"
@@ -250,6 +272,14 @@
                             <Button type="submit" variant="outline" disabled={processing}>
                                 {t('common.save')}
                             </Button>
+                            <TranslationFields
+                                id={`service-translations-${service.id}`}
+                                {locales}
+                                translations={service.translations}
+                                original={service.original}
+                                maxlength={limits.name}
+                                {errors}
+                            />
                         {/snippet}
                     </Form>
                     {#if !service.active}

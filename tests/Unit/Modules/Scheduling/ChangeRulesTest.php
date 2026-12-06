@@ -79,4 +79,31 @@ final class ChangeRulesTest extends TestCase
         );
         self::assertSame(['roomApproval' => ['not_approved', 'approved']], ChangeRules::approvals(['rooms' => 'not_approved'], ['rooms' => 'approved']));
     }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function attributes(): iterable
+    {
+        yield 'title' => ['title', 'title'];
+        yield 'short title' => ['short_title', 'shortTitle'];
+        yield 'internal remarks' => ['internal_remarks', 'internalRemarks'];
+        yield 'start' => ['starts_at', 'start'];
+        yield 'end' => ['ends_at', 'end'];
+        yield 'status' => ['status', 'status'];
+        yield 'organizer' => ['organizer_person_id', 'organizer'];
+        yield 'rental status' => ['rental_status_id', 'rentalStatus'];
+        yield 'renter' => ['renter_person_id', 'renter'];
+        yield 'block reason' => ['block_reason_id', 'blockReason'];
+    }
+
+    /** The names are part of the event's contract: renaming one needs a new decision (ADR-0059 item 6). */
+    #[DataProvider('attributes')]
+    public function test_a_column_keeps_its_name_in_the_event(string $column, string $attribute): void
+    {
+        self::assertSame($attribute, ChangeRules::ATTRIBUTES[$column] ?? null);
+    }
+
+    public function test_the_approval_groups_keep_their_names_in_the_event(): void
+    {
+        self::assertSame(['rooms' => 'roomApproval', 'equipment' => 'equipmentApproval'], ChangeRules::APPROVALS);
+    }
 }

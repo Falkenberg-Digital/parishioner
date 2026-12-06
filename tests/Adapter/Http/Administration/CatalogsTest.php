@@ -14,6 +14,10 @@ use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\ServiceCarries;
+use App\Platform\Audit\AuditFilter;
+use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Settings\TenantSettings;
+use App\Platform\Localisation\RegionalPreferences;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
@@ -72,7 +76,12 @@ final class CatalogsTest extends TestCase
         $this->get(route('admin.catalogs.index'))->assertInertia(fn (Assert $page) => $page
             ->component('admin/Catalogs')
             ->has('roles', 7)
-            ->where('roles.0', ['id' => $this->entry(CatalogKind::Role, 0)->id, 'name' => __('catalogs.default.role.reader'), 'default' => true, 'active' => true, 'carries' => null])
+            ->where('roles.0.id', $this->entry(CatalogKind::Role, 0)->id)
+            ->where('roles.0.name', __('catalogs.default.role.reader'))
+            ->where('roles.0.original', __('catalogs.default.role.reader'))
+            ->where('roles.0.default', true)
+            ->where('roles.0.active', true)
+            ->where('roles.0.carries', null)
             ->has('services', 3)
             ->where('services.1.name', __('catalogs.default.service.childcare'))
             ->where('services.1.carries', 'team')
@@ -195,5 +204,68 @@ final class CatalogsTest extends TestCase
         $this->get(route('admin.audit.index'))->assertInertia(fn (Assert $page) => $page
             ->where('records.0.subject', __('catalogs.default.service.collection'))
             ->where('records.1.subject', 'Kantor'));
+    }
+
+    #[Requirement('FR-ADM-021')]
+    #[Requirement('NFR-I18N-003')]
+    public function test_a_name_may_carry_translations_that_readers_of_that_language_see_and_none_is_required(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $admin = $this->account([new Grant(Permission::AdministerTenant)]);
+        $this->actingAs($admin);
+        $this->post(route('admin.roles.store'), ['name' => 'Kantor']);
+        $kantor = $this->entry(CatalogKind::Role, 7);
+
+        $this->patch(route('admin.roles.update', $kantor->id), ['name' => 'Kantor', 'translations' => ['fr' => 'Chantre', 'de' => '']])->assertRedirect(route('admin.catalogs.index'));
+
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page
+            ->where('locales', ['en', 'de', 'fr'])
+            ->where('roles.7.name', 'Chantre')
+            ->where('roles.7.original', 'Kantor')
+            ->where('roles.7.translations.fr', ['text' => 'Chantre', 'current' => true, 'source' => 'person']));
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page
+            ->where('roles.7.name', 'Kantor'));
+        self::assertSame('Kantor', $this->entry(CatalogKind::Role, 7)->name, 'A translation leaves the original as it is.');
+    }
+
+    #[Requirement('NFR-I18N-003')]
+    public function test_renaming_marks_translations_outdated_and_an_empty_one_removes_it(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr,it');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $reason = $this->entry(CatalogKind::BlockReason, 0);
+        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Umbau', 'translations' => ['fr' => 'Transformation', 'it' => 'Ristrutturazione']]);
+
+        $this->patch(route('admin.block-reasons.update', $reason->id), ['name' => 'Grosser Umbau', 'translations' => ['fr' => 'Transformation', 'it' => '']]);
+
+        $this->get(route('admin.catalogs.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('blockReasons.0.translations', ['fr' => ['text' => 'Transformation', 'current' => false, 'source' => 'person']]));
+        $actions = array_map(static fn ($record): string => $record->action, $this->app->make(AuditTrail::class)->search(new AuditFilter, 1, 10)->records);
+        self::assertContains('translations.saved', $actions);
+        self::assertContains('translations.removed', $actions);
+    }
+
+    #[Requirement('NFR-I18N-003')]
+    public function test_a_translation_into_a_language_the_parish_has_not_enabled_is_refused(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $service = $this->entry(CatalogKind::Service, 0);
+
+        $this->patch(route('admin.services.update', $service->id), ['name' => 'Apéro', 'carries' => 'text', 'translations' => ['fr' => 'Apéritif', 'de' => str_repeat('x', 101)]])
+            ->assertSessionHasErrors(['translations.fr' => __('translations.problem.not_enabled'), 'translations.de' => __('translations.problem.too_long')]);
+    }
+
+    public function test_a_shipped_default_shows_an_entered_translation_and_otherwise_its_own(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $reader = $this->entry(CatalogKind::Role, 0);
+
+        $this->patch(route('admin.roles.update', $reader->id), ['name' => __('catalogs.default.role.reader'), 'translations' => ['fr' => 'Lecteur de la Parole']]);
+
+        self::assertNull($this->entry(CatalogKind::Role, 0)->name, 'The default keeps no name of its own.');
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page->where('roles.0.name', 'Lecteur de la Parole'));
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page->where('roles.0.name', trans('catalogs.default.role.reader', [], 'de')));
     }
 }

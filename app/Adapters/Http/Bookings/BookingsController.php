@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\CatalogNames;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishSummary;
@@ -71,6 +72,7 @@ final readonly class BookingsController
         private Approvals $approvals,
         private Series $series,
         private SeriesController $seriesPages,
+        private CatalogNames $catalogNames,
     ) {}
 
     public function index(Request $request): Response
@@ -166,7 +168,7 @@ final readonly class BookingsController
                 'renter' => $record->renter === null ? null : $this->people->displayName($record->renter),
                 'externalPartyName' => $record->externalPartyName,
                 'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
-                'blockReason' => $record->blockReason === null ? null : self::entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
+                'blockReason' => $record->blockReason === null ? null : $this->entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
                 'blockNote' => $record->blockNote,
                 'parishes' => array_map(fn (int $id): string => $this->parishNames()[$id] ?? '', $record->parishes),
                 'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $record->rooms),
@@ -538,8 +540,8 @@ final readonly class BookingsController
     {
         $entries = $this->entries($kind);
 
-        return array_map(static fn (BookingAssignment $a): array => [
-            'name' => self::entryName($entries[$a->entry] ?? null),
+        return array_map(fn (BookingAssignment $a): array => [
+            'name' => $this->entryName($entries[$a->entry] ?? null),
             'key' => ($entries[$a->entry] ?? null)?->key,
             'person' => $a->person === null ? null : ($names[$a->person] ?? null)?->display(),
             'note' => $internal ? $a->note : null,
@@ -558,7 +560,7 @@ final readonly class BookingsController
         $holds = array_map(static fn (BookingAssignment $a): int => $a->entry, $held);
 
         return array_values(array_map(
-            static fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => self::entryName($entry), 'key' => $entry->key],
+            fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => $this->entryName($entry), 'key' => $entry->key],
             array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || in_array($entry->id, $holds, true)),
         ));
     }
@@ -571,7 +573,7 @@ final readonly class BookingsController
     private function offeredEntries(CatalogKind $kind, ?int $held): array
     {
         return array_values(array_map(
-            static fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => self::entryName($entry), 'key' => $entry->key],
+            fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => $this->entryName($entry), 'key' => $entry->key],
             array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || $entry->id === $held),
         ));
     }
@@ -588,7 +590,7 @@ final readonly class BookingsController
         }
         $entry = $this->entries(CatalogKind::RentalStatus)[$id] ?? null;
 
-        return ['key' => $entry?->key, 'name' => self::entryName($entry)];
+        return ['key' => $entry?->key, 'name' => $this->entryName($entry)];
     }
 
     /** @return array<int, CatalogEntry> */
@@ -602,11 +604,9 @@ final readonly class BookingsController
         return $entries;
     }
 
-    private static function entryName(?CatalogEntry $entry): string
+    private function entryName(?CatalogEntry $entry): string
     {
-        $label = $entry?->defaultLabel();
-
-        return $label === null ? ($entry->name ?? '') : self::text(__($label));
+        return $entry === null ? '' : $this->catalogNames->of($entry);
     }
 
     /**

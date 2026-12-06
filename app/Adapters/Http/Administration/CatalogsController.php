@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Adapters\Http\CatalogNames;
+use App\Adapters\Http\SignedIn;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\CatalogProblem;
 use App\Modules\Scheduling\Contracts\ServiceCarries;
+use App\Platform\Localisation\ContentTranslations;
+use App\Platform\Localisation\Regional;
+use App\Platform\Localisation\Translation;
+use App\Platform\Localisation\TranslationSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -27,17 +33,23 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class CatalogsController
 {
-    public function __construct(private BookingCatalogs $catalogs) {}
+    public function __construct(
+        private BookingCatalogs $catalogs,
+        private ContentTranslations $translations,
+        private CatalogNames $names,
+        private Regional $regional,
+    ) {}
 
     public function index(): Response
     {
         return Inertia::render('admin/Catalogs', [
-            'roles' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::Role)),
-            'services' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::Service)),
-            'blockReasons' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::BlockReason)),
-            'rentalStatuses' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::RentalStatus)),
+            'roles' => $this->entries(CatalogKind::Role),
+            'services' => $this->entries(CatalogKind::Service),
+            'blockReasons' => $this->entries(CatalogKind::BlockReason),
+            'rentalStatuses' => $this->entries(CatalogKind::RentalStatus),
             'carries' => array_map(static fn (ServiceCarries $carries): string => $carries->value, ServiceCarries::cases()),
             'limits' => ['name' => BookingCatalogs::NAME_LENGTH],
+            'locales' => $this->regional->current()->enabled,
         ]);
     }
 
@@ -113,6 +125,7 @@ final readonly class CatalogsController
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);
         self::refuse($this->found(fn (): ?CatalogProblem => $this->rename($kind, $entry, self::text($input['name']))));
+        $this->translate($request, $kind, $entry);
 
         return $this->done('catalogs.saved');
     }
@@ -121,6 +134,7 @@ final readonly class CatalogsController
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);
         self::refuse($this->found(fn (): ?CatalogProblem => $this->rename(CatalogKind::Role, $role, self::text($input['name']))));
+        $this->translate($request, CatalogKind::Role, $role);
 
         return $this->done('catalogs.saved');
     }
@@ -136,6 +150,7 @@ final readonly class CatalogsController
 
             return $problem;
         }));
+        $this->translate($request, CatalogKind::Service, $service);
 
         return $this->done('catalogs.saved');
     }
@@ -160,16 +175,61 @@ final readonly class CatalogsController
         return $this->move($request, CatalogKind::Service, $service);
     }
 
-    /** @return array<string, mixed> */
-    private static function entry(CatalogEntry $entry): array
+    /** @return list<array<string, mixed>> */
+    private function entries(CatalogKind $kind): array
     {
-        return [
+        $entries = $this->catalogs->entries($kind);
+        $originals = [];
+        foreach ($entries as $entry) {
+            $originals[$entry->id] = $entry->name;
+        }
+        $translations = $this->translations->of(CatalogNames::type($kind), CatalogNames::FIELD, $originals);
+
+        return array_map(fn (CatalogEntry $entry): array => [
             'id' => $entry->id,
-            'name' => $entry->name ?? __($entry->defaultLabel() ?? ''),
+            'name' => $this->names->of($entry),
+            'original' => CatalogNames::original($entry),
+            'translations' => (object) array_map(static fn (Translation $translation): array => [
+                'text' => $translation->text,
+                'current' => $translation->current,
+                'source' => $translation->source->value,
+            ], $translations[$entry->id] ?? []),
             'default' => $entry->name === null,
             'active' => $entry->active,
             'carries' => $entry->carries?->value,
-        ];
+        ], $entries);
+    }
+
+    /**
+     * Saves the translations the form sent that differ from the stored ones (ADR-0060 item 6); none
+     * is required, and an empty one removes it.
+     */
+    private function translate(Request $request, CatalogKind $kind, int $id): void
+    {
+        $input = $this->validate($request, ['translations' => ['sometimes', 'array'], 'translations.*' => ['nullable', 'string']]);
+        $sent = is_array($input['translations'] ?? null) ? $input['translations'] : [];
+        $entry = null;
+        foreach ($this->catalogs->entries($kind) as $candidate) {
+            $entry = $candidate->id === $id ? $candidate : $entry;
+        }
+        if ($sent === [] || $entry === null) {
+            return;
+        }
+        $stored = $this->translations->of(CatalogNames::type($kind), CatalogNames::FIELD, [$id => $entry->name])[$id] ?? [];
+        $problems = [];
+        foreach ($sent as $locale => $text) {
+            $text = trim(self::text($text));
+            if (! is_string($locale) || $text === ($stored[$locale]->text ?? '')) {
+                continue;
+            }
+            $problem = $this->translations->save(CatalogNames::type($kind), $id, CatalogNames::FIELD, $locale, $text, $entry->name, TranslationSource::Person, SignedIn::account($request));
+            if ($problem !== null) {
+                $problems["translations.{$locale}"] = __($problem->message());
+            }
+        }
+        if ($problems !== []) {
+            throw ValidationException::withMessages($problems);
+        }
     }
 
     /**
