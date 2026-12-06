@@ -38,13 +38,21 @@ final readonly class SlotTable
             return [];
         }
         $couplings = $this->lock($rooms);
+        $this->lockEquipment($equipment);
 
         $conflicts = [];
         foreach ([[ResourceKind::Room, $rooms], [ResourceKind::Equipment, $equipment]] as [$kind, $ids]) {
+            // Every save claims in ascending order, so that two saves never wait for each other
+            // crosswise; the conflicts are answered in the order the booking names its resources.
+            $holders = [];
+            $ascending = $ids;
+            sort($ascending);
+            foreach ($ascending as $id) {
+                $holders[$id] = $this->claim($booking, $kind, $id, $from, $until);
+            }
             foreach ($ids as $id) {
-                $holder = $this->claim($booking, $kind, $id, $from, $until);
-                if ($holder !== null) {
-                    $conflicts[] = new HardConflict($kind, $id, $holder);
+                if ($holders[$id] !== null) {
+                    $conflicts[] = new HardConflict($kind, $id, $holders[$id]);
                 }
             }
         }
@@ -91,6 +99,19 @@ final readonly class SlotTable
         }
 
         return $couplings;
+    }
+
+    /**
+     * Locks, in ascending order, the rows of the pieces of equipment, so that two saves that claim
+     * the same piece run one after the other.
+     *
+     * @param  list<int>  $equipment
+     */
+    private function lockEquipment(array $equipment): void
+    {
+        if ($equipment !== []) {
+            $this->db()->table('equipment')->whereIn('id', $equipment)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
     }
 
     /** Frees every row of the booking. */
