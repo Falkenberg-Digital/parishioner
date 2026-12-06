@@ -9,6 +9,7 @@
 <script lang="ts">
     import { Form } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
+    import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
     import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
     import AppHead from '@/components/AppHead.svelte';
@@ -39,6 +40,7 @@
         uploads,
         uploadTypes,
         uploadRanges,
+        conflicts,
     }: {
         name: string;
         nameLength: number;
@@ -50,6 +52,7 @@
         uploads: { types: string[]; fileMegabytes: number; tenantMegabytes: number; usedMegabytes: number };
         uploadTypes: { value: string; label: string }[];
         uploadRanges: { file: [number, number]; tenant: [number, number] };
+        conflicts: { periodDays: number; range: [number, number] };
     } = $props();
 
     // Only zones the browser knows too can be chosen (ADR-0038, consequences).
@@ -271,6 +274,34 @@
                 {t('admin.uploads.used', { used: String(uploads.usedMegabytes), total: String(uploads.tenantMegabytes) })}
             </p>
             <Button type="submit" disabled={processing} data-test="save-uploads">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...ConflictSettingsController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.conflicts.title')}</h2>
+            <div class="grid max-w-sm gap-2">
+                <Label for="period_days">{t('admin.conflicts.period_days')}</Label>
+                <Input
+                    id="period_days"
+                    name="period_days"
+                    type="number"
+                    min={conflicts.range[0]}
+                    max={conflicts.range[1]}
+                    value={String(conflicts.periodDays)}
+                    required
+                    aria-describedby="period_days_hint"
+                />
+                <p id="period_days_hint" class="text-sm text-muted-foreground">{t('admin.conflicts.hint')}</p>
+                <InputError message={errors.period_days} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-conflicts">
                 {t('common.save')}
             </Button>
         {/snippet}

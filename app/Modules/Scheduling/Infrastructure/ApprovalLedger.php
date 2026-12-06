@@ -105,8 +105,9 @@ final readonly class ApprovalLedger
      * Sets the state of a group, appends it to the history and to the audit trail (FR-BKG-023).
      *
      * @param  list<string>  $changed
+     * @return int the entry of the history
      */
-    public function write(int $booking, ApprovalGroup $group, ApprovalState $state, ApprovalCause $cause, int $account, ?string $remark, array $changed = []): void
+    public function write(int $booking, ApprovalGroup $group, ApprovalState $state, ApprovalCause $cause, int $account, ?string $remark, array $changed = []): int
     {
         $column = self::column($group);
         $now = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
@@ -116,7 +117,7 @@ final readonly class ApprovalLedger
             "{$column}_by" => $account,
             "{$column}_at" => $now,
         ]);
-        $this->db()->table('booking_approvals')->insert([
+        $entry = $this->db()->table('booking_approvals')->insertGetId([
             'booking_id' => $booking,
             'approval_group' => $group->value,
             'state' => $state->value,
@@ -133,6 +134,8 @@ final readonly class ApprovalLedger
             [$group->value => $before->value],
             [$group->value => $state->value] + ($changed === [] ? [] : ['changed' => implode(', ', $changed)]),
         );
+
+        return $entry;
     }
 
     private static function column(ApprovalGroup $group): string

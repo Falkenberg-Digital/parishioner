@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\UploadLimits;
@@ -27,7 +28,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts) {}
 
     public function edit(): Response
     {
@@ -58,6 +59,10 @@ final readonly class RegionalSettingsController
             'uploadRanges' => [
                 'file' => [BookingDocuments::FILE_MEGABYTES_MIN, BookingDocuments::FILE_MEGABYTES_MAX],
                 'tenant' => [BookingDocuments::TENANT_MEGABYTES_MIN, BookingDocuments::TENANT_MEGABYTES_MAX],
+            ],
+            'conflicts' => [
+                'periodDays' => $this->conflicts->period(),
+                'range' => [BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX],
             ],
         ]);
     }

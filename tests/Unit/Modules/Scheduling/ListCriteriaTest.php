@@ -16,11 +16,11 @@ final class ListCriteriaTest extends TestCase
 {
     /**
      * @param  array<string, mixed>  $changes
-     * @return array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int}
+     * @return array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int, roomConflicts: list<string>, equipmentConflicts: list<string>}
      */
     private static function booking(string $kind, array $changes = []): array
     {
-        /** @var array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int} */
+        /** @var array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int, roomConflicts: list<string>, equipmentConflicts: list<string>} */
         return [
             'kind' => $kind,
             'parishes' => [1],
@@ -31,6 +31,8 @@ final class ListCriteriaTest extends TestCase
             'position' => 'none',
             'rentalStatus' => $kind === 'rental' ? 5 : null,
             'blockReason' => $kind === 'blocked_period' ? 7 : null,
+            'roomConflicts' => [],
+            'equipmentConflicts' => [],
             ...$changes,
         ];
     }
@@ -116,6 +118,25 @@ final class ListCriteriaTest extends TestCase
     {
         self::assertTrue(ListCriteria::matches(['occurrence_position' => ['first', 'member']], self::booking('event', ['position' => 'first'])));
         self::assertFalse(ListCriteria::matches(['occurrence_position' => ['first']], self::booking('event', ['position' => 'member'])));
+    }
+
+    #[Requirement('FR-BKG-035')]
+    #[Requirement('FR-BKG-017')]
+    public function test_bookings_of_every_kind_are_found_by_the_conflicts_of_their_rooms_and_equipment(): void
+    {
+        $both = ['roomConflicts' => ['open', 'resolved'], 'equipmentConflicts' => ['resolved']];
+
+        foreach (['event', 'rental', 'blocked_period'] as $kind) {
+            self::assertTrue(ListCriteria::matches(['room_conflicts' => ['open']], self::booking($kind, $both)));
+            self::assertTrue(ListCriteria::matches(['room_conflicts' => ['resolved']], self::booking($kind, $both)));
+            self::assertFalse(ListCriteria::matches(['equipment_conflicts' => ['open']], self::booking($kind, $both)));
+            self::assertTrue(ListCriteria::matches(['equipment_conflicts' => ['open', 'resolved']], self::booking($kind, $both)));
+            self::assertTrue(ListCriteria::matches(['room_conflicts' => ['open'], 'equipment_conflicts' => ['resolved']], self::booking($kind, $both)));
+            self::assertFalse(ListCriteria::matches(['room_conflicts' => ['open']], self::booking($kind)));
+            self::assertFalse(ListCriteria::matches(['equipment_conflicts' => ['resolved']], self::booking($kind, ['roomConflicts' => ['resolved']])));
+        }
+        self::assertSame(['event', 'rental', 'blocked_period'], ListCriteria::APPLIES['room_conflicts']);
+        self::assertSame(['event', 'rental', 'blocked_period'], ListCriteria::APPLIES['equipment_conflicts']);
     }
 
     public function test_the_filter_keeps_known_criteria_with_values_as_text(): void
