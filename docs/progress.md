@@ -91,6 +91,12 @@ trail), ADR-0036 (drain, outbox and scheduled tasks).
   repeated delivery is only counted in `processed_messages`. A request that added a message drains
   after its response.
 
-Still to come in P1: scheduled work (with the audit retention),
+- Scheduled tasks (step 5, fourth part): a task implements Platform's `ScheduledTask` (name,
+  interval, window) and is tagged `platform.scheduled-tasks`. Each drain queues a due task once per
+  active tenant, however many intervals were missed, records every run with its start, end and
+  outcome, and logs a missed window as critical. The first task, `audit.retention`, removes audit
+  records older than `audit.retention_months` (24 by default, at least 6) and records the removal.
+
+Still to come in P1:
 invitations and deleting accounts, time and language, regions and parishes, the application shell
 and the milestone test.

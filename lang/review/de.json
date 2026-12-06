@@ -261,7 +261,7 @@
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "5dd87031b96d3b27"
+        "source": "a40d481827ddcb38"
     },
     "admin.audit.empty": {
         "state": "machine",
@@ -472,6 +472,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "ca89248de977bb89"
+    },
+    "audit.action.audit.records-removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a6db8ce3d46cc5f7"
     },
     "audit.action.settings.changed": {
         "state": "machine",

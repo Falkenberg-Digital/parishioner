@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Platform\Infrastructure\Queue;
 
+use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Time\Clock;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -39,6 +40,7 @@ final class Drain
         private readonly string $connection = 'database',
         private readonly string $table = 'jobs',
         private readonly int $retryAfter = 90,
+        private readonly ?AuditContext $audit = null,
     ) {}
 
     /** A step that runs before the jobs at every drain, such as the outbox relay. */
@@ -54,6 +56,8 @@ final class Drain
             return new DrainOutcome(false, 0);
         }
         try {
+            // What the drain does is recorded as background work, also after a web response (ADR-0035 item 1).
+            $this->audit?->drain();
             foreach ($this->steps as $step) {
                 $step->run();
             }

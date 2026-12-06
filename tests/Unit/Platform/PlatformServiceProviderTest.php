@@ -8,6 +8,7 @@ use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
+use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
 use App\Platform\Infrastructure\Outbox\OutboxRelay;
@@ -18,6 +19,9 @@ use App\Platform\Infrastructure\Queue\DrainAfterResponse;
 use App\Platform\Infrastructure\Queue\JobAttempts;
 use App\Platform\Infrastructure\Queue\TenantDatabaseQueue;
 use App\Platform\Infrastructure\Queue\TenantQueueConnector;
+use App\Platform\Infrastructure\Schedule\ScheduledTasks;
+use App\Platform\Infrastructure\Schedule\ScheduleRuns;
+use App\Platform\Infrastructure\Schedule\ScheduleStep;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
@@ -80,6 +84,10 @@ use Tests\TestCase;
 #[UsesClass(Drain::class)]
 #[UsesClass(OutboxRelay::class)]
 #[UsesClass(OutboxTable::class)]
+#[UsesClass(ScheduleStep::class)]
+#[UsesClass(ScheduledTasks::class)]
+#[UsesClass(ScheduleRuns::class)]
+#[UsesClass(AuditRetention::class)]
 #[UsesClass(DrainAddress::class)]
 #[UsesClass(DrainAfterResponse::class)]
 #[UsesClass(TenantDatabaseQueue::class)]
@@ -213,9 +221,18 @@ final class PlatformServiceProviderTest extends TestCase
         $steps = (new ReflectionProperty(Drain::class, 'steps'))->getValue($this->app->make(Drain::class));
 
         self::assertIsArray($steps);
-        self::assertCount(1, $steps);
-        self::assertInstanceOf(OutboxRelay::class, $steps[0]);
+        self::assertSame([OutboxRelay::class, ScheduleStep::class], array_map(static fn (object $step): string => $step::class, $steps));
         self::assertSame($this->app->make(OutboxTable::class), $this->app->make(Outbox::class));
+    }
+
+    #[Requirement('NFR-SEC-038')]
+    public function test_the_audit_retention_is_a_scheduled_task(): void
+    {
+        $tasks = $this->app->make(ScheduledTasks::class);
+
+        self::assertInstanceOf(AuditRetention::class, $tasks->find('audit.retention'));
+        self::assertSame($tasks, $this->app->make(ScheduledTasks::class));
+        self::assertSame($this->app->make(ScheduleRuns::class), $this->app->make(ScheduleRuns::class));
     }
 
     #[Requirement('NFR-OPS-006')]

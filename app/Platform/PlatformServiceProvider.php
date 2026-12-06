@@ -6,6 +6,7 @@ namespace App\Platform;
 
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
+use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
 use App\Platform\Infrastructure\Outbox\OutboxRelay;
@@ -17,6 +18,9 @@ use App\Platform\Infrastructure\Queue\DrainAfterResponse;
 use App\Platform\Infrastructure\Queue\DrainCommand;
 use App\Platform\Infrastructure\Queue\JobAttempts;
 use App\Platform\Infrastructure\Queue\TenantQueueConnector;
+use App\Platform\Infrastructure\Schedule\ScheduledTasks;
+use App\Platform\Infrastructure\Schedule\ScheduleRuns;
+use App\Platform\Infrastructure\Schedule\ScheduleStep;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\CreateTenantCommand;
 use App\Platform\Infrastructure\Tenancy\MigrateCommand;
@@ -84,9 +88,11 @@ final class PlatformServiceProvider extends ServiceProvider
                 'database',
                 config()->string('queue.connections.database.table'),
                 config()->integer('queue.connections.database.retry_after'),
+                $this->app->make(AuditContext::class),
             );
-            // Every drain relays the outboxes first (ADR-0036 item 2).
+            // Every drain relays the outboxes, then queues the due tasks (ADR-0036 item 2).
             $drain->before($this->app->make(OutboxRelay::class));
+            $drain->before($this->app->make(ScheduleStep::class));
 
             return $drain;
         });
@@ -94,6 +100,13 @@ final class PlatformServiceProvider extends ServiceProvider
         // The outbox of the current tenant (ADR-0036 items 4 and 5).
         $this->app->singleton(OutboxTable::class);
         $this->app->alias(OutboxTable::class, Outbox::class);
+        // Scheduled tasks, run per tenant when due (ADR-0036 item 6); the audit retention is the first (item 8).
+        $this->app->singleton(ScheduleRuns::class, fn (): ScheduleRuns => new ScheduleRuns(
+            $this->app->make(DatabaseManager::class)->connection('central'),
+            $this->app->make(Clock::class),
+        ));
+        $this->app->tag([AuditRetention::class], ScheduledTasks::TAG);
+        $this->app->singleton(ScheduledTasks::class, fn (): ScheduledTasks => new ScheduledTasks($this->app->tagged(ScheduledTasks::TAG)));
         $this->app->singleton(DrainAddress::class, fn (): DrainAddress => new DrainAddress(config()->string('app.key')));
         $this->app->singleton(OperationLog::class, fn (): OperationLog => new OperationLog(
             $this->app->make(DatabaseManager::class)->connection('central'),

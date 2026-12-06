@@ -126,6 +126,13 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
    hosting). A wrong address answers 404. `php artisan platform:drain` runs a drain by hand, and
    `php artisan platform:dead-letters` lists the jobs that used up their five attempts
    (`--replay=<identifier>` queues one again).
+
+   Each drain also runs the scheduled tasks that are due, for every active tenant, and records each
+   run in the central table `platform_schedule_runs`. A task that has not succeeded within its
+   interval plus its window is logged as critical, once per window. The only task so far is
+   `audit.retention`: once a day it removes the audit records older than the tenant setting
+   `audit.retention_months`, which is **24 months by default** and never less than 6, and records
+   the removal in the audit trail.
 7. **Tenants.** Onboard each tenant as in _Onboarding a tenant_ below. Until then every site
    answers 404, except `/healthz`, `/_deploy/reset` and the drain address.
 
