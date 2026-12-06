@@ -6,6 +6,7 @@ The state of each phase of the catalog's plan, updated at every phase exit gate.
 | ---------------------------------- | --------- | ----------- | ------------------ | --- |
 | P0 Foundation and walking skeleton | M0        | Done        | `96a1e7f`          | m0  |
 | P1 Platform core                   | M1        | In progress | see `catalog.lock` | —   |
+| P2 Bookings and resources          | M2        | In progress | see `catalog.lock` | —   |
 
 ## P0 — Foundation and walking skeleton
 
@@ -359,3 +360,18 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   series or by first occurrence. The rule is the parameter `colour` of the list's address and is
   stated above the table; a marked row shows a swatch in one of the chart colours with a text
   beside it, so nothing is told by colour alone.
+
+- Response times (NFR-PERF-004, NFR-PERF-006, with the default assumptions of OQ-146): two tests
+  measure the 95th percentile against 40 rooms, 15 pieces of equipment and 220 bookings while other
+  processes save, the availability check within one second and the save within two. A save that
+  the database ends as the victim of a deadlock between parallel saves runs again, up to five
+  times (ADR-0054).
+
+- Milestone M2 (`tests/e2e/milestone-m2.spec.ts`, `@M2`): a booking with a room is created and
+  seen in the list; a second booking of the room at the same time is refused and names the first;
+  two overlapping planned bookings are confirmed at the same moment from two sessions and exactly
+  one succeeds; the first booking is cancelled, stays in the list, and its room can be booked
+  again. The booking form keeps what was entered when it asks to confirm a warning.
+
+- Phase P2 is in scope of the traceability gate (`scope.json`). Three Should requirements are
+  deferred there with their reasons: FR-ADM-016, FR-BKG-027 and FR-EVT-035.

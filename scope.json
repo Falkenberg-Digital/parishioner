@@ -1,7 +1,10 @@
 {
     "comment": "Phases in scope for the traceability gate (D1) and the deferrals of Should requirements, each with a reason. Read by bin/trace.",
-    "phases": ["P0", "P1"],
+    "phases": ["P0", "P1", "P2"],
     "deferred": {
+        "FR-ADM-016": "The colours of buildings and rooms are set and stored since the resource catalog (FR-BKG-005). Its criteria are about calendar views and exports, which arrive in phase P3; traced when the first of them shows a colour.",
+        "FR-BKG-027": "A blocked period is a kind of its own with its reason and its target and holds none of the fields of an event. The colour semantics a tenant may change and the distinction in calendar, search, export and public output need the views of phases P3 and P5.",
+        "FR-EVT-035": "Editing one field in place needs the tenant's choice of fields and the change notices of FR-EVT-042, which arrive with notices in phase P4. Until then every change goes through the full form with the same checks.",
         "FR-USR-035": "Its criteria are the start page, the weekly agenda list and notices, which arrive with lists (P3) and notices (P4). The personal settings of P1, the language among them, already apply on the next request. Traced when those settings exist.",
         "NFR-SEC-010": "Federated sign-in is Open in the catalog and no identity provider has been chosen; it needs the owner's decision first.",
         "NFR-SEC-039": "The export formats come with the export interface in phase P3; the audit trail it exports is in place and searchable."
