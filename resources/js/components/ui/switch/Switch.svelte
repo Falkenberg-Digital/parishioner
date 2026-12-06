@@ -1,6 +1,6 @@
 <script lang="ts">
     // An on/off setting that takes effect at once, such as "Show deactivated". The label stays the same
-    // in both states; only the switch changes (ADR-0066).
+    // in both states; only the switch changes (ADR-0066, ADR-0068).
     import { cn } from '@/lib/utils';
 
     let {
