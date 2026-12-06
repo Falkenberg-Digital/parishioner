@@ -10,6 +10,8 @@ use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Outbox\OutboxRelay;
+use App\Platform\Infrastructure\Outbox\OutboxTable;
 use App\Platform\Infrastructure\Queue\Drain;
 use App\Platform\Infrastructure\Queue\DrainAddress;
 use App\Platform\Infrastructure\Queue\DrainAfterResponse;
@@ -21,6 +23,7 @@ use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
+use App\Platform\Outbox\Outbox;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Release\ReleaseName;
 use App\Platform\Tenancy\CurrentTenant;
@@ -75,6 +78,8 @@ use Tests\TestCase;
 #[UsesClass(JobAttempts::class)]
 #[UsesClass(FrozenClock::class)]
 #[UsesClass(Drain::class)]
+#[UsesClass(OutboxRelay::class)]
+#[UsesClass(OutboxTable::class)]
 #[UsesClass(DrainAddress::class)]
 #[UsesClass(DrainAfterResponse::class)]
 #[UsesClass(TenantDatabaseQueue::class)]
@@ -188,7 +193,7 @@ final class PlatformServiceProviderTest extends TestCase
     /** @return iterable<string, array{class-string}> */
     public static function drainServices(): iterable
     {
-        foreach ([JobAttempts::class, Drain::class, DrainAfterResponse::class, DrainAddress::class] as $class) {
+        foreach ([JobAttempts::class, Drain::class, DrainAfterResponse::class, DrainAddress::class, OutboxTable::class] as $class) {
             yield class_basename($class) => [$class];
         }
     }
@@ -200,6 +205,17 @@ final class PlatformServiceProviderTest extends TestCase
     {
         self::assertInstanceOf($class, $this->app->make($class));
         self::assertSame($this->app->make($class), $this->app->make($class));
+    }
+
+    #[Requirement('NFR-OPS-007')]
+    public function test_every_drain_relays_the_outboxes_first(): void
+    {
+        $steps = (new ReflectionProperty(Drain::class, 'steps'))->getValue($this->app->make(Drain::class));
+
+        self::assertIsArray($steps);
+        self::assertCount(1, $steps);
+        self::assertInstanceOf(OutboxRelay::class, $steps[0]);
+        self::assertSame($this->app->make(OutboxTable::class), $this->app->make(Outbox::class));
     }
 
     #[Requirement('NFR-OPS-006')]

@@ -16,7 +16,8 @@ final class DrainAfterResponse
 {
     private bool $wanted = false;
 
-    public function __construct(private readonly Drain $drain) {}
+    /** @param Closure(): Drain $drain resolved only when a drain is wanted, since the outbox asks for one too */
+    public function __construct(private readonly Closure $drain) {}
 
     /** Asks for a drain once this request's response is out. */
     public function want(): void
@@ -34,7 +35,7 @@ final class DrainAfterResponse
     {
         if ($this->wanted) {
             $this->wanted = false;
-            $this->drain->run();
+            ($this->drain)()->run();
         }
     }
 }

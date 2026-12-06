@@ -699,14 +699,14 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-001 | Must | Agreed | P1 | Repository | 2 | complete |
 | NFR-OPS-002 | Must | Agreed | P6 | Repository | 12 | complete |
 | NFR-OPS-003 | Must | Agreed | P1 | Platform | 1 | complete |
-| NFR-OPS-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-004 | Must | Agreed | P1 | Platform | 2 | complete |
 | NFR-OPS-005 | Must | Agreed | P1 | Platform | 2 | complete |
-| NFR-OPS-006 | Must | Agreed | P1 | Platform | 10 | complete |
-| NFR-OPS-007 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-006 | Must | Agreed | P1 | Platform | 11 | complete |
+| NFR-OPS-007 | Must | Agreed | P1 | Platform | 5 | complete |
 | NFR-OPS-008 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-OPS-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-OPS-011 | Must | Agreed | P1 | Repository | 37 | complete |
+| NFR-OPS-011 | Must | Agreed | P1 | Repository | 39 | complete |
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | 0 | not implemented |

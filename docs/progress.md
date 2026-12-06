@@ -85,6 +85,12 @@ trail), ADR-0036 (drain, outbox and scheduled tasks).
   are recorded with their tenant, jobs are tried five times with growing delays, and
   `platform:dead-letters` lists and replays the rest.
 
-Still to come in P1: the outbox and scheduled work (with the audit retention),
+- Outbox (step 5, third part): a module adds a message through Platform's `Outbox` in the
+  transaction of its change, naming a key, a `MessageHandler` and a payload. Every drain first moves
+  each served tenant's new messages into the tenant's queue; the handler runs once per key, and a
+  repeated delivery is only counted in `processed_messages`. A request that added a message drains
+  after its response.
+
+Still to come in P1: scheduled work (with the audit retention),
 invitations and deleting accounts, time and language, regions and parishes, the application shell
 and the milestone test.
