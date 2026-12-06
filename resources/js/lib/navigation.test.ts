@@ -31,4 +31,13 @@ describe('mainNavigation @NFR-SEC-015', () => {
             url: '/admin/settings',
         });
     });
+
+    it('offers the resource catalog to an account that maintains rooms and equipment', () => {
+        expect(
+            mainNavigation(['resources.maintain']).map((item) => item.title),
+        ).toEqual(['nav.dashboard', 'nav.resources']);
+        expect(mainNavigation(['resources.maintain'])[1].href).toMatchObject({
+            url: '/resources',
+        });
+    });
 });

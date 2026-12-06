@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Contracts;
 
 /**
- * The permission set of FR-ADM-006 (ADR-0034 item 1). Each key is stable: it is stored with every
+ * The permission set of FR-ADM-006 (ADR-0034 item 1), with maintain resources (ADR-0048 item 1). Each key is stable: it is stored with every
  * grant and named by routes. A permission added here is granted to nobody (NFR-SEC-011).
  */
 enum Permission: string
@@ -14,6 +14,7 @@ enum Permission: string
     case EditOwnBookings = 'bookings.edit-own';
     case EditAllBookings = 'bookings.edit-all';
     case ApproveResources = 'resources.approve';
+    case MaintainResources = 'resources.maintain';
     case ManageNews = 'news.manage';
     case AdministerTenant = 'tenant.administer';
     case ViewContactData = 'people.contact-data';

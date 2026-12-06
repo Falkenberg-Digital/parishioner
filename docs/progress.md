@@ -172,3 +172,17 @@ ADR-0046 (token lifetimes, proposed).
   (FR-USR-035, NFR-SEC-010, NFR-SEC-039). `make gate PHASE=1` passes.
 
 Exit gate M1, still open: `make check` and the nightly pipeline green on main, and the tag `m1`.
+
+## Phase P2: bookings and resources
+
+- Resource catalog (step 1, ADR-0047, ADR-0048): the Scheduling module holds buildings, room
+  groups, rooms, equipment and room couplings. A building belongs to a parish; a room has a short
+  code that begins with its parish's short code and is unique in the tenant, a standard room group,
+  buffer days before and after, a display colour and whether bookings need approval. Every tenant
+  has one equipment group that lists all equipment; a piece of equipment may belong to a room and
+  is still booked on its own. A coupling makes one room unavailable while another is in use; a
+  mutual one is two couplings. Resources are deactivated and reactivated, never deleted, and moved
+  up and down; every change is audited and the audit trail names the resource. The catalog is
+  maintained under **Rooms and equipment** by holders of the new permission `resources.maintain`
+  for the whole tenant; ADR-0048, which adds it and settles OQ-018, OQ-019, OQ-126 and OQ-127, is
+  proposed to the owner.
