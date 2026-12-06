@@ -162,6 +162,11 @@
             {t('admin.accounts.access')}
         </h2>
         <InputError message={errors.status ?? errors.password} />
+        {#if account.status === 'deactivated'}
+            <p class="text-sm text-muted-foreground">
+                {t('admin.accounts.delete_description')}
+            </p>
+        {/if}
         <div class="flex flex-wrap gap-3">
             {#if !account.self}
                 <Button
@@ -186,6 +191,13 @@
                         post(AccountsController.reactivate(account.id))}
                 >
                     {t('admin.accounts.reactivate')}
+                </Button>
+                <Button
+                    variant="destructive"
+                    onclick={() => post(AccountsController.destroy(account.id))}
+                    data-test="delete-account"
+                >
+                    {t('admin.accounts.delete')}
                 </Button>
             {:else if !account.self}
                 <Button

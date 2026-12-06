@@ -2,12 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Auth\InvitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+});
+
+// The link of an invitation (ADR-0037 item 4): for people without a session, throttled per address.
+Route::middleware(['guest', 'throttle:20,1'])->group(function (): void {
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->where('token', '[A-Za-z0-9_-]{1,100}')->name('invitation.show');
+    Route::post('invitation/{token}', [InvitationController::class, 'accept'])->where('token', '[A-Za-z0-9_-]{1,100}')->name('invitation.accept');
 });
 
 // The design gallery renders every design system component for the axe checks of the end-to-end

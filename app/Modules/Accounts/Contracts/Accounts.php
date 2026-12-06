@@ -43,6 +43,14 @@ interface Accounts
     public function reactivate(int $account): void;
 
     /**
+     * Deletes a deactivated account with its grants, sessions and second factor; the person and
+     * everything that refers to them stay (FR-ADM-005, FR-USR-032, ADR-0037 item 5).
+     *
+     * @throws InvalidArgumentException when the account is not deactivated
+     */
+    public function delete(int $account): void;
+
+    /**
      * Sets a new random password that the holder must change at the next sign-in, ends every session
      * and clears the sign-in delay of the account (NFR-SEC-044). Returns the password, to be handed
      * over once and never stored in clear.
