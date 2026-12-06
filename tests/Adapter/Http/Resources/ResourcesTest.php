@@ -88,6 +88,12 @@ final class ResourcesTest extends TestCase
     #[Requirement('FR-BKG-007')]
     #[Requirement('FR-BKG-009')]
     #[Requirement('FR-BKG-010')]
+    #[Requirement('FR-ADM-010')]
+    #[Requirement('FR-ADM-011')]
+    #[Requirement('FR-ADM-012')]
+    #[Requirement('FR-ADM-013')]
+    #[Requirement('FR-ADM-014')]
+    #[Requirement('FR-ADM-015')]
     public function test_the_facilities_service_builds_the_catalog(): void
     {
         $this->actingAs($this->account([new Grant(Permission::MaintainResources)]));

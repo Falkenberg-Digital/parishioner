@@ -55,3 +55,43 @@ export function approvalState(state: string): { label: string; tone: Tone } {
         tone: tones[state] ?? 'neutral',
     };
 }
+
+/** What stands against a resource, named by a word and a tone (FR-BKG-036: never colour alone). */
+export function obstacleState(type: string): { label: string; tone: Tone } {
+    return {
+        label: `availability.obstacle.${type}`,
+        tone: type === 'soft' || type === 'tight' ? 'warning' : 'danger',
+    };
+}
+
+/**
+ * Whether a resource is available for a booking, as a label key and a tone: a soft conflict or a
+ * tight turnaround leaves it available, with warnings (FR-BKG-033 criterion 2).
+ */
+export function resourceState(resource: {
+    available: boolean;
+    obstacles: unknown[];
+}): { label: string; tone: Tone } {
+    if (!resource.available) {
+        return { label: 'availability.state.unavailable', tone: 'danger' };
+    }
+
+    return resource.obstacles.length > 0
+        ? {
+              label: 'availability.state.available_with_warnings',
+              tone: 'warning',
+          }
+        : { label: 'availability.state.available', tone: 'success' };
+}
+
+/**
+ * The address that opens the user's own mail program with a message to the organizer, carrying the
+ * booking's title and start (FR-EVT-041 criterion 3). The system sends nothing itself.
+ */
+export function organizerMessage(
+    email: string,
+    title: string,
+    start: string,
+): string {
+    return `mailto:${encodeURIComponent(email).replace(/%40/g, '@')}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${title}\n${start}\n\n`)}`;
+}

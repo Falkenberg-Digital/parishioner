@@ -112,6 +112,8 @@ final class ResourceTableTest extends TestCase
     #[Requirement('FR-BKG-001')]
     #[Requirement('FR-BKG-002')]
     #[Requirement('FR-BKG-010')]
+    #[Requirement('FR-ADM-010')]
+    #[Requirement('FR-ADM-011')]
     public function test_a_room_is_in_a_building_of_a_parish_and_carries_its_code(): void
     {
         $building = $this->catalog->addBuilding(new BuildingDetails($this->martin, ' Pfarreizentrum ', 'Kirchplatz 1', '#36C'));
@@ -125,6 +127,7 @@ final class ResourceTableTest extends TestCase
     }
 
     #[Requirement('FR-BKG-001')]
+    #[Requirement('FR-ADM-010')]
     public function test_a_building_needs_an_active_parish_and_valid_values(): void
     {
         $parishes = $this->app->make(Parishes::class);
@@ -144,6 +147,7 @@ final class ResourceTableTest extends TestCase
     }
 
     #[Requirement('FR-BKG-002')]
+    #[Requirement('FR-ADM-011')]
     public function test_room_codes_are_unique_and_carry_the_parish_prefix(): void
     {
         $building = $this->building();
@@ -163,6 +167,9 @@ final class ResourceTableTest extends TestCase
     #[Requirement('FR-BKG-003')]
     #[Requirement('FR-BKG-006')]
     #[Requirement('FR-BKG-010')]
+    #[Requirement('FR-ADM-010')]
+    #[Requirement('FR-ADM-011')]
+    #[Requirement('FR-ADM-012')]
     public function test_a_room_needs_an_active_building_and_standard_group_and_valid_values(): void
     {
         $building = $this->building();
@@ -192,6 +199,8 @@ final class ResourceTableTest extends TestCase
     }
 
     #[Requirement('FR-BKG-006')]
+    #[Requirement('FR-ADM-010')]
+    #[Requirement('FR-ADM-012')]
     public function test_a_room_keeps_a_deactivated_building_or_group_and_moves_only_within_its_parish(): void
     {
         $building = $this->building();
@@ -230,6 +239,7 @@ final class ResourceTableTest extends TestCase
     }
 
     #[Requirement('FR-BKG-004')]
+    #[Requirement('FR-ADM-013')]
     public function test_equipment_is_free_standing_or_attached_to_an_active_room(): void
     {
         $room = $this->room('STM-SAAL');
@@ -254,6 +264,7 @@ final class ResourceTableTest extends TestCase
 
     #[Requirement('FR-BKG-007')]
     #[Requirement('FR-BKG-009')]
+    #[Requirement('FR-ADM-014')]
     public function test_a_coupling_is_a_directed_rule_between_two_active_rooms(): void
     {
         $building = $this->building();
@@ -321,6 +332,7 @@ final class ResourceTableTest extends TestCase
     }
 
     #[Requirement('FR-BKG-006')]
+    #[Requirement('FR-ADM-012')]
     public function test_entries_are_reordered_one_place_at_a_time(): void
     {
         $first = $this->catalog->addEquipment(new EquipmentDetails('Beamer'));

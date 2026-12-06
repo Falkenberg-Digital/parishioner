@@ -67,6 +67,7 @@ final class RequestRulesTest extends TestCase
 
     #[DataProvider('addressesWithCredentials')]
     #[Requirement('NFR-SEC-001')]
+    #[Requirement('FR-EVT-038')]
     public function test_a_credential_in_the_address_is_refused_and_audited_without_its_value(string $address, string $field): void
     {
         $this->get($address)->assertStatus(400)->assertSee(__('errors.400.title'));
@@ -162,6 +163,7 @@ final class RequestRulesTest extends TestCase
     #[Requirement('FR-USR-005')]
     #[Requirement('NFR-PRIV-007')]
     #[Requirement('NFR-SEC-001')]
+    #[Requirement('FR-EVT-038')]
     public function test_no_route_takes_a_name_an_address_or_a_session_in_its_path(): void
     {
         $parameters = [];
@@ -177,6 +179,7 @@ final class RequestRulesTest extends TestCase
 
     #[Requirement('FR-USR-005')]
     #[Requirement('NFR-PRIV-007')]
+    #[Requirement('FR-EVT-038')]
     public function test_the_signed_in_pages_put_no_username_address_or_session_into_an_address(): void
     {
         $person = PersonFactory::new()->create(['first_name' => 'Agnes', 'last_name' => 'Marker', 'email' => 'agnes.marker@example.ch']);
@@ -199,6 +202,7 @@ final class RequestRulesTest extends TestCase
 
     #[Requirement('FR-USR-005')]
     #[Requirement('NFR-SEC-001')]
+    #[Requirement('FR-EVT-038')]
     public function test_an_address_copied_from_a_signed_in_browser_grants_nothing_when_signed_out(): void
     {
         $account = $this->administrator();

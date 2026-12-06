@@ -6,6 +6,7 @@ namespace App\Modules\Scheduling\Infrastructure;
 
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\AvailabilityQuery;
+use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ObstacleType;
@@ -72,6 +73,22 @@ final readonly class AvailabilityTable implements Availability
             $obstacle['booking'],
             $obstacle['coupling'],
         ), Conflicts::of($draft, $others, $buffers, $couplings, $zone));
+    }
+
+    public function of(Booking $booking): array
+    {
+        $cancelled = $booking->rentalStatus !== null
+            && $this->db()->table('rental_statuses')->where('id', $booking->rentalStatus)->where('default_key', CatalogDefaults::CANCELLED)->exists();
+
+        return $this->obstacles(new AvailabilityQuery(
+            $booking->startsAt,
+            $booking->endsAt,
+            $booking->rooms,
+            $booking->equipment,
+            $booking->kind,
+            $cancelled ? EventStatus::Cancelled : $booking->status,
+            $booking->id,
+        ));
     }
 
     /**

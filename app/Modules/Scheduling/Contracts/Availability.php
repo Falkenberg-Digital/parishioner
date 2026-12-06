@@ -18,4 +18,12 @@ interface Availability
      * @return list<Obstacle>
      */
     public function obstacles(AvailabilityQuery $query): array;
+
+    /**
+     * Every obstacle of a saved booking as it stands now, itself left out (FR-BKG-033). A cancelled
+     * event or rental meets none.
+     *
+     * @return list<Obstacle>
+     */
+    public function of(Booking $booking): array;
 }
