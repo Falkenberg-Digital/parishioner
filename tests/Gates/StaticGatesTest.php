@@ -280,8 +280,8 @@ final class StaticGatesTest extends TestCase
         $lock = '{"packages": [{"name": "a/b", "abandoned": "c/d"}], "packages-dev": [{"name": "e/f", "abandoned": true}]}';
         $result = $this->deprecations('{}', $lock, null);
 
-        self::assertFails($result, 'composer:a/b is deprecated: abandoned, use c/d instead.');
-        self::assertFails($result, 'composer:e/f is deprecated: abandoned, no replacement named.');
+        self::assertFails($result, 'composer:a/b is deprecated: abandoned, use c/d instead');
+        self::assertFails($result, 'composer:e/f is deprecated: abandoned, no replacement named');
     }
 
     #[Requirement('NFR-MNT-008')]
