@@ -656,6 +656,7 @@
     "resources.saved": "La modification a été enregistrée.",
     "resources.short_code": "Code court",
     "resources.short_code_hint": "Le code court commence par le code court de la paroisse du bâtiment, par exemple STM-SALLE.",
+    "resources.show_deactivated": "Afficher les éléments désactivés (:count)",
     "resources.site": "Site",
     "resources.title": "Salles et équipement",
     "resources.up": "Monter",

@@ -24,6 +24,7 @@
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { StatusBadge } from '@/components/ui/status-badge';
+    import { Switch } from '@/components/ui/switch';
     import { t } from '@/lib/i18n';
     import type { Translations } from '@/lib/translations';
 
@@ -99,8 +100,29 @@
     let editing = $state<{ kind: Kind; entry: Entry | null } | null>(null);
     const config = $derived(editing ? kinds[editing.kind] : null);
 
+    // Deactivated entries are hidden unless asked for, and always come last (ADR-0066).
+    let showOff = $state(false);
+    const deactivated = $derived(
+        [roles, services, blockReasons, rentalStatuses].reduce(
+            (sum, list) => sum + list.filter((entry) => !entry.active).length,
+            0,
+        ),
+    );
+    const visible = (entries: Entry[]): Entry[] => [
+        ...entries.filter((entry) => entry.active),
+        ...(showOff ? entries.filter((entry) => !entry.active) : []),
+    ];
+
     // The server moves an entry one place per request, so a drag over several places is several requests.
-    async function moveEntry(kind: Kind, entry: Entry, steps: number): Promise<void> {
+    // `steps` counts places in the list as shown; the server counts places in the whole list.
+    async function moveEntry(kind: Kind, entries: Entry[], entry: Entry, steps: number): Promise<void> {
+        const shown = visible(entries);
+        const target = shown[shown.indexOf(entry) + steps];
+        const global = entries.indexOf(target) - entries.indexOf(entry);
+        await moveBy(kind, entry, global);
+    }
+
+    async function moveBy(kind: Kind, entry: Entry, steps: number): Promise<void> {
         const move = kinds[kind].move.form(entry.id);
         for (let done = 0; done < Math.abs(steps); done++) {
             await new Promise<void>((resolve) =>
@@ -135,9 +157,9 @@
             </Button>
         </div>
         <ReorderList
-            items={entries}
+            items={visible(entries)}
             label={(entry) => entry.name}
-            onmove={(entry, steps) => moveEntry(kind, entry, steps)}
+            onmove={(entry, steps) => moveEntry(kind, entries, entry, steps)}
             test={kinds[kind].row}
         >
             {#snippet row(entry)}
@@ -163,7 +185,15 @@
 {/snippet}
 
 <div class="max-w-4xl space-y-10 p-4">
-    <Heading level={1} title={t('catalogs.title')} description={t('catalogs.description')} />
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <Heading level={1} title={t('catalogs.title')} description={t('catalogs.description')} />
+        {#if deactivated > 0 || showOff}
+            <label class="flex items-center gap-2 text-sm">
+                {t('resources.show_deactivated', { count: String(deactivated) })}
+                <Switch bind:checked={showOff} data-test="show-deactivated" />
+            </label>
+        {/if}
+    </div>
 
     {@render catalog('roles', t('catalogs.roles'), roles)}
     {@render catalog('services', t('catalogs.services'), services)}

@@ -648,7 +648,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-A11Y-003 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-A11Y-004 | Must | Agreed | P1 | Http | 4 | complete |
 | NFR-A11Y-005 | Must | Agreed | P1 | Http | 1 | complete |
-| NFR-A11Y-006 | Must | Agreed | P1 | Http | 17 | complete |
+| NFR-A11Y-006 | Must | Agreed | P1 | Http | 19 | complete |
 | NFR-A11Y-007 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-008 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-009 | Must | Agreed | P1 | Http | 22 | complete |

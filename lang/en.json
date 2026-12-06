@@ -656,6 +656,7 @@
     "resources.saved": "The change has been saved.",
     "resources.short_code": "Short code",
     "resources.short_code_hint": "The short code begins with the short code of the building's parish, for example STM-HALL.",
+    "resources.show_deactivated": "Show deactivated (:count)",
     "resources.site": "Site",
     "resources.title": "Rooms and equipment",
     "resources.up": "Up",

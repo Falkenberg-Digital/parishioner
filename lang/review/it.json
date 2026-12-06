@@ -4001,6 +4001,12 @@
         "date": "2026-12-06",
         "source": "34bc9f4e8410496e"
     },
+    "resources.show_deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7f2ae12f90b57550"
+    },
     "resources.site": {
         "state": "machine",
         "by": "Claude (AI draft)",

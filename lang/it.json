@@ -656,6 +656,7 @@
     "resources.saved": "La modifica è stata salvata.",
     "resources.short_code": "Codice breve",
     "resources.short_code_hint": "Il codice breve inizia con il codice breve della parrocchia dell’edificio, per esempio STM-SALA.",
+    "resources.show_deactivated": "Mostra i disattivati (:count)",
     "resources.site": "Sede",
     "resources.title": "Sale e attrezzatura",
     "resources.up": "Su",
