@@ -27,6 +27,7 @@
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
     import { t } from '@/lib/i18n';
+    import { visible as shown, wholeListSteps } from '@/lib/ordering';
     import type { Translations } from '@/lib/translations';
 
     type Entry = {
@@ -120,17 +121,12 @@
     // Deactivated entries are hidden unless asked for, and always come last (ADR-0066).
     let showOff = $state(false);
     const deactivated = $derived(lists[tab].filter((entry) => !entry.active).length);
-    const visible = (entries: Entry[]): Entry[] => [
-        ...entries.filter((entry) => entry.active),
-        ...(showOff ? entries.filter((entry) => !entry.active) : []),
-    ];
+    const visible = (entries: Entry[]): Entry[] => shown(entries, showOff);
 
     // The server moves an entry one place per request, so a drag over several places is several requests.
     // `steps` counts places in the list as shown; the server counts places in the whole list.
     async function moveEntry(kind: Kind, entries: Entry[], entry: Entry, steps: number): Promise<void> {
-        const shown = visible(entries);
-        const target = shown[shown.indexOf(entry) + steps];
-        const global = entries.indexOf(target) - entries.indexOf(entry);
+        const global = wholeListSteps(entries, entry, steps, showOff);
         await moveBy(kind, entry, global);
     }
 
