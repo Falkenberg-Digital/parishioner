@@ -1325,6 +1325,24 @@
         "date": "2026-12-05",
         "source": "eb31d9831069e4f1"
     },
+    "bookings.add_contributor": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "59d72a2a2a73c5e7"
+    },
+    "bookings.add_role": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "aff9b338f1531332"
+    },
+    "bookings.add_service": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7d9366fdae36160d"
+    },
     "bookings.block_reason.cleaning": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1451,6 +1469,12 @@
         "date": "2026-12-06",
         "source": "9881c84571549cce"
     },
+    "bookings.field.contributors": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "350ad433c42fe8ce"
+    },
     "bookings.field.created": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1511,6 +1535,12 @@
         "date": "2026-12-06",
         "source": "d8c5670ad98e508b"
     },
+    "bookings.field.note": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "88326069378e46b5"
+    },
     "bookings.field.organizer": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1523,17 +1553,65 @@
         "date": "2026-12-06",
         "source": "5ac0d8f75846e277"
     },
+    "bookings.field.person": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6007db63e18e532c"
+    },
+    "bookings.field.publication": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "15fc65b69327ad3a"
+    },
+    "bookings.field.purpose": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1508df5df3857a95"
+    },
     "bookings.field.rental_status": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "3ba7f6dad24d470c"
     },
+    "bookings.field.responsible": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9b1c45de70ba291c"
+    },
+    "bookings.field.role": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "14736a2eb9f4159f"
+    },
+    "bookings.field.roles": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "920f9fb81509a9db"
+    },
     "bookings.field.rooms": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "bd32f6cedb5fb7ae"
+    },
+    "bookings.field.service": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d677190e0a9990e7"
+    },
+    "bookings.field.services": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "604dce445e326d95"
     },
     "bookings.field.short_title": {
         "state": "machine",
@@ -1619,6 +1697,18 @@
         "date": "2026-12-06",
         "source": "e21d3c11498c14b4"
     },
+    "bookings.notes_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3c46b8436c06b7a2"
+    },
+    "bookings.problem.duplicate_assignment": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "91607e15eac08a75"
+    },
     "bookings.problem.duration_mismatch": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1630,6 +1720,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "bd36587e3752dbbf"
+    },
+    "bookings.problem.inactive_entry": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e344979f9bc507f8"
     },
     "bookings.problem.inactive_parish": {
         "state": "machine",
@@ -1679,6 +1775,12 @@
         "date": "2026-12-06",
         "source": "21dd6d4a4012ea3b"
     },
+    "bookings.problem.unknown_entry": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c27d42cfc14668c7"
+    },
     "bookings.problem.unknown_parish": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1696,6 +1798,48 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "73bf359456ffd0d5"
+    },
+    "bookings.publication.local_press": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8e31643d6519ac1b"
+    },
+    "bookings.publication.notice_board": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dace7affc3d28cac"
+    },
+    "bookings.publication.website": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b5a229ac8becc603"
+    },
+    "bookings.publication_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d3d5c7e5b47bfff6"
+    },
+    "bookings.publication_none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "77e824d478e8f802"
+    },
+    "bookings.remove": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c3812fc4acb861d5"
+    },
+    "bookings.remove_row": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4e833b2c42f1c113"
     },
     "bookings.rental_status.confirmed": {
         "state": "machine",
@@ -1774,6 +1918,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "4e5f81ada70c344e"
+    },
+    "bookings.unassigned": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "14d33bd014e6b4e7"
+    },
+    "bookings.unfilled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ca4153b6bb219647"
     },
     "bookings.unknown_account": {
         "state": "machine",

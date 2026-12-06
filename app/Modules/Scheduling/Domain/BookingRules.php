@@ -31,6 +31,10 @@ final class BookingRules
 
     public const int BLOCK_NOTE_LENGTH = 500;
 
+    public const int ROLE_NOTE_LENGTH = 500;
+
+    public const int SERVICE_NOTE_LENGTH = 2000;
+
     /** The longest duration a form may give: a year in minutes. */
     public const int DURATION_MINUTES = 527040;
 
@@ -95,6 +99,29 @@ final class BookingRules
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Whether an entry is given to the same person twice. Rows without a person never repeat: a
+     * role may stay unfilled more than once (ADR-0052 item 2).
+     *
+     * @param  list<array{int, ?int}>  $pairs  entry and person
+     */
+    public static function repeats(array $pairs): bool
+    {
+        $seen = [];
+        foreach ($pairs as [$entry, $person]) {
+            if ($person === null) {
+                continue;
+            }
+            $pair = [$entry, $person];
+            if (in_array($pair, $seen, true)) {
+                return true;
+            }
+            $seen[] = $pair;
+        }
+
+        return false;
     }
 
     private static function limited(string $value, int $limit): string|false|null

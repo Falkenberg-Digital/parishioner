@@ -51,7 +51,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-ADM-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-ADM-016 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-017 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-ADM-017 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-ADM-018 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | FR-ADM-019 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-020 | Should | Agreed | P3 | Lists | 0 | not implemented |
@@ -211,7 +211,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-DIR-035 | Must | Open | P4 | People | 0 | not implemented |
 | FR-DIR-036 | Should | Proposed | P4 | People | 0 | not implemented |
 | FR-EVT-001 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-EVT-002 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-002 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-003 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-004 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-EVT-005 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -223,13 +223,13 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-011 | Must | Agreed | P2 | Scheduling | 6 | complete |
 | FR-EVT-012 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-EVT-013 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-EVT-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-016 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-017 | Should | Open | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-014 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-EVT-015 | Must | Agreed | P2 | Scheduling | 12 | complete |
+| FR-EVT-016 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-017 | Should | Open | P2 | Scheduling | 2 | complete |
 | FR-EVT-018 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-019 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-020 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-020 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-021 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-022 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-023 | Should | Agreed | P5 | Scheduling | 0 | not implemented |
@@ -237,8 +237,8 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-025 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-026 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-027 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-028 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-EVT-029 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-028 | Must | Agreed | P2 | Scheduling | 4 | complete |
+| FR-EVT-029 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-EVT-030 | Must | Open | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-031 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-032 | Must | Agreed | P2 | Scheduling | 10 | complete |
@@ -252,9 +252,9 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-040 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-041 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-042 | Must | Agreed | P4 | Scheduling | 0 | not implemented |
-| FR-EVT-043 | Must | Agreed | P2 | Scheduling | 5 | complete |
-| FR-EVT-044 | Must | Agreed | P2 | Scheduling | 4 | complete |
-| FR-EVT-045 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-EVT-043 | Must | Agreed | P2 | Scheduling | 7 | complete |
+| FR-EVT-044 | Must | Agreed | P2 | Scheduling | 6 | complete |
+| FR-EVT-045 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-LST-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-002 | Must | Open | P3 | Lists | 0 | not implemented |
 | FR-LST-003 | Must | Agreed | P3 | Lists | 0 | not implemented |

@@ -14,11 +14,15 @@ use App\Modules\People\Contracts\PersonName;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
+use App\Modules\Scheduling\Contracts\BookingAssignment;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblem;
 use App\Modules\Scheduling\Contracts\BookingProblems;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\CatalogEntry;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\RentalStatus;
@@ -38,8 +42,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The booking record's pages for every signed-in account (FR-EVT-001 to FR-EVT-039, ADR-0050,
- * ADR-0051): the list, the form to create and to edit, the detail view and deleting an erroneous
+ * The booking record's pages for every signed-in account (FR-EVT-001 to FR-EVT-039, ADR-0050 to
+ * ADR-0052): the list, the form to create and to edit, the detail view and deleting an erroneous
  * entry. The Scheduling module checks every right again.
  */
 final readonly class BookingsController
@@ -52,6 +56,7 @@ final readonly class BookingsController
         private Permissions $permissions,
         private Regional $regional,
         private Accounts $accounts,
+        private BookingCatalogs $catalogs,
     ) {}
 
     public function index(Request $request): Response
@@ -106,7 +111,9 @@ final readonly class BookingsController
         $record = $this->visible($booking, $account);
         $access = $this->bookings->access($record, $account);
         $rooms = $this->roomCodes();
-        $names = $this->people->names($record->organizer === null ? [] : [$record->organizer]);
+        $persons = [...$record->contributors, ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$record->roles, ...$record->services])];
+        $names = $this->people->names(array_values(array_unique(array_filter([$record->organizer, ...$persons], is_int(...)))));
+        $name = static fn (?int $person): ?string => $person === null ? null : ($names[$person] ?? null)?->display();
         $organizer = $record->organizer !== null && (! $record->contactInternalOnly || $access->internal) && isset($names[$record->organizer])
             ? ['id' => $record->organizer, 'name' => $names[$record->organizer]->display()]
             : null;
@@ -138,6 +145,14 @@ final readonly class BookingsController
                 'createdBy' => $this->accountName($record->createdBy),
                 'lastChangedBy' => $this->accountName($record->lastChangedBy),
                 'deletedAt' => $record->deletedAt?->getTimestamp(),
+                'contributors' => array_values(array_filter(array_map($name, $record->contributors), is_string(...))),
+                'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
+                'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
+                'publication' => array_keys(array_filter([
+                    'website' => $record->publishWebsite,
+                    'local_press' => $record->publishLocalPress,
+                    'notice_board' => $record->publishNoticeBoard,
+                ])),
             ],
             'access' => self::access($access),
         ]);
@@ -174,6 +189,12 @@ final readonly class BookingsController
                 'parishes' => $record->parishes,
                 'rooms' => $record->rooms,
                 'equipment' => $record->equipment,
+                'contributors' => $record->contributors,
+                'roles' => self::assignmentValues($record->roles),
+                'services' => self::assignmentValues($record->services),
+                'publish_website' => $record->publishWebsite,
+                'publish_local_press' => $record->publishLocalPress,
+                'publish_notice_board' => $record->publishNoticeBoard,
             ],
         ] + $this->choices($record));
     }
@@ -247,6 +268,19 @@ final readonly class BookingsController
             'rooms.*' => ['integer'],
             'equipment' => ['nullable', 'array'],
             'equipment.*' => ['integer'],
+            'contributors' => ['nullable', 'array'],
+            'contributors.*' => ['integer'],
+            'roles' => ['nullable', 'array'],
+            'roles.*.role' => ['required', 'integer'],
+            'roles.*.person' => ['nullable', 'integer'],
+            'roles.*.note' => ['nullable', 'string'],
+            'services' => ['nullable', 'array'],
+            'services.*.service' => ['required', 'integer'],
+            'services.*.person' => ['nullable', 'integer'],
+            'services.*.note' => ['nullable', 'string'],
+            'publish_website' => ['nullable', 'boolean'],
+            'publish_local_press' => ['nullable', 'boolean'],
+            'publish_notice_board' => ['nullable', 'boolean'],
         ])->validate();
 
         return new BookingDraft(
@@ -270,6 +304,12 @@ final readonly class BookingsController
             self::numbers($input['parishes'] ?? []),
             self::numbers($input['rooms'] ?? []),
             self::numbers($input['equipment'] ?? []),
+            self::numbers($input['contributors'] ?? []),
+            self::assignments($input['roles'] ?? [], 'role'),
+            self::assignments($input['services'] ?? [], 'service'),
+            (bool) ($input['publish_website'] ?? false),
+            (bool) ($input['publish_local_press'] ?? false),
+            (bool) ($input['publish_notice_board'] ?? false),
         );
     }
 
@@ -285,6 +325,8 @@ final readonly class BookingsController
             'parishes' => array_values(array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name], array_filter($this->parishes->all(), static fn (ParishSummary $parish): bool => $parish->active || in_array($parish->id, $booking->parishes ?? [], true)))),
             'rooms' => array_values(array_map(static fn (RoomSummary $room): array => ['id' => $room->id, 'name' => $room->shortCode.' '.$room->name], array_filter($this->resources->rooms(), static fn (RoomSummary $room): bool => $room->active || in_array($room->id, $booking->rooms ?? [], true)))),
             'equipment' => array_values(array_map(static fn (EquipmentSummary $piece): array => ['id' => $piece->id, 'name' => $piece->name], array_filter($this->resources->equipment(), static fn (EquipmentSummary $piece): bool => $piece->active || in_array($piece->id, $booking->equipment ?? [], true)))),
+            'roles' => $this->offered(CatalogKind::Role, $booking->roles ?? []),
+            'services' => $this->offered(CatalogKind::Service, $booking->services ?? []),
             'people' => array_map(static fn (int $id, PersonName $name): array => ['id' => $id, 'name' => $name->display()], array_keys($this->people->everyone()), array_values($this->people->everyone())),
             'kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, BookingKind::cases()),
             'statuses' => array_map(static fn (EventStatus $status): string => $status->value, EventStatus::cases()),
@@ -299,8 +341,92 @@ final readonly class BookingsController
                 'partyName' => Bookings::PARTY_NAME_LENGTH,
                 'partyContact' => Bookings::PARTY_CONTACT_LENGTH,
                 'blockNote' => Bookings::BLOCK_NOTE_LENGTH,
+                'roleNote' => Bookings::ROLE_NOTE_LENGTH,
+                'serviceNote' => Bookings::SERVICE_NOTE_LENGTH,
             ],
         ];
+    }
+
+    /**
+     * Role assignments or services as the detail view shows them: the entry's name, the person's
+     * name, and the internal note only to an account that reads internal data (ADR-0052 item 8).
+     *
+     * @param  list<BookingAssignment>  $assignments
+     * @param  array<int, PersonName>  $names
+     * @return list<array{name: string, key: ?string, person: ?string, note: ?string}>
+     */
+    private function shown(array $assignments, CatalogKind $kind, array $names, bool $internal): array
+    {
+        $entries = $this->entries($kind);
+
+        return array_map(static fn (BookingAssignment $a): array => [
+            'name' => self::entryName($entries[$a->entry] ?? null),
+            'key' => ($entries[$a->entry] ?? null)?->key,
+            'person' => $a->person === null ? null : ($names[$a->person] ?? null)?->display(),
+            'note' => $internal ? $a->note : null,
+        ], $assignments);
+    }
+
+    /**
+     * The active entries of a catalog and those the booking holds, with their names and, for a
+     * service, its key (a collection names a purpose, ADR-0052 item 4).
+     *
+     * @param  list<BookingAssignment>  $held
+     * @return list<array{id: int, name: string, key: ?string}>
+     */
+    private function offered(CatalogKind $kind, array $held): array
+    {
+        $holds = array_map(static fn (BookingAssignment $a): int => $a->entry, $held);
+
+        return array_values(array_map(
+            static fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => self::entryName($entry), 'key' => $entry->key],
+            array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || in_array($entry->id, $holds, true)),
+        ));
+    }
+
+    /** @return array<int, CatalogEntry> */
+    private function entries(CatalogKind $kind): array
+    {
+        $entries = [];
+        foreach ($this->catalogs->entries($kind) as $entry) {
+            $entries[$entry->id] = $entry;
+        }
+
+        return $entries;
+    }
+
+    private static function entryName(?CatalogEntry $entry): string
+    {
+        $label = $entry?->defaultLabel();
+
+        return $label === null ? ($entry->name ?? '') : self::text(__($label));
+    }
+
+    /**
+     * @param  list<BookingAssignment>  $assignments
+     * @return list<array{entry: int, person: ?int, note: string}>
+     */
+    private static function assignmentValues(array $assignments): array
+    {
+        return array_map(static fn (BookingAssignment $a): array => ['entry' => $a->entry, 'person' => $a->person, 'note' => $a->note ?? ''], $assignments);
+    }
+
+    /**
+     * The rows of roles or services as the form sent them.
+     *
+     * @return list<BookingAssignment>
+     */
+    private static function assignments(mixed $rows, string $entry): array
+    {
+        if (! is_array($rows)) {
+            return [];
+        }
+
+        return array_values(array_map(static fn (mixed $row): BookingAssignment => new BookingAssignment(
+            self::number(is_array($row) ? ($row[$entry] ?? null) : null) ?? 0,
+            self::number(is_array($row) ? ($row['person'] ?? null) : null),
+            self::text(is_array($row) ? ($row['note'] ?? null) : null),
+        ), $rows));
     }
 
     /** @return array<string, mixed> */

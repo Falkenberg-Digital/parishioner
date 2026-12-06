@@ -7,7 +7,8 @@ namespace App\Modules\Scheduling\Contracts;
 /**
  * A booking as a form or an interface sends it, before it is checked (ADR-0050 items 4 to 6).
  * Times are wall times of the tenant's time zone as `Y-m-d H:i`; a duration in minutes may stand in
- * for the end. The fields of other kinds are ignored.
+ * for the end. The fields of other kinds are ignored: contributors, roles and services belong to
+ * events, the publication flags to events and rentals (ADR-0052).
  */
 final readonly class BookingDraft
 {
@@ -15,6 +16,9 @@ final readonly class BookingDraft
      * @param  list<int>  $parishes
      * @param  list<int>  $rooms
      * @param  list<int>  $equipment
+     * @param  list<int>  $contributors
+     * @param  list<BookingAssignment>  $roles
+     * @param  list<BookingAssignment>  $services
      */
     public function __construct(
         public BookingKind $kind,
@@ -37,5 +41,11 @@ final readonly class BookingDraft
         public array $parishes = [],
         public array $rooms = [],
         public array $equipment = [],
+        public array $contributors = [],
+        public array $roles = [],
+        public array $services = [],
+        public bool $publishWebsite = false,
+        public bool $publishLocalPress = false,
+        public bool $publishNoticeBoard = false,
     ) {}
 }

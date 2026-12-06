@@ -127,11 +127,31 @@ final class BookingRulesTest extends TestCase
         self::assertSame($may, BookingRights::mayEdit($event, $own, $ownReach, $allTenant, $allReach));
     }
 
+    /** @return iterable<string, array{list<array{int, ?int}>, bool}> */
+    public static function assignments(): iterable
+    {
+        yield 'none' => [[], false];
+        yield 'different persons in one role' => [[[1, 7], [1, 8]], false];
+        yield 'one person in different roles' => [[[1, 7], [2, 7]], false];
+        yield 'a role unfilled twice' => [[[1, null], [1, null]], false];
+        yield 'a person and an unfilled row' => [[[1, 7], [1, null], [1, 8]], false];
+        yield 'a person twice in one role' => [[[1, 7], [2, 8], [1, 7]], true];
+        yield 'the repeat at the end' => [[[3, null], [2, 5], [2, 5]], true];
+    }
+
+    /** @param list<array{int, ?int}> $pairs */
+    #[DataProvider('assignments')]
+    #[Requirement('FR-EVT-015')]
+    public function test_a_person_holds_a_role_once(array $pairs, bool $repeats): void
+    {
+        self::assertSame($repeats, BookingRules::repeats($pairs));
+    }
+
     public function test_the_limits_are_the_contracts(): void
     {
         self::assertSame(
-            [Bookings::TITLE_LENGTH, Bookings::SHORT_TITLE_LENGTH, Bookings::TOPIC_LENGTH, Bookings::DESCRIPTION_LENGTH, Bookings::REMARKS_LENGTH, Bookings::PARTY_NAME_LENGTH, Bookings::PARTY_CONTACT_LENGTH, Bookings::BLOCK_NOTE_LENGTH],
-            [BookingRules::TITLE_LENGTH, BookingRules::SHORT_TITLE_LENGTH, BookingRules::TOPIC_LENGTH, BookingRules::DESCRIPTION_LENGTH, BookingRules::REMARKS_LENGTH, BookingRules::PARTY_NAME_LENGTH, BookingRules::PARTY_CONTACT_LENGTH, BookingRules::BLOCK_NOTE_LENGTH],
+            [Bookings::TITLE_LENGTH, Bookings::SHORT_TITLE_LENGTH, Bookings::TOPIC_LENGTH, Bookings::DESCRIPTION_LENGTH, Bookings::REMARKS_LENGTH, Bookings::PARTY_NAME_LENGTH, Bookings::PARTY_CONTACT_LENGTH, Bookings::BLOCK_NOTE_LENGTH, Bookings::ROLE_NOTE_LENGTH, Bookings::SERVICE_NOTE_LENGTH],
+            [BookingRules::TITLE_LENGTH, BookingRules::SHORT_TITLE_LENGTH, BookingRules::TOPIC_LENGTH, BookingRules::DESCRIPTION_LENGTH, BookingRules::REMARKS_LENGTH, BookingRules::PARTY_NAME_LENGTH, BookingRules::PARTY_CONTACT_LENGTH, BookingRules::BLOCK_NOTE_LENGTH, BookingRules::ROLE_NOTE_LENGTH, BookingRules::SERVICE_NOTE_LENGTH],
         );
     }
 

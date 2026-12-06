@@ -45,7 +45,12 @@
         createdBy: string | null;
         lastChangedBy: string | null;
         deletedAt: number | null;
+        contributors: string[];
+        roles: Shown[];
+        services: Shown[];
+        publication: string[];
     };
+    type Shown = { name: string; key: string | null; person: string | null; note: string | null };
 
     let {
         booking,
@@ -127,6 +132,55 @@
                     <dd class="whitespace-pre-line">{booking.externalPartyContact}</dd>
                 {/if}
             </dl>
+        </section>
+    {/if}
+
+    {#if booking.contributors.length > 0 || booking.roles.length > 0}
+        <section aria-labelledby="roles-heading" class="space-y-2">
+            <h2 id="roles-heading" class="text-base font-medium">{t('bookings.field.roles')}</h2>
+            <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                {#each booking.roles as role, index (index)}
+                    <dt class="text-muted-foreground">{role.name}</dt>
+                    <dd>
+                        {role.person ?? t('bookings.unfilled')}
+                        {#if role.note !== null}<span class="block text-muted-foreground whitespace-pre-line">{role.note}</span>{/if}
+                    </dd>
+                {/each}
+                {#if booking.contributors.length > 0}
+                    <dt class="text-muted-foreground">{t('bookings.field.contributors')}</dt>
+                    <dd>{booking.contributors.join(', ')}</dd>
+                {/if}
+            </dl>
+        </section>
+    {/if}
+
+    {#if booking.services.length > 0}
+        <section aria-labelledby="services-heading" class="space-y-2">
+            <h2 id="services-heading" class="text-base font-medium">{t('bookings.field.services')}</h2>
+            <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                {#each booking.services as service, index (index)}
+                    <dt class="text-muted-foreground">{service.name}</dt>
+                    <dd>
+                        {service.person ?? t('bookings.unassigned')}
+                        {#if service.note !== null}
+                            <span class="block text-muted-foreground whitespace-pre-line">
+                                {#if service.key === 'collection'}{t('bookings.field.purpose')}: {/if}{service.note}
+                            </span>
+                        {/if}
+                    </dd>
+                {/each}
+            </dl>
+        </section>
+    {/if}
+
+    {#if booking.kind !== 'blocked_period'}
+        <section aria-labelledby="publication-heading" class="space-y-2">
+            <h2 id="publication-heading" class="text-base font-medium">{t('bookings.field.publication')}</h2>
+            <p class="text-sm">
+                {booking.publication.length === 0
+                    ? t('bookings.publication_none')
+                    : booking.publication.map((flag) => t(`bookings.publication.${flag}`)).join(', ')}
+            </p>
         </section>
     {/if}
 

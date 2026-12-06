@@ -12,10 +12,13 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
+use App\Modules\Scheduling\Contracts\CatalogEntry;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
@@ -234,6 +237,63 @@ final class BookingsTest extends TestCase
         $this->put(route('bookings.update', $id), $this->form(['end' => '2026-12-20T16:00']))->assertSessionHasErrors(['end' => __('bookings.problem.end_not_after_start')]);
         $this->put(route('bookings.update', 999), $this->form())->assertNotFound();
         $this->get(route('bookings.show', $id))->assertOk();
+    }
+
+    #[Requirement('FR-EVT-014')]
+    #[Requirement('FR-EVT-015')]
+    #[Requirement('FR-EVT-016')]
+    #[Requirement('FR-EVT-017')]
+    #[Requirement('FR-EVT-020')]
+    #[Requirement('FR-EVT-045')]
+    public function test_people_tasks_and_flags_are_saved_from_the_form_and_their_notes_stay_internal(): void
+    {
+        $catalogs = $this->app->make(BookingCatalogs::class);
+        $key = static fn (CatalogKind $kind, string $key): int => array_values(array_filter($catalogs->entries($kind), static fn (CatalogEntry $e): bool => $e->key === $key))[0]->id;
+        $reader = $key(CatalogKind::Role, 'reader');
+        $collection = $key(CatalogKind::Service, 'collection');
+        $beat = $this->app->make(People::class)->register('Beat', 'Keller', null);
+        $organizer = $this->organizer();
+
+        $this->actingAs($organizer)->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page
+            ->where('roles.0', ['id' => $reader, 'name' => __('catalogs.default.role.reader'), 'key' => 'reader'])
+            ->where('limits.roleNote', Bookings::ROLE_NOTE_LENGTH)
+            ->where('limits.serviceNote', Bookings::SERVICE_NOTE_LENGTH));
+        $id = $this->stored($organizer, [
+            'contributors' => [$beat],
+            'roles' => [['role' => $reader, 'person' => $beat, 'note' => 'Erste Lesung'], ['role' => $reader, 'person' => '', 'note' => '']],
+            'services' => [['service' => $collection, 'person' => $this->anna, 'note' => 'Winterhilfe']],
+            'publish_website' => '1',
+            'publish_local_press' => '0',
+            'publish_notice_board' => '1',
+        ]);
+
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.contributors', ['Beat Keller'])
+            ->where('booking.roles', [
+                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => 'Beat Keller', 'note' => 'Erste Lesung'],
+                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => null, 'note' => null],
+            ])
+            ->where('booking.services.0.note', 'Winterhilfe')
+            ->where('booking.services.0.key', 'collection')
+            ->where('booking.publication', ['website', 'notice_board']));
+        $this->get(route('bookings.edit', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.contributors', [$beat])
+            ->where('booking.roles', [['entry' => $reader, 'person' => $beat, 'note' => 'Erste Lesung'], ['entry' => $reader, 'person' => null, 'note' => '']])
+            ->where('booking.services', [['entry' => $collection, 'person' => $this->anna, 'note' => 'Winterhilfe']])
+            ->where('booking.publish_website', true)
+            ->where('booking.publish_local_press', false));
+
+        $this->actingAs($this->account([]));
+        $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('booking.roles.0.person', 'Beat Keller')
+            ->where('booking.roles.0.note', null)
+            ->where('booking.services.0.person', 'Anna Muster')
+            ->where('booking.services.0.note', null));
+
+        $this->actingAs($organizer);
+        $this->put(route('bookings.update', $id), $this->form(['roles' => [['role' => $reader, 'person' => $beat], ['role' => $reader, 'person' => $beat]]]))
+            ->assertSessionHasErrors(['roles' => __('bookings.problem.duplicate_assignment')]);
+        $this->put(route('bookings.update', $id), $this->form(['roles' => [['person' => $beat]]]))->assertSessionHasErrors(['roles.0.role']);
     }
 
     #[Requirement('FR-EVT-027')]
