@@ -43,7 +43,7 @@ final readonly class PasswordPolicy
         if ($length > self::MAX) {
             $problems[] = PasswordRule::TooLong;
         }
-        if (isset($this->compromised[$folded])) {
+        if ($this->compromised[$folded] ?? false) {
             $problems[] = PasswordRule::Compromised;
         }
         foreach ($identifiers as $identifier) {

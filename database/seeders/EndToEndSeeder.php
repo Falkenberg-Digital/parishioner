@@ -20,7 +20,7 @@ final class EndToEndSeeder extends Seeder
     {
         foreach ($registry->all() as $tenant) {
             $tenancy->run($tenant, static function () use ($people, $accounts): void {
-                foreach (['en', 'de_CH', 'fr', 'it', 'en_XA'] as $journey) {
+                foreach (['en', 'de_CH', 'fr', 'it', 'en_XA', 'sessions'] as $journey) {
                     DatabaseSeeder::account($people, $accounts, 'e2e-'.strtolower(str_replace('_', '-', $journey)), 'E2E', $journey);
                 }
             });

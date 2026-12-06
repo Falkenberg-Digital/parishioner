@@ -8,6 +8,7 @@ use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\PasswordLength;
 use App\Modules\Accounts\Contracts\PasswordProblem;
+use App\Modules\Accounts\Contracts\Sessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -22,7 +23,7 @@ use Laravel\Fortify\Features;
  */
 final readonly class SecurityController
 {
-    public function __construct(private Accounts $accounts) {}
+    public function __construct(private Accounts $accounts, private Sessions $sessions) {}
 
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
@@ -45,10 +46,13 @@ final readonly class SecurityController
         ])->validate();
         $password = is_string($input['password']) ? $input['password'] : '';
 
-        $problems = $this->accounts->changePassword(SignedIn::account($request), $password);
+        $account = SignedIn::account($request);
+        $problems = $this->accounts->changePassword($account, $password);
         if ($problems !== []) {
             throw ValidationException::withMessages(['password' => array_map(static fn (PasswordProblem $problem): string => __($problem->message()), $problems)]);
         }
+        // A new password ends every other session of the account (NFR-SEC-004).
+        $this->sessions->endOthers($account, $request->session()->getId());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('password.updated')]);
 

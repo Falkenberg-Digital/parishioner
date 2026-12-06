@@ -4,6 +4,7 @@
     import AppShell from '@/components/AppShell.svelte';
     import AppSidebar from '@/components/AppSidebar.svelte';
     import AppSidebarHeader from '@/components/AppSidebarHeader.svelte';
+    import SessionWarning from '@/components/SessionWarning.svelte';
     import { Toaster } from '@/components/ui/sonner';
     import type { BreadcrumbItem } from '@/types';
 
@@ -23,4 +24,5 @@
         {@render children?.()}
     </AppContent>
     <Toaster />
+    <SessionWarning />
 </AppShell>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Adapters\Http\Settings\ProfileController;
 use App\Adapters\Http\Settings\SecurityController;
+use App\Adapters\Http\Settings\SessionsController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,12 @@ Route::middleware(['auth'])->group(function (): void {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    Route::get('settings/sessions', [SessionsController::class, 'edit'])->name('sessions.edit');
+    Route::delete('settings/sessions', [SessionsController::class, 'destroyOthers'])->name('sessions.destroy-others');
+    Route::delete('settings/sessions/{handle}', [SessionsController::class, 'destroy'])
+        ->where('handle', '[0-9a-f]{32}')
+        ->name('sessions.destroy');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });

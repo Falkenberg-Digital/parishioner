@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\Accounts\Domain\PasswordPolicy;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
@@ -31,13 +35,22 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->alias(AccountStore::class, Accounts::class);
         $this->app->singleton(SignInAttempts::class);
         $this->app->singleton(SignIn::class);
+        $this->app->singleton(SessionTable::class);
+        $this->app->alias(SessionTable::class, Sessions::class);
     }
 
     public function boot(): void
     {
+        Event::listen(Login::class, function (Login $login): void {
+            if ($login->guard === 'web') {
+                $this->app->make(SessionTable::class)->signedIn($this->app->make(Session::class));
+            }
+        });
+
         Fortify::authenticateUsing(fn (Request $request): ?Account => $this->app->make(SignIn::class)->attempt($request));
         // Fortify's own sign-in limit is left out: SignIn delays failures itself (item 8).
         Fortify::authenticateThrough(static fn (): array => [
+            IgnoreRememberMe::class,
             RedirectIfTwoFactorAuthenticatable::class,
             AttemptToAuthenticate::class,
             PrepareAuthenticatedSession::class,

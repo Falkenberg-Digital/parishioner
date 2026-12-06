@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Middleware;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
 use App\Platform\Localisation\Messages;
+use App\Platform\Time\Clock;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -16,7 +18,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Clock $clock) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -31,7 +33,24 @@ final class HandleInertiaRequests extends Middleware
                 'locale' => str_replace('_', '-', app()->getLocale()),
                 'messages' => Messages::forLocale(app()->getLocale()),
             ],
+            'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * When the signed-in session ends, with the server's time to measure it against (NFR-A11Y-014).
+     *
+     * @return array{now: int, idleEndsAt: int, lifetimeEndsAt: int}|null
+     */
+    private function session(Request $request): ?array
+    {
+        $deadlines = $request->hasSession() && $request->user() !== null ? $this->sessions->deadlines($request->session()->all()) : null;
+
+        return $deadlines === null ? null : [
+            'now' => $this->clock->now()->getTimestamp(),
+            'idleEndsAt' => $deadlines->idleEndsAt,
+            'lifetimeEndsAt' => $deadlines->lifetimeEndsAt,
         ];
     }
 

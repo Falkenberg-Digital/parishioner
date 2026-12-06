@@ -51,7 +51,7 @@ Open items:
 ## P1 — Platform core
 
 Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
-tenant).
+tenant), ADR-0033 (session limits, no remember-me, session list and warning).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -60,7 +60,10 @@ tenant).
 - Accounts (step 3, first part): accounts belong to a person, sign in by username, and choose a
   password under the policy of ADR-0032; failed sign-ins meet a growing delay; the second factor is
   Fortify's. The seeded local account is `test` with `parishioner-dev`.
+- Sessions (step 3, second part): each tenant's idle period and absolute lifetime end sessions;
+  every page warns five minutes before and extends an idle session; users list their sessions and
+  end one or all others; a password change ends the others. There is no "remember me".
 
-Still to come in P1: session limits per tenant with listing and revocation, permissions and the
-account lifecycle, audit and outbox, time and language, regions and parishes, the application shell
+Still to come in P1: permissions and the account lifecycle (with an administrator ending another
+account's sessions), audit and outbox, time and language, regions and parishes, the application shell
 and the milestone test.
