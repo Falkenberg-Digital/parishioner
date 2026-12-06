@@ -32,7 +32,7 @@
         "@tailwindcss/vite": "4.3.5",
         "@testing-library/svelte": "5.4.2",
         "@types/node": "22.20.7",
-        "@vitest/coverage-v8": "5.1.1",
+        "@vitest/coverage-v8": "5.1.2",
         "axe-core": "4.14.1",
         "concurrently": "10.1.0",
         "dependency-cruiser": "18.9.0",
@@ -40,9 +40,9 @@
         "jsdom": "31.0.1",
         "svelte-check": "4.7.9",
         "typescript": "5.9.3",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-        "vite-plus": "1.8.0",
-        "vitest": "5.1.1"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+        "vite-plus": "1.9.0",
+        "vitest": "5.1.2"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "0.4.5",
@@ -57,6 +57,6 @@
         "lightningcss-win32-x64-msvc": "1.33.0"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
     }
 }

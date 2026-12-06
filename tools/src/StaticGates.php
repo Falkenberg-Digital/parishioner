@@ -81,6 +81,60 @@ final class StaticGates
         return $result->metric('declared dependencies', $count);
     }
 
+    /**
+     * D6 (ADR-0075): no locked dependency is deprecated (npm) or abandoned (Composer) unless
+     * deprecations.json accepts it with a reason and a decision. An accepted entry that no longer
+     * matches fails, so the list only shrinks.
+     */
+    public function deprecations(): Result
+    {
+        $result = new Result('D6 deprecated and abandoned dependencies');
+        $found = [];
+        foreach (Json::map(Json::read($this->root.'/package-lock.json'), 'packages') as $path => $entry) {
+            $entry = is_array($entry) ? $entry : [];
+            $notice = Json::nullableString($entry, 'deprecated');
+            if ($notice !== null && $path !== '') {
+                $name = Json::nullableString($entry, 'name') ?? (string) preg_replace('~^.*node_modules/~', '', $path);
+                $found["npm:{$name}@".(Json::nullableString($entry, 'version') ?? '?')] = $notice;
+            }
+        }
+        $lock = Json::read($this->root.'/composer.lock');
+        foreach (['packages', 'packages-dev'] as $section) {
+            foreach (is_array($lock[$section] ?? null) ? $lock[$section] : [] as $package) {
+                $package = is_array($package) ? $package : [];
+                $abandoned = $package['abandoned'] ?? false;
+                if ($abandoned !== false) {
+                    $replacement = is_string($abandoned) ? "use {$abandoned} instead" : 'no replacement named';
+                    $found['composer:'.(Json::nullableString($package, 'name') ?? '?')] = "abandoned, {$replacement}";
+                }
+            }
+        }
+
+        $accepted = [];
+        $file = $this->root.'/deprecations.json';
+        $entries = is_file($file) ? Json::read($file)['accepted'] ?? [] : [];
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            $entry = is_array($entry) ? $entry : [];
+            $package = Json::nullableString($entry, 'package') ?? '';
+            if ($package === '' || trim(Json::nullableString($entry, 'reason') ?? '') === '' || preg_match('/^ADR-\d{4}$/', Json::nullableString($entry, 'decision') ?? '') !== 1) {
+                $result->fail('deprecations.json: every entry needs package, reason and decision (ADR-NNNN).');
+
+                continue;
+            }
+            $accepted[$package] = true;
+            if (! isset($found[$package])) {
+                $result->fail("deprecations.json: {$package} is no longer deprecated; remove the entry.");
+            }
+        }
+        foreach ($found as $package => $notice) {
+            if (! isset($accepted[$package])) {
+                $result->fail("{$package} is deprecated: {$notice} Upgrade it, or accept it in deprecations.json with a reason and a decision.");
+            }
+        }
+
+        return $result->metric('deprecated or abandoned', count($found))->metric('accepted', count($accepted));
+    }
+
     /** S2: every PHPStan suppression names the identifier and a reason. */
     public function suppressions(): Result
     {

@@ -37,6 +37,7 @@ final class Cli
                 'images' => $this->gate($this->gates()->images()),
                 'pins' => $this->gate($this->gates()->pins()),
                 'suppressions' => $this->gate($this->gates()->suppressions()),
+                'deprecations' => $this->gate($this->gates()->deprecations()),
                 'tokens' => $this->tokens(),
                 'staff-api' => $this->gate($this->gates()->staffApi()),
                 'leaks' => $this->gate($this->gates()->secrets()),
@@ -61,7 +62,7 @@ final class Cli
     private function help(): bool
     {
         echo "Usage: bin/check <static|fast|db|mutation|e2e-prepare|e2e-finish|report> or one gate:\n"
-            ."  modules images pins suppressions tokens staff-api leaks ui-tests translations [--release]\n"
+            ."  modules images pins deprecations suppressions tokens staff-api leaks ui-tests translations [--release]\n"
             ."  decisions ratchet domain-model audit trace generate [--check]\n";
 
         return false;
@@ -81,6 +82,7 @@ final class Cli
             'S1 S3 B3 B4 B6 phpstan' => fn (): bool => $this->exec('vendor/bin/phpstan analyse --no-progress --memory-limit=1G'),
             'L1 images' => fn (): bool => $this->gate($this->gates()->images()),
             'NFR-MNT-008 pins' => fn (): bool => $this->gate($this->gates()->pins()),
+            'D6 deprecations' => fn (): bool => $this->gate($this->gates()->deprecations()),
             'S2 suppressions' => fn (): bool => $this->gate($this->gates()->suppressions()),
             'U1 U3 U4 tokens' => fn (): bool => $this->tokens(),
             'B7 staff api' => fn (): bool => $this->gate($this->gates()->staffApi()),
