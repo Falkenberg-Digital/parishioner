@@ -226,20 +226,12 @@ final readonly class ResourceTable implements ResourceCatalog
 
     public function move(ResourceKind $kind, int $id, int $step): void
     {
-        if ($step !== -1 && $step !== 1) {
-            throw new InvalidArgumentException('An entry moves one place at a time.');
-        }
         $this->db()->transaction(function () use ($kind, $id, $step): void {
             $this->row($kind, $id);
-            $ids = $this->numbered($kind);
-            $from = (int) array_search($id, $ids, true);
-            $to = $from + $step;
-            if ($to < 0 || $to >= count($ids)) {
-                return;
+            $moved = self::order($kind)->move($this->db(), $id, $step);
+            if ($moved !== null) {
+                $this->audit->record('resources.'.$kind->value.'-moved', $kind->value, $id, ['position' => $moved[0]], ['position' => $moved[1]]);
             }
-            [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
-            $this->store($kind, array_values($ids));
-            $this->audit->record('resources.'.$kind->value.'-moved', $kind->value, $id, ['position' => $from + 1], ['position' => $to + 1]);
         });
     }
 
@@ -422,7 +414,7 @@ final readonly class ResourceTable implements ResourceCatalog
     {
         $now = $this->clock->now();
         $id = self::int($this->db()->table(self::table($kind))->insertGetId($values + [
-            'display_order' => count($this->numbered($kind)) + 1,
+            'display_order' => self::order($kind)->next($this->db()),
             'active' => true,
             'created_at' => $now,
             'updated_at' => $now,
@@ -473,44 +465,16 @@ final readonly class ResourceTable implements ResourceCatalog
         return get_object_vars($row);
     }
 
-    /**
-     * The rows of a kind in display order, then by code or name.
-     *
-     * @return list<array<mixed>>
-     */
-    private function ordered(ResourceKind $kind, bool $lock = false): array
+    /** @return list<array<mixed>> */
+    private function ordered(ResourceKind $kind): array
     {
-        $query = $this->db()->table(self::table($kind))
-            ->orderByRaw('display_order IS NULL')
-            ->orderBy('display_order')
-            ->orderBy($kind === ResourceKind::Room ? 'short_code' : 'name')
-            ->orderBy('id');
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        return array_values(array_map(static fn (object $row): array => get_object_vars($row), $query->get()->all()));
+        return self::order($kind)->rows($this->db());
     }
 
-    /**
-     * The identifiers in their current order, numbered 1 to n (ADR-0047 item 10).
-     *
-     * @return list<int>
-     */
-    private function numbered(ResourceKind $kind): array
+    /** Rooms come in display order, then by code; everything else by name (ADR-0047 item 10). */
+    private static function order(ResourceKind $kind): DisplayOrder
     {
-        $ids = array_map(static fn (array $row): int => self::int($row['id']), $this->ordered($kind, true));
-        $this->store($kind, $ids);
-
-        return $ids;
-    }
-
-    /** @param list<int> $ids */
-    private function store(ResourceKind $kind, array $ids): void
-    {
-        foreach ($ids as $index => $id) {
-            $this->db()->table(self::table($kind))->where('id', $id)->update(['display_order' => $index + 1]);
-        }
+        return new DisplayOrder(self::table($kind), $kind === ResourceKind::Room ? 'short_code' : 'name');
     }
 
     private static function table(ResourceKind $kind): string

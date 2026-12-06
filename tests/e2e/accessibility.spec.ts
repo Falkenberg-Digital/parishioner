@@ -17,6 +17,7 @@ const PAGES = [
     '/settings/tokens',
     '/settings/appearance',
     '/resources',
+    '/admin/catalogs',
     '/admin/accounts',
     '/admin/invitations/create',
     '/admin/audit',

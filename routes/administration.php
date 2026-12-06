@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
+use App\Adapters\Http\Administration\CatalogsController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
@@ -33,6 +34,15 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('regions/{region}', [ParishesController::class, 'updateRegion'])->whereNumber('region')->name('regions.update');
     Route::put('regions/{region}/active', [ParishesController::class, 'activateRegion'])->whereNumber('region')->name('regions.activate');
     Route::post('regions/{region}/move', [ParishesController::class, 'moveRegion'])->whereNumber('region')->name('regions.move');
+    Route::get('catalogs', [CatalogsController::class, 'index'])->name('catalogs.index');
+    Route::post('roles', [CatalogsController::class, 'storeRole'])->name('roles.store');
+    Route::patch('roles/{role}', [CatalogsController::class, 'updateRole'])->whereNumber('role')->name('roles.update');
+    Route::put('roles/{role}/active', [CatalogsController::class, 'activateRole'])->whereNumber('role')->name('roles.activate');
+    Route::post('roles/{role}/move', [CatalogsController::class, 'moveRole'])->whereNumber('role')->name('roles.move');
+    Route::post('services', [CatalogsController::class, 'storeService'])->name('services.store');
+    Route::patch('services/{service}', [CatalogsController::class, 'updateService'])->whereNumber('service')->name('services.update');
+    Route::put('services/{service}/active', [CatalogsController::class, 'activateService'])->whereNumber('service')->name('services.activate');
+    Route::post('services/{service}/move', [CatalogsController::class, 'moveService'])->whereNumber('service')->name('services.move');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');
