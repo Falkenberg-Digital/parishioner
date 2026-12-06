@@ -19,6 +19,7 @@ use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocument;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\BookingDraft;
@@ -28,6 +29,7 @@ use App\Modules\Scheduling\Contracts\BookingProblems;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\ConflictRecord;
 use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
@@ -74,6 +76,7 @@ final readonly class BookingsController
         private SeriesController $seriesPages,
         private CatalogNames $catalogNames,
         private BookingFilter $filter,
+        private BookingConflicts $conflicts,
     ) {}
 
     public function index(Request $request): Response
@@ -82,8 +85,12 @@ final readonly class BookingsController
         $rooms = $this->roomCodes();
         $positions = self::positions($all);
         $criteria = $this->criteria();
-        $filter = $this->filter->read($request->query(), $criteria);
-        $bookings = $this->filter->apply($filter, $all, $positions);
+        $filter = $this->filter->read($request->query(), $criteria, [BookingFilter::COLOUR]);
+        $colour = $this->filter->colour($request->query());
+        // The conflict states are read only when a criterion asks for them (ADR-0069 item 6).
+        $states = array_intersect_key($filter, ['room_conflicts' => true, 'equipment_conflicts' => true]) === [] ? [] : $this->conflicts->states();
+        $bookings = $this->filter->apply($filter, $all, $positions, $states);
+        $marks = $this->filter->marks($colour, $bookings, $positions);
 
         return Inertia::render('bookings/Bookings', [
             'bookings' => array_map(fn (Booking $booking): array => [
@@ -99,11 +106,14 @@ final readonly class BookingsController
                 'roomApproval' => $booking->roomApproval->value,
                 'equipmentApproval' => $booking->equipmentApproval->value,
                 'series' => $positions[$booking->id] ?? 'none',
+                'mark' => $marks[$booking->id] ?? null,
             ], $bookings),
             'total' => count($all),
             'criteria' => $criteria,
             'filter' => (object) $filter,
             'refusal' => $this->filter->refusal($filter),
+            'colour' => $colour,
+            'colourRules' => $this->filter->colourRules(),
             'mayCreate' => $this->bookings->mayCreate(self::account($request)),
             'creatable' => array_map(static fn (BookingKind $kind): string => $kind->value, $this->bookings->creatableKinds(self::account($request))),
         ]);
@@ -133,6 +143,7 @@ final readonly class BookingsController
             'rental_status' => $entries(CatalogKind::RentalStatus),
             'blocked_reason' => $entries(CatalogKind::BlockReason),
         ];
+        $options['room_conflicts'] = $options['equipment_conflicts'] = array_map(static fn (string $state): array => ['value' => $state, 'label' => $text('bookings.filter.conflicts.'.$state)], ['open', 'resolved']);
 
         return array_map(fn (string $name): array => [
             'name' => $name,
@@ -250,6 +261,7 @@ final readonly class BookingsController
                 'date' => $record->seriesDate,
             ],
             'approvals' => $this->approvalsOf($record, $account),
+            'conflicts' => $this->conflictsOf($record),
             'links' => [
                 'resources' => [
                     ...array_map(static fn (int $id): array => ['kind' => ResourceKind::Room->value, 'id' => $id, 'label' => $rooms[$id] ?? ''], $record->rooms),
@@ -281,11 +293,44 @@ final readonly class BookingsController
                 'cause' => $record->cause->value,
                 'changed' => $record->changed,
                 'remark' => $record->remark,
+                'refers' => $record->conflicts === [] ? null : trans_choice('bookings.approval.refers', count($record->conflicts), ['count' => count($record->conflicts)]),
                 'by' => $record->account === null ? null : $this->accountName($record->account),
                 'at' => $record->at->getTimestamp(),
             ], array_reverse($this->approvals->history($booking->id))),
             'remarkLength' => Approvals::REMARK_LENGTH,
         ];
+    }
+
+    /**
+     * The conflicts of the booking with other bookings, open and resolved (FR-BKG-034 criterion 3,
+     * FR-BKG-035): the resource, the time span and the other booking by its title, never a person of
+     * the other booking (FR-BKG-034 criterion 4).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function conflictsOf(Booking $booking): array
+    {
+        $rooms = $this->roomCodes();
+
+        return array_map(function (ConflictRecord $record) use ($booking, $rooms): array {
+            $other = $this->bookings->find($record->against($booking->id));
+            $resource = $record->resourceOf($booking->id);
+
+            return [
+                'id' => $record->id,
+                'type' => $record->type->value,
+                'resource' => $record->kind === ResourceKind::Room ? ($rooms[$resource] ?? '') : ($this->equipmentNames()[$resource] ?? ''),
+                'other' => $other === null ? null : ['id' => $other->id, 'title' => $other->title],
+                'from' => $record->from->getTimestamp(),
+                'until' => $record->until->getTimestamp(),
+                'detectedAt' => $record->detectedAt->getTimestamp(),
+                'detectedBy' => $this->accountName($record->detectedBy),
+                'resolvedAt' => $record->resolvedAt?->getTimestamp(),
+                'resolvedBy' => $record->resolvedBy === null ? null : $this->accountName($record->resolvedBy),
+                'resolution' => $record->resolution?->value,
+                'through' => $record->resolvedThrough === null ? null : ($record->resolvedThrough === $booking->id ? 'this' : 'other'),
+            ];
+        }, $this->conflicts->of($booking->id));
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Modules\Scheduling\Application\ListFilter;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Domain\ColourRules;
 use App\Modules\Scheduling\Domain\ListCriteria;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,6 +19,7 @@ use Tests\Support\Requirement;
 /** The list criteria applied to bookings (FR-BKG-032, ADR-0064 item 6). */
 #[CoversClass(ListFilter::class)]
 #[UsesClass(ListCriteria::class)]
+#[UsesClass(ColourRules::class)]
 #[UsesClass(Booking::class)]
 final class ListFilterTest extends TestCase
 {
@@ -33,7 +35,7 @@ final class ListFilterTest extends TestCase
     {
         $filter = new ListFilter;
 
-        self::assertSame(['booking_kind', 'parishes', 'rooms', 'equipment', 'status', 'publication_areas', 'occurrence_position', 'rental_status', 'blocked_reason'], $filter->criteria());
+        self::assertSame(['booking_kind', 'parishes', 'rooms', 'equipment', 'status', 'publication_areas', 'occurrence_position', 'rental_status', 'blocked_reason', 'room_conflicts', 'equipment_conflicts'], $filter->criteria());
         self::assertSame(['rental'], $filter->appliesTo('rental_status'));
         self::assertSame([], $filter->appliesTo('colour'));
         self::assertSame(['rooms' => ['10']], $filter->filter(['rooms' => [10], 'colour' => 'red']));
@@ -55,5 +57,24 @@ final class ListFilterTest extends TestCase
         self::assertFalse($filter->matches(['rental_status' => ['5']], $event, 'none'));
         self::assertTrue($filter->matches(['blocked_reason' => ['8']], self::booking(BookingKind::BlockedPeriod, null, null, 8), 'none'));
         self::assertFalse($filter->matches(['blocked_reason' => ['9']], self::booking(BookingKind::BlockedPeriod, null, null, 8), 'none'));
+        self::assertTrue($filter->matches(['room_conflicts' => ['open']], $event, 'none', ['rooms' => ['open'], 'equipment' => []]));
+        self::assertFalse($filter->matches(['equipment_conflicts' => ['open']], $event, 'none', ['rooms' => ['open'], 'equipment' => []]));
+        self::assertTrue($filter->matches(['equipment_conflicts' => ['resolved']], $event, 'none', ['equipment' => ['resolved']]));
+        self::assertFalse($filter->matches(['room_conflicts' => ['open']], $event, 'none'));
+    }
+
+    #[Requirement('FR-SER-016')]
+    public function test_it_marks_the_bookings_a_colour_rule_names(): void
+    {
+        $filter = new ListFilter;
+        $at = new DateTimeImmutable('2026-12-20 10:00:00 UTC');
+        $booking = static fn (int $id, ?int $series): Booking => new Booking($id, BookingKind::Event, 'Probe', $at, $at->modify('+1 hour'), null, null, null, null, EventStatus::Planned, null, false, null, null, null, null, null, [], [], [], 1, $at, 1, $at, series: $series);
+        $bookings = [$booking(1, null), $booking(2, 9), $booking(3, 9)];
+        $positions = [2 => 'first', 3 => 'member'];
+
+        self::assertSame(['single', 'series_member', 'first_occurrence'], $filter->colourRules());
+        self::assertSame([1], array_keys($filter->marks('single', $bookings, $positions)));
+        self::assertSame([2, 3], array_keys($filter->marks('series_member', $bookings, $positions)));
+        self::assertSame([2 => ['colour' => 1, 'stands' => 'first', 'number' => null]], $filter->marks('first_occurrence', $bookings, $positions));
     }
 }

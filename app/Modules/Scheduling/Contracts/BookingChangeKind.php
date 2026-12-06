@@ -13,4 +13,7 @@ enum BookingChangeKind: string
     case Deleted = 'deleted';
     case Approval = 'approval';
     case Documents = 'documents';
+
+    /** A conflict with another booking was detected or resolved (ADR-0069 item 4). */
+    case Conflict = 'conflict';
 }

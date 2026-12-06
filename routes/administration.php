@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\CatalogsController;
+use App\Adapters\Http\Administration\ConflictSettingsController;
 use App\Adapters\Http\Administration\HolidaysController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
@@ -70,6 +71,8 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');
     Route::put('settings/uploads', [UploadSettingsController::class, 'update'])->name('settings.uploads');
+    // The period in which a resolved conflict is found (ADR-0069 item 6).
+    Route::put('settings/conflicts', [ConflictSettingsController::class, 'update'])->name('settings.conflicts');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
     Route::delete('accounts/{account}/tokens', [AccountsController::class, 'revokeTokens'])->whereNumber('account')->name('accounts.tokens');
 });

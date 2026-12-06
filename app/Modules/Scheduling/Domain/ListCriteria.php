@@ -6,11 +6,11 @@ namespace App\Modules\Scheduling\Domain;
 
 /**
  * The criteria of the booking list of phase P2 and the kinds each applies to (FR-BKG-032,
- * ADR-0064): a criterion in use returns no booking of a kind it does not apply to, criteria are
+ * ADR-0064, and the conflicts of ADR-0069 item 6): a criterion in use returns no booking of a kind it does not apply to, criteria are
  * combined with "and", and a filter that asks for kinds a criterion does not apply to is refused.
  *
  * @phpstan-type Filter array<string, list<string>>
- * @phpstan-type Facts array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int}
+ * @phpstan-type Facts array{kind: string, parishes: list<int>, rooms: list<int>, equipment: list<int>, status: ?string, publicationAreas: list<int>, position: string, rentalStatus: ?int, blockReason: ?int, roomConflicts: list<string>, equipmentConflicts: list<string>}
  */
 final class ListCriteria
 {
@@ -32,6 +32,8 @@ final class ListCriteria
         'occurrence_position' => ['event'],
         'rental_status' => ['rental'],
         'blocked_reason' => ['blocked_period'],
+        'room_conflicts' => self::ALL,
+        'equipment_conflicts' => self::ALL,
     ];
 
     /**
@@ -116,6 +118,8 @@ final class ListCriteria
                 'occurrence_position' => [$booking['position']],
                 'rental_status' => [$booking['rentalStatus']],
                 'blocked_reason' => [$booking['blockReason']],
+                'room_conflicts' => $booking['roomConflicts'],
+                'equipment_conflicts' => $booking['equipmentConflicts'],
                 default => [$booking['kind']],
             };
             if (array_intersect($values, array_map(static fn (int|string|null $value): string => (string) $value, $held)) === []) {

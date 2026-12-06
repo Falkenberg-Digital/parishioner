@@ -32,6 +32,7 @@
         roomApproval: string;
         equipmentApproval: string;
         series: string;
+        mark: { colour: number; stands: 'single' | 'first' | 'series'; number: number | null } | null;
     };
 
     let {
@@ -40,6 +41,8 @@
         criteria,
         filter,
         refusal,
+        colour,
+        colourRules,
         mayCreate,
         creatable,
     }: {
@@ -48,15 +51,37 @@
         criteria: { name: string; kinds: string[]; options: { value: string; label: string }[] }[];
         filter: Record<string, string[]>;
         refusal: { criterion: string; kinds: string[] } | null;
+        colour: string | null;
+        colourRules: string[];
         mayCreate: boolean;
         creatable: string[];
     } = $props();
 
     const filtered = $derived(Object.keys(filter).length > 0);
 
+    // The chart colours of the design tokens a colour rule marks rows with (ADR-0070 item 3).
+    const swatches: Record<number, string> = {
+        1: 'bg-chart-1',
+        2: 'bg-chart-2',
+        3: 'bg-chart-3',
+        4: 'bg-chart-4',
+        5: 'bg-chart-5',
+    };
+
+    // The colour rule is part of the list's address, beside the filter (FR-SER-016 criterion 4).
+    function address(chosen: Record<string, string[]>, rule: string | null) {
+        return rule === null ? chosen : { ...chosen, colour: rule };
+    }
+
+    function recolour(event: Event) {
+        const rule = (event.currentTarget as HTMLSelectElement).value;
+
+        router.get(list().url, address(filter, rule === '' ? null : rule), { preserveScroll: true });
+    }
+
     // The filter is the query of the list's address, so a filtered list can be shared (ADR-0064 item 5).
     function apply(chosen: Record<string, string[]>) {
-        router.get(list().url, chosen, { preserveScroll: true });
+        router.get(list().url, address(chosen, colour), { preserveScroll: true });
     }
 </script>
 
@@ -79,6 +104,29 @@
         <p class="text-sm text-muted-foreground" aria-live="polite" data-test="filter-count">
             {t('bookings.filter.count', { shown: bookings.length, total })}
         </p>
+    {/if}
+
+    {#if total > 0}
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+            <label for="colour-rule" class="font-medium">{t('bookings.colour.label')}</label>
+            <select
+                id="colour-rule"
+                class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={colour ?? ''}
+                onchange={recolour}
+                data-test="colour-rule"
+            >
+                <option value="">{t('bookings.colour.none')}</option>
+                {#each colourRules as rule (rule)}
+                    <option value={rule}>{t(`bookings.colour.rule.${rule}`)}</option>
+                {/each}
+            </select>
+            {#if colour !== null}
+                <span class="text-muted-foreground" data-test="colour-in-use">
+                    {t('bookings.colour.in_use', { rule: t(`bookings.colour.rule.${colour}`) })}
+                </span>
+            {/if}
+        </div>
     {/if}
 
     {#if bookings.length === 0}
@@ -132,7 +180,17 @@
                                 <StatusBadge label={t(shown.label)} tone={shown.tone} />
                             </td>
                         {/each}
-                        <td class="py-2 pr-4">{booking.series === 'none' ? '' : t(`series.position.${booking.series}`)}</td>
+                        <td class="py-2 pr-4">
+                            {booking.series === 'none' ? '' : t(`series.position.${booking.series}`)}
+                            {#if booking.mark !== null}
+                                <span class="flex items-center gap-2" data-test="colour-mark">
+                                    <span class={`inline-block size-3 shrink-0 rounded-full ${swatches[booking.mark.colour] ?? ''}`} aria-hidden="true"></span>
+                                    {booking.mark.stands === 'series'
+                                        ? t('bookings.colour.mark.series', { number: String(booking.mark.number ?? '') })
+                                        : t(`bookings.colour.mark.${booking.mark.stands}`)}
+                                </span>
+                            {/if}
+                        </td>
                         <td class="py-2">
                             {#if creatable.includes(booking.kind)}
                                 <Link href={duplicate(booking.id)} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="duplicate-row">

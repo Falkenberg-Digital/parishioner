@@ -23,7 +23,7 @@
     import { Label } from '@/components/ui/label';
     import { formatBytes, formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { availability, calendar, duplicate, edit, print } from '@/routes/bookings';
+    import { availability, calendar, duplicate, edit, print, show } from '@/routes/bookings';
     import { create as createSeries } from '@/routes/bookings/series';
     import { show as showSeries } from '@/routes/series';
     import { download } from '@/routes/bookings/documents';
@@ -89,8 +89,23 @@
         cause: string;
         changed: string[];
         remark: string | null;
+        refers: string | null;
         by: string | null;
         at: number;
+    };
+    type Conflict = {
+        id: number;
+        type: string;
+        resource: string;
+        other: { id: number; title: string } | null;
+        from: number;
+        until: number;
+        detectedAt: number;
+        detectedBy: string | null;
+        resolvedAt: number | null;
+        resolvedBy: string | null;
+        resolution: string | null;
+        through: 'this' | 'other' | null;
     };
 
     let {
@@ -100,6 +115,7 @@
         access,
         series,
         approvals,
+        conflicts,
         links,
     }: {
         booking: Detail;
@@ -108,6 +124,7 @@
         access: { edit: boolean; delete: boolean; missing: string | null; duplicate: boolean; series: boolean };
         series: { id: number; position: string; date: string | null } | null;
         approvals: { groups: Approval[]; history: Decision[]; remarkLength: number };
+        conflicts: Conflict[];
         links: {
             resources: { kind: string; id: number; label: string }[];
             maintain: boolean;
@@ -421,10 +438,66 @@
                             {#if decision.remark !== null}
                                 <span class="block whitespace-pre-line">{decision.remark}</span>
                             {/if}
+                            {#if decision.refers !== null}
+                                <span class="block text-muted-foreground" data-test="approval-refers">{decision.refers}</span>
+                            {/if}
                         </li>
                     {/each}
                 </ul>
             {/if}
+        </section>
+    {/if}
+
+    {#if conflicts.length > 0}
+        <section aria-labelledby="conflicts-heading" class="space-y-2" data-test="conflicts">
+            <h2 id="conflicts-heading" class="text-base font-medium">{t('bookings.conflicts.title')}</h2>
+            <ul class="space-y-3 text-sm">
+                {#each conflicts as conflict (conflict.id)}
+                    <li class="space-y-1" data-test="conflict">
+                        <span class="flex flex-wrap items-center gap-2">
+                            {#if conflict.resolvedAt === null}
+                                <StatusBadge label={t('bookings.conflicts.open')} tone="warning" />
+                            {:else}
+                                <StatusBadge label={t('bookings.conflicts.resolved_state')} tone="neutral" />
+                            {/if}
+                            <span class="font-medium">{t(`bookings.conflicts.type.${conflict.type}`)}</span>
+                        </span>
+                        <span class="block">
+                            {t('bookings.conflicts.where', {
+                                resource: conflict.resource,
+                                from: formatDateTime(conflict.from, formatting()),
+                                until: formatDateTime(conflict.until, formatting()),
+                            })}
+                        </span>
+                        {#if conflict.other !== null}
+                            <span class="block">
+                                {t('bookings.conflicts.other')}
+                                <a class="underline" href={show(conflict.other.id).url}>{conflict.other.title}</a>
+                            </span>
+                        {/if}
+                        <span class="block text-muted-foreground">
+                            {t('bookings.conflicts.detected', {
+                                time: formatDateTime(conflict.detectedAt, formatting()),
+                                name: conflict.detectedBy ?? t('bookings.unknown_account'),
+                            })}
+                        </span>
+                        {#if conflict.resolvedAt !== null}
+                            <span class="block text-muted-foreground" data-test="conflict-resolution">
+                                {t('bookings.conflicts.resolved', {
+                                    time: formatDateTime(conflict.resolvedAt, formatting()),
+                                    name: conflict.resolvedBy ?? t('bookings.unknown_account'),
+                                })}
+                                {#if conflict.resolution !== null}
+                                    {t(`bookings.conflicts.resolution.${conflict.resolution}`)}
+                                {/if}
+                                {#if conflict.through !== null}
+                                    {t(`bookings.conflicts.through.${conflict.through}`)}
+                                {/if}
+                            </span>
+                        {/if}
+                    </li>
+                {/each}
+            </ul>
         </section>
     {/if}
 

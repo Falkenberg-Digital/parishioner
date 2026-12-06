@@ -183,6 +183,40 @@ final class SeriesAndDuplicatesTest extends TestCase
         $this->get(route('bookings.series.create', $this->source))->assertForbidden();
     }
 
+    #[Requirement('FR-SER-016')]
+    public function test_the_list_colours_by_single_booking_series_member_or_first_occurrence_from_its_address(): void
+    {
+        $this->actingAs($this->organizer);
+        $this->post(route('bookings.series.store', $this->source), ['interval' => 7, 'last' => '2027-01-21', 'dates' => ['2027-01-07', '2027-01-14', '2027-01-21']])->assertSessionHasNoErrors();
+        $single = $this->bookings()->create(new BookingDraft(BookingKind::Event, 'Vesper', '2027-01-10 17:00', '2027-01-10 18:00', status: EventStatus::Confirmed, organizer: $this->anna, parishes: [$this->martin]), $this->organizer->id);
+        self::assertIsInt($single);
+
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('colour', null)
+            ->where('colourRules', ['single', 'series_member', 'first_occurrence'])
+            ->where('bookings.0.mark', null)
+            ->where('bookings.1.mark', null));
+        $this->get(route('bookings.index', ['colour' => 'single']))->assertInertia(fn (Assert $page) => $page
+            ->where('colour', 'single')
+            ->where('bookings.0.mark', null)
+            ->where('bookings.1.title', 'Vesper')
+            ->where('bookings.1.mark', ['colour' => 1, 'stands' => 'single', 'number' => null])
+            ->where('bookings.2.mark', null));
+        $this->get(route('bookings.index', ['colour' => 'series_member']))->assertInertia(fn (Assert $page) => $page
+            ->where('bookings.0.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1])
+            ->where('bookings.1.mark', null)
+            ->where('bookings.2.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1])
+            ->where('bookings.3.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1]));
+        $this->get(route('bookings.index', ['colour' => 'first_occurrence', 'status' => ['confirmed']]))->assertInertia(fn (Assert $page) => $page
+            ->where('colour', 'first_occurrence')
+            ->where('filter', ['status' => ['confirmed']])
+            ->where('bookings.0.mark', ['colour' => 1, 'stands' => 'first', 'number' => null])
+            ->where('bookings.1.mark', null)
+            ->where('bookings.2.mark', null));
+        $this->get(route('bookings.index', ['colour' => 'weekday']))->assertBadRequest();
+        $this->get(route('bookings.index', ['colour' => ['single']]))->assertBadRequest();
+    }
+
     #[Requirement('FR-SER-017')]
     #[Requirement('FR-SER-019')]
     #[Requirement('FR-SER-020')]

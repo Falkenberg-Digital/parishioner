@@ -104,7 +104,7 @@ final class BookingListFilterTest extends TestCase
             ->where('total', 4)
             ->where('filter', [])
             ->where('refusal', null)
-            ->has('criteria', 9)
+            ->has('criteria', 11)
             ->where('criteria.0.name', 'booking_kind')
             ->where('criteria.0.kinds', ['event', 'rental', 'blocked_period'])
             ->where('criteria.0.options.1', ['value' => 'rental', 'label' => __('bookings.kind.rental')])

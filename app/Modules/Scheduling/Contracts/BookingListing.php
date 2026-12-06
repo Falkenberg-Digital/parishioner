@@ -33,9 +33,24 @@ interface BookingListing
 
     /**
      * Whether a booking is in the filtered list; `position` is its place in a series (`none`,
-     * `member` or `first`).
+     * `member` or `first`), `conflicts` its conflict states as `BookingConflicts::states()` gives them.
      *
      * @param  array<string, list<string>>  $filter
+     * @param  array{rooms?: list<string>, equipment?: list<string>}  $conflicts
      */
-    public function matches(array $filter, Booking $booking, string $position): bool;
+    public function matches(array $filter, Booking $booking, string $position, array $conflicts = []): bool;
+
+    /** @return list<string> the colour rules of the list (FR-SER-016, ADR-0070 item 1) */
+    public function colourRules(): array;
+
+    /**
+     * The mark of each booking a colour rule marks, by booking: one of the chart colours 1 to 5, what
+     * it stands for (`single`, `first` or `series`) and, for a series, its number in the list
+     * (ADR-0070 items 2 and 3).
+     *
+     * @param  list<Booking>  $bookings  in the order of the list
+     * @param  array<int, string>  $positions  the series position of the occurrences
+     * @return array<int, array{colour: int, stands: string, number: ?int}>
+     */
+    public function marks(string $rule, array $bookings, array $positions): array;
 }

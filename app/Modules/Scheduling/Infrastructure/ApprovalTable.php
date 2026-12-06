@@ -46,6 +46,7 @@ final readonly class ApprovalTable implements Approvals
         private ResourceCatalog $resources,
         private ApprovalLedger $ledger,
         private ChangeEvents $events,
+        private ConflictTrace $trace,
     ) {}
 
     public function decide(int $booking, ApprovalGroup $group, bool $approve, ?string $remark, int $account): ?ApprovalRefusal
@@ -72,7 +73,11 @@ final readonly class ApprovalTable implements Approvals
             }
             $types = array_map(static fn (Obstacle $obstacle): ObstacleType => $obstacle->type, $obstacles);
             $state = ApprovalRules::decided($approve, in_array(ObstacleType::Soft, $types, true), in_array(ObstacleType::Tight, $types, true));
-            $this->ledger->write($record->id, $group, ApprovalState::from($state), ApprovalCause::Decision, $account, $text);
+            $entry = $this->ledger->write($record->id, $group, ApprovalState::from($state), ApprovalCause::Decision, $account, $text);
+            if ($approve) {
+                // A granted approval refers to the conflicts that were resolved before it (FR-BKG-035 criterion 3).
+                $this->trace->refer($entry, $record->id, $group->kind());
+            }
             $this->events->record($record->id, BookingChangeKind::Approval, ChangeRules::approvals([$group->value => self::state($record, $group)->value], [$group->value => $state]), $account);
 
             return null;
@@ -104,8 +109,9 @@ final readonly class ApprovalTable implements Approvals
     public function history(int $booking): array
     {
         $rows = $this->db()->table('booking_approvals')->where('booking_id', $booking)->orderBy('id')->get()->all();
+        $referred = $this->trace->referred($booking);
 
-        return array_values(array_map(static function (object $row): ApprovalRecord {
+        return array_values(array_map(static function (object $row) use ($referred): ApprovalRecord {
             $fields = get_object_vars($row);
             $changed = is_string($fields['changed'] ?? null) ? explode(',', $fields['changed']) : [];
             $at = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', is_string($fields['recorded_at'] ?? null) ? $fields['recorded_at'] : '', new DateTimeZone('UTC'));
@@ -118,6 +124,7 @@ final readonly class ApprovalTable implements Approvals
                 $at === false ? throw new InvalidArgumentException('A stored time is not readable.') : $at,
                 is_string($fields['remark'] ?? null) ? $fields['remark'] : null,
                 $changed,
+                $referred[is_numeric($fields['id'] ?? null) ? (int) $fields['id'] : 0] ?? [],
             );
         }, $rows));
     }

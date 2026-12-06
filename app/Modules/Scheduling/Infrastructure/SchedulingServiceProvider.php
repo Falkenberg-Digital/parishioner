@@ -9,6 +9,7 @@ use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
+use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\BookingListing;
 use App\Modules\Scheduling\Contracts\Bookings;
@@ -32,6 +33,8 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(Approvals::class, ApprovalTable::class);
         $this->app->singleton(BookingDocuments::class, DocumentStore::class);
         $this->app->singleton(Series::class, SeriesTable::class);
+        $this->app->singleton(ConflictTrace::class);
+        $this->app->singleton(BookingConflicts::class, ConflictTrace::class);
         // Other modules listen to booking changes by tag, so Scheduling names none of them (ADR-0059 item 5).
         $this->app->when(DeliverBookingChange::class)->needs('$listeners')->giveTagged(BookingChangeListener::TAG);
     }

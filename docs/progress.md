@@ -344,3 +344,18 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   may skip public holidays, school holidays or both. The preview and the series page list each
   skipped date with the name of the holiday, a skipped date can be added again as a single date,
   and an extension of the series skips by the same choice. ADR-0067 is proposed to the owner.
+
+- Conflict trace (step 11, ADR-0069): every save keeps one record per conflict between two saved
+  bookings: a soft conflict or a tight turnaround, the resource of each booking, the time span,
+  when it was detected and through whose save, and later the change that removed it, by whom and
+  when. Both bookings list their conflicts, open ones first, with the other booking by its title
+  only. Each record opened or resolved is a booking change event of the kind `conflict` for both
+  bookings; the notices to the organizers follow with package C. A granted approval refers to the
+  conflicts resolved before it. The booking list finds bookings by open or resolved conflicts of
+  their rooms and of their equipment; a holder of administer tenant sets under **Settings** for how
+  many days a resolved conflict is found, 365 by default. ADR-0069 is proposed to the owner.
+
+- Colour rule of the booking list (step 11, ADR-0070): the list colours by single booking, by
+  series or by first occurrence. The rule is the parameter `colour` of the list's address and is
+  stated above the table; a marked row shows a swatch in one of the chart colours with a text
+  beside it, so nothing is told by colour alone.

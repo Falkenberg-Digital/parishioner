@@ -87,6 +87,7 @@ final readonly class BookingTable implements Bookings
         private SlotTable $slots,
         private Availability $availability,
         private ApprovalLedger $approvals,
+        private ConflictTrace $trace,
     ) {}
 
     public function all(): array
@@ -159,6 +160,7 @@ final readonly class BookingTable implements Bookings
         $this->approvals->start($id, $kind, $links['rooms'], $links['equipment']);
         $this->guard($id, $kind, $row, $links);
         $this->events->record($id, BookingChangeKind::Created, [], $account);
+        $this->trace->follow($this->existing($id), false, [], $account);
 
         return $id;
     }
@@ -357,12 +359,13 @@ final readonly class BookingTable implements Bookings
             $this->guard($id, $current->kind, $row, $links);
         }
         $approvals = $this->approvals->states($id);
-        $this->approvals->follow($id, $current->kind, $links['rooms'], $links['equipment'], array_keys(array_filter([
+        $touched = array_keys(array_filter([
             'start' => array_key_exists('starts_at', $changed),
             'end' => array_key_exists('ends_at', $changed),
             'rooms' => $storedLinks['rooms'] !== $links['rooms'],
             'equipment' => $storedLinks['equipment'] !== $links['equipment'],
-        ])), $account);
+        ]));
+        $this->approvals->follow($id, $current->kind, $links['rooms'], $links['equipment'], $touched, $account);
         $cancelled = $this->holding($row) === EventStatus::Cancelled->value && $this->holding($stored) !== EventStatus::Cancelled->value;
         $this->events->record(
             $id,
@@ -370,6 +373,7 @@ final readonly class BookingTable implements Bookings
             ChangeRules::changes($stored, $changed, $storedLinks, $links) + ChangeRules::approvals(self::states($approvals), self::states($this->approvals->states($id))),
             $account,
         );
+        $this->trace->follow($this->existing($id), $cancelled, $touched, $account);
     }
 
     /**
@@ -521,6 +525,7 @@ final readonly class BookingTable implements Bookings
                 $this->slots->release($booking->id);
                 $this->audit->record('bookings.booking-deleted', 'booking', $booking->id, ['title' => $booking->title, 'kind' => $booking->kind->value]);
                 $this->events->record($booking->id, BookingChangeKind::Deleted, [], $account);
+                $this->trace->follow($this->existing($booking->id), false, [], $account);
             }
 
             return true;
