@@ -8,5 +8,9 @@
     "Event": "Evento",
     "Booking": "Prenotazione",
     "Parish": "Parrocchia",
-    "Tenant": "Mandante"
+    "Tenant": "Mandante",
+    "All parishes": "Tutte le parrocchie",
+    "Room": "Sala",
+    "Equipment": "Attrezzatura",
+    "Permission": "Autorizzazione"
 }

@@ -147,7 +147,16 @@ tenants and the platform's queue.
     tenant's folders and cannot change. Running the command again for a registered key changes
     nothing. Every later deploy migrates the tenant's database with the central one.
 
-3. To stop serving a tenant, run
+3. Create the tenant's first administrator. The command prints a one-time password once; hand it
+   over in person or by phone. At the first sign-in the administrator chooses a password and enrols
+   a second factor, and can then grant permissions to others under **Accounts** (ADR-0034):
+
+    ```sh
+    php artisan accounts:create-administrator baden --first-name=Anna --last-name=Muster \
+        --email=anna.muster@example.ch --username=anna.muster --operator=<your name>
+    ```
+
+4. To stop serving a tenant, run
    `php artisan platform:tenant-status baden suspended --operator=<your name>`; this ends every
    session of the tenant at once. `active` serves it again; `closed` marks
    it as ended and serves nothing. Each change is recorded with the operator and the time in the

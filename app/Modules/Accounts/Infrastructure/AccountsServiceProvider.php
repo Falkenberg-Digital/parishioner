@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\Accounts\Domain\PasswordPolicy;
 use Illuminate\Auth\Events\Login;
@@ -12,6 +15,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
@@ -37,10 +41,18 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->singleton(SignIn::class);
         $this->app->singleton(SessionTable::class);
         $this->app->alias(SessionTable::class, Sessions::class);
+        $this->app->singleton(PermissionStore::class);
+        $this->app->alias(PermissionStore::class, Permissions::class);
+        $this->app->singleton(ParishTable::class);
+        $this->app->alias(ParishTable::class, Parishes::class);
     }
 
     public function boot(): void
     {
+        // Every permission is a gate ability; the grants are read again for each check (ADR-0034 item 3).
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn (Account $account, ?int $parish = null): bool => $this->app->make(Permissions::class)->allows($account->id, $permission, $parish));
+        }
         Event::listen(Login::class, function (Login $login): void {
             if ($login->guard === 'web') {
                 $this->app->make(SessionTable::class)->signedIn($this->app->make(Session::class));

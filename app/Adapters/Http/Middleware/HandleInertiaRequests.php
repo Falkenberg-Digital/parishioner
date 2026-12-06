@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Middleware;
 
 use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\People\Contracts\People;
 use App\Platform\Localisation\Messages;
@@ -18,7 +20,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Clock $clock) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -54,7 +56,7 @@ final class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** @return array{username: string, name: string}|null */
+    /** @return array{username: string, name: string, permissions: list<string>}|null */
     private function user(Request $request): ?array
     {
         $id = $request->user()?->getAuthIdentifier();
@@ -63,6 +65,11 @@ final class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        return ['username' => $account->username, 'name' => $this->people->displayName($account->personId) ?? $account->username];
+        return [
+            'username' => $account->username,
+            'name' => $this->people->displayName($account->personId) ?? $account->username,
+            // What the interface may offer; the server checks every action again (NFR-SEC-015).
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $this->permissions->held($account->id)),
+        ];
     }
 }

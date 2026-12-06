@@ -20,7 +20,7 @@ use SensitiveParameter;
 /** The accounts of the current tenant's database (ADR-0032 items 3, 4 and 7). */
 final readonly class AccountStore implements Accounts
 {
-    public function __construct(private PasswordPolicy $policy, private HolderIdentity $holders, private TenantSettings $settings) {}
+    public function __construct(private PasswordPolicy $policy, private HolderIdentity $holders, private TenantSettings $settings, private SessionTable $sessions, private SignInAttempts $attempts) {}
 
     public function open(int $personId, string $username, #[SensitiveParameter] string $password, AccountStatus $status): int
     {
@@ -75,6 +75,45 @@ final readonly class AccountStore implements Accounts
         }
 
         return $problems;
+    }
+
+    public function all(): array
+    {
+        return array_values(Account::all()->sortBy('username')->map(static fn (Account $account): AccountSummary => $account->summary())->all());
+    }
+
+    public function deactivate(int $account): void
+    {
+        Account::query()->whereKey($account)->update(['status' => AccountStatus::Deactivated]);
+        $this->sessions->endAll($account);
+    }
+
+    public function reactivate(int $account): void
+    {
+        Account::query()->whereKey($account)->where('status', AccountStatus::Deactivated)->update(['status' => AccountStatus::Active]);
+    }
+
+    public function issueOneTimePassword(int $account): string
+    {
+        $holder = Account::query()->findOrFail($account);
+        // Four groups of five letters and digits without look-alikes: about 100 bits, easy to read out.
+        $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $groups = [];
+        for ($group = 0; $group < 4; $group++) {
+            $chars = '';
+            for ($i = 0; $i < 5; $i++) {
+                $chars .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $groups[] = $chars;
+        }
+        $password = implode('-', $groups);
+        $holder->password = $password;
+        $holder->must_change_password = true;
+        $holder->save();
+        $this->sessions->endAll($account);
+        $this->attempts->clear($holder->username);
+
+        return $password;
     }
 
     /** @return list<PasswordProblem> */

@@ -121,6 +121,11 @@ final readonly class SessionTable implements Sessions
         return false;
     }
 
+    public function endAll(int $account): int
+    {
+        return $this->endOthers($account, '');
+    }
+
     public function endOthers(int $account, string $currentSessionId): int
     {
         $ended = $this->table()->where('user_id', $account)->where('id', '!=', $currentSessionId)->delete();

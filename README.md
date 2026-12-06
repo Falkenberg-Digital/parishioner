@@ -23,7 +23,8 @@ The first run creates `.env` with random local passwords, builds the image, inst
 dependencies, builds the assets, migrates the central database and registers two development
 tenants (ADR-0031). Each tenant is reached by its own host name: tenant A at
 <http://tenant-a.localhost:8080>, tenant B at <http://tenant-b.localhost:8080> (sign in as
-username `test` and password `parishioner-dev` after `make shell` and `php artisan db:seed`). A host name that
+username `test` or, as administrator, `admin`, both with password `parishioner-dev`, after `make shell` and
+`php artisan db:seed`). A host name that
 belongs to no tenant answers 404. The mail catcher runs at <http://localhost:8025>. Continuous integration
 runs exactly this block on a clean checkout (guardrail D6, `bin/readme-setup`).
 

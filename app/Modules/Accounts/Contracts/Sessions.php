@@ -17,6 +17,9 @@ interface Sessions
     /** Ends one other session of the account; false when the handle names none of its other sessions. */
     public function end(int $account, string $handle, string $currentSessionId): bool;
 
+    /** Ends every session of the account, and returns how many ended (FR-USR-007, NFR-SEC-043). */
+    public function endAll(int $account): int;
+
     /** Ends every session of the account except the current one, and returns how many ended. */
     public function endOthers(int $account, string $currentSessionId): int;
 

@@ -22,6 +22,7 @@
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
     import PasswordInput from '@/components/PasswordInput.svelte';
+    import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
     import ManageTwoFactor from '@/components/ManageTwoFactor.svelte';
@@ -31,7 +32,15 @@
     );
     const twoFactorEnabled = $derived(Boolean(page.props.twoFactorEnabled));
 
-    let { passwordRules }: { passwordRules: string } = $props();
+    let {
+        passwordRules,
+        mustChangePassword = false,
+        twoFactorRequired = false,
+    }: {
+        passwordRules: string;
+        mustChangePassword?: boolean;
+        twoFactorRequired?: boolean;
+    } = $props();
 </script>
 
 <AppHead title={t('settings.security.title')} />
@@ -39,6 +48,20 @@
 <h1 class="sr-only">{t('settings.security.title')}</h1>
 
 <div class="space-y-6">
+    {#if mustChangePassword || twoFactorRequired}
+        <Alert>
+            <AlertTitle>{t('settings.security.setup_title')}</AlertTitle>
+            <AlertDescription>
+                {#if mustChangePassword}
+                    <p>{t('settings.security.must_change_password')}</p>
+                {/if}
+                {#if twoFactorRequired}
+                    <p>{t('settings.security.two_factor_required')}</p>
+                {/if}
+            </AlertDescription>
+        </Alert>
+    {/if}
+
     <Heading
         variant="small"
         title={t('settings.security.password_heading')}

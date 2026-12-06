@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
     import NavMain from '@/components/NavMain.svelte';
@@ -13,10 +13,9 @@
         SidebarMenuButton,
         SidebarMenuItem,
     } from '@/components/ui/sidebar';
+    import { mainNavItems as navigation } from '@/components/navigation';
     import { toUrl } from '@/lib/utils';
     import { dashboard } from '@/routes';
-    import type { NavItem } from '@/types';
-    import { LayoutGrid } from '@/components/ui/icon';
 
     let {
         children,
@@ -24,13 +23,9 @@
         children?: Snippet;
     } = $props();
 
-    const mainNavItems: NavItem[] = [
-        {
-            title: 'nav.dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
-    ];
+    const mainNavItems = $derived(
+        navigation(page.props.auth.user?.permissions ?? []),
+    );
 
 </script>
 

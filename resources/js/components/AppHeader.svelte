@@ -37,10 +37,11 @@
     import UserMenuContent from '@/components/UserMenuContent.svelte';
     import { currentUrlState } from '@/lib/currentUrl.svelte';
     import { getInitials } from '@/lib/initials';
+    import { mainNavItems as navigation } from '@/components/navigation';
     import { toUrl } from '@/lib/utils';
     import { dashboard } from '@/routes';
     import type { BreadcrumbItem, NavItem } from '@/types';
-    import { LayoutGrid, Menu, Search } from '@/components/ui/icon';
+    import { Menu, Search } from '@/components/ui/icon';
 
     let {
         breadcrumbs = [],
@@ -54,13 +55,9 @@
     const activeItemStyles =
         'text-foreground bg-accent';
 
-    const mainNavItems: NavItem[] = [
-        {
-            title: 'nav.dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
-    ];
+    const mainNavItems = $derived(
+        navigation(page.props.auth.user?.permissions ?? []),
+    );
 
     // Links to external resources appear here once the product has them.
     const rightNavItems: NavItem[] = [];

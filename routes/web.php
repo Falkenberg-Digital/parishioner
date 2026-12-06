@@ -17,3 +17,4 @@ if (app()->environment(['local', 'testing'])) {
 }
 
 require __DIR__.'/settings.php';
+require __DIR__.'/administration.php';

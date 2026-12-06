@@ -32,4 +32,20 @@ interface Accounts
      * @return list<PasswordProblem>
      */
     public function changePassword(int $account, string $newPassword): array;
+
+    /** @return list<AccountSummary> every account of the tenant, by username */
+    public function all(): array;
+
+    /** Stops the account from signing in and ends all its sessions; its grants stay (FR-USR-031, ADR-0034 item 4). */
+    public function deactivate(int $account): void;
+
+    /** Lets a deactivated account sign in again with the grants it held (FR-USR-033). */
+    public function reactivate(int $account): void;
+
+    /**
+     * Sets a new random password that the holder must change at the next sign-in, ends every session
+     * and clears the sign-in delay of the account (NFR-SEC-044). Returns the password, to be handed
+     * over once and never stored in clear.
+     */
+    public function issueOneTimePassword(int $account): string;
 }
