@@ -9,6 +9,7 @@
 <script lang="ts">
     import { Form } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
+    import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
     import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
@@ -35,6 +36,9 @@
         languages,
         zones,
         dateOrders,
+        uploads,
+        uploadTypes,
+        uploadRanges,
     }: {
         name: string;
         nameLength: number;
@@ -43,6 +47,9 @@
         languages: string[];
         zones: string[];
         dateOrders: string[];
+        uploads: { types: string[]; fileMegabytes: number; tenantMegabytes: number; usedMegabytes: number };
+        uploadTypes: { value: string; label: string }[];
+        uploadRanges: { file: [number, number]; tenant: [number, number] };
     } = $props();
 
     // Only zones the browser knows too can be chosen (ADR-0038, consequences).
@@ -201,6 +208,69 @@
             </div>
 
             <Button type="submit" disabled={processing} data-test="save-settings">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...UploadSettingsController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.uploads.title')}</h2>
+            <p class="text-sm text-muted-foreground">{t('admin.uploads.hint')}</p>
+            <fieldset class="grid gap-2">
+                <legend class="mb-2 text-sm font-medium">{t('admin.uploads.types')}</legend>
+                <div class="flex flex-wrap gap-x-6 gap-y-1">
+                    {#each uploadTypes as type (type.value)}
+                        <label class="flex min-h-6 items-center gap-2 text-sm">
+                            <input
+                                class="size-4"
+                                type="checkbox"
+                                name="types[]"
+                                value={type.value}
+                                checked={uploads.types.includes(type.value)}
+                            />
+                            {type.label}
+                        </label>
+                    {/each}
+                </div>
+                <InputError message={errors.types} />
+            </fieldset>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="file_megabytes">{t('admin.uploads.file_megabytes')}</Label>
+                    <Input
+                        id="file_megabytes"
+                        name="file_megabytes"
+                        type="number"
+                        min={uploadRanges.file[0]}
+                        max={uploadRanges.file[1]}
+                        value={String(uploads.fileMegabytes)}
+                        required
+                    />
+                    <InputError message={errors.file_megabytes} />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="tenant_megabytes">{t('admin.uploads.tenant_megabytes')}</Label>
+                    <Input
+                        id="tenant_megabytes"
+                        name="tenant_megabytes"
+                        type="number"
+                        min={uploadRanges.tenant[0]}
+                        max={uploadRanges.tenant[1]}
+                        value={String(uploads.tenantMegabytes)}
+                        required
+                    />
+                    <InputError message={errors.tenant_megabytes} />
+                </div>
+            </div>
+            <p class="text-sm text-muted-foreground" data-test="uploads-used">
+                {t('admin.uploads.used', { used: String(uploads.usedMegabytes), total: String(uploads.tenantMegabytes) })}
+            </p>
+            <Button type="submit" disabled={processing} data-test="save-uploads">
                 {t('common.save')}
             </Button>
         {/snippet}

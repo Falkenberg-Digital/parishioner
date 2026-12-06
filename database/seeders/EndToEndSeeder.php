@@ -14,11 +14,13 @@ use App\Modules\Accounts\Contracts\TokenKind;
 use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
@@ -77,7 +79,7 @@ final class EndToEndSeeder extends Seeder
         if ($bookings->all() !== [] || $resources->rooms() === []) {
             return;
         }
-        $bookings->create(new BookingDraft(
+        $booking = $bookings->create(new BookingDraft(
             BookingKind::Event,
             'E2E Concert',
             '2026-12-20 17:00',
@@ -92,6 +94,13 @@ final class EndToEndSeeder extends Seeder
             services: [new BookingAssignment($catalogs->entries(CatalogKind::Service)[0]->id, $person, 'Apéro')],
             publishWebsite: true,
         ), $admin);
+        if (is_int($booking)) {
+            // One small document, so the detail view shows its forms (ADR-0053).
+            $path = (string) tempnam(sys_get_temp_dir(), 'e2e');
+            file_put_contents($path, "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
+            app(BookingDocuments::class)->add($booking, $path, 'programme.pdf', DocumentAudience::External, 'Programme', $admin);
+            unlink($path);
+        }
     }
 
     /** One parish, building, room group, two rooms, a piece of equipment and a coupling, so the catalog page shows every form. */

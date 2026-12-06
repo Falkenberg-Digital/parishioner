@@ -9,6 +9,7 @@ use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
 use App\Adapters\Http\Administration\TenantNameController;
+use App\Adapters\Http\Administration\UploadSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Administration of the tenant: only for holders of administer tenant (ADR-0034 item 4).
@@ -46,6 +47,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');
+    Route::put('settings/uploads', [UploadSettingsController::class, 'update'])->name('settings.uploads');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
     Route::delete('accounts/{account}/tokens', [AccountsController::class, 'revokeTokens'])->whereNumber('account')->name('accounts.tokens');
 });

@@ -16,6 +16,8 @@ use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingDocument;
+use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\BookingDraft;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblem;
@@ -23,6 +25,8 @@ use App\Modules\Scheduling\Contracts\BookingProblems;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\DocumentAudience;
+use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\RentalStatus;
@@ -57,6 +61,7 @@ final readonly class BookingsController
         private Regional $regional,
         private Accounts $accounts,
         private BookingCatalogs $catalogs,
+        private BookingDocuments $documents,
     ) {}
 
     public function index(Request $request): Response
@@ -154,8 +159,39 @@ final readonly class BookingsController
                     'notice_board' => $record->publishNoticeBoard,
                 ])),
             ],
+            'documents' => array_map(fn (BookingDocument $document): array => [
+                'id' => $document->id,
+                'title' => $document->title(),
+                'label' => $document->label,
+                'fileName' => $document->fileName,
+                'audience' => $document->audience->value,
+                'type' => strtoupper($document->type->extension()),
+                'bytes' => $document->bytes,
+                'uploadedAt' => $document->uploadedAt->getTimestamp(),
+                'uploadedBy' => $this->accountName($document->uploadedBy),
+            ], $this->documents->of($record->id)),
+            'uploads' => $access->edit ? $this->uploads() : null,
             'access' => self::access($access),
         ]);
+    }
+
+    /**
+     * What the upload form offers and states: the permitted types, the largest file and the
+     * audiences (NFR-SEC-029, NFR-SEC-030, ADR-0053).
+     *
+     * @return array<string, mixed>
+     */
+    private function uploads(): array
+    {
+        $limits = $this->documents->limits();
+
+        return [
+            'types' => array_map(static fn (DocumentType $type): string => strtoupper($type->extension()), $limits->types),
+            'accept' => implode(',', array_map(static fn (DocumentType $type): string => $type->mediaType(), $limits->types)),
+            'fileMegabytes' => $limits->fileMegabytes,
+            'labelLength' => BookingDocuments::LABEL_LENGTH,
+            'audiences' => array_map(static fn (DocumentAudience $audience): string => $audience->value, DocumentAudience::cases()),
+        ];
     }
 
     public function edit(Request $request, int $booking): Response
