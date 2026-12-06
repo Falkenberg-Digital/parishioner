@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingState } from './bookings';
+import { approvalState, bookingState } from './bookings';
 
 describe('bookingState @FR-EVT-009', () => {
     it('names the status of an event as text with a tone', () => {
@@ -46,5 +46,33 @@ describe('bookingState @FR-EVT-009', () => {
             bookingState({ status: null, rentalStatus: 'other' })?.tone,
         ).toBe('neutral');
         expect(bookingState({ status: null, rentalStatus: null })).toBeNull();
+    });
+});
+
+describe('approvalState @FR-BKG-020', () => {
+    it('names each of the five states as text with a tone', () => {
+        expect(
+            [
+                'approved',
+                'approved_with_conflict',
+                'approved_with_tight_turnaround',
+                'not_approved',
+                'not_required',
+                'unknown',
+            ].map(approvalState),
+        ).toEqual([
+            { label: 'bookings.approval.state.approved', tone: 'success' },
+            {
+                label: 'bookings.approval.state.approved_with_conflict',
+                tone: 'warning',
+            },
+            {
+                label: 'bookings.approval.state.approved_with_tight_turnaround',
+                tone: 'warning',
+            },
+            { label: 'bookings.approval.state.not_approved', tone: 'info' },
+            { label: 'bookings.approval.state.not_required', tone: 'neutral' },
+            { label: 'bookings.approval.state.unknown', tone: 'neutral' },
+        ]);
     });
 });

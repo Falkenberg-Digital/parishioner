@@ -246,3 +246,18 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   is saved again confirming exactly those warnings; the confirmation is audited. An edit that keeps
   the time, status and resources asks nothing. ADR-0055, which settles OQ-005, OQ-006 and OQ-024, is
   proposed to the owner.
+- Approvals (step 6, ADR-0056): the permission to approve rooms and equipment is split into
+  **Approve rooms** and **Approve equipment**; a migration gives every account that held the old
+  permission both, with the same parishes. A booking holds a room approval and an equipment
+  approval, each in one of the five states; a group needs approval when one of its rooms or pieces
+  of equipment does, never for a blocked period. Room approval needs a grant for the parish of every
+  room that needs it; equipment approval needs a grant for all parishes. An approver approves or
+  withholds each group with an optional remark of up to 1,000 characters on the booking page.
+  Approval is refused while a hard conflict exists, naming the resource and the booking; over a soft
+  conflict it is recorded as approved with double booking, over a tight turnaround as approved with
+  tight turnaround. A save that changes the start, the end or the rooms sets the room approval back
+  to not approved, and the same for the equipment; other changes leave both. Every decision and
+  reset is kept in an append-only history that everyone who sees the booking reads, and in the audit
+  trail. **Approvals** in the navigation lists the bookings waiting for the account, with the
+  conflicts that block them; both states are list columns. Notifications follow with step 9, the
+  publication gate with phase P5. ADR-0056, which settles OQ-028, is proposed to the owner.

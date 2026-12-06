@@ -1,5 +1,6 @@
 import {
     Church,
+    ClipboardCheck,
     LayoutGrid,
     ScrollText,
     Settings,
@@ -10,6 +11,7 @@ import type { NavItem } from '@/types';
 
 const icons: Record<string, NavItem['icon']> = {
     'nav.dashboard': LayoutGrid,
+    'nav.approvals': ClipboardCheck,
     'nav.accounts': Users,
     'nav.parishes': Church,
     'nav.audit': ScrollText,

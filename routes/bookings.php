@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Bookings\ApprovalsController;
 use App\Adapters\Http\Bookings\BookingDocumentsController;
 use App\Adapters\Http\Bookings\BookingsController;
 use Illuminate\Support\Facades\Route;
@@ -21,4 +22,9 @@ Route::middleware(['auth'])->prefix('bookings')->name('bookings.')->group(functi
     Route::put('{booking}/documents/{document}', [BookingDocumentsController::class, 'update'])->whereNumber(['booking', 'document'])->name('documents.update');
     Route::post('{booking}/documents/{document}/file', [BookingDocumentsController::class, 'replace'])->whereNumber(['booking', 'document'])->name('documents.replace');
     Route::delete('{booking}/documents/{document}', [BookingDocumentsController::class, 'destroy'])->whereNumber(['booking', 'document'])->name('documents.destroy');
+    // Approval of the rooms or the equipment (ADR-0056).
+    Route::post('{booking}/approvals/{group}', [ApprovalsController::class, 'decide'])->whereNumber('booking')->whereIn('group', ['rooms', 'equipment'])->name('approvals.decide');
 });
+
+// The approval queue of an account that may approve rooms or equipment (ADR-0056 item 6).
+Route::middleware(['auth'])->get('approvals', [ApprovalsController::class, 'index'])->name('approvals.index');

@@ -8,6 +8,7 @@
 
 <script lang="ts">
     import { Form, router } from '@inertiajs/svelte';
+    import ApprovalsController from '@/actions/App/Adapters/Http/Bookings/ApprovalsController';
     import BookingDocumentsController from '@/actions/App/Adapters/Http/Bookings/BookingDocumentsController';
     import BookingsController from '@/actions/App/Adapters/Http/Bookings/BookingsController';
     import AppHead from '@/components/AppHead.svelte';
@@ -15,7 +16,7 @@
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
-    import { bookingState } from '@/lib/bookings';
+    import { approvalState, bookingState } from '@/lib/bookings';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { formatBytes, formatDateTime, formatting } from '@/lib/format';
@@ -75,16 +76,29 @@
         audiences: string[];
     };
 
+    type Approval = { group: 'rooms' | 'equipment'; state: string; mayDecide: boolean };
+    type Decision = {
+        group: string;
+        state: string;
+        cause: string;
+        changed: string[];
+        remark: string | null;
+        by: string | null;
+        at: number;
+    };
+
     let {
         booking,
         documents,
         uploads,
         access,
+        approvals,
     }: {
         booking: Detail;
         documents: Document[];
         uploads: Uploads | null;
         access: { edit: boolean; delete: boolean; missing: string | null };
+        approvals: { groups: Approval[]; history: Decision[]; remarkLength: number };
     } = $props();
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -226,6 +240,85 @@
                     <dd>{booking.equipment.join(', ')}</dd>
                 {/if}
             </dl>
+        </section>
+    {/if}
+
+    {#if booking.kind !== 'blocked_period' && (booking.rooms.length > 0 || booking.equipment.length > 0)}
+        <section aria-labelledby="approval-heading" class="space-y-3" data-test="approvals">
+            <h2 id="approval-heading" class="text-base font-medium">{t('bookings.approval.title')}</h2>
+            <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
+                {#each approvals.groups as approval (approval.group)}
+                    {@const shown = approvalState(approval.state)}
+                    <dt class="text-muted-foreground">{t(`bookings.approval.group.${approval.group}`)}</dt>
+                    <dd data-test={`approval-${approval.group}`}>
+                        <StatusBadge label={t(shown.label)} tone={shown.tone} />
+                    </dd>
+                {/each}
+            </dl>
+            {#each approvals.groups.filter((approval) => approval.mayDecide) as approval (approval.group)}
+                <Form
+                    {...ApprovalsController.decide.form([booking.id, approval.group])}
+                    class="space-y-3 rounded-lg border border-border p-4"
+                    options={{ preserveScroll: true }}
+                    resetOnSuccess
+                >
+                    {#snippet children({ errors, processing })}
+                        <fieldset class="space-y-1">
+                            <legend class="text-sm font-medium">{t(`bookings.approval.decide.${approval.group}`)}</legend>
+                            <div class="flex flex-wrap gap-x-6 gap-y-1">
+                                {#each ['approve', 'withhold'] as decision (decision)}
+                                    <label class="flex min-h-9 items-center gap-2 text-sm">
+                                        <input type="radio" name="decision" value={decision} checked={decision === 'approve'} class="size-4" />
+                                        {t(`bookings.approval.${decision}`)}
+                                    </label>
+                                {/each}
+                            </div>
+                        </fieldset>
+                        <div class="grid gap-1">
+                            <Label for={`approval-${approval.group}-remark`}>{t('bookings.approval.remark')}</Label>
+                            <textarea
+                                id={`approval-${approval.group}-remark`}
+                                name="remark"
+                                maxlength={approvals.remarkLength}
+                                rows="2"
+                                class="rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            ></textarea>
+                        </div>
+                        <InputError message={errors[`approval_${approval.group}`]} />
+                        <Button type="submit" disabled={processing} data-test={`decide-${approval.group}`}>
+                            {t('bookings.approval.record')}
+                        </Button>
+                    {/snippet}
+                </Form>
+            {/each}
+            {#if approvals.history.length > 0}
+                <h3 class="text-sm font-medium">{t('bookings.approval.history')}</h3>
+                <ul class="space-y-2 text-sm" data-test="approval-history">
+                    {#each approvals.history as decision, index (index)}
+                        <li>
+                            <span>
+                                {t(`bookings.approval.group.${decision.group}`)}: {t(approvalState(decision.state).label)}
+                            </span>
+                            <span class="block text-muted-foreground">
+                                {t('bookings.by', {
+                                    time: formatDateTime(decision.at, formatting()),
+                                    name: decision.by ?? t('bookings.unknown_account'),
+                                })}
+                                {#if decision.cause === 'reset'}
+                                    · {t('bookings.approval.cause.reset', {
+                                        changes: decision.changed.map((change) => t(`bookings.field.${change}`)).join(', '),
+                                    })}
+                                {:else if decision.cause === 'requirement'}
+                                    · {t('bookings.approval.cause.requirement')}
+                                {/if}
+                            </span>
+                            {#if decision.remark !== null}
+                                <span class="block whitespace-pre-line">{decision.remark}</span>
+                            {/if}
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
         </section>
     {/if}
 

@@ -11,6 +11,9 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\PersonName;
+use App\Modules\Scheduling\Contracts\ApprovalGroup;
+use App\Modules\Scheduling\Contracts\ApprovalRecord;
+use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
@@ -29,9 +32,7 @@ use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
-use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
-use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
@@ -46,7 +47,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use IntlDateFormatter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -67,6 +67,8 @@ final readonly class BookingsController
         private Accounts $accounts,
         private BookingCatalogs $catalogs,
         private BookingDocuments $documents,
+        private ConflictText $texts,
+        private Approvals $approvals,
     ) {}
 
     public function index(Request $request): Response
@@ -85,6 +87,8 @@ final readonly class BookingsController
                 'rentalStatus' => $booking->rentalStatus?->value,
                 'parishes' => array_map(fn (int $id): string => $this->parishCodes()[$id] ?? '', $booking->parishes),
                 'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $booking->rooms),
+                'roomApproval' => $booking->roomApproval->value,
+                'equipmentApproval' => $booking->equipmentApproval->value,
             ], $bookings),
             'mayCreate' => $this->bookings->mayCreate(self::account($request)),
         ]);
@@ -177,7 +181,35 @@ final readonly class BookingsController
             ], $this->documents->of($record->id)),
             'uploads' => $access->edit ? $this->uploads() : null,
             'access' => self::access($access),
+            'approvals' => $this->approvalsOf($record, $account),
         ]);
+    }
+
+    /**
+     * Both approvals with whether the account may decide each, and the history that everyone who sees
+     * the booking reads (FR-BKG-018 criterion 4, FR-BKG-023 criterion 2).
+     *
+     * @return array<string, mixed>
+     */
+    private function approvalsOf(Booking $booking, int $account): array
+    {
+        return [
+            'groups' => array_map(fn (ApprovalGroup $group): array => [
+                'group' => $group->value,
+                'state' => ($group === ApprovalGroup::Rooms ? $booking->roomApproval : $booking->equipmentApproval)->value,
+                'mayDecide' => $this->approvals->mayDecide($booking, $group, $account),
+            ], ApprovalGroup::cases()),
+            'history' => array_map(fn (ApprovalRecord $record): array => [
+                'group' => $record->group->value,
+                'state' => $record->state->value,
+                'cause' => $record->cause->value,
+                'changed' => $record->changed,
+                'remark' => $record->remark,
+                'by' => $record->account === null ? null : $this->accountName($record->account),
+                'at' => $record->at->getTimestamp(),
+            ], array_reverse($this->approvals->history($booking->id))),
+            'remarkLength' => Approvals::REMARK_LENGTH,
+        ];
     }
 
     /**
@@ -486,94 +518,15 @@ final readonly class BookingsController
     private function refuse(BookingProblems $problems): never
     {
         if ($problems->warnings !== []) {
-            Inertia::flash('warnings', array_map(fn (Obstacle $warning): array => ['key' => $warning->key(), 'text' => $this->warning($warning)], $problems->warnings));
+            Inertia::flash('warnings', array_map(fn (Obstacle $warning): array => ['key' => $warning->key(), 'text' => $this->texts->warning($warning)], $problems->warnings));
         }
         $messages = array_map(static fn (BookingProblem $problem): array => [__($problem->message())], $problems->fields);
         $conflicts = [];
         foreach ($problems->conflicts as $conflict) {
-            $conflicts[$conflict->kind === ResourceKind::Room ? 'rooms' : 'equipment'][] = $this->conflict($conflict);
+            $conflicts[$conflict->kind === ResourceKind::Room ? 'rooms' : 'equipment'][] = $this->texts->conflict($conflict);
         }
 
         throw ValidationException::withMessages(array_map(static fn (array $lines): string => implode(' ', $lines), $conflicts + $messages));
-    }
-
-    private function conflict(HardConflict $conflict): string
-    {
-        $values = $this->holder($conflict->kind, $conflict->resource, $conflict->booking);
-        if ($conflict->coupling === null) {
-            return __('bookings.conflict.taken', $values);
-        }
-        $coupling = $this->coupling($conflict->coupling, $conflict->resource);
-        if ($coupling === null) {
-            return __('bookings.problem.conflict');
-        }
-
-        return $coupling['reason'] === null
-            ? __('bookings.conflict.coupled', [...$values, 'room' => $coupling['room']])
-            : __('bookings.conflict.coupled_reason', [...$values, ...$coupling]);
-    }
-
-    /** A soft conflict or tight turnaround in words (FR-EVT-031 criterion 3, FR-BKG-011 criterion 2). */
-    private function warning(Obstacle $warning): string
-    {
-        $values = $this->holder($warning->kind, $warning->resource, $warning->booking);
-        if ($warning->type === ObstacleType::Tight) {
-            $room = array_values(array_filter($this->resources->rooms(), static fn (RoomSummary $room): bool => $room->id === $warning->resource))[0] ?? null;
-
-            return __('bookings.warning.tight', [...$values, 'before' => (string) ($room->bufferDaysBefore ?? 0), 'after' => (string) ($room->bufferDaysAfter ?? 0)]);
-        }
-        $coupling = $warning->coupling === null ? null : $this->coupling($warning->coupling, $warning->resource);
-
-        return $coupling === null
-            ? __('bookings.warning.soft', $values)
-            : __('bookings.warning.soft_coupled', [...$values, 'room' => $coupling['room']]);
-    }
-
-    /**
-     * The resource and the other booking with its time, as the messages name them.
-     *
-     * @return array{resource: string, booking: string, from: string, until: string}
-     */
-    private function holder(ResourceKind $kind, int $resource, int $booking): array
-    {
-        $holder = $this->bookings->find($booking);
-        $formatter = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::SHORT, IntlDateFormatter::SHORT, $this->regional->current()->timeZone);
-
-        return [
-            'resource' => $this->resourceName($kind, $resource),
-            'booking' => $holder->title ?? '',
-            'from' => $holder === null ? '' : (string) $formatter->format($holder->startsAt),
-            'until' => $holder === null ? '' : (string) $formatter->format($holder->endsAt),
-        ];
-    }
-
-    /**
-     * The other room of a coupling, seen from one of its rooms, and its reason.
-     *
-     * @return array{room: string, reason: ?string}|null
-     */
-    private function coupling(int $id, int $room): ?array
-    {
-        foreach ($this->resources->couplings() as $coupling) {
-            if ($coupling->id === $id) {
-                $other = $coupling->blockingRoomId === $room ? $coupling->blockedRoomId : $coupling->blockingRoomId;
-
-                return ['room' => $this->resourceName(ResourceKind::Room, $other), 'reason' => $coupling->reason];
-            }
-        }
-
-        return null;
-    }
-
-    private function resourceName(ResourceKind $kind, int $id): string
-    {
-        foreach ($kind === ResourceKind::Room ? $this->resources->rooms() : $this->resources->equipment() as $resource) {
-            if ($resource->id === $id) {
-                return $resource->name;
-            }
-        }
-
-        return '';
     }
 
     /** @return array<int, string> */

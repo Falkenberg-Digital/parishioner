@@ -12,7 +12,7 @@
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
-    import { bookingState } from '@/lib/bookings';
+    import { approvalState, bookingState } from '@/lib/bookings';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import { create, show } from '@/routes/bookings';
@@ -27,6 +27,8 @@
         rentalStatus: string | null;
         parishes: string[];
         rooms: string[];
+        roomApproval: string;
+        equipmentApproval: string;
     };
 
     let { bookings, mayCreate }: { bookings: Row[]; mayCreate: boolean } = $props();
@@ -57,7 +59,9 @@
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.kind')}</th>
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.state')}</th>
                     <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.parishes')}</th>
-                    <th scope="col" class="py-2 font-medium">{t('bookings.field.rooms')}</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.field.rooms')}</th>
+                    <th scope="col" class="py-2 pr-4 font-medium">{t('bookings.approval.group.rooms')}</th>
+                    <th scope="col" class="py-2 font-medium">{t('bookings.approval.group.equipment')}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -82,7 +86,13 @@
                             {/if}
                         </td>
                         <td class="py-2 pr-4">{booking.parishes.join(', ')}</td>
-                        <td class="py-2 font-mono">{booking.rooms.join(', ')}</td>
+                        <td class="py-2 pr-4 font-mono">{booking.rooms.join(', ')}</td>
+                        {#each [booking.roomApproval, booking.equipmentApproval] as approval, index (index)}
+                            {@const shown = approvalState(approval)}
+                            <td class="py-2 pr-4">
+                                <StatusBadge label={t(shown.label)} tone={shown.tone} />
+                            </td>
+                        {/each}
                     </tr>
                 {/each}
             </tbody>

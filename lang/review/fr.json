@@ -905,6 +905,30 @@
         "date": "2026-12-05",
         "source": "6725e7bbcd28f3a8"
     },
+    "approvals.blocked": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5df505a5a8f5ca82"
+    },
+    "approvals.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "60df1d966917ce1b"
+    },
+    "approvals.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ad7fd597fe82d13b"
+    },
+    "approvals.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6898392a1864fd02"
+    },
     "audit.action.access.refused": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1048,6 +1072,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "a6db8ce3d46cc5f7"
+    },
+    "audit.action.bookings.approval-decided": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c0da9ca42f07b39f"
+    },
+    "audit.action.bookings.approval-reset": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "efc50af4246389ef"
     },
     "audit.action.bookings.booking-deleted": {
         "state": "machine",
@@ -1420,6 +1456,144 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "7d9366fdae36160d"
+    },
+    "bookings.approval.approve": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6007acbe30b2cd98"
+    },
+    "bookings.approval.cause.requirement": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9ed3dbafcfc518e8"
+    },
+    "bookings.approval.cause.reset": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ecba16e102b91618"
+    },
+    "bookings.approval.decide.equipment": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "45e894b522063c40"
+    },
+    "bookings.approval.decide.rooms": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "56385d8fa6a0d194"
+    },
+    "bookings.approval.decided": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d501d055e3722ba9"
+    },
+    "bookings.approval.group.equipment": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6e9a13befbb0952a"
+    },
+    "bookings.approval.group.rooms": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a6f4a8e97bc06622"
+    },
+    "bookings.approval.history": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b211a72680a81b58"
+    },
+    "bookings.approval.problem.conflict": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d4a9384874156e46"
+    },
+    "bookings.approval.problem.deleted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "10c09a410bc103e5"
+    },
+    "bookings.approval.problem.not_permitted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c2b7c00e3579115c"
+    },
+    "bookings.approval.problem.not_required": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b646954c456bd7af"
+    },
+    "bookings.approval.problem.remark_too_long": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b4afad84f4cc903f"
+    },
+    "bookings.approval.record": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0eb246db5087d0f8"
+    },
+    "bookings.approval.remark": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "77078d28860fab64"
+    },
+    "bookings.approval.state.approved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "87b42e40c2a290e0"
+    },
+    "bookings.approval.state.approved_with_conflict": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b7ef036ea7dca1f6"
+    },
+    "bookings.approval.state.approved_with_tight_turnaround": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "768579d587508ab4"
+    },
+    "bookings.approval.state.not_approved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ad2815011b0661cb"
+    },
+    "bookings.approval.state.not_required": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0223dd7a8249897d"
+    },
+    "bookings.approval.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "147fb813a2515718"
+    },
+    "bookings.approval.withhold": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3dc5e2eadb7c414d"
     },
     "bookings.block_reason.cleaning": {
         "state": "machine",
@@ -2849,6 +3023,12 @@
         "date": "2026-12-06",
         "source": "8a7c8b67fe8bde8b"
     },
+    "nav.approvals": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2bfc3471571e5c00"
+    },
     "nav.audit": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3017,6 +3197,12 @@
         "date": "2026-12-06",
         "source": "0aa390783fec0a1d"
     },
+    "permission.equipment.approve": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a4012fb457ca05a0"
+    },
     "permission.news.manage": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3029,17 +3215,17 @@
         "date": "2026-12-06",
         "source": "0c3221c11e3d834e"
     },
-    "permission.resources.approve": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "433e98c57d647334"
-    },
     "permission.resources.maintain": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "9a00355a8f9e2c3f"
+    },
+    "permission.rooms.approve": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8d1e136ad1669fb2"
     },
     "permission.tenant.administer": {
         "state": "machine",

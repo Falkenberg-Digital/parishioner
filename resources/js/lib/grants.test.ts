@@ -30,7 +30,7 @@ describe('grants @FR-USR-011 @NFR-SEC-013', () => {
                 { key: 'news.manage', scope: 'none', parishes: [3] },
                 { key: 'bookings.create', scope: 'all', parishes: [3] },
                 { key: 'bookings.edit-all', scope: 'parishes', parishes: [2] },
-                { key: 'resources.approve', scope: 'parishes', parishes: [] },
+                { key: 'rooms.approve', scope: 'parishes', parishes: [] },
             ]),
         ).toEqual([
             { permission: 'bookings.create', parishes: [] },
