@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    formatInstant,
-    formatRemaining,
-    sessionWarning,
-    WARNING_SECONDS,
-} from './session';
+import { formatRemaining, sessionWarning, WARNING_SECONDS } from './session';
 
 const deadlines = { now: 1_000, idleEndsAt: 10_000, lifetimeEndsAt: 50_000 };
 
@@ -60,16 +55,5 @@ describe('formatRemaining', () => {
         [300, '5:00'],
     ])('writes %i seconds as %s', (seconds, text) => {
         expect(formatRemaining(seconds)).toBe(text);
-    });
-});
-
-describe('formatInstant @NFR-I18N-004', () => {
-    it('writes the date and time in the language of the interface', () => {
-        expect(formatInstant(1_796_630_400, 'en', 'UTC')).toBe(
-            'Dec 7, 2026, 8:00 AM',
-        );
-        expect(formatInstant(1_796_630_400, 'de-CH', 'Europe/Zurich')).toBe(
-            '07.12.2026, 09:00',
-        );
     });
 });

@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Adapters\Http\Administration;
+
+use App\Platform\Infrastructure\Settings\RegionalSettings;
+use App\Platform\Localisation\RegionalPreferences;
+use App\Platform\Time\Zones;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The tenant's languages and regional formats for holders of administer tenant (NFR-I18N-003,
+ * NFR-I18N-006, NFR-I18N-014, ADR-0038 item 1). Every change is audited by the settings.
+ */
+final readonly class RegionalSettingsController
+{
+    public function __construct(private RegionalSettings $regional) {}
+
+    public function edit(): Response
+    {
+        $current = $this->regional->current();
+
+        return Inertia::render('admin/Settings', [
+            'settings' => [
+                'enabled' => $current->enabled,
+                'region' => $current->region,
+                'timeZone' => $current->timeZone,
+                'dateOrder' => $current->dateOrder,
+                'weekStart' => $current->weekStart,
+            ],
+            'languages' => RegionalSettings::shipped(),
+            'zones' => Zones::all(),
+            'dateOrders' => RegionalPreferences::DATE_ORDERS,
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $input = Validator::make($request->all(), [
+            'enabled' => ['present', 'array'],
+            'enabled.*' => ['string', Rule::in(RegionalSettings::shipped())],
+            'region' => ['required', 'string', 'regex:/^[A-Za-z]{2}$/'],
+            'time_zone' => ['required', 'string', Rule::in(Zones::all())],
+            'date_order' => ['required', 'string', Rule::in(RegionalPreferences::DATE_ORDERS)],
+            'week_start' => ['required', 'integer', 'between:1,7'],
+        ])->validate();
+        $enabled = RegionalPreferences::enabledOf(implode(',', array_filter((array) $input['enabled'], is_string(...))), RegionalSettings::shipped());
+        $this->regional->save([
+            RegionalPreferences::ENABLED => implode(',', $enabled),
+            RegionalPreferences::REGION => strtoupper(self::text($input['region'])),
+            RegionalPreferences::ZONE => self::text($input['time_zone']),
+            RegionalPreferences::DATE_ORDER => self::text($input['date_order']),
+            RegionalPreferences::WEEK_START => is_numeric($input['week_start']) ? (string) (int) $input['week_start'] : '1',
+        ]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.settings.saved')]);
+
+        return to_route('admin.settings.edit');
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+}

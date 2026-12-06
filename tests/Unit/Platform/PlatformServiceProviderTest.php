@@ -22,11 +22,13 @@ use App\Platform\Infrastructure\Queue\TenantQueueConnector;
 use App\Platform\Infrastructure\Schedule\ScheduledTasks;
 use App\Platform\Infrastructure\Schedule\ScheduleRuns;
 use App\Platform\Infrastructure\Schedule\ScheduleStep;
+use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
+use App\Platform\Localisation\Regional;
 use App\Platform\Outbox\Outbox;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Release\ReleaseName;
@@ -77,6 +79,7 @@ use Tests\TestCase;
 #[UsesClass(JobTenant::class)]
 #[UsesClass(Tenant::class)]
 #[UsesClass(TenantSettings::class)]
+#[UsesClass(RegionalSettings::class)]
 #[UsesClass(AuditTable::class)]
 #[UsesClass(AuditContext::class)]
 #[UsesClass(JobAttempts::class)]
@@ -223,6 +226,13 @@ final class PlatformServiceProviderTest extends TestCase
         self::assertIsArray($steps);
         self::assertSame([OutboxRelay::class, ScheduleStep::class], array_map(static fn (object $step): string => $step::class, $steps));
         self::assertSame($this->app->make(OutboxTable::class), $this->app->make(Outbox::class));
+    }
+
+    #[Requirement('NFR-I18N-003')]
+    public function test_the_regional_settings_are_one_service(): void
+    {
+        self::assertInstanceOf(RegionalSettings::class, $this->app->make(Regional::class));
+        self::assertSame($this->app->make(RegionalSettings::class), $this->app->make(Regional::class));
     }
 
     #[Requirement('NFR-SEC-038')]

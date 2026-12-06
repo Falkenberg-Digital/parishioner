@@ -19,7 +19,7 @@
     import Heading from '@/components/Heading.svelte';
     import { Badge } from '@/components/ui/badge';
     import { Button } from '@/components/ui/button';
-    import { formatInstant } from '@/lib/session';
+    import { formatDateTime, formatting } from '@/lib/format';
 
     type Session = {
         handle: string;
@@ -84,19 +84,13 @@
                                 address:
                                     session.address ??
                                     t('settings.sessions.unknown_address'),
-                                last: formatInstant(
-                                    session.lastRequestAt,
-                                    locale(),
-                                ),
+                                last: formatDateTime(session.lastRequestAt, formatting()),
                             })}
                         </p>
                         {#if session.startedAt !== null}
                             <p class="text-muted-foreground">
                                 {t('settings.sessions.started', {
-                                    started: formatInstant(
-                                        session.startedAt,
-                                        locale(),
-                                    ),
+                                    started: formatDateTime(session.startedAt, formatting()),
                                 })}
                             </p>
                         {/if}

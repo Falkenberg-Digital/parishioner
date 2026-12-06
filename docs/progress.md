@@ -54,7 +54,7 @@ Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by userna
 tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
 with parish scope, account administration, second factor for administrators), ADR-0035 (audit
 trail), ADR-0036 (drain, outbox and scheduled tasks), ADR-0037 (invitations and deleting
-accounts).
+accounts), ADR-0038 (time zones and languages per tenant).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -105,5 +105,12 @@ accounts).
   withdrawn or sent again. A deactivated account can be deleted; the person stays. Locally the mail
   arrives in Mailpit at <http://localhost:8025>.
 
-Still to come in P1: time and language, regions and parishes, the application shell
-and the milestone test.
+- Time and language (step 6, ADR-0038): under **Settings** administrators choose the tenant's
+  languages (English always, all four until changed), its country, time zone, date order and first
+  day of the week; every change is audited. Each user may pick a language in the profile; a language
+  the tenant turned off falls back to English, and without a choice the browser's languages decide
+  among the enabled ones. Every page receives a `formatting` context, and dates and times are shown
+  in the tenant's zone, never the browser's. Platform's `Zones` converts between instants and wall
+  times; a time in the spring gap moves forward, a repeated autumn time is the earlier instant.
+
+Still to come in P1: regions and parishes, the application shell and the milestone test.

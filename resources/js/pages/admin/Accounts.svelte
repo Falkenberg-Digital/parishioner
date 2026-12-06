@@ -14,7 +14,7 @@
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { locale, t } from '@/lib/i18n';
-    import { formatInstant } from '@/lib/session';
+    import { formatDateTime, formatting } from '@/lib/format';
     import { show } from '@/routes/admin/accounts';
     import { create } from '@/routes/admin/invitations';
 
@@ -168,10 +168,10 @@
                                 <td class="px-4 py-2 text-muted-foreground">
                                     {invitation.sentAt === null
                                         ? t('admin.invitations.not_mailed')
-                                        : formatInstant(invitation.sentAt, locale())}
+                                        : formatDateTime(invitation.sentAt, formatting())}
                                 </td>
                                 <td class="px-4 py-2 text-muted-foreground">
-                                    {formatInstant(invitation.expiresAt, locale())}
+                                    {formatDateTime(invitation.expiresAt, formatting())}
                                 </td>
                                 <td class="px-4 py-2">
                                     <div class="flex flex-wrap justify-end gap-2">

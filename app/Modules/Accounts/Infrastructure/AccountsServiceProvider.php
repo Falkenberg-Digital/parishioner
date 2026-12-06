@@ -12,6 +12,7 @@ use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\Accounts\Domain\PasswordPolicy;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Localisation\AccountLanguages;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -46,6 +47,7 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->singleton(PasswordPolicy::class, fn (): PasswordPolicy => new PasswordPolicy(self::compromised(base_path(self::COMPROMISED))));
         $this->app->singleton(AccountStore::class);
         $this->app->alias(AccountStore::class, Accounts::class);
+        $this->app->alias(AccountStore::class, AccountLanguages::class);
         $this->app->singleton(SignInAttempts::class);
         $this->app->singleton(SignIn::class);
         $this->app->singleton(SessionTable::class);

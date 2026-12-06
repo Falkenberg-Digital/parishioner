@@ -33,6 +33,13 @@ interface Accounts
      */
     public function changePassword(int $account, string $newPassword): array;
 
+    /**
+     * Sets the account's own language, a shipped locale, or none (ADR-0038 item 2).
+     *
+     * @throws InvalidArgumentException when the language is not shipped
+     */
+    public function changeLanguage(int $account, ?string $language): void;
+
     /** @return list<AccountSummary> every account of the tenant, by username */
     public function all(): array;
 

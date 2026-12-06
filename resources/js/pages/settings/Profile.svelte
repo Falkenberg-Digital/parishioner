@@ -25,9 +25,15 @@
     let {
         username,
         name,
+        language,
+        languages,
+        timeZone,
     }: {
         username: string;
         name: string | null;
+        language: string | null;
+        languages: string[];
+        timeZone: string;
     } = $props();
 </script>
 
@@ -78,6 +84,52 @@
                     type="submit"
                     disabled={processing}
                     data-test="update-profile-button">{t('common.save')}</Button
+                >
+            </div>
+        {/snippet}
+    </Form>
+
+    <Heading
+        variant="small"
+        title={t('settings.profile.language_heading')}
+        description={t('settings.profile.language_description')}
+    />
+
+    <Form
+        {...ProfileController.updateLanguage.form()}
+        class="space-y-6"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <div class="grid gap-2">
+                <Label for="language">{t('settings.profile.language')}</Label>
+                <select
+                    id="language"
+                    name="language"
+                    value={language ?? ''}
+                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                    <option value="">{t('settings.profile.language_browser')}</option>
+                    {#each languages as choice (choice)}
+                        <option value={choice}>{t(`language.${choice}`)}</option>
+                    {/each}
+                </select>
+                <InputError class="mt-2" message={errors.language} />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="time_zone">{t('settings.profile.time_zone')}</Label>
+                <Input id="time_zone" value={timeZone} readonly />
+                <p class="text-sm text-muted-foreground">
+                    {t('settings.profile.time_zone_hint')}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <Button
+                    type="submit"
+                    disabled={processing}
+                    data-test="update-language-button">{t('common.save')}</Button
                 >
             </div>
         {/snippet}
