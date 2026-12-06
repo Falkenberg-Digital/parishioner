@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Scheduling\Contracts;
+
+use DateTimeImmutable;
+
+/**
+ * A stored booking (ADR-0050). Instants are UTC; text that was not given is null. The fields of
+ * other kinds are null.
+ */
+final readonly class Booking
+{
+    /**
+     * @param  list<int>  $parishes
+     * @param  list<int>  $rooms
+     * @param  list<int>  $equipment
+     */
+    public function __construct(
+        public int $id,
+        public BookingKind $kind,
+        public string $title,
+        public DateTimeImmutable $startsAt,
+        public DateTimeImmutable $endsAt,
+        public ?string $shortTitle,
+        public ?string $topic,
+        public ?string $description,
+        public ?string $internalRemarks,
+        public ?EventStatus $status,
+        public ?int $organizer,
+        public bool $contactInternalOnly,
+        public ?RentalStatus $rentalStatus,
+        public ?string $externalPartyName,
+        public ?string $externalPartyContact,
+        public ?BlockReason $blockReason,
+        public ?string $blockNote,
+        public array $parishes,
+        public array $rooms,
+        public array $equipment,
+        public int $createdBy,
+        public DateTimeImmutable $createdAt,
+        public int $lastChangedBy,
+        public DateTimeImmutable $lastChangedAt,
+        public ?int $deletedBy = null,
+        public ?DateTimeImmutable $deletedAt = null,
+    ) {}
+}

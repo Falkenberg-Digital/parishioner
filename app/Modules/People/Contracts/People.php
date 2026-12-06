@@ -22,6 +22,13 @@ interface People
     public function names(array $personIds): array;
 
     /**
+     * Every person of the directory, by person, to choose from where a booking names a person.
+     *
+     * @return array<int, PersonName>
+     */
+    public function everyone(): array;
+
+    /**
      * The person as the viewing account may see them: with the contact fields only when the account
      * holds the contact-data permission or is the person's own account (ADR-0044); null when there
      * is no such person.

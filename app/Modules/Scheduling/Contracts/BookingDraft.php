@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Scheduling\Contracts;
+
+/**
+ * A booking as a form or an interface sends it, before it is checked (ADR-0050 items 4 to 6).
+ * Times are wall times of the tenant's time zone as `Y-m-d H:i`; a duration in minutes may stand in
+ * for the end. The fields of other kinds are ignored.
+ */
+final readonly class BookingDraft
+{
+    /**
+     * @param  list<int>  $parishes
+     * @param  list<int>  $rooms
+     * @param  list<int>  $equipment
+     */
+    public function __construct(
+        public BookingKind $kind,
+        public string $title,
+        public string $start,
+        public ?string $end = null,
+        public ?int $durationMinutes = null,
+        public string $shortTitle = '',
+        public string $topic = '',
+        public string $description = '',
+        public string $internalRemarks = '',
+        public ?EventStatus $status = null,
+        public ?int $organizer = null,
+        public bool $contactInternalOnly = false,
+        public ?RentalStatus $rentalStatus = null,
+        public string $externalPartyName = '',
+        public string $externalPartyContact = '',
+        public ?BlockReason $blockReason = null,
+        public string $blockNote = '',
+        public array $parishes = [],
+        public array $rooms = [],
+        public array $equipment = [],
+    ) {}
+}

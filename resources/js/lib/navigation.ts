@@ -3,6 +3,7 @@ import { index as audit } from '@/routes/admin/audit';
 import { index as catalogs } from '@/routes/admin/catalogs';
 import { index as parishes } from '@/routes/admin/parishes';
 import { edit as tenantSettings } from '@/routes/admin/settings';
+import { index as bookings } from '@/routes/bookings';
 import { index as resources } from '@/routes/resources';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
@@ -12,7 +13,10 @@ import type { NavItem } from '@/types';
  * when the account may use what it leads to (NFR-SEC-015); the server checks every request again.
  */
 export function mainNavigation(permissions: readonly string[]): NavItem[] {
-    const items: NavItem[] = [{ title: 'nav.dashboard', href: dashboard() }];
+    const items: NavItem[] = [
+        { title: 'nav.dashboard', href: dashboard() },
+        { title: 'nav.bookings', href: bookings() },
+    ];
 
     if (permissions.includes('resources.maintain')) {
         items.push({ title: 'nav.resources', href: resources() });

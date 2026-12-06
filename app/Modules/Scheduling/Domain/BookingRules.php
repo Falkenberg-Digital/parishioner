@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Scheduling\Domain;
+
+use App\Platform\Time\Zones;
+use DateInterval;
+use DateTimeImmutable;
+use InvalidArgumentException;
+
+/**
+ * The values of a booking as they are stored (ADR-0050 items 4 and 5). The limits repeat those of
+ * the Bookings contract, which a test holds equal.
+ */
+final class BookingRules
+{
+    public const int TITLE_LENGTH = 200;
+
+    public const int SHORT_TITLE_LENGTH = 60;
+
+    public const int TOPIC_LENGTH = 100;
+
+    public const int DESCRIPTION_LENGTH = 20000;
+
+    public const int REMARKS_LENGTH = 5000;
+
+    public const int PARTY_NAME_LENGTH = 200;
+
+    public const int PARTY_CONTACT_LENGTH = 500;
+
+    public const int BLOCK_NOTE_LENGTH = 500;
+
+    /** The longest duration a form may give: a year in minutes. */
+    public const int DURATION_MINUTES = 527040;
+
+    /** A single-line value: trimmed, inner whitespace joined; null when empty, false when too long. */
+    public static function line(string $given, int $limit): string|false|null
+    {
+        $value = trim((string) preg_replace('/\s+/u', ' ', $given));
+
+        return self::limited($value, $limit);
+    }
+
+    /** A multi-line value: line breaks as `\n`, trimmed at both ends; null when empty, false when too long. */
+    public static function text(string $given, int $limit): string|false|null
+    {
+        return self::limited(trim(str_replace(["\r\n", "\r"], "\n", $given)), $limit);
+    }
+
+    /**
+     * The start and end instants of wall times in the zone, or the problem of each field by its name
+     * (`start`, `end`, `duration`) as `required`, `invalid_time`, `end_not_after_start`,
+     * `invalid_duration` or `duration_mismatch`. A wall time is `Y-m-d H:i` or `Y-m-d\TH:i`.
+     *
+     * @return array{DateTimeImmutable, DateTimeImmutable}|array<string, string>
+     */
+    public static function span(string $start, ?string $end, ?int $duration, string $zone): array
+    {
+        $problems = [];
+        $from = self::instant($start, $zone);
+        if ($from === null) {
+            $problems['start'] = trim($start) === '' ? 'required' : 'invalid_time';
+        }
+        $endGiven = $end !== null && trim($end) !== '';
+        $until = $endGiven ? self::instant($end, $zone) : null;
+        if ($endGiven && $until === null) {
+            $problems['end'] = 'invalid_time';
+        }
+        if ($duration !== null && ($duration < 1 || $duration > self::DURATION_MINUTES)) {
+            $problems['duration'] = 'invalid_duration';
+        }
+        if ($from === null || $problems !== []) {
+            return $problems;
+        }
+        $end = $until;
+        if ($duration !== null) {
+            $byDuration = $from->add(new DateInterval("PT{$duration}M"));
+            if ($end !== null && $end->getTimestamp() !== $byDuration->getTimestamp()) {
+                return ['duration' => 'duration_mismatch'];
+            }
+            $end = $byDuration;
+        }
+        if ($end === null) {
+            return ['end' => 'required'];
+        }
+
+        return $end > $from ? [$from, $end] : ['end' => 'end_not_after_start'];
+    }
+
+    private static function instant(string $wallTime, string $zone): ?DateTimeImmutable
+    {
+        try {
+            return Zones::instant(str_replace('T', ' ', trim($wallTime)).':00', $zone);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    private static function limited(string $value, int $limit): string|false|null
+    {
+        if ($value === '') {
+            return null;
+        }
+
+        return mb_strlen($value) > $limit ? false : $value;
+    }
+}

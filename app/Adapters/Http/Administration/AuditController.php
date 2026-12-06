@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Platform\Audit\AuditFilter;
@@ -30,7 +31,7 @@ final readonly class AuditController
 
     public const int LAST_PAGE = 10_000;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources, private BookingCatalogs $catalogs) {}
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources, private BookingCatalogs $catalogs, private Bookings $bookings) {}
 
     public function index(Request $request): Response
     {
@@ -140,6 +141,7 @@ final readonly class AuditController
         return match ($record->subjectType) {
             'account' => $usernames[$id] ?? self::deleted($id),
             'person' => $this->people->displayName($id) ?? $record->subjectId,
+            'booking' => $this->bookings->find($id)->title ?? $record->subjectId,
             default => $names[$record->subjectType][$id] ?? $record->subjectId,
         };
     }

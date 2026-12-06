@@ -1,0 +1,398 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Adapters\Http\Bookings;
+
+use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\ParishSummary;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\People\Contracts\People;
+use App\Modules\People\Contracts\PersonName;
+use App\Modules\Scheduling\Contracts\BlockReason;
+use App\Modules\Scheduling\Contracts\Booking;
+use App\Modules\Scheduling\Contracts\BookingAccess;
+use App\Modules\Scheduling\Contracts\BookingDraft;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingProblem;
+use App\Modules\Scheduling\Contracts\BookingProblems;
+use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\EquipmentSummary;
+use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\RentalStatus;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\RoomSummary;
+use App\Platform\Localisation\Regional;
+use App\Platform\Time\Zones;
+use DateTimeImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * The booking record's pages for every signed-in account (FR-EVT-001 to FR-EVT-039, ADR-0050,
+ * ADR-0051): the list, the form to create and to edit, the detail view and deleting an erroneous
+ * entry. The Scheduling module checks every right again.
+ */
+final readonly class BookingsController
+{
+    public function __construct(
+        private Bookings $bookings,
+        private Parishes $parishes,
+        private ResourceCatalog $resources,
+        private People $people,
+        private Permissions $permissions,
+        private Regional $regional,
+        private Accounts $accounts,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $bookings = $this->bookings->all();
+        $rooms = $this->roomCodes();
+
+        return Inertia::render('bookings/Bookings', [
+            'bookings' => array_map(fn (Booking $booking): array => [
+                'id' => $booking->id,
+                'kind' => $booking->kind->value,
+                'title' => $booking->title,
+                'start' => $booking->startsAt->getTimestamp(),
+                'end' => $booking->endsAt->getTimestamp(),
+                'status' => $booking->status?->value,
+                'rentalStatus' => $booking->rentalStatus?->value,
+                'parishes' => array_map(fn (int $id): string => $this->parishCodes()[$id] ?? '', $booking->parishes),
+                'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $booking->rooms),
+            ], $bookings),
+            'mayCreate' => $this->bookings->mayCreate(self::account($request)),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        if (! $this->bookings->mayCreate(self::account($request))) {
+            throw new AccessDeniedHttpException;
+        }
+
+        return Inertia::render('bookings/BookingForm', ['booking' => null] + $this->choices(null));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $account = self::account($request);
+        if (! $this->bookings->mayCreate($account)) {
+            throw new AccessDeniedHttpException;
+        }
+        $kind = Validator::make($request->all(), ['kind' => ['required', Rule::enum(BookingKind::class)]])->validate()['kind'];
+        $id = $this->bookings->create($this->draft($request, BookingKind::from(self::text($kind))), $account);
+        if ($id instanceof BookingProblems) {
+            self::refuse($id);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.created')]);
+
+        return to_route('bookings.show', $id);
+    }
+
+    public function show(Request $request, int $booking): Response
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        $access = $this->bookings->access($record, $account);
+        $rooms = $this->roomCodes();
+        $names = $this->people->names($record->organizer === null ? [] : [$record->organizer]);
+        $organizer = $record->organizer !== null && (! $record->contactInternalOnly || $access->internal) && isset($names[$record->organizer])
+            ? ['id' => $record->organizer, 'name' => $names[$record->organizer]->display()]
+            : null;
+
+        return Inertia::render('bookings/Booking', [
+            'booking' => [
+                'id' => $record->id,
+                'kind' => $record->kind->value,
+                'title' => $record->title,
+                'shortTitle' => $record->shortTitle,
+                'topic' => $record->topic,
+                'description' => $record->description,
+                'internalRemarks' => $access->internal ? $record->internalRemarks : null,
+                'start' => $record->startsAt->getTimestamp(),
+                'end' => $record->endsAt->getTimestamp(),
+                'status' => $record->status?->value,
+                'organizer' => $organizer,
+                'contactInternalOnly' => $record->contactInternalOnly,
+                'rentalStatus' => $record->rentalStatus?->value,
+                'externalPartyName' => $record->externalPartyName,
+                'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
+                'blockReason' => $record->blockReason?->value,
+                'blockNote' => $record->blockNote,
+                'parishes' => array_map(fn (int $id): string => $this->parishNames()[$id] ?? '', $record->parishes),
+                'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $record->rooms),
+                'equipment' => array_map(fn (int $id): string => $this->equipmentNames()[$id] ?? '', $record->equipment),
+                'createdAt' => $record->createdAt->getTimestamp(),
+                'lastChangedAt' => $record->lastChangedAt->getTimestamp(),
+                'createdBy' => $this->accountName($record->createdBy),
+                'lastChangedBy' => $this->accountName($record->lastChangedBy),
+                'deletedAt' => $record->deletedAt?->getTimestamp(),
+            ],
+            'access' => self::access($access),
+        ]);
+    }
+
+    public function edit(Request $request, int $booking): Response
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        if (! $this->bookings->access($record, $account)->edit) {
+            throw new AccessDeniedHttpException;
+        }
+        $zone = $this->regional->current()->timeZone;
+
+        return Inertia::render('bookings/BookingForm', [
+            'booking' => [
+                'id' => $record->id,
+                'kind' => $record->kind->value,
+                'title' => $record->title,
+                'short_title' => $record->shortTitle ?? '',
+                'topic' => $record->topic ?? '',
+                'description' => $record->description ?? '',
+                'internal_remarks' => $record->internalRemarks ?? '',
+                'start' => self::wallTime($record->startsAt->getTimestamp(), $zone),
+                'end' => self::wallTime($record->endsAt->getTimestamp(), $zone),
+                'status' => $record->status?->value,
+                'organizer' => $record->organizer,
+                'contact_internal_only' => $record->contactInternalOnly,
+                'rental_status' => $record->rentalStatus?->value,
+                'external_party_name' => $record->externalPartyName ?? '',
+                'external_party_contact' => $record->externalPartyContact ?? '',
+                'block_reason' => $record->blockReason?->value,
+                'block_note' => $record->blockNote ?? '',
+                'parishes' => $record->parishes,
+                'rooms' => $record->rooms,
+                'equipment' => $record->equipment,
+            ],
+        ] + $this->choices($record));
+    }
+
+    public function update(Request $request, int $booking): RedirectResponse
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        if (! $this->bookings->access($record, $account)->edit) {
+            throw new AccessDeniedHttpException;
+        }
+        $problems = $this->bookings->update($record->id, $this->draft($request, $record->kind), $account);
+        if ($problems !== null) {
+            self::refuse($problems);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.saved')]);
+
+        return to_route('bookings.show', $record->id);
+    }
+
+    public function destroy(Request $request, int $booking): RedirectResponse
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        Validator::make($request->all(), ['confirm' => ['accepted']], ['confirm.accepted' => __('bookings.delete_confirm_required')])->validate();
+        if (! $this->bookings->delete($record->id, $account)) {
+            throw new AccessDeniedHttpException;
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.deleted')]);
+
+        return to_route('bookings.index');
+    }
+
+    /**
+     * A booking the account may see: not deleted, or deleted by it, or seen by an administrator of
+     * the tenant (ADR-0051 item 3); otherwise not found.
+     */
+    private function visible(int $id, int $account): Booking
+    {
+        $booking = $this->bookings->find($id);
+        if ($booking === null || ($booking->deletedAt !== null && $booking->deletedBy !== $account && ! $this->permissions->allows($account, Permission::AdministerTenant))) {
+            throw new NotFoundHttpException;
+        }
+
+        return $booking;
+    }
+
+    /** The booking as the form sent it, typed but not yet checked against the rules. */
+    private function draft(Request $request, BookingKind $kind): BookingDraft
+    {
+        $input = Validator::make($request->all(), [
+            'title' => ['nullable', 'string'],
+            'short_title' => ['nullable', 'string'],
+            'topic' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'internal_remarks' => ['nullable', 'string'],
+            'start' => ['nullable', 'string'],
+            'end' => ['nullable', 'string'],
+            'duration' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::enum(EventStatus::class)],
+            'organizer' => ['nullable', 'integer'],
+            'contact_internal_only' => ['nullable', 'boolean'],
+            'rental_status' => ['nullable', Rule::enum(RentalStatus::class)],
+            'external_party_name' => ['nullable', 'string'],
+            'external_party_contact' => ['nullable', 'string'],
+            'block_reason' => ['nullable', Rule::enum(BlockReason::class)],
+            'block_note' => ['nullable', 'string'],
+            'parishes' => ['nullable', 'array'],
+            'parishes.*' => ['integer'],
+            'rooms' => ['nullable', 'array'],
+            'rooms.*' => ['integer'],
+            'equipment' => ['nullable', 'array'],
+            'equipment.*' => ['integer'],
+        ])->validate();
+
+        return new BookingDraft(
+            $kind,
+            self::text($input['title'] ?? null),
+            self::text($input['start'] ?? null),
+            self::text($input['end'] ?? null),
+            self::number($input['duration'] ?? null),
+            self::text($input['short_title'] ?? null),
+            self::text($input['topic'] ?? null),
+            self::text($input['description'] ?? null),
+            self::text($input['internal_remarks'] ?? null),
+            EventStatus::tryFrom(self::text($input['status'] ?? null)),
+            self::number($input['organizer'] ?? null),
+            (bool) ($input['contact_internal_only'] ?? false),
+            RentalStatus::tryFrom(self::text($input['rental_status'] ?? null)),
+            self::text($input['external_party_name'] ?? null),
+            self::text($input['external_party_contact'] ?? null),
+            BlockReason::tryFrom(self::text($input['block_reason'] ?? null)),
+            self::text($input['block_note'] ?? null),
+            self::numbers($input['parishes'] ?? []),
+            self::numbers($input['rooms'] ?? []),
+            self::numbers($input['equipment'] ?? []),
+        );
+    }
+
+    /**
+     * What the form offers: the active parishes, rooms and equipment and those the booking holds,
+     * the people of the directory, the kinds and their values, and the limits.
+     *
+     * @return array<string, mixed>
+     */
+    private function choices(?Booking $booking): array
+    {
+        return [
+            'parishes' => array_values(array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name], array_filter($this->parishes->all(), static fn (ParishSummary $parish): bool => $parish->active || in_array($parish->id, $booking->parishes ?? [], true)))),
+            'rooms' => array_values(array_map(static fn (RoomSummary $room): array => ['id' => $room->id, 'name' => $room->shortCode.' '.$room->name], array_filter($this->resources->rooms(), static fn (RoomSummary $room): bool => $room->active || in_array($room->id, $booking->rooms ?? [], true)))),
+            'equipment' => array_values(array_map(static fn (EquipmentSummary $piece): array => ['id' => $piece->id, 'name' => $piece->name], array_filter($this->resources->equipment(), static fn (EquipmentSummary $piece): bool => $piece->active || in_array($piece->id, $booking->equipment ?? [], true)))),
+            'people' => array_map(static fn (int $id, PersonName $name): array => ['id' => $id, 'name' => $name->display()], array_keys($this->people->everyone()), array_values($this->people->everyone())),
+            'kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, BookingKind::cases()),
+            'statuses' => array_map(static fn (EventStatus $status): string => $status->value, EventStatus::cases()),
+            'rentalStatuses' => array_map(static fn (RentalStatus $status): string => $status->value, RentalStatus::cases()),
+            'blockReasons' => array_map(static fn (BlockReason $reason): string => $reason->value, BlockReason::cases()),
+            'limits' => [
+                'title' => Bookings::TITLE_LENGTH,
+                'shortTitle' => Bookings::SHORT_TITLE_LENGTH,
+                'topic' => Bookings::TOPIC_LENGTH,
+                'description' => Bookings::DESCRIPTION_LENGTH,
+                'remarks' => Bookings::REMARKS_LENGTH,
+                'partyName' => Bookings::PARTY_NAME_LENGTH,
+                'partyContact' => Bookings::PARTY_CONTACT_LENGTH,
+                'blockNote' => Bookings::BLOCK_NOTE_LENGTH,
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function access(BookingAccess $access): array
+    {
+        return ['edit' => $access->edit, 'delete' => $access->delete, 'missing' => $access->missing?->label()];
+    }
+
+    /** Every refusal of the save, each on its field (FR-EVT-029). */
+    private static function refuse(BookingProblems $problems): never
+    {
+        throw ValidationException::withMessages(array_map(static fn (BookingProblem $problem): string => __($problem->message()), $problems->fields));
+    }
+
+    /** @return array<int, string> */
+    private function roomCodes(): array
+    {
+        $codes = [];
+        foreach ($this->resources->rooms() as $room) {
+            $codes[$room->id] = $room->shortCode;
+        }
+
+        return $codes;
+    }
+
+    /** @return array<int, string> */
+    private function equipmentNames(): array
+    {
+        $names = [];
+        foreach ($this->resources->equipment() as $piece) {
+            $names[$piece->id] = $piece->name;
+        }
+
+        return $names;
+    }
+
+    /** @return array<int, string> */
+    private function parishCodes(): array
+    {
+        $codes = [];
+        foreach ($this->parishes->all() as $parish) {
+            $codes[$parish->id] = $parish->shortCode;
+        }
+
+        return $codes;
+    }
+
+    /** @return array<int, string> */
+    private function parishNames(): array
+    {
+        $names = [];
+        foreach ($this->parishes->all() as $parish) {
+            $names[$parish->id] = $parish->name;
+        }
+
+        return $names;
+    }
+
+    /** An account by its person's name, without contact details (FR-EVT-024, FR-EVT-045). */
+    private function accountName(int $account): ?string
+    {
+        $person = $this->accounts->find($account)?->personId;
+        $name = $person === null ? null : ($this->people->names([$person])[$person] ?? null);
+
+        return $name?->display();
+    }
+
+    private static function wallTime(int $seconds, string $zone): string
+    {
+        return substr(str_replace(' ', 'T', Zones::wallTime(new DateTimeImmutable("@{$seconds}"), $zone)), 0, 16);
+    }
+
+    private static function account(Request $request): int
+    {
+        $id = $request->user()?->getAuthIdentifier();
+
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    private static function number(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    /** @return list<int> */
+    private static function numbers(mixed $values): array
+    {
+        return is_array($values) ? array_values(array_map(static fn (mixed $value): int => (int) $value, array_filter($values, is_numeric(...)))) : [];
+    }
+}

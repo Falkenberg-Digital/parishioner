@@ -193,3 +193,15 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   services**; a name is unique in its catalog, ignoring case, and each service is handed to a team,
   a person or a free text. Every change is audited. ADR-0049, which settles OQ-102, is proposed to
   the owner.
+- Booking record, first part (step 3, ADR-0050, ADR-0051): the Scheduling module stores events,
+  rentals and blocked periods in one table. A booking has a title, optional short title, topic,
+  description and internal remarks, a start and an end entered in the tenant's time zone (or a
+  duration instead of the end), its parishes, rooms and equipment, and the fields of its kind: an
+  event's status and organizer, a rental's status and renting party, a blocked period's reason.
+  Every refused field of a save is reported together. The creator and the organizer edit a booking
+  with `bookings.edit-own`; `bookings.edit-all` for the whole tenant edits every booking, and for
+  some parishes the events of those parishes. Cancelling keeps the record; the new permission
+  `bookings.delete` deletes an entry made in error, which then only the deleting account and
+  administrators see. Internal remarks reach only those who may edit and administrators. Pages:
+  **Bookings** (`/bookings`), the form, and the detail view at `/bookings/{id}`. ADR-0051 is
+  proposed to the owner. Roles, services, publication and documents follow.
