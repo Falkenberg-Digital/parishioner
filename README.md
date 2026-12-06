@@ -20,8 +20,11 @@ make up
 ```
 
 The first run creates `.env` with random local passwords, builds the image, installs the
-dependencies, builds the assets and migrates the database. Then the system runs at
-<http://localhost:8080>, and the mail catcher at <http://localhost:8025>. Continuous integration
+dependencies, builds the assets, migrates the central database and registers two development
+tenants (ADR-0031). Each tenant is reached by its own host name: tenant A at
+<http://tenant-a.localhost:8080>, tenant B at <http://tenant-b.localhost:8080> (sign in as
+`test@example.com` with `password` after `make shell` and `php artisan db:seed`). A host name that
+belongs to no tenant answers 404. The mail catcher runs at <http://localhost:8025>. Continuous integration
 runs exactly this block on a clean checkout (guardrail D6, `bin/readme-setup`).
 
 To run the gates, also check out the pinned catalog (needs read access to the catalog repository):
@@ -36,6 +39,7 @@ make check
 | Command                                                                                     | What it does                                                                                    |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `make up` / `make down`                                                                     | Start or stop everything; data stays in the database volume                                     |
+| `make migrate` / `make fresh`                                                               | Migrate the central and every tenant database; `fresh` empties the tenant databases first       |
 | `make shell`                                                                                | A shell in the application container                                                            |
 | `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                                     |
 | `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                                       |
@@ -57,7 +61,7 @@ only the owner runs against a real environment. [docs/deploy.md](docs/deploy.md)
 
 | Path                                            | Contents                                                                                            |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `app/Platform`                                  | Cross-cutting services: clock, localisation                                                         |
+| `app/Platform`                                  | Cross-cutting services: tenancy, clock, localisation                                                |
 | `app/Modules`                                   | The eight modules of `modules.json` (from phase P1)                                                 |
 | `app/Http`, `app/Models`, `app/Actions`, …      | The starter kit's sign-in and settings code, a transitional layer that phase P1 moves into Accounts |
 | `resources/js/components/ui`                    | The design system; `/dev/design-gallery` shows every component outside production                   |

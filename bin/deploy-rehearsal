@@ -78,15 +78,17 @@ SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFil
     'rm -rf ~/parishioner ~/sites/replica && mkdir -p ~/sites/replica && echo "the hosting placeholder" > ~/sites/replica/index.html' < /dev/null
 migration_user=$(setting DB_MIGRATION_USERNAME)
 migration_password=$(setting DB_MIGRATION_PASSWORD)
-MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica -N -e \
-    "SELECT CONCAT('DROP TABLE IF EXISTS \`', TABLE_NAME, '\`;') FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'replica'" \
-    | MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" replica
-MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e 'ALTER DATABASE replica CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci'
+# The central database and the tenant database, both as the hosting hands them over.
+for database in replica replica_tenant; do
+    MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" "$database" -N -e \
+        "SELECT CONCAT('DROP TABLE IF EXISTS \`', TABLE_NAME, '\`;') FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$database'" \
+        | MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" --init-command='SET FOREIGN_KEY_CHECKS = 0' "$database"
+    MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -e "ALTER DATABASE $database CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci"
+done
 APP_SETTINGS=$(
     echo "APP_NAME=\"Parishioner Rehearsal\""
     echo "APP_URL=http://replica:8001"
     echo "LOG_CHANNEL=single"
-    echo "DB_CONNECTION=mariadb"
     echo "DB_HOST=db"
     echo "DB_PORT=3306"
     echo "DB_DATABASE=replica"
@@ -146,6 +148,15 @@ SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFil
     'test "$(readlink ~/sites/replica)" = ~/parishioner/current/public && grep -q placeholder ~/parishioner/site-backups/replica-*/index.html' < /dev/null \
     || fail "~/sites/replica is not linked to current/public, or the folder moved aside is lost"
 pass "the hosting's site folder ~/sites/replica was moved aside and linked to current/public"
+status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "http://replica:8001/login")
+[ "$status" = 404 ] || fail "before onboarding, /login answers $status instead of 404 (no tenant is served on the host)"
+pass "before a tenant is onboarded, its host is refused"
+
+heading "onboard the tenant (docs/deploy.md, onboarding a tenant)"
+setting REPLICA_DB_PASSWORD | SSH_ASKPASS=$PWD/$dir/askpass SSH_ASKPASS_REQUIRE=force ssh -o UserKnownHostsFile="$DEPLOY_KNOWN_HOSTS" -o PubkeyAuthentication=no "deploy@$DEPLOY_HOST" \
+    'cd ~/parishioner/current && php artisan platform:tenant-create replica --host=replica --database=replica_tenant --username=replica_app --operator=rehearsal --password-stdin --no-interaction' \
+    | tee "$dir/onboard.log"
+grep -q '^replica: registered on replica, database migrated.' "$dir/onboard.log" || fail "the tenant was not onboarded: $(cat "$dir/onboard.log")"
 for site in $DEPLOY_SITES; do
     status=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$site/login")
     [ "$status" = 200 ] || fail "$site/login answers $status"
@@ -153,7 +164,9 @@ done
 pass "the sign-in page renders on both sites"
 charset=$(MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -N -e "SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'replica'")
 [ "$charset" = utf8mb4 ] || fail "the replica database is $charset after the first deploy"
-pass "the database was converted to utf8mb4 before the first migration"
+charset=$(MYSQL_PWD=$migration_password mariadb --skip-ssl -h db -u "$migration_user" -N -e "SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'replica_tenant'")
+[ "$charset" = utf8mb4 ] || fail "the tenant database is $charset after onboarding"
+pass "both databases were converted to utf8mb4 before their first migration"
 
 heading "second deploy"
 second=$(copy_release "$first" 1)

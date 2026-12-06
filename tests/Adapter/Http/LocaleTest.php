@@ -8,12 +8,15 @@ use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 #[CoversNothing]
 #[Requirement('NFR-I18N-002')]
 final class LocaleTest extends TestCase
 {
+    use TenantDatabases;
+
     /** @return iterable<string, array{?string, string, string, string}> */
     public static function languages(): iterable
     {

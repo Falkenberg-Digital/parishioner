@@ -119,7 +119,7 @@ services:
         # needs no name lookup; looking up the service name `web` failed under OrbStack on macOS.
         network_mode: service:web
         environment:
-            E2E_BASE_URL: http://localhost
+            E2E_BASE_URL: http://tenant-a.localhost
             CI: ${CI:-}
         volumes:
             - .:/var/www/html

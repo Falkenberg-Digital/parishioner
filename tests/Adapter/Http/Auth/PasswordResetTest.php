@@ -6,17 +6,17 @@ namespace Tests\Adapter\Http\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 // The starter kit shell has no Adapters layer yet (ADR-0016); these tests cover the HTTP routes end to end.
 #[CoversNothing]
 class PasswordResetTest extends TestCase
 {
-    use RefreshDatabase;
+    use TenantDatabases;
 
     protected function setUp(): void
     {

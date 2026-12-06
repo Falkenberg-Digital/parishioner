@@ -80,10 +80,9 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
     ```
     APP_NAME="Parishioner Demo"
     APP_URL=https://parishioner-demo.falkenberg.digital
-    DB_CONNECTION=mariadb
     DB_HOST=st8nl.myd.infomaniak.com
     DB_PORT=3306
-    DB_DATABASE=st8nl_parishioner
+    DB_DATABASE=st8nl_parishioner_central
     DB_USERNAME=st8nl_app
     DB_PASSWORD=…
     DB_MIGRATION_USERNAME=st8nl_migrate
@@ -119,6 +118,40 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
     on your own machine: it asks for the SSH password and the `KEY=VALUE` lines and shows neither.
 
 6. **Task planner** (ADR-0020): from phase P1, when the drain exists.
+7. **Tenants.** Onboard each tenant as in _Onboarding a tenant_ below. Until then every site
+   answers 404, except `/healthz` and `/_deploy/reset`.
+
+## Onboarding a tenant
+
+A tenant is one parish or church community with its own database (ADR-0002, ADR-0031). The
+`DB_*` values of the settings file name the central database, which holds only the registry of the
+tenants and the platform's queue.
+
+1. In the provider's console, create the tenant's database and its runtime user with the rights of
+   step 2 above, and give the migration user data and DDL rights on it. Create the site for each
+   of the tenant's host names as in step 1, add each host name to `DEPLOY_SITES` and deploy once,
+   so the site links to `current/public`.
+2. On the hosting, over SSH, register the tenant. The command converts the empty database to
+   `utf8mb4`, migrates it, registers the host names and records who did it; it reads the runtime
+   user's password from standard input, so it never appears on the command line or in the shell's
+   history:
+
+    ```sh
+    cd ~/parishioner/current
+    read -rs password && printf '%s' "$password" | php artisan platform:tenant-create baden \
+        --host=pfarrei-baden.example.ch --database=st8nl_baden --username=st8nl_baden_app \
+        --operator=<your name> --password-stdin; unset password
+    ```
+
+    The key (`baden`) is 2 to 40 lower case letters, digits and inner hyphens; it names the
+    tenant's folders and cannot change. Running the command again for a registered key changes
+    nothing. Every later deploy migrates the tenant's database with the central one.
+
+3. To stop serving a tenant, run
+   `php artisan platform:tenant-status baden suspended --operator=<your name>`; this ends every
+   session of the tenant at once. `active` serves it again; `closed` marks
+   it as ended and serves nothing. Each change is recorded with the operator and the time in the
+   central table `platform_operations`.
 
 ## Deploy
 
@@ -189,7 +222,7 @@ release reads the newer schema.
 
 `make rehearse` starts the replica (`docker compose --profile replica`), which signs in with a
 password like the hosting. It checks that a wrong password is refused, writes the settings, builds a
-release and runs: a first deploy, a second deploy, a rollback (signed in with a key, so that path
+release and runs: a first deploy, the onboarding of a tenant, a second deploy, a rollback (signed in with a key, so that path
 stays tested), a broken release that is switched back, a release with a missing extension that
 stops at the probe, and the reset address without the token. Continuous integration runs it after
 `make check`.

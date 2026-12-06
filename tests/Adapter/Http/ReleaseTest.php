@@ -50,8 +50,8 @@ final class ReleaseTest extends TestCase
 
     public function test_health_fails_while_the_database_does_not_answer(): void
     {
-        config(['database.connections.mariadb.host' => 'no-such-host.invalid']);
-        $this->app->make(DatabaseManager::class)->purge('mariadb');
+        config(['database.connections.central.host' => 'no-such-host.invalid']);
+        $this->app->make(DatabaseManager::class)->purge('central');
 
         $this->get('/healthz')
             ->assertStatus(503)

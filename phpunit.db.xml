@@ -38,7 +38,7 @@
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array" force="true"/>
-        <env name="DB_CONNECTION" value="mariadb" force="true"/>
+        <env name="APP_URL" value="http://tenant-a.localhost" force="true"/>
         <env name="DB_DATABASE" value="parishioner_test" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>

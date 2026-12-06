@@ -14,7 +14,7 @@ export default defineConfig({
         ['junit', { outputFile: 'build/junit/playwright.xml' }],
     ],
     use: {
-        baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
+        baseURL: process.env.E2E_BASE_URL ?? 'http://tenant-a.localhost:8080',
         trace: 'off',
     },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

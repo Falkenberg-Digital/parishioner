@@ -19,7 +19,9 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    // Always the current tenant's database; there is no default tenant (ADR-0031 item 4). Platform
+    // code that needs the central database names the connection `central`.
+    'default' => 'tenant',
 
     /*
     |--------------------------------------------------------------------------
@@ -66,7 +68,9 @@ return [
             ], fn ($value) => $value !== null) : [],
         ],
 
-        'mariadb' => [
+        // The central database: the tenant registry, the queue and the platform's own records, and no
+        // tenant business data (ADR-0002 item 2, ADR-0031).
+        'central' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
@@ -96,6 +100,45 @@ return [
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_MIGRATION_USERNAME', 'root'),
+            'password' => env('DB_MIGRATION_PASSWORD', ''),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'timezone' => '+00:00',
+            'engine' => null,
+        ],
+
+        // The current tenant's database with the tenant's own user (ADR-0031 item 4). Database, user and
+        // secret are set by the tenancy service from the registry; until a tenant is set they are empty,
+        // so every query fails instead of reaching a default database.
+        'tenant' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => null,
+            'username' => null,
+            'password' => null,
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'timezone' => '+00:00',
+            'engine' => null,
+        ],
+
+        // Migrations of one tenant database at a time, as the migration user; the database is set by
+        // platform:migrate and platform:tenant-create (ADR-0031 item 8).
+        'tenant_migration' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => null,
             'username' => env('DB_MIGRATION_USERNAME', 'root'),
             'password' => env('DB_MIGRATION_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),

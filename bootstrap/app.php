@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Localisation\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        // The tenant comes from the host name, before cookies, the session and every route (ADR-0031 item 5).
+        $middleware->web(prepend: [ResolveTenant::class]);
 
         $middleware->web(append: [
             SetLocale::class,

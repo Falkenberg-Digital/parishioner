@@ -7,7 +7,7 @@ E2E     := $(COMPOSE) --profile e2e run --rm e2e
 PHASE   ?= 0
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down restart shell logs build-assets migrate fresh \
+.PHONY: help setup tenants up down restart shell logs build-assets migrate fresh \
         check static test test-fast test-db mutation e2e e2e-diagnose report generate selftest gate catalog \
         release rehearse deploy-settings
 
@@ -20,18 +20,24 @@ setup: ## Create .env with random secrets, build the image, install dependencies
 	@bin/setup-env
 	$(COMPOSE) build app
 	$(COMPOSE) up -d --wait db app
+	$(COMPOSE) exec -T db bash /docker-entrypoint-initdb.d/10-databases.sh
 	$(EXEC) chmod -R a+rwX storage bootstrap/cache
 	$(EXEC) composer install --no-interaction --no-progress
 	$(EXEC) npm ci --no-audit --no-fund
 	$(EXEC) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
 	$(EXEC) npm run build
 	$(EXEC) php artisan platform:provision-database
-	$(EXEC) php artisan platform:provision-database parishioner_test tenant_a tenant_b replica
-	$(EXEC) php artisan migrate --database=migration --force --no-interaction
+	$(EXEC) php artisan platform:provision-database parishioner_test parishioner_test_a parishioner_test_b tenant_a tenant_b replica
+	$(EXEC) php artisan platform:migrate
+	$(MAKE) --no-print-directory tenants
+
+tenants: # Registers the two development tenants (ADR-0031 item 9); the password goes through standard input
+	$(EXEC) sh -c 'grep "^TENANT_A_DB_PASSWORD=" .env | cut -d= -f2- | php artisan platform:tenant-create tenant-a --host=tenant-a.localhost --database=tenant_a --username=tenant_a --operator=make-setup --password-stdin'
+	$(EXEC) sh -c 'grep "^TENANT_B_DB_PASSWORD=" .env | cut -d= -f2- | php artisan platform:tenant-create tenant-b --host=tenant-b.localhost --database=tenant_b --username=tenant_b --operator=make-setup --password-stdin'
 
 up: setup ## Start the whole system (runs setup first; safe to repeat)
 	$(COMPOSE) up -d --wait
-	@echo "Parishioner runs at http://localhost:$${APP_PORT:-8080}  (mail: http://localhost:$${MAILPIT_PORT:-8025})"
+	@echo "Parishioner runs at http://tenant-a.localhost:$${APP_PORT:-8080} and http://tenant-b.localhost:$${APP_PORT:-8080}  (mail: http://localhost:$${MAILPIT_PORT:-8025})"
 
 down: ## Stop every container (data stays in the volume)
 	$(COMPOSE) --profile e2e --profile workers down
@@ -44,11 +50,11 @@ shell: ## Open a shell in the application container
 logs: ## Follow the logs of every container
 	$(COMPOSE) logs -f
 
-migrate: ## Run the database migrations as the migration user
-	$(EXEC) php artisan migrate --database=migration --force --no-interaction
+migrate: ## Migrate the central database and every tenant database as the migration user
+	$(EXEC) php artisan platform:migrate
 
-fresh: ## Drop and recreate the development database
-	$(EXEC) php artisan migrate:fresh --database=migration --force --no-interaction
+fresh: ## Drop and recreate the tables of every development tenant database
+	$(EXEC) php artisan platform:migrate --fresh
 
 build-assets: ## Build the frontend assets
 	$(EXEC) npm run build
