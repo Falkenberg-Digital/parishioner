@@ -70,6 +70,7 @@ final class ResourceRulesTest extends TestCase
 
     #[DataProvider('buffers')]
     #[Requirement('FR-BKG-010')]
+    #[Requirement('FR-ADM-015')]
     public function test_a_buffer_is_zero_to_365_days(int $days, bool $valid): void
     {
         self::assertSame($valid, ResourceRules::buffer($days));

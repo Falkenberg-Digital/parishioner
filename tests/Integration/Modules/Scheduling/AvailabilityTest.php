@@ -35,6 +35,7 @@ use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -49,6 +50,7 @@ use Tests\TestCase;
 #[UsesClass(Conflicts::class)]
 final class AvailabilityTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private Bookings $bookings;
@@ -158,6 +160,25 @@ final class AvailabilityTest extends TestCase
         self::assertSame([], $this->ask('2026-12-20 18:00Z', '2026-12-20 20:00Z', []));
         self::assertSame($before, [DB::table('bookings')->count(), DB::table('booking_slots')->count(), DB::table('audit_records')->count()]);
         self::assertNotSame($cancelled, $concert);
+    }
+
+    #[Requirement('FR-BKG-033')]
+    public function test_a_saved_booking_is_asked_as_it_stands_and_a_cancelled_rental_meets_nothing(): void
+    {
+        $rehearsal = $this->saved($this->event(['title' => 'Probe', 'status' => EventStatus::Planned]));
+        $rental = fn (string $status, array $confirmed = []): BookingDraft => new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-20 16:00', '2026-12-20 18:00', rentalStatus: $this->catalogId($status), externalPartyName: 'Familie Huber', parishes: [$this->martin], rooms: [$this->saal], confirmed: $confirmed);
+        $asked = $this->bookings->create($rental('requested'), $this->account);
+        self::assertInstanceOf(BookingProblems::class, $asked);
+        $id = $this->saved($rental('requested', array_map(static fn (Obstacle $warning): string => $warning->key(), $asked->warnings)));
+
+        $booking = $this->bookings->find($id);
+        self::assertNotNull($booking);
+        self::assertEquals([new Obstacle(ObstacleType::Soft, ResourceKind::Room, $this->saal, $rehearsal)], $this->availability->of($booking), 'Itself is left out.');
+
+        self::assertNull($this->bookings->update($id, $rental('cancelled'), $this->account));
+        $cancelled = $this->bookings->find($id);
+        self::assertNotNull($cancelled);
+        self::assertSame([], $this->availability->of($cancelled));
     }
 
     #[Requirement('FR-EVT-031')]

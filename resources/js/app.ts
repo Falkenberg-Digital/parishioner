@@ -12,6 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name.startsWith('dev/'):
+            case name.startsWith('print/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

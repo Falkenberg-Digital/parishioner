@@ -307,3 +307,14 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   Modules name their translatable fields in Platform's register; the first are the names of roles,
   services, block reasons and rental statuses, edited under **Catalogs**. Resource names follow with
   the pages of step 10. ADR-0060 is proposed to the owner.
+
+- Views of one booking (step 10, ADR-0061): **Check availability** on the detail view opens
+  `/bookings/<id>/availability`, which states the time span and, for each room and piece of
+  equipment, whether it is available, what stands against it in words with a link to the other
+  booking, and the buffer rule of a room. Each room and piece of equipment on the detail view links
+  to its place there. **Print view** (`/bookings/<id>/print`) shows the booking without the
+  application frame, without internal remarks and internal documents. **Add to calendar** downloads
+  `/bookings/<id>/calendar.ics`, one iCalendar entry written by the platform's own writer.
+  **Write to the organizer** opens the user's mail program and is offered only to accounts that may
+  see the organizer's e-mail address. The links to the week view, the day-by-resource view and the
+  person record follow with those views.

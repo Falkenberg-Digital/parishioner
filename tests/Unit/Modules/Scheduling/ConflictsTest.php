@@ -74,6 +74,7 @@ final class ConflictsTest extends TestCase
     }
 
     #[Requirement('FR-BKG-008')]
+    #[Requirement('FR-ADM-014')]
     public function test_a_coupling_blocks_both_ways_but_not_a_room_the_draft_names_itself(): void
     {
         $couplings = [[11, 1, 2], [12, 3, 2]];
@@ -106,6 +107,7 @@ final class ConflictsTest extends TestCase
     #[DataProvider('turnarounds')]
     #[Requirement('FR-BKG-010')]
     #[Requirement('FR-BKG-011')]
+    #[Requirement('FR-ADM-015')]
     public function test_a_booking_inside_the_buffer_days_is_a_tight_turnaround(array $buffer, string $from, string $until, bool $tight): void
     {
         $other = self::span(5, true, '2026-12-20 16:00Z', '2026-12-20 18:00Z', [1], [7]);
@@ -125,6 +127,7 @@ final class ConflictsTest extends TestCase
     }
 
     #[Requirement('FR-BKG-010')]
+    #[Requirement('FR-ADM-015')]
     public function test_equipment_and_rooms_without_buffer_days_have_no_turnaround(): void
     {
         $other = self::span(5, true, '2026-12-20 16:00Z', '2026-12-20 18:00Z', [1], [7]);

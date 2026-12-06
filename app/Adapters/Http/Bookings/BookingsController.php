@@ -209,6 +209,14 @@ final readonly class BookingsController
                 'date' => $record->seriesDate,
             ],
             'approvals' => $this->approvalsOf($record, $account),
+            'links' => [
+                'resources' => [
+                    ...array_map(static fn (int $id): array => ['kind' => ResourceKind::Room->value, 'id' => $id, 'label' => $rooms[$id] ?? ''], $record->rooms),
+                    ...array_map(fn (int $id): array => ['kind' => ResourceKind::Equipment->value, 'id' => $id, 'label' => $this->equipmentNames()[$id] ?? ''], $record->equipment),
+                ],
+                'maintain' => $this->permissions->allows($account, Permission::MaintainResources),
+                'organizerEmail' => $organizer === null ? null : $this->people->profile($organizer['id'], $account)?->contact?->email,
+            ],
         ]);
     }
 

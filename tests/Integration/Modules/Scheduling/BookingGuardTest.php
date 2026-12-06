@@ -165,6 +165,21 @@ final class BookingGuardTest extends TestCase
         self::assertSame(0, DB::table('booking_rooms')->where('booking_id', '!=', $concert)->count());
     }
 
+    #[Requirement('FR-BKG-037')]
+    public function test_a_booking_of_another_parish_holds_the_room_and_keeps_its_own_parish(): void
+    {
+        $baden = $this->app->make(Parishes::class)->add('Baden', 'BAD');
+        self::assertIsInt($baden);
+        $guest = $this->saved($this->event(['title' => 'Firmung Baden', 'parishes' => [$baden], 'equipment' => [$this->beamer]]));
+
+        $booking = $this->bookings->find($guest);
+        self::assertSame([$baden], $booking?->parishes, 'The booking stays with its own parish.');
+        self::assertSame([$this->saal], $booking->rooms, 'It occupies a room of St. Martin.');
+
+        $problems = $this->refused($this->bookings->create($this->event(['title' => 'Probe']), $this->account));
+        self::assertEquals([new HardConflict(ResourceKind::Room, $this->saal, $guest)], $problems->conflicts, 'The room\'s own parish meets the booking of the other.');
+    }
+
     #[Requirement('FR-BKG-014')]
     public function test_back_to_back_spans_and_other_resources_do_not_conflict(): void
     {
@@ -280,6 +295,7 @@ final class BookingGuardTest extends TestCase
 
     #[Requirement('FR-BKG-008')]
     #[Requirement('FR-BKG-007')]
+    #[Requirement('FR-ADM-014')]
     public function test_a_coupling_blocks_the_coupled_room_in_both_directions_and_names_itself(): void
     {
         $coupling = $this->catalog->couple($this->saal, $this->foyer, 'Gemeinsamer Eingang');
@@ -329,6 +345,7 @@ final class BookingGuardTest extends TestCase
     }
 
     #[Requirement('FR-BKG-008')]
+    #[Requirement('FR-ADM-014')]
     public function test_a_coupling_counts_at_once_but_bookings_from_before_it_stay(): void
     {
         $concert = $this->saved($this->event());

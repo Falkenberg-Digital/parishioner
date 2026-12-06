@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Bookings\ApprovalsController;
 use App\Adapters\Http\Bookings\BookingDocumentsController;
 use App\Adapters\Http\Bookings\BookingsController;
+use App\Adapters\Http\Bookings\BookingViewsController;
 use App\Adapters\Http\Bookings\SeriesController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,10 @@ Route::middleware(['auth'])->prefix('bookings')->name('bookings.')->group(functi
     Route::get('{booking}/duplicate', [BookingsController::class, 'duplicate'])->whereNumber('booking')->name('duplicate');
     Route::put('{booking}', [BookingsController::class, 'update'])->whereNumber('booking')->name('update');
     Route::delete('{booking}', [BookingsController::class, 'destroy'])->whereNumber('booking')->name('destroy');
+    // Availability, print view and calendar export of one booking, each at its own address (ADR-0061).
+    Route::get('{booking}/availability', [BookingViewsController::class, 'availability'])->whereNumber('booking')->name('availability');
+    Route::get('{booking}/print', [BookingViewsController::class, 'print'])->whereNumber('booking')->name('print');
+    Route::get('{booking}/calendar.ics', [BookingViewsController::class, 'calendar'])->whereNumber('booking')->name('calendar');
     // Documents (ADR-0053); the two upload routes accept a larger body (LimitRequests).
     Route::post('{booking}/documents', [BookingDocumentsController::class, 'store'])->whereNumber('booking')->name('documents.store');
     Route::get('{booking}/documents/{document}', [BookingDocumentsController::class, 'download'])->whereNumber(['booking', 'document'])->name('documents.download');
