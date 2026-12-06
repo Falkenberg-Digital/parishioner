@@ -94,7 +94,7 @@ final class StaticGates
             $entry = is_array($entry) ? $entry : [];
             $notice = Json::nullableString($entry, 'deprecated');
             if ($notice !== null && $path !== '') {
-                $name = Json::nullableString($entry, 'name') ?? (string) preg_replace('~^.*node_modules/~', '', (string) $path);
+                $name = Json::nullableString($entry, 'name') ?? (string) preg_replace('~^.*node_modules/~', '', $path);
                 $found["npm:{$name}@".(Json::nullableString($entry, 'version') ?? '?')] = $notice;
             }
         }
@@ -103,7 +103,7 @@ final class StaticGates
             foreach (is_array($lock[$section] ?? null) ? $lock[$section] : [] as $package) {
                 $package = is_array($package) ? $package : [];
                 $abandoned = $package['abandoned'] ?? false;
-                if ($abandoned !== false && $abandoned !== null) {
+                if ($abandoned !== false) {
                     $replacement = is_string($abandoned) ? "use {$abandoned} instead" : 'no replacement named';
                     $found['composer:'.(Json::nullableString($package, 'name') ?? '?')] = "abandoned, {$replacement}";
                 }
