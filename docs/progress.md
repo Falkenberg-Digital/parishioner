@@ -2,11 +2,11 @@
 
 The state of each phase of the catalog's plan, updated at every phase exit gate.
 
-| Phase                              | Milestone | State       | Catalog commit     | Tag |
-| ---------------------------------- | --------- | ----------- | ------------------ | --- |
-| P0 Foundation and walking skeleton | M0        | Done        | `96a1e7f`          | m0  |
-| P1 Platform core                   | M1        | In progress | see `catalog.lock` | —   |
-| P2 Bookings and resources          | M2        | In progress | see `catalog.lock` | —   |
+| Phase                              | Milestone | State | Catalog commit | Tag |
+| ---------------------------------- | --------- | ----- | -------------- | --- |
+| P0 Foundation and walking skeleton | M0        | Done  | `96a1e7f`      | m0  |
+| P1 Platform core                   | M1        | Done  | `f44640e`      | m1  |
+| P2 Bookings and resources          | M2        | Done  | `4b65ccf`      | m2  |
 
 ## P0 — Foundation and walking skeleton
 
@@ -172,7 +172,8 @@ ADR-0046 (token lifetimes, proposed).
   `scope.json` now holds P0 and P1; three Should requirements are deferred with their reasons
   (FR-USR-035, NFR-SEC-010, NFR-SEC-039). `make gate PHASE=1` passes.
 
-Exit gate M1, still open: `make check` and the nightly pipeline green on main, and the tag `m1`.
+Exit gate M1, met on 2026-12-06: `make check` and `make gate PHASE=1` pass, and the tag `m1` is on
+the commit of the milestone.
 
 ## Phase P2: bookings and resources
 
@@ -375,3 +376,16 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
 
 - Phase P2 is in scope of the traceability gate (`scope.json`). Three Should requirements are
   deferred there with their reasons: FR-ADM-016, FR-BKG-027 and FR-EVT-035.
+
+- List pages of the resources (ADR-0066, ADR-0068, with the names of ADR-0060 and ADR-0062): the
+  publication areas and the page **Rooms and equipment** show one kind at a time as read-only rows
+  that are reordered by dragging or with the arrow keys. One dialog adds and edits an entry, with
+  the optional names per language in both cases and deactivate or reactivate apart from Save;
+  deactivated entries are hidden until a switch shows them, last and labelled. Buildings, room
+  groups, rooms and equipment carry names per language like the catalogs; the booking pages show
+  each reader the name in their language (`ResourceNames`), and the audit trail keeps the entered
+  name.
+
+Exit gate M2, met on 2026-12-06: `make check` and `make gate PHASE=2` pass, the nightly pipeline is
+green on main with the milestone's commit, and the tag `m2` is on that commit. The list pages of the
+resources above were finished after the tag.

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Adapter\Http\Resources;
 
 use App\Adapters\Http\Administration\AuditController;
+use App\Adapters\Http\ResourceNames;
+use App\Adapters\Http\Resources\ResourceForms;
 use App\Adapters\Http\Resources\ResourcesController;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
@@ -13,6 +15,8 @@ use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomGroupKind;
+use App\Platform\Infrastructure\Settings\TenantSettings;
+use App\Platform\Localisation\RegionalPreferences;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
@@ -22,6 +26,8 @@ use Tests\TestCase;
 
 /** The resource catalog page (FR-BKG-001 to FR-BKG-010, ADR-0047 item 12, ADR-0048). */
 #[CoversClass(ResourcesController::class)]
+#[CoversClass(ResourceForms::class)]
+#[CoversClass(ResourceNames::class)]
 #[CoversClass(AuditController::class)]
 final class ResourcesTest extends TestCase
 {
@@ -122,21 +128,76 @@ final class ResourcesTest extends TestCase
         $this->get($index)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('resources/Resources')
             ->where('parishes', [['id' => $this->parish, 'name' => 'St. Martin', 'shortCode' => 'STM', 'active' => true]])
-            ->where('buildings', [['id' => $building, 'parish' => $this->parish, 'name' => 'Zentrum', 'site' => 'Kirchplatz 1', 'colour' => null, 'active' => true]])
+            ->where('buildings', [['id' => $building, 'parish' => $this->parish, 'name' => 'Zentrum', 'original' => 'Zentrum', 'translations' => [], 'site' => 'Kirchplatz 1', 'colour' => null, 'active' => true]])
             ->where('groups', [
-                ['id' => $this->equipmentGroup(), 'name' => null, 'kind' => 'equipment', 'active' => true],
-                ['id' => $group, 'name' => 'Kirchenzentrum', 'kind' => 'standard', 'active' => true],
+                ['id' => $this->equipmentGroup(), 'name' => null, 'original' => '', 'translations' => [], 'kind' => 'equipment', 'active' => true],
+                ['id' => $group, 'name' => 'Kirchenzentrum', 'original' => 'Kirchenzentrum', 'translations' => [], 'kind' => 'standard', 'active' => true],
             ])
             ->where('rooms', [
-                ['id' => $foyer, 'building' => $building, 'group' => $group, 'shortCode' => 'STM-FOYER', 'name' => 'Foyer', 'bufferBefore' => 0, 'bufferAfter' => 0, 'colour' => '#ffcc00', 'approvalRequired' => true, 'active' => false],
-                ['id' => $hall, 'building' => $building, 'group' => $group, 'shortCode' => 'STM-GS', 'name' => 'Grosser Saal', 'bufferBefore' => 1, 'bufferAfter' => 2, 'colour' => '#ffcc00', 'approvalRequired' => true, 'active' => true],
+                ['id' => $foyer, 'building' => $building, 'group' => $group, 'shortCode' => 'STM-FOYER', 'name' => 'Foyer', 'original' => 'Foyer', 'translations' => [], 'bufferBefore' => 0, 'bufferAfter' => 0, 'colour' => '#ffcc00', 'approvalRequired' => true, 'active' => false],
+                ['id' => $hall, 'building' => $building, 'group' => $group, 'shortCode' => 'STM-GS', 'name' => 'Grosser Saal', 'original' => 'Grosser Saal', 'translations' => [], 'bufferBefore' => 1, 'bufferAfter' => 2, 'colour' => '#ffcc00', 'approvalRequired' => true, 'active' => true],
             ])
-            ->where('equipment', [['id' => $beamer, 'room' => null, 'name' => 'Beamer', 'colour' => '#000000', 'approvalRequired' => false, 'active' => true]])
+            ->where('equipment', [['id' => $beamer, 'room' => null, 'name' => 'Beamer', 'original' => 'Beamer', 'translations' => [], 'colour' => '#000000', 'approvalRequired' => false, 'active' => true]])
             ->where('couplings', [['id' => $coupling, 'blocking' => $hall, 'blocked' => $foyer, 'reason' => 'Gemeinsamer Eingang']])
             ->where('limits', ['name' => 100, 'shortCode' => 20, 'buffer' => 365, 'reason' => 200]));
 
         $this->delete(route('resources.couplings.destroy', $coupling))->assertRedirect($index);
         self::assertSame([], $this->catalog()->couplings());
+    }
+
+    #[Requirement('FR-BKG-006')]
+    #[Requirement('NFR-I18N-003')]
+    public function test_a_resource_may_carry_names_per_language_when_it_is_added_and_when_it_is_edited(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $this->actingAs($this->account([new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings)]));
+
+        $this->post(route('resources.buildings.store'), ['parish' => $this->parish, 'name' => 'Pfarreizentrum', 'site' => 'Kirchplatz 1', 'translations' => ['fr' => 'Centre paroissial', 'de' => '']])->assertSessionHasNoErrors();
+        $building = $this->catalog()->buildings()[0]->id;
+        $this->post(route('resources.groups.store'), ['name' => 'Zentrum', 'translations' => ['fr' => 'Centre']])->assertSessionHasNoErrors();
+        $group = $this->catalog()->groups()[1]->id;
+        $room = ['building' => $building, 'group' => $group, 'short_code' => 'STM-SAAL', 'name' => 'Saal', 'buffer_before' => 0, 'buffer_after' => 0];
+        $this->post(route('resources.rooms.store'), $room + ['translations' => ['fr' => 'Salle']])->assertSessionHasNoErrors();
+        $hall = $this->catalog()->rooms()[0]->id;
+        $this->post(route('resources.equipment.store'), ['name' => 'Beamer'])->assertSessionHasNoErrors();
+        $beamer = $this->catalog()->equipment()[0]->id;
+
+        $this->get(route('resources.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page
+            ->where('locales', ['en', 'de', 'fr'])
+            ->where('buildings.0.name', 'Centre paroissial')
+            ->where('buildings.0.original', 'Pfarreizentrum')
+            ->where('buildings.0.translations.fr', ['text' => 'Centre paroissial', 'current' => true, 'source' => 'person'])
+            ->where('groups.1.name', 'Centre')
+            ->where('rooms.0.name', 'Salle')
+            ->where('equipment.0.name', 'Beamer')
+            ->where('equipment.0.translations', []));
+        // German has no entry: the first other language that has one is shown (ADR-0062 item 4).
+        $this->get(route('resources.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page->where('rooms.0.name', 'Salle'));
+
+        // The same form edits: a name per language is added, and the Name field sent back as shown changes nothing.
+        $this->patch(route('resources.equipment.update', $beamer), ['name' => 'Beamer', 'room' => '', 'translations' => ['fr' => 'Projecteur']])->assertSessionHasNoErrors();
+        $this->withHeaders(['Accept-Language' => 'fr'])->patch(route('resources.rooms.update', $hall), ['name' => 'Salle', 'translations' => ['fr' => 'Salle']] + $room)->assertSessionHasNoErrors();
+        self::assertSame('Saal', $this->catalog()->rooms()[0]->name, 'The entered name stays as it is.');
+        // Changed while a translation is shown, the Name field is the translation into the editor's language.
+        $this->withHeaders(['Accept-Language' => 'fr'])->patch(route('resources.rooms.update', $hall), ['name' => 'Grande salle', 'translations' => ['fr' => 'Salle']] + $room)->assertSessionHasNoErrors();
+        self::assertSame('Saal', $this->catalog()->rooms()[0]->name);
+        // Changed while the entered name is shown, it is the new entered name.
+        $this->withHeaders(['Accept-Language' => 'fr'])->patch(route('resources.groups.update', $group), ['name' => 'Centre', 'translations' => ['fr' => '']])->assertSessionHasNoErrors();
+        $this->withHeaders(['Accept-Language' => 'en'])->patch(route('resources.buildings.update', $building), ['name' => 'Centre paroissial', 'site' => 'Kirchplatz 2', 'translations' => ['fr' => '']])->assertSessionHasNoErrors();
+        $this->withHeaders(['Accept-Language' => 'en'])->patch(route('resources.buildings.update', $building), ['name' => 'Zentrum', 'site' => 'Kirchplatz 2'])->assertSessionHasNoErrors();
+
+        $this->withHeaders(['Accept-Language' => 'fr'])->get(route('resources.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('buildings.0.name', 'Zentrum')
+            ->where('buildings.0.site', 'Kirchplatz 2')
+            ->where('groups.1.name', 'Zentrum')
+            ->where('rooms.0.name', 'Grande salle')
+            ->where('rooms.0.original', 'Saal')
+            ->where('equipment.0.name', 'Projecteur'));
+
+        // A reader of the booking form sees the rooms and the equipment in their language.
+        $this->withHeaders(['Accept-Language' => 'fr'])->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page
+            ->where('rooms.0.name', 'STM-SAAL Grande salle')
+            ->where('equipment.0.name', 'Projecteur'));
     }
 
     #[Requirement('FR-BKG-006')]

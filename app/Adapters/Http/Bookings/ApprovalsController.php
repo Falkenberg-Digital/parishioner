@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\ResourceNames;
 use App\Modules\Scheduling\Contracts\ApprovalGroup;
 use App\Modules\Scheduling\Contracts\ApprovalProblem;
 use App\Modules\Scheduling\Contracts\ApprovalQueueEntry;
 use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\HardConflict;
-use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -30,7 +30,7 @@ final readonly class ApprovalsController
     public function __construct(
         private Approvals $approvals,
         private Bookings $bookings,
-        private ResourceCatalog $resources,
+        private ResourceNames $resources,
         private ConflictText $texts,
     ) {}
 

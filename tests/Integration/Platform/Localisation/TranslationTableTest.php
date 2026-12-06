@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Platform\Localisation;
 
+use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\EquipmentDetails;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\RoomDetails;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Localisation\TranslationTable;
 use App\Platform\Infrastructure\Settings\TenantSettings;
@@ -125,8 +130,18 @@ final class TranslationTableTest extends TestCase
     {
         // Publication areas have no shipped entries (ADR-0063 item 4).
         self::assertIsInt($this->app->make(BookingCatalogs::class)->addArea('Gottesdienste', AreaLayer::Website, null));
+        // The resource catalog starts empty but for the equipment group, which has no name of its own.
+        $parish = $this->app->make(Parishes::class)->add('St. Martin', 'STM');
+        self::assertIsInt($parish);
+        $resources = $this->app->make(ResourceCatalog::class);
+        $building = $resources->addBuilding(new BuildingDetails($parish, 'Zentrum', 'Kirchplatz 1', null));
+        $group = $resources->addGroup('Säle');
+        self::assertIsInt($building);
+        self::assertIsInt($group);
+        self::assertIsInt($resources->addRoom(new RoomDetails($building, $group, 'STM-SAAL', 'Saal')));
+        self::assertIsInt($resources->addEquipment(new EquipmentDetails('Beamer')));
         $fields = $this->app->make(TranslatableFields::class)->all();
-        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
+        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
 
         foreach ($fields as $field) {
             $originals = $field->originals();

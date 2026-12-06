@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
@@ -16,7 +17,6 @@ use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
-use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Platform\Export\ICalendar;
 use App\Platform\Time\Clock;
@@ -38,7 +38,7 @@ final readonly class BookingViewsController
     public function __construct(
         private Bookings $bookings,
         private Permissions $permissions,
-        private ResourceCatalog $resources,
+        private ResourceNames $resources,
         private Availability $availability,
         private ConflictText $texts,
         private Parishes $parishes,
