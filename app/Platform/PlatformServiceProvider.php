@@ -8,6 +8,13 @@ use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditTable;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Queue\DeadLettersCommand;
+use App\Platform\Infrastructure\Queue\Drain;
+use App\Platform\Infrastructure\Queue\DrainAddress;
+use App\Platform\Infrastructure\Queue\DrainAfterResponse;
+use App\Platform\Infrastructure\Queue\DrainCommand;
+use App\Platform\Infrastructure\Queue\JobAttempts;
+use App\Platform\Infrastructure\Queue\TenantQueueConnector;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\CreateTenantCommand;
 use App\Platform\Infrastructure\Tenancy\MigrateCommand;
@@ -26,9 +33,12 @@ use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Queue\Queue;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -58,6 +68,21 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(AuditContext::class);
         $this->app->singleton(AuditTable::class);
         $this->app->alias(AuditTable::class, AuditTrail::class);
+        // Background work without a worker process (ADR-0020, ADR-0036).
+        $this->app->singleton(JobAttempts::class, fn (): JobAttempts => new JobAttempts(
+            $this->app->make(DatabaseManager::class)->connection('central'),
+            $this->app->make(Clock::class),
+        ));
+        $this->app->singleton(Drain::class, fn (): Drain => new Drain(
+            $this->app->make(DatabaseManager::class)->connection('central'),
+            $this->app->make('queue.worker'),
+            $this->app->make(Clock::class),
+            'database',
+            config()->string('queue.connections.database.table'),
+            config()->integer('queue.connections.database.retry_after'),
+        ));
+        $this->app->singleton(DrainAfterResponse::class);
+        $this->app->singleton(DrainAddress::class, fn (): DrainAddress => new DrainAddress(config()->string('app.key')));
         $this->app->singleton(OperationLog::class, fn (): OperationLog => new OperationLog(
             $this->app->make(DatabaseManager::class)->connection('central'),
             $this->app->make(Clock::class),
@@ -73,9 +98,22 @@ final class PlatformServiceProvider extends ServiceProvider
         // Jobs carry their tenant (ADR-0031 item 7); TenantJobs is built only when a job is queued or run.
         $jobs = fn (): TenantJobs => $this->app->make(TenantJobs::class);
         Queue::createPayloadUsing(static fn (): array => JobTenant::payload($jobs()->current->find()));
+        // Growing delays between attempts, unless the job sets its own (ADR-0036 item 3).
+        Queue::createPayloadUsing(static fn (?string $connection, ?string $queue, array $payload): array => ($payload['backoff'] ?? null) === null ? ['backoff' => Drain::BACKOFF] : []);
         $events = $this->app->make(Dispatcher::class);
         $events->listen(JobProcessing::class, static fn (JobProcessing $event) => $jobs()->starting($event));
         $events->listen([JobProcessed::class, JobExceptionOccurred::class], static fn () => $jobs()->finished());
+
+        // A queue per tenant, every failed attempt recorded, a drain after a response that queued work (ADR-0036).
+        $queues = $this->app->make(QueueManager::class);
+        $queues->addConnector('database', fn (): TenantQueueConnector => new TenantQueueConnector(
+            $this->app->make(DatabaseManager::class),
+            $this->app->make(CurrentTenant::class),
+        ));
+        $events->listen(JobExceptionOccurred::class, fn (JobExceptionOccurred $event) => $this->app->make(JobAttempts::class)->failed($event));
+        // The dead letter (NFR-OPS-005): what `queue:work` would log, logged for the drain.
+        $events->listen(JobFailed::class, fn (JobFailed $event) => $this->app->make('queue.failer')->log($event->connectionName, $event->job->getQueue(), $event->job->getRawBody(), $event->exception));
+        $events->listen(JobQueued::class, fn (JobQueued $event) => $event->connectionName === 'database' ? $this->app->make(DrainAfterResponse::class)->want() : null);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -83,6 +121,8 @@ final class PlatformServiceProvider extends ServiceProvider
                 MigrateCommand::class,
                 CreateTenantCommand::class,
                 TenantStatusCommand::class,
+                DrainCommand::class,
+                DeadLettersCommand::class,
             ]);
         }
     }

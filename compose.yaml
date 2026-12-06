@@ -34,10 +34,15 @@ services:
             timeout: 3s
             retries: 20
 
+    # Stands in for the hosting's task planner: a drain every minute (ADR-0020, ADR-0036).
     queue:
         <<: *app
         command:
-            ['php', 'artisan', 'queue:work', '--max-time=3600', '--tries=3']
+            [
+                'sh',
+                '-c',
+                'while true; do php artisan platform:drain; sleep 60; done',
+            ]
         profiles: ['workers']
 
     web:

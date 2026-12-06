@@ -7,6 +7,7 @@ use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
 use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
 use App\Platform\Infrastructure\Audit\RecordAuditSource;
+use App\Platform\Infrastructure\Queue\DrainAfterResponse;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Localisation\SetLocale;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // A request that queued work drains after its response (ADR-0020 item 3, ADR-0036 item 7).
+        $middleware->append(DrainAfterResponse::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // The tenant comes from the host name, before cookies, the session and every route (ADR-0031 item 5).

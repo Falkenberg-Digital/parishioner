@@ -13,6 +13,7 @@ Only the owner deploys to a real environment. The implementer builds and rehears
 | GitHub Actions, workflow `deploy` | Checks everything first (preflight), builds the release, writes the server's settings file, runs `bin/deploy`     |
 | The hosting, over SSH             | `rsync` of the release, the probe, `php artisan` for caches, provisioning and migrations, the switch of `current` |
 | Each site, over HTTPS             | `/_deploy/reset` (with the deploy token) and `/healthz`                                                           |
+| The provider's task planner       | The drain address `/_drain/<signature>`, at its shortest interval                                                 |
 
 Layout on the hosting, outside every site's public folder:
 
@@ -117,9 +118,16 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
     Without GitHub, `make deploy-settings` writes the settings file from the application container
     on your own machine: it asks for the SSH password and the `KEY=VALUE` lines and shows neither.
 
-6. **Task planner** (ADR-0020): from phase P1, when the drain exists.
+6. **Task planner** (ADR-0020, ADR-0036). Background work runs in a drain: after any request that
+   queued work, and when the provider's task planner calls the drain address. Print the address on
+   the hosting with `php artisan platform:drain --address` (it is signed by `APP_KEY`, so it changes
+   only with the key), then, in the provider's console, add a task on one site that calls
+   `https://<host name><address>` at the shortest interval the plan allows (15 minutes on shared
+   hosting). A wrong address answers 404. `php artisan platform:drain` runs a drain by hand, and
+   `php artisan platform:dead-letters` lists the jobs that used up their five attempts
+   (`--replay=<identifier>` queues one again).
 7. **Tenants.** Onboard each tenant as in _Onboarding a tenant_ below. Until then every site
-   answers 404, except `/healthz` and `/_deploy/reset`.
+   answers 404, except `/healthz`, `/_deploy/reset` and the drain address.
 
 ## Onboarding a tenant
 
