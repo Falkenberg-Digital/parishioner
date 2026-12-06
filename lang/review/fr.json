@@ -3785,6 +3785,12 @@
         "date": "2026-12-06",
         "source": "d177b8a37105934e"
     },
+    "nav.access": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b70b2b333c0f4769"
+    },
     "nav.accounts": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3813,7 +3819,7 @@
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
-        "source": "a4fefb13843fce6e"
+        "source": "d1dfb17daacb99d4"
     },
     "nav.dashboard": {
         "state": "machine",
@@ -3826,6 +3832,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "5939d51663b57571"
+    },
+    "nav.home": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3a78695388b38b5c"
     },
     "nav.main": {
         "state": "machine",
@@ -3851,11 +3863,29 @@
         "date": "2026-12-06",
         "source": "0c1da77ebee1a8e1"
     },
+    "nav.publishing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "26c81739396ded64"
+    },
     "nav.resources": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "a59cb32f05cfd7e0"
+    },
+    "nav.schedule": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f4830a1dae298044"
+    },
+    "nav.setup": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e220f4998db000ba"
     },
     "nav.tenant_settings": {
         "state": "machine",
