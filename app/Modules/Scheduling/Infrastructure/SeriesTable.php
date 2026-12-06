@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Scheduling\Infrastructure;
 
+use App\Modules\Accounts\Contracts\CalendarDayKind;
+use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Scheduling\Contracts\Booking;
@@ -51,33 +53,33 @@ final readonly class SeriesTable implements Series
         private Clock $clock,
         private AuditTrail $audit,
         private ChangeEvents $events,
+        private CalendarDays $days,
     ) {}
 
-    public function calculate(int $booking, int $interval, string $last): array|SeriesProblem
+    public function calculate(int $booking, int $interval, string $last, bool $skipPublicHolidays = false, bool $skipSchoolHolidays = false): array|SeriesProblem
     {
-        $source = $this->bookings->find($booking);
-        if ($source === null) {
-            return SeriesProblem::NotEvent;
-        }
-        $refusal = self::sourceProblem($source);
-        if ($refusal !== null) {
-            return $refusal;
-        }
-        $dates = SeriesRules::dates($this->wall($source->startsAt, 'Y-m-d'), $interval, $last);
-
-        return is_string($dates) ? SeriesProblem::from($dates) : $dates;
-    }
-
-    public function create(int $booking, int $interval, string $last, array $dates, int $account): int|SeriesProblem
-    {
-        $source = $this->bookings->find($booking);
-        if ($source === null) {
-            return SeriesProblem::NotEvent;
-        }
-        $rule = $this->calculate($booking, $interval, $last);
+        $rule = $this->rule($booking, $interval, $last);
         if ($rule instanceof SeriesProblem) {
             return $rule;
         }
+
+        return SeriesRules::skip($rule[1], $this->holidays($rule[0], $rule[1], $skipPublicHolidays, $skipSchoolHolidays))[0];
+    }
+
+    public function skipped(int $booking, int $interval, string $last, bool $skipPublicHolidays, bool $skipSchoolHolidays): array
+    {
+        $rule = $this->rule($booking, $interval, $last);
+
+        return $rule instanceof SeriesProblem ? [] : SeriesRules::skip($rule[1], $this->holidays($rule[0], $rule[1], $skipPublicHolidays, $skipSchoolHolidays))[1];
+    }
+
+    public function create(int $booking, int $interval, string $last, array $dates, int $account, bool $skipPublicHolidays = false, bool $skipSchoolHolidays = false): int|SeriesProblem
+    {
+        $rule = $this->rule($booking, $interval, $last);
+        if ($rule instanceof SeriesProblem) {
+            return $rule;
+        }
+        [$source, $rule] = $rule;
         if (! $this->mayGenerate($source, $account)) {
             return SeriesProblem::NotPermitted;
         }
@@ -89,24 +91,65 @@ final readonly class SeriesTable implements Series
         if (is_string($list)) {
             return SeriesProblem::from($list);
         }
+        // A holiday date the user put back into the list is generated like any other date.
+        $skipped = array_diff_key(SeriesRules::skip($rule, $this->holidays($source, $rule, $skipPublicHolidays, $skipSchoolHolidays))[1], array_flip($list));
 
         $now = $this->now();
         $id = $this->db()->table('booking_series')->insertGetId([
             'origin_booking_id' => $source->id,
             'interval_days' => $interval,
             'last_date' => $last,
+            'skip_public_holidays' => $skipPublicHolidays,
+            'skip_school_holidays' => $skipSchoolHolidays,
             'created_by' => $account,
             'created_at' => $now,
             'generated_at' => $now,
         ]);
-        $this->audit->record('bookings.series-created', 'series', $id, null, ['origin' => $source->id, 'interval' => $interval, 'last' => $last, 'dates' => count($list)]);
+        $this->audit->record('bookings.series-created', 'series', $id, null, ['origin' => $source->id, 'interval' => $interval, 'last' => $last, 'dates' => count($list), 'skip_public_holidays' => $skipPublicHolidays, 'skip_school_holidays' => $skipSchoolHolidays]);
         $this->generate($id, $source, $list, 0, $account);
         $position = count($list);
-        foreach (SeriesRules::removed($rule, $list) as $removed) {
+        foreach ($skipped as $date => $names) {
+            $this->record($id, new SeriesDate($date, SeriesDateOutcome::Skipped, holidays: $names), $position++);
+        }
+        foreach (SeriesRules::removed($rule, $list, array_keys($skipped)) as $removed) {
             $this->record($id, new SeriesDate($removed, SeriesDateOutcome::Removed), $position++);
         }
 
         return $id;
+    }
+
+    /**
+     * The source and the dates its rule yields before any holiday is skipped.
+     *
+     * @return array{Booking, list<string>}|SeriesProblem
+     */
+    private function rule(int $booking, int $interval, string $last): array|SeriesProblem
+    {
+        $source = $this->bookings->find($booking);
+        if ($source === null) {
+            return SeriesProblem::NotEvent;
+        }
+        $refusal = self::sourceProblem($source);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $dates = SeriesRules::dates($this->wall($source->startsAt, 'Y-m-d'), $interval, $last);
+
+        return is_string($dates) ? SeriesProblem::from($dates) : [$source, $dates];
+    }
+
+    /**
+     * The names of the holidays a rule skips on the given dates: those of the tenant and of the
+     * source's parishes (ADR-0067 item 3).
+     *
+     * @param  list<string>  $dates
+     * @return array<string, list<string>>
+     */
+    private function holidays(Booking $source, array $dates, bool $public, bool $school): array
+    {
+        $kinds = [...($public ? [CalendarDayKind::PublicHoliday] : []), ...($school ? [CalendarDayKind::SchoolHoliday] : [])];
+
+        return $kinds === [] ? [] : $this->days->labels($dates, $kinds, $source->parishes);
     }
 
     public function extend(int $series, array $dates, int $account): ?SeriesProblem
@@ -130,7 +173,12 @@ final readonly class SeriesTable implements Series
         if (count($known) + count($list) > SeriesRules::MAX_DATES * 2) {
             return SeriesProblem::TooMany;
         }
+        [$list, $skipped] = SeriesRules::skip($list, $this->holidays($source, $list, $record->skipPublicHolidays, $record->skipSchoolHolidays));
         $this->generate($series, $source, $list, count($known), $account);
+        $position = count($known) + count($list);
+        foreach ($skipped as $date => $names) {
+            $this->record($series, new SeriesDate($date, SeriesDateOutcome::Skipped, holidays: $names), $position++);
+        }
         $this->db()->table('booking_series')->where('id', $series)->update(['generated_at' => $this->now()]);
         $this->audit->record('bookings.series-extended', 'series', $series, null, ['dates' => count($list)]);
 
@@ -158,6 +206,8 @@ final readonly class SeriesTable implements Series
             self::int($row->created_by),
             self::instant($row->created_at),
             self::instant($row->generated_at),
+            (bool) ($row->skip_public_holidays ?? false),
+            (bool) ($row->skip_school_holidays ?? false),
         );
     }
 
@@ -336,7 +386,8 @@ final readonly class SeriesTable implements Series
 
     private function record(int $series, SeriesDate $date, int $position): void
     {
-        $details = $date->problems === [] && $date->obstacles === [] ? null : json_encode([
+        $details = $date->problems === [] && $date->obstacles === [] && $date->holidays === [] ? null : json_encode([
+            'holidays' => $date->holidays,
             'problems' => array_map(static fn (BookingProblem $problem): string => $problem->value, $date->problems),
             'obstacles' => array_map(static fn (Obstacle $o): array => ['type' => $o->type->value, 'kind' => $o->kind->value, 'resource' => $o->resource, 'booking' => $o->booking, 'coupling' => $o->coupling], $date->obstacles),
         ], JSON_THROW_ON_ERROR);
@@ -376,6 +427,7 @@ final readonly class SeriesTable implements Series
             isset($row['booking_id']) ? self::int($row['booking_id']) : null,
             $problems,
             $obstacles,
+            array_values(array_filter(is_array($details['holidays'] ?? null) ? $details['holidays'] : [], is_string(...))),
         );
     }
 

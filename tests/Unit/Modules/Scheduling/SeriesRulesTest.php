@@ -69,4 +69,29 @@ final class SeriesRulesTest extends TestCase
         self::assertSame(['2027-03-28 10:00', '2027-03-28 11:30'], SeriesRules::occurrence('2027-03-28', '2027-03-21 10:00', '2027-03-21 11:30'));
         self::assertSame(['2027-10-31 22:00', '2027-11-01 01:00'], SeriesRules::occurrence('2027-10-31', '2027-10-24 22:00', '2027-10-25 01:00'), 'An end after midnight stays the next day.');
     }
+
+    #[Requirement('FR-SER-007')]
+    #[Requirement('FR-SER-010')]
+    public function test_a_date_on_a_holiday_is_skipped_once_and_reported_with_every_name(): void
+    {
+        $dates = ['2027-03-19', '2027-03-26', '2027-04-02', '2027-04-09'];
+        $holidays = ['2027-03-26' => ['Karfreitag', 'Frühlingsferien', 'Karfreitag'], '2027-04-02' => ['Frühlingsferien'], '2027-05-01' => ['Tag der Arbeit'], '2027-04-09' => []];
+
+        self::assertSame(
+            [['2027-03-19', '2027-04-09'], ['2027-03-26' => ['Karfreitag', 'Frühlingsferien'], '2027-04-02' => ['Frühlingsferien']]],
+            SeriesRules::skip($dates, $holidays),
+        );
+        self::assertSame([$dates, []], SeriesRules::skip($dates, []));
+        self::assertSame([[], []], SeriesRules::skip([], $holidays));
+    }
+
+    #[Requirement('FR-SER-010')]
+    public function test_a_date_skipped_for_a_holiday_is_not_a_date_the_user_removed(): void
+    {
+        $rule = ['2027-03-19', '2027-03-26', '2027-04-02', '2027-04-09'];
+
+        self::assertSame(['2027-04-02'], SeriesRules::removed($rule, ['2027-03-19', '2027-04-09'], ['2027-03-26']));
+        self::assertSame(['2027-03-26', '2027-04-02'], SeriesRules::removed($rule, ['2027-03-19', '2027-04-09']));
+        self::assertSame([], SeriesRules::removed($rule, ['2027-03-19', '2027-03-26', '2027-04-09'], ['2027-03-26', '2027-04-02']));
+    }
 }

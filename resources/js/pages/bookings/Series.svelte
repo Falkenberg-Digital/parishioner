@@ -43,7 +43,7 @@
         mayExtend,
         future,
     }: {
-        series: { id: number; interval: number; last: string; origin: { id: number; title: string } | null; generatedAt: number };
+        series: { id: number; interval: number; last: string; origin: { id: number; title: string } | null; generatedAt: number; skipPublic: boolean; skipSchool: boolean };
         dates: DateRow[];
         occurrences: Occurrence[];
         titles: Record<number, string>;
@@ -52,6 +52,10 @@
     } = $props();
 
     const title = $derived(series.origin?.title ?? t('series.title'));
+    // Which holidays the rule skips, as text (FR-SER-007 criterion 1).
+    const skips = $derived(
+        series.skipPublic ? (series.skipSchool ? 'both' : 'public') : series.skipSchool ? 'school' : 'none',
+    );
 </script>
 
 <AppHead title={title} />
@@ -65,7 +69,9 @@
             <Link href={show(series.origin.id)} class="underline underline-offset-4">{series.origin.title}</Link>
         </p>
     {/if}
-    <p class="text-sm text-muted-foreground">{t('series.holidays_later')}</p>
+    <p class="text-sm text-muted-foreground" data-test="series-skips">
+        {t(`series.skips.${skips}`)}
+    </p>
 
     <section aria-labelledby="occurrences-heading" class="space-y-2">
         <h2 id="occurrences-heading" class="text-base font-medium">{t('series.occurrences', { count: String(occurrences.length) })}</h2>

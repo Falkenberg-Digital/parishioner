@@ -10,4 +10,6 @@ enum SeriesDateOutcome: string
     case Created = 'created';
     case Refused = 'refused';
     case Removed = 'removed';
+    /** Left out because the date is a holiday the rule skips (FR-SER-010, ADR-0067 item 4). */
+    case Skipped = 'skipped';
 }

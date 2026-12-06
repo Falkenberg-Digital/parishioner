@@ -23,5 +23,7 @@ final readonly class SeriesRecord
         public int $createdBy,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $generatedAt,
+        public bool $skipPublicHolidays = false,
+        public bool $skipSchoolHolidays = false,
     ) {}
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\CatalogsController;
+use App\Adapters\Http\Administration\HolidaysController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\PublicationAreasController;
@@ -60,6 +61,11 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('publication-areas/{area}', [PublicationAreasController::class, 'update'])->whereNumber('area')->name('publication-areas.update');
     Route::put('publication-areas/{area}/active', [PublicationAreasController::class, 'activate'])->whereNumber('area')->name('publication-areas.activate');
     Route::post('publication-areas/{area}/move', [PublicationAreasController::class, 'move'])->whereNumber('area')->name('publication-areas.move');
+    // Public holidays and school holidays (ADR-0067 item 2).
+    Route::get('holidays', [HolidaysController::class, 'index'])->name('holidays.index');
+    Route::post('holidays', [HolidaysController::class, 'store'])->name('holidays.store');
+    Route::patch('holidays/{holiday}', [HolidaysController::class, 'update'])->whereNumber('holiday')->name('holidays.update');
+    Route::delete('holidays/{holiday}', [HolidaysController::class, 'destroy'])->whereNumber('holiday')->name('holidays.destroy');
     Route::get('settings', [RegionalSettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [RegionalSettingsController::class, 'update'])->name('settings.update');
     Route::put('settings/name', [TenantNameController::class, 'update'])->name('settings.name');

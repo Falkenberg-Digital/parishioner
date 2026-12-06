@@ -12,22 +12,32 @@ namespace App\Modules\Scheduling\Contracts;
 interface Series
 {
     /**
-     * The dates the rule yields from the source's local date (FR-SER-008); writes nothing.
+     * The dates the rule yields from the source's local date (FR-SER-008), without the holidays it
+     * skips (FR-SER-007); writes nothing.
      *
      * @return list<string>|SeriesProblem
      */
-    public function calculate(int $booking, int $interval, string $last): array|SeriesProblem;
+    public function calculate(int $booking, int $interval, string $last, bool $skipPublicHolidays = false, bool $skipSchoolHolidays = false): array|SeriesProblem;
+
+    /**
+     * The dates of the rule that fall on a holiday it skips, each with the names of the holidays of
+     * the tenant and of the source's parishes (FR-SER-010, ADR-0067 items 3 and 4); writes nothing.
+     *
+     * @return array<string, list<string>>
+     */
+    public function skipped(int $booking, int $interval, string $last, bool $skipPublicHolidays, bool $skipSchoolHolidays): array;
 
     /**
      * Creates the series and one occurrence per date of the list (FR-SER-011 to FR-SER-013); the dates
-     * of the rule missing from the list are kept as removed by the user.
+     * of the rule missing from the list are kept as skipped for a holiday or as removed by the user.
      *
      * @param  list<string>  $dates
      */
-    public function create(int $booking, int $interval, string $last, array $dates, int $account): int|SeriesProblem;
+    public function create(int $booking, int $interval, string $last, array $dates, int $account, bool $skipPublicHolidays = false, bool $skipSchoolHolidays = false): int|SeriesProblem;
 
     /**
-     * Adds dates to a series and generates them (FR-SER-019, ADR-0058 item 8).
+     * Adds dates to a series and generates them (FR-SER-019, ADR-0058 item 8); a date on a holiday
+     * the rule skips is kept as skipped (ADR-0067 item 5).
      *
      * @param  list<string>  $dates
      */
