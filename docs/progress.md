@@ -223,3 +223,15 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   Administrators set the permitted types, the largest file (10 MB by default, at most 20) and the
   tenant's total (2 GB by default) under **Settings**; the two upload routes accept 21 MB bodies.
   ADR-0053, which settles OQ-153 for the hosting without a virus scanner, is proposed to the owner.
+- Double-booking guard (step 4, ADR-0054): a confirmed event, a rental of any status and a
+  blocked period hold each room and piece of equipment they name for their whole span, in the
+  table `booking_slots` with a unique key `WITHOUT OVERLAPS`; planned, cancelled and deleted
+  bookings hold nothing. A save that would overlap such a booking on the same resource is refused
+  in the same transaction and writes nothing; the refusal names the resource, the booking that
+  holds it and its time. Back-to-back spans do not conflict. A room coupling blocks the coupled
+  room in both directions, checked under locks on the room rows when the save runs, and the
+  refusal names the coupled room and the coupling's reason; two rooms coupled to the same room do
+  not block each other. Cancelling, deleting or moving a booking frees its time at once. A test
+  runs two overlapping saves in two processes at the same moment and finds exactly one saved.
+  Buffers (tight turnarounds) and soft conflicts with planned events follow in step 5. ADR-0054,
+  which settles OQ-002, OQ-009, OQ-016 and OQ-021, is proposed to the owner.

@@ -124,6 +124,16 @@ final class BookingRules
         return false;
     }
 
+    /**
+     * Whether a booking of the kind and status holds its rooms and equipment: a confirmed event, a
+     * rental of any status and a blocked period do; a planned or cancelled event does not (ADR-0054
+     * item 1).
+     */
+    public static function occupies(string $kind, ?string $status): bool
+    {
+        return $kind !== 'event' || $status === 'confirmed';
+    }
+
     private static function limited(string $value, int $limit): string|false|null
     {
         if ($value === '') {

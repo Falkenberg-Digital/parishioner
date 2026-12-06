@@ -147,6 +147,25 @@ final class BookingRulesTest extends TestCase
         self::assertSame($repeats, BookingRules::repeats($pairs));
     }
 
+    /** @return iterable<string, array{string, ?string, bool}> */
+    public static function occupancy(): iterable
+    {
+        yield 'a confirmed event' => ['event', 'confirmed', true];
+        yield 'a planned event' => ['event', 'planned', false];
+        yield 'a cancelled event' => ['event', 'cancelled', false];
+        yield 'an event without a status' => ['event', null, false];
+        yield 'a rental' => ['rental', null, true];
+        yield 'a blocked period' => ['blocked_period', null, true];
+    }
+
+    #[DataProvider('occupancy')]
+    #[Requirement('FR-BKG-014')]
+    #[Requirement('FR-EVT-025')]
+    public function test_what_holds_its_resources(string $kind, ?string $status, bool $occupies): void
+    {
+        self::assertSame($occupies, BookingRules::occupies($kind, $status));
+    }
+
     public function test_the_limits_are_the_contracts(): void
     {
         self::assertSame(

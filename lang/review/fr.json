@@ -1451,6 +1451,24 @@
         "date": "2026-12-06",
         "source": "333d798fbf094346"
     },
+    "bookings.conflict.coupled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "a40c9fd0c75392d5"
+    },
+    "bookings.conflict.coupled_reason": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b504321fd78047e8"
+    },
+    "bookings.conflict.taken": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "999c6dfafadc7a57"
+    },
     "bookings.contact_internal_only": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -1774,6 +1792,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "3c46b8436c06b7a2"
+    },
+    "bookings.problem.conflict": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f55631c02fe7b3ef"
     },
     "bookings.problem.duplicate_assignment": {
         "state": "machine",
