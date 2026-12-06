@@ -149,4 +149,16 @@ ADR-0040 (security headers, error pages and structured logs).
   external origins a tenant may contact are configuration, empty now, and listed under
   **Settings**. `SpreadsheetCell` keeps a cell that starts like a formula as text, for later exports.
 
-Still to come in P1: name sorting, contact-field visibility, access tokens and the milestone test.
+- Names, contact data and access tokens (ADR-0043 to ADR-0046): the accounts list is sorted by
+  family name with the collation of the interface language and searched by name or username,
+  ignoring case, accents and the umlaut spellings (`muller`, `mueller` and `Müller` all find
+  Müller). A person's e-mail address reaches a response only for an account with the contact-data
+  permission or for the person's own account; otherwise the field is absent. Access tokens for the
+  calendar feeds, personal pages and machine clients of later phases are random values stored as
+  hashes, bound to a kind and a scope, refused when revoked, expired or when their account is not
+  active, and never a permission of their own. Their holder lists, replaces and revokes them under
+  **Settings → Access tokens**; an administrator revokes all tokens of an account. A replaced feed
+  or machine token keeps working for one day, a personal page token not at all. The lifetimes (12
+  months, 90 days, 30 days) are proposed to the owner in ADR-0046.
+
+Still to come in P1: the milestone test and the phase gate.

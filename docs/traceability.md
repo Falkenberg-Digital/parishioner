@@ -665,7 +665,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-I18N-002 | Must | Agreed | P1 | Platform | 72 | complete |
 | NFR-I18N-003 | Must | Agreed | P1 | Platform | 72 | complete |
 | NFR-I18N-004 | Must | Agreed | P1 | Platform | 3 | complete |
-| NFR-I18N-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-I18N-005 | Must | Agreed | P1 | Platform | 22 | complete |
 | NFR-I18N-006 | Must | Agreed | P1 | Platform | 26 | complete |
 | NFR-I18N-007 | Must | Agreed | P1 | Platform | 29 | complete |
 | NFR-I18N-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -776,10 +776,10 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-015 | Must | Agreed | P1 | Accounts | 8 | complete |
-| NFR-SEC-016 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-017 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-018 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-019 | Must | Open | P1 | Accounts | 0 | not implemented |
+| NFR-SEC-016 | Must | Agreed | P1 | Accounts | 5 | complete |
+| NFR-SEC-017 | Must | Agreed | P1 | Accounts | 10 | complete |
+| NFR-SEC-018 | Must | Agreed | P1 | Accounts | 2 | complete |
+| NFR-SEC-019 | Must | Open | P1 | Accounts | 15 | complete |
 | NFR-SEC-020 | Must | Agreed | P4 | Accounts | 0 | not implemented |
 | NFR-SEC-021 | Must | Agreed | P6 | Mcp | 0 | not implemented |
 | NFR-SEC-022 | Must | Agreed | P6 | Mcp | 0 | not implemented |

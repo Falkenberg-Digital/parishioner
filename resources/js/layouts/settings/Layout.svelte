@@ -11,6 +11,7 @@
     import { edit as editProfile } from '@/routes/profile';
     import { edit as editSecurity } from '@/routes/security';
     import { edit as editSessions } from '@/routes/sessions';
+    import { edit as editTokens } from '@/routes/tokens';
     import type { NavItem } from '@/types';
 
     let {
@@ -31,6 +32,10 @@
         {
             title: 'settings.nav.sessions',
             href: editSessions(),
+        },
+        {
+            title: 'settings.nav.tokens',
+            href: editTokens(),
         },
         {
             title: 'settings.nav.appearance',

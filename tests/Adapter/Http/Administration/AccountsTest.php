@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Factories\PersonFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
@@ -82,7 +83,9 @@ final class AccountsTest extends TestCase
     public function test_an_administrator_lists_the_accounts_and_sees_the_navigation_entry(): void
     {
         $admin = $this->administrator();
-        $anna = AccountFactory::new()->create(['username' => 'anna']);
+        // The list is sorted by family name (ADR-0043), so the people get names that fix the order.
+        DB::table('people')->where('id', $admin->person_id)->update(['first_name' => 'Ada', 'last_name' => 'Aebi']);
+        $anna = AccountFactory::new()->create(['username' => 'anna', 'person_id' => PersonFactory::new()->create(['first_name' => 'Anna', 'last_name' => 'Zehnder'])->id]);
         $this->permissions()->replace($anna->id, [new Grant(Permission::ManageNews)]);
 
         $this->actingAs($admin)->get(route('admin.accounts.index'))->assertOk()->assertInertia(fn (Assert $page) => $page

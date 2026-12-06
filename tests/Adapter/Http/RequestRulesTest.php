@@ -40,7 +40,7 @@ final class RequestRulesTest extends TestCase
     use TenantDatabases;
 
     /** Route parameters that hold a number or an opaque value, never a name, an address or a session. */
-    private const array OPAQUE_PARAMETERS = ['account', 'invitation', 'parish', 'region', 'handle', 'token', 'signature'];
+    private const array OPAQUE_PARAMETERS = ['account', 'accessToken', 'invitation', 'parish', 'region', 'handle', 'token', 'signature'];
 
     private function administrator(): Account
     {
