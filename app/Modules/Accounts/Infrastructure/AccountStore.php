@@ -13,14 +13,16 @@ use App\Modules\Accounts\Contracts\UsernameProblem;
 use App\Modules\Accounts\Domain\PasswordPolicy;
 use App\Modules\Accounts\Domain\PasswordRule;
 use App\Modules\Accounts\Domain\Username;
+use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Settings\TenantSettings;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
-/** The accounts of the current tenant's database (ADR-0032 items 3, 4 and 7). */
+/** The accounts of the current tenant's database (ADR-0032 items 3, 4 and 7); every change is audited (ADR-0035). */
 final readonly class AccountStore implements Accounts
 {
-    public function __construct(private PasswordPolicy $policy, private HolderIdentity $holders, private TenantSettings $settings, private SessionTable $sessions, private SignInAttempts $attempts) {}
+    public function __construct(private PasswordPolicy $policy, private HolderIdentity $holders, private TenantSettings $settings, private SessionTable $sessions, private SignInAttempts $attempts, private AuditTrail $audit) {}
 
     public function open(int $personId, string $username, #[SensitiveParameter] string $password, AccountStatus $status): int
     {
@@ -35,7 +37,12 @@ final readonly class AccountStore implements Accounts
             throw new InvalidArgumentException('The password breaks the password policy.');
         }
 
-        return Account::query()->create(['person_id' => $personId, 'username' => $name, 'password' => $password, 'status' => $status])->id;
+        return DB::transaction(function () use ($personId, $name, $password, $status): int {
+            $id = Account::query()->create(['person_id' => $personId, 'username' => $name, 'password' => $password, 'status' => $status])->id;
+            $this->audit->record('accounts.opened', 'account', $id, null, ['username' => $name, 'status' => $status->value]);
+
+            return $id;
+        });
     }
 
     public function find(int $account): ?AccountSummary
@@ -59,7 +66,12 @@ final readonly class AccountStore implements Accounts
         if (Account::query()->where('username', $name)->whereKeyNot($account)->toBase()->exists()) {
             return UsernameProblem::Taken;
         }
-        Account::query()->whereKey($account)->update(['username' => $name]);
+        DB::transaction(function () use ($account, $name): void {
+            $previous = Account::query()->whereKey($account)->value('username');
+            if (Account::query()->whereKey($account)->update(['username' => $name]) === 1 && $previous !== $name) {
+                $this->audit->record('accounts.username-changed', 'account', $account, ['username' => $previous], ['username' => $name]);
+            }
+        });
 
         return null;
     }
@@ -69,9 +81,12 @@ final readonly class AccountStore implements Accounts
         $holder = Account::query()->findOrFail($account);
         $problems = $this->problems($holder->person_id, $holder->username, $newPassword);
         if ($problems === []) {
-            $holder->password = $newPassword;
-            $holder->must_change_password = false;
-            $holder->save();
+            DB::transaction(function () use ($holder, $newPassword): void {
+                $holder->password = $newPassword;
+                $holder->must_change_password = false;
+                $holder->save();
+                $this->audit->record('accounts.password-changed', 'account', $holder->id);
+            });
         }
 
         return $problems;
@@ -84,13 +99,23 @@ final readonly class AccountStore implements Accounts
 
     public function deactivate(int $account): void
     {
-        Account::query()->whereKey($account)->update(['status' => AccountStatus::Deactivated]);
-        $this->sessions->endAll($account);
+        DB::transaction(function () use ($account): void {
+            $previous = Account::query()->whereKey($account)->first()?->status;
+            if ($previous !== null && $previous !== AccountStatus::Deactivated) {
+                Account::query()->whereKey($account)->update(['status' => AccountStatus::Deactivated]);
+                $this->audit->record('accounts.deactivated', 'account', $account, ['status' => $previous->value], ['status' => AccountStatus::Deactivated->value]);
+            }
+            $this->sessions->endAll($account);
+        });
     }
 
     public function reactivate(int $account): void
     {
-        Account::query()->whereKey($account)->where('status', AccountStatus::Deactivated)->update(['status' => AccountStatus::Active]);
+        DB::transaction(function () use ($account): void {
+            if (Account::query()->whereKey($account)->where('status', AccountStatus::Deactivated)->update(['status' => AccountStatus::Active]) === 1) {
+                $this->audit->record('accounts.reactivated', 'account', $account, ['status' => AccountStatus::Deactivated->value], ['status' => AccountStatus::Active->value]);
+            }
+        });
     }
 
     public function issueOneTimePassword(int $account): string
@@ -107,10 +132,13 @@ final readonly class AccountStore implements Accounts
             $groups[] = $chars;
         }
         $password = implode('-', $groups);
-        $holder->password = $password;
-        $holder->must_change_password = true;
-        $holder->save();
-        $this->sessions->endAll($account);
+        DB::transaction(function () use ($holder, $password, $account): void {
+            $holder->password = $password;
+            $holder->must_change_password = true;
+            $holder->save();
+            $this->audit->record('accounts.one-time-password-issued', 'account', $account);
+            $this->sessions->endAll($account);
+        });
         $this->attempts->clear($holder->username);
 
         return $password;

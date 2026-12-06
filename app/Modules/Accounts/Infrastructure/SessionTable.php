@@ -8,6 +8,7 @@ use App\Modules\Accounts\Contracts\SessionDeadlines;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\Accounts\Contracts\SessionSummary;
 use App\Modules\Accounts\Domain\SessionLimits;
+use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Time\Clock;
 use Illuminate\Contracts\Session\Session;
@@ -32,7 +33,7 @@ final readonly class SessionTable implements Sessions
 
     public const string LIFETIME_SETTING = 'session.absolute_minutes';
 
-    public function __construct(private DatabaseManager $databases, private TenantSettings $settings, private Clock $clock) {}
+    public function __construct(private DatabaseManager $databases, private TenantSettings $settings, private Clock $clock, private AuditTrail $audit) {}
 
     /** The tenant's limits; values that were never set, or are out of bounds, give way to the defaults. */
     public function limits(): SessionLimits
@@ -113,8 +114,10 @@ final readonly class SessionTable implements Sessions
     public function end(int $account, string $handle, string $currentSessionId): bool
     {
         foreach ($this->table()->where('user_id', $account)->where('id', '!=', $currentSessionId)->pluck('id') as $id) {
-            if (is_string($id) && hash_equals(self::handle($id), $handle)) {
-                return $this->table()->where('id', $id)->delete() === 1;
+            if (is_string($id) && hash_equals(self::handle($id), $handle) && $this->table()->where('id', $id)->delete() === 1) {
+                $this->audit->record('accounts.sessions-ended', 'account', $account, null, ['sessions' => 1]);
+
+                return true;
             }
         }
 
@@ -131,6 +134,9 @@ final readonly class SessionTable implements Sessions
         $ended = $this->table()->where('user_id', $account)->where('id', '!=', $currentSessionId)->delete();
         // A remember-me cookie made before ADR-0033 must not sign the other devices in again.
         $this->databases->connection()->table('accounts')->where('id', $account)->update(['remember_token' => Str::random(60)]);
+        if ($ended > 0) {
+            $this->audit->record('accounts.sessions-ended', 'account', $account, null, ['sessions' => $ended]);
+        }
 
         return $ended;
     }

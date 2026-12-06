@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Platform\Infrastructure\Settings;
 
+use App\Platform\Audit\AuditTrail;
 use App\Platform\Time\Clock;
 use Illuminate\Database\DatabaseManager;
 
 /**
  * The current tenant's own configuration (NFR-TEN-005, ADR-0032 item 10): one text value per key in
- * the tenant database's `settings` table. A key that was never set reads as null.
+ * the tenant database's `settings` table. A key that was never set reads as null. Every change is
+ * audited with both values (FR-ADM-029, ADR-0035).
  */
 final readonly class TenantSettings
 {
-    public function __construct(private DatabaseManager $databases, private Clock $clock) {}
+    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit) {}
 
     public function get(string $key): ?string
     {
@@ -24,10 +26,17 @@ final readonly class TenantSettings
 
     public function put(string $key, string $value): void
     {
-        $this->databases->connection()->table('settings')->upsert(
-            [['key' => $key, 'value' => $value, 'updated_at' => $this->clock->now()]],
-            ['key'],
-            ['value', 'updated_at'],
-        );
+        $this->databases->connection()->transaction(function () use ($key, $value): void {
+            $previous = $this->get($key);
+            if ($previous === $value) {
+                return;
+            }
+            $this->databases->connection()->table('settings')->upsert(
+                [['key' => $key, 'value' => $value, 'updated_at' => $this->clock->now()]],
+                ['key'],
+                ['value', 'updated_at'],
+            );
+            $this->audit->record('settings.changed', 'setting', $key, ['value' => $previous], ['value' => $value]);
+        });
     }
 }

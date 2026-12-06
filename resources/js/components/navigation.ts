@@ -1,10 +1,11 @@
-import { LayoutGrid, Users } from '@/components/ui/icon';
+import { LayoutGrid, ScrollText, Users } from '@/components/ui/icon';
 import { mainNavigation } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 const icons: Record<string, NavItem['icon']> = {
     'nav.dashboard': LayoutGrid,
     'nav.accounts': Users,
+    'nav.audit': ScrollText,
 };
 
 /** The main navigation with its icons, for the sidebar and the header. */

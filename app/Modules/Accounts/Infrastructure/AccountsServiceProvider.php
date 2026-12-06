@@ -10,7 +10,9 @@ use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use App\Modules\Accounts\Domain\PasswordPolicy;
+use App\Platform\Audit\AuditTrail;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
@@ -22,6 +24,12 @@ use Inertia\Inertia;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\RecoveryCodesGenerated;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationEnabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Fortify;
 
 /**
@@ -56,8 +64,21 @@ final class AccountsServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $login): void {
             if ($login->guard === 'web') {
                 $this->app->make(SessionTable::class)->signedIn($this->app->make(Session::class));
+                $this->audited('accounts.signed-in', $login->user);
             }
         });
+        Event::listen(Logout::class, fn (Logout $logout) => $this->audited('accounts.signed-out', $logout->user));
+        // The second factor's changes and failures (NFR-SEC-037); Fortify writes them, the trail notes them.
+        foreach ([
+            TwoFactorAuthenticationEnabled::class => 'accounts.two-factor-enabled',
+            TwoFactorAuthenticationConfirmed::class => 'accounts.two-factor-confirmed',
+            TwoFactorAuthenticationDisabled::class => 'accounts.two-factor-disabled',
+            TwoFactorAuthenticationFailed::class => 'accounts.two-factor-failed',
+            RecoveryCodesGenerated::class => 'accounts.recovery-codes-generated',
+            RecoveryCodeReplaced::class => 'accounts.recovery-code-used',
+        ] as $event => $action) {
+            Event::listen($event, fn (object $fired) => $this->audited($action, property_exists($fired, 'user') ? $fired->user : null));
+        }
 
         Fortify::authenticateUsing(fn (Request $request): ?Account => $this->app->make(SignIn::class)->attempt($request));
         // Fortify's own sign-in limit is left out: SignIn delays failures itself (item 8).
@@ -75,6 +96,11 @@ final class AccountsServiceProvider extends ServiceProvider
         Fortify::confirmPasswordView(static fn () => Inertia::render('auth/ConfirmPassword'));
 
         RateLimiter::for('two-factor', static fn (Request $request): Limit => Limit::perMinute(5)->by(self::pending($request)));
+    }
+
+    private function audited(string $action, mixed $account): void
+    {
+        $this->app->make(AuditTrail::class)->record($action, 'account', $account instanceof Account ? $account->id : null);
     }
 
     /** The account waiting for its second factor, which the two-factor limiter counts by. */

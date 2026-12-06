@@ -1,4 +1,5 @@
 import { index as accounts } from '@/routes/admin/accounts';
+import { index as audit } from '@/routes/admin/audit';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
@@ -10,7 +11,10 @@ export function mainNavigation(permissions: readonly string[]): NavItem[] {
     const items: NavItem[] = [{ title: 'nav.dashboard', href: dashboard() }];
 
     if (permissions.includes('tenant.administer')) {
-        items.push({ title: 'nav.accounts', href: accounts() });
+        items.push(
+            { title: 'nav.accounts', href: accounts() },
+            { title: 'nav.audit', href: audit() },
+        );
     }
 
     return items;

@@ -203,6 +203,156 @@
         "date": "2026-12-06",
         "source": "facac1821e3e5bf1"
     },
+    "admin.audit.account": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7e1b0d5641f2640c"
+    },
+    "admin.audit.action": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "64cff1319d2fd2cb"
+    },
+    "admin.audit.actor": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "125466b821c6448a"
+    },
+    "admin.audit.change": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6b4bb6103a6bc478"
+    },
+    "admin.audit.changes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "bbd4b6a86bc65b6a"
+    },
+    "admin.audit.channel.console": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "291101a07fe980e9"
+    },
+    "admin.audit.channel.drain": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "db08291c7ba01c37"
+    },
+    "admin.audit.channel.web": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2975104784a401e3"
+    },
+    "admin.audit.count": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "6a840b97adfd0e74"
+    },
+    "admin.audit.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5dd87031b96d3b27"
+    },
+    "admin.audit.empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4dcdcf4ee680c259"
+    },
+    "admin.audit.every_action": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ad22c1fa0cdc32fb"
+    },
+    "admin.audit.everyone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "da2e5dc515b188dc"
+    },
+    "admin.audit.filter": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0df6f1cad36c49da"
+    },
+    "admin.audit.from": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "218197693424e015"
+    },
+    "admin.audit.newer": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "718c45696575a3aa"
+    },
+    "admin.audit.nobody": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "491fc91cd76e5157"
+    },
+    "admin.audit.older": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "03281c889c2869e0"
+    },
+    "admin.audit.page": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b1d17a633997d52f"
+    },
+    "admin.audit.pages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c76eb113d7b66397"
+    },
+    "admin.audit.source": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0e570ca6fabe24f9"
+    },
+    "admin.audit.subject": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d04d143601b3bce7"
+    },
+    "admin.audit.time": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "33b93476cf597a33"
+    },
+    "admin.audit.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c1ada08ce13857e4"
+    },
+    "admin.audit.until": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "7caf856e8015823f"
+    },
     "appearance.dark": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -220,6 +370,114 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "6725e7bbcd28f3a8"
+    },
+    "audit.action.accounts.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e3f6d923af9e48f2"
+    },
+    "audit.action.accounts.one-time-password-issued": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3f35fdbacaf45129"
+    },
+    "audit.action.accounts.opened": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "345e41d29e9c1df2"
+    },
+    "audit.action.accounts.password-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3575725cdc20017c"
+    },
+    "audit.action.accounts.permissions-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "68b0a456178f3160"
+    },
+    "audit.action.accounts.reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e957f2e643c2b7e2"
+    },
+    "audit.action.accounts.recovery-code-used": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "697dbdc911c7b0cb"
+    },
+    "audit.action.accounts.recovery-codes-generated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "94cd9df49c7a14bd"
+    },
+    "audit.action.accounts.sessions-ended": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "17a8d863d5a6e6e7"
+    },
+    "audit.action.accounts.sign-in-failed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5ee01ca9e679b23b"
+    },
+    "audit.action.accounts.signed-in": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ca566c8968e7e881"
+    },
+    "audit.action.accounts.signed-out": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "80c6e7caffee367d"
+    },
+    "audit.action.accounts.two-factor-confirmed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "aa26cbd47a173ebf"
+    },
+    "audit.action.accounts.two-factor-disabled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ebca6f846b82d216"
+    },
+    "audit.action.accounts.two-factor-enabled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3629a57414b7ea1c"
+    },
+    "audit.action.accounts.two-factor-failed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "20e9f3b87ef79b08"
+    },
+    "audit.action.accounts.username-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ca89248de977bb89"
+    },
+    "audit.action.settings.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "27ad3ac18a87b2f4"
     },
     "auth.failed": {
         "state": "machine",
@@ -496,6 +754,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "8a7c8b67fe8bde8b"
+    },
+    "nav.audit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c1ada08ce13857e4"
     },
     "nav.dashboard": {
         "state": "machine",

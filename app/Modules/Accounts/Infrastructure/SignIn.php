@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Domain\Username;
+use App\Platform\Audit\AuditTrail;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ final class SignIn
 {
     private ?string $unknownHash = null;
 
-    public function __construct(private readonly SignInAttempts $attempts, private readonly Hasher $hasher) {}
+    public function __construct(private readonly SignInAttempts $attempts, private readonly Hasher $hasher, private readonly AuditTrail $audit) {}
 
     public function attempt(Request $request): ?Account
     {
@@ -32,6 +33,7 @@ final class SignIn
 
         $wait = $this->attempts->wait($given, $address);
         if ($wait > 0) {
+            $this->audit->record('accounts.sign-in-failed', 'account', null, null, ['username' => $given, 'reason' => 'delayed']);
             throw ValidationException::withMessages(['username' => __('auth.throttle', ['seconds' => $wait])]);
         }
 
@@ -43,6 +45,8 @@ final class SignIn
 
         if ($account === null || ! $matches || ! $account->status->maySignIn()) {
             $this->attempts->failed($given, $address);
+            // The username tried, never the password; the reason is for the trail, not the answer (FR-USR-010).
+            $this->audit->record('accounts.sign-in-failed', 'account', $account?->id, null, ['username' => $given, 'reason' => $account === null ? 'unknown' : ($matches ? 'not-active' : 'password')]);
 
             return null;
         }

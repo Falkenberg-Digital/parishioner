@@ -6,6 +6,7 @@ use App\Adapters\Http\Middleware\HandleAppearance;
 use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
 use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
+use App\Platform\Infrastructure\Audit\RecordAuditSource;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Localisation\SetLocale;
 use Illuminate\Foundation\Application;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // The tenant comes from the host name, before cookies, the session and every route (ADR-0031 item 5).
-        $middleware->web(prepend: [ResolveTenant::class]);
+        $middleware->web(prepend: [ResolveTenant::class, RecordAuditSource::class]);
 
         $middleware->web(append: [
             // Before anything reads the signed-in account: a session past its limits ends here (ADR-0033 item 1).
