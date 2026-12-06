@@ -6,6 +6,7 @@ namespace App\Adapters\Http\Administration;
 
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
+use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\People\Contracts\People;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
@@ -24,7 +25,7 @@ final readonly class AuditController
 {
     public const int PER_PAGE = 50;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people) {}
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes) {}
 
     public function index(Request $request): Response
     {
@@ -47,6 +48,13 @@ final readonly class AuditController
         foreach ($this->accounts->all() as $account) {
             $usernames[$account->id] = $account->username;
         }
+        $names = ['parish' => [], 'region' => []];
+        foreach ($this->parishes->all() as $parish) {
+            $names['parish'][$parish->id] = $parish->name;
+        }
+        foreach ($this->parishes->regions() as $region) {
+            $names['region'][$region->id] = $region->name;
+        }
 
         return Inertia::render('admin/Audit', [
             'records' => array_map(fn (AuditRecord $record): array => [
@@ -54,7 +62,7 @@ final readonly class AuditController
                 'occurredAt' => $record->occurredAt->getTimestamp(),
                 'action' => $record->action,
                 'actor' => $record->actorAccount === null ? $record->actorLabel : ($usernames[$record->actorAccount] ?? self::deleted($record->actorAccount)),
-                'subject' => $this->subject($record, $usernames),
+                'subject' => $this->subject($record, $usernames, $names),
                 'before' => $record->before,
                 'after' => $record->after,
                 'channel' => $record->channel->value,
@@ -75,12 +83,13 @@ final readonly class AuditController
     }
 
     /**
-     * An account by its username, a person by their name; an account that was deleted by its number
-     * (ADR-0037 item 5).
+     * An account by its username, a person, parish or region by its name; an account that was
+     * deleted by its number (ADR-0037 item 5).
      *
      * @param  array<int, string>  $usernames
+     * @param  array{parish: array<int, string>, region: array<int, string>}  $names
      */
-    private function subject(AuditRecord $record, array $usernames): ?string
+    private function subject(AuditRecord $record, array $usernames, array $names): ?string
     {
         if (! is_numeric($record->subjectId)) {
             return $record->subjectId;
@@ -90,6 +99,7 @@ final readonly class AuditController
         return match ($record->subjectType) {
             'account' => $usernames[$id] ?? self::deleted($id),
             'person' => $this->people->displayName($id) ?? $record->subjectId,
+            'parish', 'region' => $names[$record->subjectType][$id] ?? $record->subjectId,
             default => $record->subjectId,
         };
     }

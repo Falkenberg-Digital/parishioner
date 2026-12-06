@@ -55,10 +55,19 @@ final readonly class PermissionStore implements Permissions
     {
         $this->db()->transaction(function () use ($account, $grants): void {
             $parishes = array_values(array_unique(array_merge(...array_map(static fn (Grant $grant): array => $grant->parishes, $grants))));
-            if ($parishes !== [] && $this->db()->table('parishes')->whereIn('id', $parishes)->count() !== count($parishes)) {
+            $active = $this->db()->table('parishes')->whereIn('id', $parishes)->pluck('active', 'id')->all();
+            if (count($active) !== count($parishes)) {
                 throw new InvalidArgumentException('A grant names a parish that does not exist.');
             }
             $before = $this->stored($account);
+            foreach ($grants as $grant) {
+                // A deactivated parish stays on a grant that names it, and is never added (ADR-0039 item 6).
+                foreach (array_diff($grant->parishes, $before[$grant->permission->value] ?? []) as $added) {
+                    if (! (bool) $active[$added]) {
+                        throw new InvalidArgumentException('A grant adds a deactivated parish.');
+                    }
+                }
+            }
             $this->db()->table('account_permissions')->where('account_id', $account)->delete();
             foreach ($grants as $grant) {
                 $id = $this->db()->table('account_permissions')->insertGetId(['account_id' => $account, 'permission' => $grant->permission->value]);

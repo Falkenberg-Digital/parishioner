@@ -17,9 +17,12 @@
     import { Label } from '@/components/ui/label';
     import { StatusBadge } from '@/components/ui/status-badge';
     import {
+        chooseRegion,
         editable,
+        offered,
         payload,
         toggleParish,
+        type ParishChoice,
         type ServerGrant,
     } from '@/lib/grants';
     import { t } from '@/lib/i18n';
@@ -37,11 +40,22 @@
         account,
         permissions,
         parishes,
+        regions,
     }: {
         account: Account;
         permissions: ServerGrant[];
-        parishes: { id: number; name: string; active: boolean }[];
+        parishes: ParishChoice[];
+        regions: { id: number; name: string }[];
     } = $props();
+
+    // A region is offered while it has an active parish to choose.
+    const choosable = $derived(
+        regions.filter((region) =>
+            parishes.some(
+                (parish) => parish.region === region.id && parish.active,
+            ),
+        ),
+    );
 
     let grants = $state(editable([]));
     $effect.pre(() => {
@@ -117,19 +131,39 @@
                             <option value="all">
                                 {t('admin.accounts.scope.all')}
                             </option>
-                            <option value="parishes" disabled={parishes.length === 0}>
+                            <option
+                                value="parishes"
+                                disabled={!parishes.some((parish) => parish.active)}
+                            >
                                 {t('admin.accounts.scope.parishes')}
                             </option>
                         </select>
                     </div>
                     {#if grant.scope === 'parishes'}
+                        {#if choosable.length > 0}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm text-muted-foreground">
+                                    {t('admin.accounts.choose_region')}
+                                </span>
+                                {#each choosable as region (region.id)}
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onclick={() =>
+                                            chooseRegion(grant, parishes, region.id)}
+                                    >
+                                        {region.name}
+                                    </Button>
+                                {/each}
+                            </div>
+                        {/if}
                         <fieldset class="flex flex-wrap gap-4">
                             <legend class="sr-only">
                                 {t('admin.accounts.parishes_for', {
                                     permission: t(`permission.${grant.key}`),
                                 })}
                             </legend>
-                            {#each parishes as parish (parish.id)}
+                            {#each offered(parishes, grant) as parish (parish.id)}
                                 <Label
                                     for={`parish-${grant.key}-${parish.id}`}
                                     class="flex items-center gap-2"
@@ -142,7 +176,13 @@
                                                 toggleParish(grant, parish.id, on)
                                         }
                                     />
-                                    <span>{parish.name}</span>
+                                    <span>
+                                        {parish.active
+                                            ? parish.name
+                                            : t('admin.parishes.deactivated_name', {
+                                                  name: parish.name,
+                                              })}
+                                    </span>
                                 </Label>
                             {/each}
                         </fieldset>

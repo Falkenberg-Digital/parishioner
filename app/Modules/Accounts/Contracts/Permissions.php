@@ -24,11 +24,12 @@ interface Permissions
     public function grantsOf(int $account): array;
 
     /**
-     * Replaces every grant of the account. Parishes that do not exist are refused.
+     * Replaces every grant of the account. Parishes that do not exist are refused, and so is a
+     * deactivated parish that the grant did not name before (ADR-0039 item 6).
      *
      * @param  list<Grant>  $grants
      *
-     * @throws \InvalidArgumentException when a grant names a parish that does not exist
+     * @throws \InvalidArgumentException when a grant names a parish that does not exist or adds a deactivated one
      */
     public function replace(int $account, array $grants): void;
 }

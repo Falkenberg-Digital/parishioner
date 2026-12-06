@@ -53,3 +53,37 @@ export function toggleParish(
         ? [...new Set([...grant.parishes, parish])].sort((a, b) => a - b)
         : grant.parishes.filter((id) => id !== parish);
 }
+
+/** A parish as the grant form shows it, with its region if any (ADR-0039). */
+export type ParishChoice = {
+    id: number;
+    name: string;
+    active: boolean;
+    region: number | null;
+};
+
+/**
+ * The parishes a grant offers: the active ones, and a deactivated one only while the grant names it
+ * (ADR-0039 item 6).
+ */
+export function offered(
+    parishes: readonly ParishChoice[],
+    grant: EditableGrant,
+): ParishChoice[] {
+    return parishes.filter(
+        (parish) => parish.active || grant.parishes.includes(parish.id),
+    );
+}
+
+/** Choosing a region chooses its active parishes; nothing remembers the region (ADR-0039 item 3). */
+export function chooseRegion(
+    grant: EditableGrant,
+    parishes: readonly ParishChoice[],
+    region: number,
+): void {
+    for (const parish of parishes) {
+        if (parish.region === region && parish.active) {
+            toggleParish(grant, parish.id, true);
+        }
+    }
+}

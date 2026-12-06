@@ -11,6 +11,12 @@
         "date": "2026-12-06",
         "source": "4e6845c01f55805a"
     },
+    "admin.accounts.choose_region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3a43e87d3c651aba"
+    },
     "admin.accounts.deactivate": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -509,6 +515,180 @@
         "date": "2026-12-06",
         "source": "40b2fd9b365e8e8c"
     },
+    "admin.parishes.add": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "0363b0e0582f118c"
+    },
+    "admin.parishes.add_region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "68ec851d89c5c98c"
+    },
+    "admin.parishes.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3f5b73b47d055fb0"
+    },
+    "admin.parishes.deactivate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "fb1e6fa55327160e"
+    },
+    "admin.parishes.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "4840a57222fc401c"
+    },
+    "admin.parishes.deactivated_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "55848948d1142789"
+    },
+    "admin.parishes.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "65442449069dbc78"
+    },
+    "admin.parishes.down": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b86d11af79188e58"
+    },
+    "admin.parishes.move_down": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "587089c535651751"
+    },
+    "admin.parishes.move_up": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "75d2d0a220d45a8c"
+    },
+    "admin.parishes.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "admin.parishes.no_region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f7d428342600eef2"
+    },
+    "admin.parishes.parishes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5ac0d8f75846e277"
+    },
+    "admin.parishes.problem.invalid_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d4bfb8d292ec7258"
+    },
+    "admin.parishes.problem.invalid_short_code": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9ed22f4926f8efd8"
+    },
+    "admin.parishes.problem.last_active_parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "cf7d808ab7ea81d3"
+    },
+    "admin.parishes.problem.region_name_taken": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b167d8b274dc2ebc"
+    },
+    "admin.parishes.problem.short_code_taken": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3116aa8a18ffb19c"
+    },
+    "admin.parishes.problem.unknown_region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "912ffb098cb8f20e"
+    },
+    "admin.parishes.reactivate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "2dc7478fbd4239bc"
+    },
+    "admin.parishes.region": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d3a008ef1335692d"
+    },
+    "admin.parishes.region_added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "9a4bee552f778f51"
+    },
+    "admin.parishes.regions": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "610c65d84510bef5"
+    },
+    "admin.parishes.regions_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "ac0a366723e7a778"
+    },
+    "admin.parishes.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "fca046ccd586c67f"
+    },
+    "admin.parishes.short_code": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "42979e1839642761"
+    },
+    "admin.parishes.short_code_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "da0a00cec1eb3bdf"
+    },
+    "admin.parishes.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "b0d885713ae47afe"
+    },
+    "admin.parishes.up": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "55490a4bf3a8e8cb"
+    },
     "admin.settings.date_order": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -748,6 +928,66 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "a6db8ce3d46cc5f7"
+    },
+    "audit.action.parishes.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e03e0dd155c5d163"
+    },
+    "audit.action.parishes.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "c9035849fb7770a1"
+    },
+    "audit.action.parishes.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "d5bfb25346c168a0"
+    },
+    "audit.action.parishes.moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "e420f3eb71862020"
+    },
+    "audit.action.parishes.reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f2491cb43f41cf26"
+    },
+    "audit.action.regions.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "3f803e2cd5cbc962"
+    },
+    "audit.action.regions.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "1a69314bf3d9cdce"
+    },
+    "audit.action.regions.moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "f4978a0be22aa032"
+    },
+    "audit.action.regions.reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "8eab4f3134ba3e60"
+    },
+    "audit.action.regions.renamed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "21a19a4af69f4ef4"
     },
     "audit.action.settings.changed": {
         "state": "machine",
@@ -1144,6 +1384,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "3f9abc8733ba366a"
+    },
+    "nav.parishes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-06",
+        "source": "5ac0d8f75846e277"
     },
     "nav.tenant_settings": {
         "state": "machine",
