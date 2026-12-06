@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Adapter\Http\Administration;
 
 use App\Adapters\Http\Administration\AuditController;
+use App\Adapters\Http\Administration\CatalogForms;
 use App\Adapters\Http\Administration\CatalogsController;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Permission;
@@ -27,6 +28,7 @@ use Tests\TestCase;
 
 /** The page of the role and service catalogs (FR-ADM-021, ADR-0049 item 3). */
 #[CoversClass(CatalogsController::class)]
+#[CoversClass(CatalogForms::class)]
 #[CoversClass(AuditController::class)]
 final class CatalogsTest extends TestCase
 {
