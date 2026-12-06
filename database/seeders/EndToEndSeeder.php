@@ -7,10 +7,15 @@ namespace Database\Seeders;
 use App\Modules\Accounts\Contracts\AccessTokens;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BuildingDetails;
+use App\Modules\Scheduling\Contracts\EquipmentDetails;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\RoomDetails;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
@@ -22,17 +27,18 @@ use Illuminate\Support\Facades\DB;
  * One sign-in account per end-to-end journey in every registered tenant, so parallel journeys do
  * not share the sign-in delays of one account; and an administrator, `e2e-admin`, whose second
  * factor is enrolled with a key the end-to-end suite knows (`tests/e2e/totp.ts`) and who holds one
- * access token. Tenant B speaks German for milestone M1. Seeding twice changes nothing.
+ * access token and maintains the resource catalog, which holds one of each kind of resource.
+ * Tenant B speaks German for milestone M1. Seeding twice changes nothing.
  */
 final class EndToEndSeeder extends Seeder
 {
     /** A development value in base32, shared with `tests/e2e/totp.ts`; never used outside the end-to-end suite. */
     public const string TOTP_KEY = 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5CQ';
 
-    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings): void
+    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources): void
     {
         foreach ($registry->all() as $tenant) {
-            $tenancy->run($tenant, static function () use ($tenant, $people, $accounts, $permissions, $tokens, $settings): void {
+            $tenancy->run($tenant, static function () use ($tenant, $people, $accounts, $permissions, $tokens, $settings, $parishes, $resources): void {
                 foreach (['en', 'de_CH', 'fr', 'it', 'en_XA', 'sessions', 'headers', 'dialogs', 'm1'] as $journey) {
                     DatabaseSeeder::account($people, $accounts, 'e2e-'.strtolower(str_replace('_', '-', $journey)), 'E2E', $journey);
                 }
@@ -43,7 +49,7 @@ final class EndToEndSeeder extends Seeder
                     $settings->putMany([RegionalPreferences::ENABLED => 'de']);
                 }
                 $admin = DatabaseSeeder::account($people, $accounts, 'e2e-admin', 'E2E', 'Administrator');
-                $permissions->replace($admin, [new Grant(Permission::AdministerTenant)]);
+                $permissions->replace($admin, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources)]);
                 DB::table('accounts')->where('id', $admin)->whereNull('two_factor_confirmed_at')->update([
                     'two_factor_secret' => encrypt(self::TOTP_KEY),
                     'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),
@@ -53,7 +59,31 @@ final class EndToEndSeeder extends Seeder
                 if ($tokens->of($admin) === []) {
                     $tokens->issue($admin, TokenKind::Feed, 'list:e2e', 'E2E calendar');
                 }
+                self::resources($parishes, $resources);
             });
+        }
+    }
+
+    /** One parish, building, room group, two rooms, a piece of equipment and a coupling, so the catalog page shows every form. */
+    private static function resources(Parishes $parishes, ResourceCatalog $resources): void
+    {
+        if ($resources->rooms() !== []) {
+            return;
+        }
+        if ($parishes->all() === []) {
+            $parishes->add('E2E Parish', 'E2E');
+        }
+        $parish = $parishes->all()[0];
+        $building = $resources->addBuilding(new BuildingDetails($parish->id, 'E2E Centre', 'Church Square 1', '#336699'));
+        $group = $resources->addGroup('E2E Rooms');
+        if (! is_int($building) || ! is_int($group)) {
+            return;
+        }
+        $hall = $resources->addRoom(new RoomDetails($building, $group, $parish->shortCode.'-HALL', 'Hall', 1, 1, '#ffcc00', true));
+        $foyer = $resources->addRoom(new RoomDetails($building, $group, $parish->shortCode.'-FOYER', 'Foyer'));
+        if (is_int($hall) && is_int($foyer)) {
+            $resources->addEquipment(new EquipmentDetails('Projector', $hall));
+            $resources->couple($hall, $foyer, 'Shared entrance');
         }
     }
 }

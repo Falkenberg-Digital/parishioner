@@ -6,6 +6,7 @@ namespace Tests\Unit\Platform;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Localisation\AccountLanguages;
 use App\Platform\Localisation\LocaleNegotiator;
 use App\Platform\Localisation\Messages;
@@ -32,6 +33,7 @@ use Tests\TestCase;
 #[UsesClass(LocaleNegotiator::class)]
 #[UsesClass(RegionalPreferences::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-I18N-001')]
 #[Requirement('NFR-I18N-002')]
 #[Requirement('NFR-I18N-003')]

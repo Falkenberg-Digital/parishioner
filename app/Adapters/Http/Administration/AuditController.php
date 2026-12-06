@@ -8,6 +8,7 @@ use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
@@ -27,7 +28,7 @@ final readonly class AuditController
 
     public const int LAST_PAGE = 10_000;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes) {}
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources) {}
 
     public function index(Request $request): Response
     {
@@ -58,6 +59,7 @@ final readonly class AuditController
         foreach ($this->parishes->regions() as $region) {
             $names['region'][$region->id] = $region->name;
         }
+        $names += $this->resourceNames();
 
         return Inertia::render('admin/Audit', [
             'records' => array_map(fn (AuditRecord $record): array => [
@@ -86,11 +88,39 @@ final readonly class AuditController
     }
 
     /**
-     * An account by its username, a person, parish or region by its name; an account that was
-     * deleted by its number (ADR-0037 item 5).
+     * The names of the resource catalog's records as the audit trail shows them (ADR-0047 item 11):
+     * a room by its short code, a coupling by its two rooms.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function resourceNames(): array
+    {
+        $names = ['building' => [], 'group' => [], 'room' => [], 'equipment' => [], 'coupling' => []];
+        foreach ($this->resources->buildings() as $building) {
+            $names['building'][$building->id] = $building->name;
+        }
+        foreach ($this->resources->groups() as $group) {
+            $names['group'][$group->id] = $group->name ?? __('resources.equipment_group');
+        }
+        foreach ($this->resources->rooms() as $room) {
+            $names['room'][$room->id] = $room->shortCode;
+        }
+        foreach ($this->resources->equipment() as $piece) {
+            $names['equipment'][$piece->id] = $piece->name;
+        }
+        foreach ($this->resources->couplings() as $coupling) {
+            $names['coupling'][$coupling->id] = ($names['room'][$coupling->blockingRoomId] ?? '?').' → '.($names['room'][$coupling->blockedRoomId] ?? '?');
+        }
+
+        return $names;
+    }
+
+    /**
+     * An account by its username, a person, parish, region or resource by its name; an account
+     * that was deleted by its number (ADR-0037 item 5).
      *
      * @param  array<int, string>  $usernames
-     * @param  array{parish: array<int, string>, region: array<int, string>}  $names
+     * @param  array<string, array<int, string>>  $names
      */
     private function subject(AuditRecord $record, array $usernames, array $names): ?string
     {
@@ -102,8 +132,7 @@ final readonly class AuditController
         return match ($record->subjectType) {
             'account' => $usernames[$id] ?? self::deleted($id),
             'person' => $this->people->displayName($id) ?? $record->subjectId,
-            'parish', 'region' => $names[$record->subjectType][$id] ?? $record->subjectId,
-            default => $record->subjectId,
+            default => $names[$record->subjectType][$id] ?? $record->subjectId,
         };
     }
 

@@ -6,6 +6,7 @@ namespace Tests\Unit\Platform\Http;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Http\SecurityHeaders;
 use App\Platform\PlatformServiceProvider;
 use Illuminate\Foundation\Vite;
@@ -21,6 +22,7 @@ use Tests\TestCase;
 #[Requirement('NFR-SEC-024')]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(SchedulingServiceProvider::class)]
 #[UsesClass(PlatformServiceProvider::class)]
 final class SecurityHeadersTest extends TestCase
 {

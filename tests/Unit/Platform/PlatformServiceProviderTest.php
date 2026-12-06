@@ -6,6 +6,7 @@ namespace Tests\Unit\Platform;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditRetention;
@@ -98,6 +99,7 @@ use Tests\TestCase;
 #[UsesClass(ProvisionDatabaseCommand::class)]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-OPS-011')]
 final class PlatformServiceProviderTest extends TestCase
 {
