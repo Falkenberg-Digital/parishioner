@@ -6,7 +6,7 @@ namespace App\Modules\Accounts\Contracts;
 
 /**
  * The permission set of FR-ADM-006 (ADR-0034 item 1), with maintain resources (ADR-0048 item 1), delete bookings (ADR-0051 item 3)
- * and approval split into rooms and equipment (ADR-0056 item 1). Each key is stable: it is stored with every
+ * approval split into rooms and equipment (ADR-0056 item 1) and the release of rentals (ADR-0057 item 5). Each key is stable: it is stored with every
  * grant and named by routes. A permission added here is granted to nobody (NFR-SEC-011).
  */
 enum Permission: string
@@ -17,6 +17,7 @@ enum Permission: string
     case DeleteBookings = 'bookings.delete';
     case ApproveRooms = 'rooms.approve';
     case ApproveEquipment = 'equipment.approve';
+    case ReleaseRentals = 'rentals.release';
     case MaintainResources = 'resources.maintain';
     case ManageNews = 'news.manage';
     case AdministerTenant = 'tenant.administer';

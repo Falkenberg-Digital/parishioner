@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Scheduling\Contracts;
 
-/** The two catalogs of a tenant that bookings use (FR-ADM-021, ADR-0049). */
+/** The catalogs of a tenant that bookings use (FR-ADM-021, FR-BKG-026, FR-BKG-029, ADR-0049, ADR-0057). */
 enum CatalogKind: string
 {
     case Role = 'role';
     case Service = 'service';
+    case BlockReason = 'block_reason';
+    case RentalStatus = 'rental_status';
 }

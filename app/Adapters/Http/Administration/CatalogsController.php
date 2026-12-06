@@ -20,8 +20,9 @@ use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The tenant's role and service catalogs for holders of administer tenant (FR-ADM-021, ADR-0049):
- * add, rename, reorder, deactivate and reactivate; a service also says what it carries. Every
+ * The tenant's role, service, block reason and rental status catalogs for holders of administer
+ * tenant (FR-ADM-021, FR-BKG-026, FR-BKG-029, ADR-0049, ADR-0057): add, rename, reorder, deactivate
+ * and reactivate; a service also says what it carries. Every
  * change is audited by the Scheduling module.
  */
 final readonly class CatalogsController
@@ -33,6 +34,8 @@ final readonly class CatalogsController
         return Inertia::render('admin/Catalogs', [
             'roles' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::Role)),
             'services' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::Service)),
+            'blockReasons' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::BlockReason)),
+            'rentalStatuses' => array_map(self::entry(...), $this->catalogs->entries(CatalogKind::RentalStatus)),
             'carries' => array_map(static fn (ServiceCarries $carries): string => $carries->value, ServiceCarries::cases()),
             'limits' => ['name' => BookingCatalogs::NAME_LENGTH],
         ]);
@@ -54,6 +57,64 @@ final readonly class CatalogsController
         self::refuse($added instanceof CatalogProblem ? $added : null);
 
         return $this->done('catalogs.added');
+    }
+
+    public function storeBlockReason(Request $request): RedirectResponse
+    {
+        return $this->addEntry($request, CatalogKind::BlockReason);
+    }
+
+    public function updateBlockReason(Request $request, int $blockReason): RedirectResponse
+    {
+        return $this->renameEntry($request, CatalogKind::BlockReason, $blockReason);
+    }
+
+    public function activateBlockReason(Request $request, int $blockReason): RedirectResponse
+    {
+        return $this->activate($request, CatalogKind::BlockReason, $blockReason);
+    }
+
+    public function moveBlockReason(Request $request, int $blockReason): RedirectResponse
+    {
+        return $this->move($request, CatalogKind::BlockReason, $blockReason);
+    }
+
+    public function storeRentalStatus(Request $request): RedirectResponse
+    {
+        return $this->addEntry($request, CatalogKind::RentalStatus);
+    }
+
+    public function updateRentalStatus(Request $request, int $rentalStatus): RedirectResponse
+    {
+        return $this->renameEntry($request, CatalogKind::RentalStatus, $rentalStatus);
+    }
+
+    public function activateRentalStatus(Request $request, int $rentalStatus): RedirectResponse
+    {
+        return $this->activate($request, CatalogKind::RentalStatus, $rentalStatus);
+    }
+
+    public function moveRentalStatus(Request $request, int $rentalStatus): RedirectResponse
+    {
+        return $this->move($request, CatalogKind::RentalStatus, $rentalStatus);
+    }
+
+    /** Adds a block reason or a rental status (ADR-0057 items 3 and 4). */
+    private function addEntry(Request $request, CatalogKind $kind): RedirectResponse
+    {
+        $input = $this->validate($request, ['name' => ['required', 'string']]);
+        $added = $this->catalogs->addEntry($kind, self::text($input['name']));
+        self::refuse($added instanceof CatalogProblem ? $added : null);
+
+        return $this->done('catalogs.added');
+    }
+
+    private function renameEntry(Request $request, CatalogKind $kind, int $entry): RedirectResponse
+    {
+        $input = $this->validate($request, ['name' => ['required', 'string']]);
+        self::refuse($this->found(fn (): ?CatalogProblem => $this->rename($kind, $entry, self::text($input['name']))));
+
+        return $this->done('catalogs.saved');
     }
 
     public function updateRole(Request $request, int $role): RedirectResponse
@@ -130,11 +191,7 @@ final readonly class CatalogsController
     private function activate(Request $request, CatalogKind $kind, int $id): RedirectResponse
     {
         $active = $this->validate($request, ['active' => ['required', 'boolean']])['active'];
-        $this->found(function () use ($kind, $id, $active): null {
-            $this->catalogs->setActive($kind, $id, (bool) $active);
-
-            return null;
-        });
+        self::refuse($this->found(fn (): ?CatalogProblem => $this->catalogs->setActive($kind, $id, (bool) $active)));
 
         return $this->done('catalogs.saved');
     }
@@ -180,11 +237,11 @@ final readonly class CatalogsController
         }
     }
 
-    /** Turns a refusal into a validation error on the name (NFR-SEC-026 criterion 3). */
+    /** Turns a refusal into a validation error on the name, or on the state (NFR-SEC-026 criterion 3). */
     private static function refuse(?CatalogProblem $problem): void
     {
         if ($problem !== null) {
-            throw ValidationException::withMessages(['name' => __($problem->message())]);
+            throw ValidationException::withMessages([$problem === CatalogProblem::Needed ? 'active' : 'name' => __($problem->message())]);
         }
     }
 

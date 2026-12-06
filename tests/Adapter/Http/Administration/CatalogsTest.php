@@ -110,6 +110,35 @@ final class CatalogsTest extends TestCase
         self::assertSame($apero->id, $this->entry(CatalogKind::Service, 3)->id);
     }
 
+    #[Requirement('FR-BKG-026')]
+    #[Requirement('FR-BKG-029')]
+    public function test_an_administrator_maintains_block_reasons_and_rental_statuses_and_keeps_released_for_invoicing(): void
+    {
+        $this->actingAs($this->account([new Grant(Permission::MaintainResources)], 'facilities'));
+        $this->post(route('admin.block-reasons.store'), ['name' => 'Schimmel'])->assertForbidden();
+
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+        $this->get(route('admin.catalogs.index'))->assertInertia(fn (Assert $page) => $page
+            ->has('blockReasons', 4)
+            ->where('blockReasons.0.name', __('catalogs.default.block_reason.renovation'))
+            ->has('rentalStatuses', 4)
+            ->where('rentalStatuses.2.name', __('catalogs.default.rental_status.released_for_invoicing')));
+
+        $this->post(route('admin.block-reasons.store'), ['name' => 'Schimmel'])->assertRedirect(route('admin.catalogs.index'))->assertInertiaFlash('toast.message', __('catalogs.added'));
+        $mould = $this->entry(CatalogKind::BlockReason, 4);
+        $this->patch(route('admin.block-reasons.update', $mould->id), ['name' => 'Schimmelbefall'])->assertRedirect(route('admin.catalogs.index'));
+        $this->post(route('admin.block-reasons.move', $mould->id), ['step' => -1])->assertRedirect(route('admin.catalogs.index'));
+        $this->put(route('admin.block-reasons.activate', $mould->id), ['active' => false])->assertRedirect(route('admin.catalogs.index'));
+        self::assertSame(['Schimmelbefall', false], [$this->entry(CatalogKind::BlockReason, 3)->name, $this->entry(CatalogKind::BlockReason, 3)->active]);
+
+        $released = $this->entry(CatalogKind::RentalStatus, 2);
+        $this->put(route('admin.rental-statuses.activate', $released->id), ['active' => false])->assertSessionHasErrors(['active' => __('catalogs.problem.needed')]);
+        self::assertTrue($this->entry(CatalogKind::RentalStatus, 2)->active);
+        $this->patch(route('admin.rental-statuses.update', $mould->id), ['name' => 'Anzahlung'])->assertNotFound();
+        $this->post(route('admin.rental-statuses.store'), ['name' => 'Anzahlung'])->assertRedirect(route('admin.catalogs.index'));
+        self::assertSame('Anzahlung', $this->entry(CatalogKind::RentalStatus, 4)->name);
+    }
+
     #[Requirement('FR-ADM-021')]
     public function test_a_default_sent_back_with_its_shown_name_keeps_its_language(): void
     {

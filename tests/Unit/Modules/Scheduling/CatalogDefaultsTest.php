@@ -59,7 +59,7 @@ final class CatalogDefaultsTest extends TestCase
 
     public function test_every_problem_names_its_text(): void
     {
-        self::assertSame(['catalogs.problem.invalid_name', 'catalogs.problem.name_taken'], array_map(static fn (CatalogProblem $problem): string => $problem->message(), CatalogProblem::cases()));
+        self::assertSame(['catalogs.problem.invalid_name', 'catalogs.problem.name_taken', 'catalogs.problem.needed'], array_map(static fn (CatalogProblem $problem): string => $problem->message(), CatalogProblem::cases()));
     }
 
     /** @return iterable<string, array{CatalogEntry, ?string}> */

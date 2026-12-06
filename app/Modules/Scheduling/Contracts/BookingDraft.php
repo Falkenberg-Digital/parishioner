@@ -8,7 +8,8 @@ namespace App\Modules\Scheduling\Contracts;
  * A booking as a form or an interface sends it, before it is checked (ADR-0050 items 4 to 6).
  * Times are wall times of the tenant's time zone as `Y-m-d H:i`; a duration in minutes may stand in
  * for the end. The fields of other kinds are ignored: contributors, roles and services belong to
- * events, the publication flags to events and rentals (ADR-0052).
+ * events, the publication flags to events and rentals (ADR-0052). A rental status and a block reason are
+ * entries of their catalogs, and the renter of a rental a person of the directory (ADR-0057).
  */
 final readonly class BookingDraft
 {
@@ -34,10 +35,10 @@ final readonly class BookingDraft
         public ?EventStatus $status = null,
         public ?int $organizer = null,
         public bool $contactInternalOnly = false,
-        public ?RentalStatus $rentalStatus = null,
+        public ?int $rentalStatus = null,
         public string $externalPartyName = '',
         public string $externalPartyContact = '',
-        public ?BlockReason $blockReason = null,
+        public ?int $blockReason = null,
         public string $blockNote = '',
         public array $parishes = [],
         public array $rooms = [],
@@ -49,5 +50,6 @@ final readonly class BookingDraft
         public bool $publishLocalPress = false,
         public bool $publishNoticeBoard = false,
         public array $confirmed = [],
+        public ?int $renter = null,
     ) {}
 }

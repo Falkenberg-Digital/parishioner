@@ -6,12 +6,12 @@ namespace App\Modules\Scheduling\Infrastructure;
 
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\AvailabilityQuery;
-use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Domain\BookingRules;
+use App\Modules\Scheduling\Domain\CatalogDefaults;
 use App\Modules\Scheduling\Domain\Conflicts;
 use App\Platform\Localisation\Regional;
 use DateTimeImmutable;
@@ -37,7 +37,7 @@ final readonly class AvailabilityTable implements Availability
 
     public function obstacles(AvailabilityQuery $query): array
     {
-        if (($query->kind === BookingKind::Event && $query->status === EventStatus::Cancelled) || ($query->rooms === [] && $query->equipment === [])) {
+        if ($query->status === EventStatus::Cancelled || ($query->rooms === [] && $query->equipment === [])) {
             return [];
         }
         $zone = $this->regional->current()->timeZone;
@@ -90,7 +90,7 @@ final readonly class AvailabilityTable implements Availability
 
     /**
      * The bookings near the span that name one of the rooms or pieces of equipment, without
-     * cancelled events, deleted bookings and the booking being edited, in the order of their start.
+     * cancelled events and rentals, deleted bookings and the booking being edited, in the order of their start.
      *
      * @param  list<int>  $rooms
      * @param  list<int>  $equipment
@@ -101,6 +101,7 @@ final readonly class AvailabilityTable implements Availability
         $rows = $this->db()->table('bookings')
             ->whereNull('deleted_at')
             ->where(static fn (Builder $query): Builder => $query->whereNull('status')->orWhere('status', '!=', EventStatus::Cancelled->value))
+            ->where(static fn (Builder $query): Builder => $query->whereNull('rental_status_id')->orWhereNotIn('rental_status_id', static fn (Builder $cancelled): Builder => $cancelled->select('id')->from('rental_statuses')->where('default_key', CatalogDefaults::CANCELLED)))
             ->when($excluding !== null, static fn (Builder $query): Builder => $query->where('id', '!=', $excluding))
             ->where('starts_at', '<', self::utc($until))
             ->where('ends_at', '>', self::utc($from))

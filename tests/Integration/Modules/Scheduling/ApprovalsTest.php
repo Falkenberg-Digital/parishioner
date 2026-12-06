@@ -42,6 +42,7 @@ use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -59,6 +60,7 @@ use Tests\TestCase;
 #[UsesClass(ApprovalRules::class)]
 final class ApprovalsTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private Bookings $bookings;
@@ -122,7 +124,7 @@ final class ApprovalsTest extends TestCase
         self::assertIsInt($beamer);
         [$this->saal, $this->foyer, $this->kirche, $this->beamer] = [$saal, $foyer, $kirche, $beamer];
         $this->editor = AccountFactory::new()->create()->id;
-        $this->permissions->replace($this->editor, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+        $this->permissions->replace($this->editor, [new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings), new Grant(Permission::MaintainResources)]);
         $this->approver = AccountFactory::new()->create()->id;
         $this->permissions->replace($this->approver, [new Grant(Permission::ApproveRooms, [$martin]), new Grant(Permission::ApproveEquipment)]);
     }
@@ -192,7 +194,7 @@ final class ApprovalsTest extends TestCase
             'title' => 'Renovation',
             'start' => '2027-01-10 08:00',
             'end' => '2027-01-12 18:00',
-            'blockReason' => BlockReason::Renovation,
+            'blockReason' => $this->catalogId(BlockReason::Renovation),
             'rooms' => [$this->saal],
             'equipment' => [$this->beamer],
         ]));

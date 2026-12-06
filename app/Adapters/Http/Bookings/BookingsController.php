@@ -14,7 +14,6 @@ use App\Modules\People\Contracts\PersonName;
 use App\Modules\Scheduling\Contracts\ApprovalGroup;
 use App\Modules\Scheduling\Contracts\ApprovalRecord;
 use App\Modules\Scheduling\Contracts\Approvals;
-use App\Modules\Scheduling\Contracts\BlockReason;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAccess;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
@@ -33,7 +32,6 @@ use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\Obstacle;
-use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
@@ -84,7 +82,7 @@ final readonly class BookingsController
                 'start' => $booking->startsAt->getTimestamp(),
                 'end' => $booking->endsAt->getTimestamp(),
                 'status' => $booking->status?->value,
-                'rentalStatus' => $booking->rentalStatus?->value,
+                'rentalStatus' => $this->rentalStatus($booking->rentalStatus),
                 'parishes' => array_map(fn (int $id): string => $this->parishCodes()[$id] ?? '', $booking->parishes),
                 'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $booking->rooms),
                 'roomApproval' => $booking->roomApproval->value,
@@ -100,7 +98,7 @@ final readonly class BookingsController
             throw new AccessDeniedHttpException;
         }
 
-        return Inertia::render('bookings/BookingForm', ['booking' => null] + $this->choices(null));
+        return Inertia::render('bookings/BookingForm', ['booking' => null] + $this->choices(null, self::account($request)));
     }
 
     public function store(Request $request): RedirectResponse
@@ -110,9 +108,17 @@ final readonly class BookingsController
             throw new AccessDeniedHttpException;
         }
         $kind = Validator::make($request->all(), ['kind' => ['required', Rule::enum(BookingKind::class)]])->validate()['kind'];
-        $id = $this->bookings->create($this->draft($request, BookingKind::from(self::text($kind))), $account);
+        $draft = $this->draft($request, BookingKind::from(self::text($kind)));
+        $id = $this->bookings->create($draft, $account);
         if ($id instanceof BookingProblems) {
             $this->refuse($id);
+        }
+        $targets = count($draft->rooms) + count($draft->equipment);
+        if ($draft->kind === BookingKind::BlockedPeriod && $targets > 1) {
+            // One blocked period per target (ADR-0057 item 2).
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.blocked_created', ['count' => (string) $targets])]);
+
+            return to_route('bookings.index');
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.created')]);
 
@@ -146,10 +152,11 @@ final readonly class BookingsController
                 'status' => $record->status?->value,
                 'organizer' => $organizer,
                 'contactInternalOnly' => $record->contactInternalOnly,
-                'rentalStatus' => $record->rentalStatus?->value,
+                'rentalStatus' => $this->rentalStatus($record->rentalStatus),
+                'renter' => $record->renter === null ? null : $this->people->displayName($record->renter),
                 'externalPartyName' => $record->externalPartyName,
                 'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
-                'blockReason' => $record->blockReason?->value,
+                'blockReason' => $record->blockReason === null ? null : self::entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
                 'blockNote' => $record->blockNote,
                 'parishes' => array_map(fn (int $id): string => $this->parishNames()[$id] ?? '', $record->parishes),
                 'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $record->rooms),
@@ -254,10 +261,11 @@ final readonly class BookingsController
                 'status' => $record->status?->value,
                 'organizer' => $record->organizer,
                 'contact_internal_only' => $record->contactInternalOnly,
-                'rental_status' => $record->rentalStatus?->value,
+                'rental_status' => $record->rentalStatus,
+                'renter' => $record->renter,
                 'external_party_name' => $record->externalPartyName ?? '',
                 'external_party_contact' => $record->externalPartyContact ?? '',
-                'block_reason' => $record->blockReason?->value,
+                'block_reason' => $record->blockReason,
                 'block_note' => $record->blockNote ?? '',
                 'parishes' => $record->parishes,
                 'rooms' => $record->rooms,
@@ -269,7 +277,7 @@ final readonly class BookingsController
                 'publish_local_press' => $record->publishLocalPress,
                 'publish_notice_board' => $record->publishNoticeBoard,
             ],
-        ] + $this->choices($record));
+        ] + $this->choices($record, $account));
     }
 
     public function update(Request $request, int $booking): RedirectResponse
@@ -330,10 +338,11 @@ final readonly class BookingsController
             'status' => ['nullable', Rule::enum(EventStatus::class)],
             'organizer' => ['nullable', 'integer'],
             'contact_internal_only' => ['nullable', 'boolean'],
-            'rental_status' => ['nullable', Rule::enum(RentalStatus::class)],
+            'rental_status' => ['nullable', 'integer'],
+            'renter' => ['nullable', 'integer'],
             'external_party_name' => ['nullable', 'string'],
             'external_party_contact' => ['nullable', 'string'],
-            'block_reason' => ['nullable', Rule::enum(BlockReason::class)],
+            'block_reason' => ['nullable', 'integer'],
             'block_note' => ['nullable', 'string'],
             'parishes' => ['nullable', 'array'],
             'parishes.*' => ['integer'],
@@ -371,10 +380,10 @@ final readonly class BookingsController
             EventStatus::tryFrom(self::text($input['status'] ?? null)),
             self::number($input['organizer'] ?? null),
             (bool) ($input['contact_internal_only'] ?? false),
-            RentalStatus::tryFrom(self::text($input['rental_status'] ?? null)),
+            self::number($input['rental_status'] ?? null),
             self::text($input['external_party_name'] ?? null),
             self::text($input['external_party_contact'] ?? null),
-            BlockReason::tryFrom(self::text($input['block_reason'] ?? null)),
+            self::number($input['block_reason'] ?? null),
             self::text($input['block_note'] ?? null),
             self::numbers($input['parishes'] ?? []),
             self::numbers($input['rooms'] ?? []),
@@ -386,6 +395,7 @@ final readonly class BookingsController
             (bool) ($input['publish_local_press'] ?? false),
             (bool) ($input['publish_notice_board'] ?? false),
             array_values(array_filter(is_array($input['confirmed'] ?? null) ? $input['confirmed'] : [], is_string(...))),
+            self::number($input['renter'] ?? null),
         );
     }
 
@@ -395,7 +405,7 @@ final readonly class BookingsController
      *
      * @return array<string, mixed>
      */
-    private function choices(?Booking $booking): array
+    private function choices(?Booking $booking, int $account): array
     {
         return [
             'parishes' => array_values(array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name], array_filter($this->parishes->all(), static fn (ParishSummary $parish): bool => $parish->active || in_array($parish->id, $booking->parishes ?? [], true)))),
@@ -404,10 +414,10 @@ final readonly class BookingsController
             'roles' => $this->offered(CatalogKind::Role, $booking->roles ?? []),
             'services' => $this->offered(CatalogKind::Service, $booking->services ?? []),
             'people' => array_map(static fn (int $id, PersonName $name): array => ['id' => $id, 'name' => $name->display()], array_keys($this->people->everyone()), array_values($this->people->everyone())),
-            'kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, BookingKind::cases()),
+            'kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, $booking === null ? $this->bookings->creatableKinds($account) : [$booking->kind]),
             'statuses' => array_map(static fn (EventStatus $status): string => $status->value, EventStatus::cases()),
-            'rentalStatuses' => array_map(static fn (RentalStatus $status): string => $status->value, RentalStatus::cases()),
-            'blockReasons' => array_map(static fn (BlockReason $reason): string => $reason->value, BlockReason::cases()),
+            'rentalStatuses' => $this->offeredEntries(CatalogKind::RentalStatus, $booking?->rentalStatus),
+            'blockReasons' => $this->offeredEntries(CatalogKind::BlockReason, $booking?->blockReason),
             'limits' => [
                 'title' => Bookings::TITLE_LENGTH,
                 'shortTitle' => Bookings::SHORT_TITLE_LENGTH,
@@ -458,6 +468,34 @@ final readonly class BookingsController
             static fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => self::entryName($entry), 'key' => $entry->key],
             array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || in_array($entry->id, $holds, true)),
         ));
+    }
+
+    /**
+     * The active block reasons or rental statuses and the one the booking holds (ADR-0057).
+     *
+     * @return list<array{id: int, name: string, key: ?string}>
+     */
+    private function offeredEntries(CatalogKind $kind, ?int $held): array
+    {
+        return array_values(array_map(
+            static fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => self::entryName($entry), 'key' => $entry->key],
+            array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || $entry->id === $held),
+        ));
+    }
+
+    /**
+     * A rental status by its shipped key and its name, as the pages show it.
+     *
+     * @return array{key: ?string, name: string}|null
+     */
+    private function rentalStatus(?int $id): ?array
+    {
+        if ($id === null) {
+            return null;
+        }
+        $entry = $this->entries(CatalogKind::RentalStatus)[$id] ?? null;
+
+        return ['key' => $entry?->key, 'name' => self::entryName($entry)];
     }
 
     /** @return array<int, CatalogEntry> */

@@ -1,10 +1,16 @@
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
-/** The state of a booking as a label key and a tone: an event's status, a rental's status, or none. */
-export function bookingState(booking: {
-    status: string | null;
-    rentalStatus: string | null;
-}): { label: string; tone: Tone } | null {
+/** A rental status as the server sends it: its shipped key, if it has one, and its name. */
+export type RentalStatus = { key: string | null; name: string };
+
+/**
+ * The state of a booking as text and a tone: an event's status, a rental's status by its name (a
+ * catalog of the tenant, ADR-0057), or none.
+ */
+export function bookingState(
+    booking: { status: string | null; rentalStatus: RentalStatus | null },
+    translate: (key: string) => string,
+): { text: string; tone: Tone } | null {
     if (booking.status !== null) {
         const tones: Record<string, Tone> = {
             planned: 'info',
@@ -13,7 +19,7 @@ export function bookingState(booking: {
         };
 
         return {
-            label: `bookings.status.${booking.status}`,
+            text: translate(`bookings.status.${booking.status}`),
             tone: tones[booking.status] ?? 'neutral',
         };
     }
@@ -22,11 +28,12 @@ export function bookingState(booking: {
             requested: 'info',
             confirmed: 'success',
             released_for_invoicing: 'neutral',
+            cancelled: 'neutral',
         };
 
         return {
-            label: `bookings.rental_status.${booking.rentalStatus}`,
-            tone: tones[booking.rentalStatus] ?? 'neutral',
+            text: booking.rentalStatus.name,
+            tone: tones[booking.rentalStatus.key ?? ''] ?? 'info',
         };
     }
 

@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
@@ -52,6 +53,7 @@ use Tests\TestCase;
 #[UsesClass(BookingRights::class)]
 final class BookingTableTest extends TestCase
 {
+    use CatalogIds;
     use TenantDatabases;
 
     private Bookings $bookings;
@@ -284,25 +286,25 @@ final class BookingTableTest extends TestCase
     #[Requirement('FR-EVT-008')]
     public function test_a_rental_and_a_blocked_period_carry_their_own_fields_and_keep_their_kind(): void
     {
-        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::MaintainResources)]);
         self::assertSame(
-            ['rental_status' => BookingProblem::Required, 'parishes' => BookingProblem::Required],
+            ['rental_status' => BookingProblem::Required, 'renter' => BookingProblem::Required, 'parishes' => BookingProblem::Required],
             $this->problems($this->bookings->create(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-19 10:00', '2026-12-19 14:00'), $account)),
         );
-        $rental = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-19 10:00', '2026-12-19 14:00', status: EventStatus::Planned, organizer: $this->anna, rentalStatus: RentalStatus::Requested, externalPartyName: 'Familie Huber', externalPartyContact: "Tel. 056 000 00 00\n", parishes: [$this->martin], rooms: [$this->saal]), $account);
-        self::assertSame([null, null, RentalStatus::Requested, 'Familie Huber', 'Tel. 056 000 00 00'], [$rental->status, $rental->organizer, $rental->rentalStatus, $rental->externalPartyName, $rental->externalPartyContact]);
+        $rental = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-19 10:00', '2026-12-19 14:00', status: EventStatus::Planned, organizer: $this->anna, rentalStatus: $this->catalogId(RentalStatus::Requested), externalPartyName: 'Familie Huber', externalPartyContact: "Tel. 056 000 00 00\n", parishes: [$this->martin], rooms: [$this->saal]), $account);
+        self::assertSame([null, null, $this->catalogId(RentalStatus::Requested), 'Familie Huber', 'Tel. 056 000 00 00'], [$rental->status, $rental->organizer, $rental->rentalStatus, $rental->externalPartyName, $rental->externalPartyContact]);
 
         self::assertSame(
             ['block_reason' => BookingProblem::Required, 'rooms' => BookingProblem::ResourceRequired],
             $this->problems($this->bookings->create(new BookingDraft(BookingKind::BlockedPeriod, 'Umbau', '2027-01-04 00:00', '2027-01-10 00:00'), $account)),
         );
-        $blocked = $this->created(new BookingDraft(BookingKind::BlockedPeriod, 'Umbau', '2027-01-04 00:00', '2027-01-10 00:00', rentalStatus: RentalStatus::Confirmed, blockReason: BlockReason::Renovation, blockNote: 'Boden', equipment: [$this->beamer]), $account);
-        self::assertSame([BlockReason::Renovation, 'Boden', null, [], [$this->beamer]], [$blocked->blockReason, $blocked->blockNote, $blocked->rentalStatus, $blocked->parishes, $blocked->equipment]);
+        $blocked = $this->created(new BookingDraft(BookingKind::BlockedPeriod, 'Umbau', '2027-01-04 00:00', '2027-01-10 00:00', rentalStatus: $this->catalogId(RentalStatus::Confirmed), blockReason: $this->catalogId(BlockReason::Renovation), blockNote: 'Boden', equipment: [$this->beamer]), $account);
+        self::assertSame([$this->catalogId(BlockReason::Renovation), 'Boden', null, [], [$this->beamer]], [$blocked->blockReason, $blocked->blockNote, $blocked->rentalStatus, $blocked->parishes, $blocked->equipment]);
 
         self::assertSame(['block_reason' => BookingProblem::Required], $this->problems($this->bookings->update($blocked->id, $this->event(['title' => 'Umbau Saal', 'parishes' => []]), $account)), 'The kind stays, so the reason is still required.');
-        self::assertNull($this->bookings->update($blocked->id, $this->event(['title' => 'Umbau Saal', 'parishes' => [], 'blockReason' => BlockReason::Other]), $account));
+        self::assertNull($this->bookings->update($blocked->id, $this->event(['title' => 'Umbau Saal', 'parishes' => [], 'blockReason' => $this->catalogId(BlockReason::Other)]), $account));
         $updated = $this->bookings->find($blocked->id);
-        self::assertSame([BookingKind::BlockedPeriod, 'Umbau Saal', null, null, BlockReason::Other], [$updated?->kind, $updated?->title, $updated?->status, $updated?->organizer, $updated?->blockReason], 'The event fields are ignored.');
+        self::assertSame([BookingKind::BlockedPeriod, 'Umbau Saal', null, null, $this->catalogId(BlockReason::Other)], [$updated?->kind, $updated?->title, $updated?->status, $updated?->organizer, $updated?->blockReason], 'The event fields are ignored.');
     }
 
     #[Requirement('FR-EVT-024')]
@@ -342,7 +344,7 @@ final class BookingTableTest extends TestCase
     {
         $creator = $this->creator();
         $booking = $this->created($this->event(), $creator);
-        $rental = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-19 10:00', '2026-12-19 14:00', rentalStatus: RentalStatus::Requested, parishes: [$this->martin]), $creator);
+        $rental = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-19 10:00', '2026-12-19 14:00', rentalStatus: $this->catalogId(RentalStatus::Requested), externalPartyName: 'Familie Huber', parishes: [$this->martin]), $creator);
 
         $organizer = $this->account([new Grant(Permission::EditOwnBookings, [$this->martin])], $this->anna);
         $beat = $this->app->make(People::class)->register('Beat', 'Huber', null);
@@ -385,7 +387,7 @@ final class BookingTableTest extends TestCase
 
         self::assertIsInt($this->bookings->create($this->event(), $martinOnly));
         self::assertSame(['parishes' => BookingProblem::NotPermitted], $this->problems($this->bookings->create($this->event(['parishes' => [$this->martin, $this->baden]]), $martinOnly)));
-        self::assertSame(['parishes' => BookingProblem::NotPermitted], $this->problems($this->bookings->create(new BookingDraft(BookingKind::BlockedPeriod, 'Umbau', '2027-01-04 00:00', '2027-01-10 00:00', blockReason: BlockReason::Repair, rooms: [$this->saal]), $martinOnly)), 'A booking of no parish needs the whole tenant.');
+        self::assertSame(['kind' => BookingProblem::NotPermitted], $this->problems($this->bookings->create(new BookingDraft(BookingKind::BlockedPeriod, 'Umbau', '2027-01-04 00:00', '2027-01-10 00:00', blockReason: $this->catalogId(BlockReason::Repair), rooms: [$this->saal]), $martinOnly)), 'A blocked period needs the permission to maintain resources.');
         self::assertTrue($this->bookings->mayCreate($martinOnly));
         self::assertTrue($this->bookings->mayCreate($this->creator()));
         self::assertFalse($this->bookings->mayCreate($nobody));
@@ -440,10 +442,10 @@ final class BookingTableTest extends TestCase
     #[Requirement('FR-EVT-001')]
     public function test_every_kind_comes_in_one_list_by_start(): void
     {
-        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::MaintainResources)]);
         $late = $this->created($this->event(['start' => '2026-12-24 22:00', 'end' => '2026-12-25 01:00']), $account);
-        $early = $this->created(new BookingDraft(BookingKind::BlockedPeriod, 'Reinigung', '2026-12-01 08:00', '2026-12-01 12:00', blockReason: BlockReason::Cleaning, rooms: [$this->saal]), $account);
-        $same = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-24 22:00', '2026-12-24 23:00', rentalStatus: RentalStatus::Confirmed, parishes: [$this->baden]), $account);
+        $early = $this->created(new BookingDraft(BookingKind::BlockedPeriod, 'Reinigung', '2026-12-01 08:00', '2026-12-01 12:00', blockReason: $this->catalogId(BlockReason::Cleaning), rooms: [$this->saal]), $account);
+        $same = $this->created(new BookingDraft(BookingKind::Rental, 'Geburtstag', '2026-12-24 22:00', '2026-12-24 23:00', rentalStatus: $this->catalogId(RentalStatus::Confirmed), externalPartyName: 'Familie Huber', parishes: [$this->baden]), $account);
 
         self::assertSame(
             [[$early->id, 'blocked_period'], [$late->id, 'event'], [$same->id, 'rental']],

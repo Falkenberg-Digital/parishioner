@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-    import { Form } from '@inertiajs/svelte';
+    import { Form, page } from '@inertiajs/svelte';
     import CatalogsController from '@/actions/App/Adapters/Http/Administration/CatalogsController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
@@ -30,20 +30,99 @@
     let {
         roles,
         services,
+        blockReasons,
+        rentalStatuses,
         carries,
         limits,
     }: {
         roles: Entry[];
         services: Entry[];
+        blockReasons: Entry[];
+        rentalStatuses: Entry[];
         carries: string[];
         limits: { name: number };
     } = $props();
 
     const select =
         'h-9 rounded-md border border-input bg-background px-3 text-sm';
+
+    const actions = {
+        'block-reasons': {
+            store: CatalogsController.storeBlockReason,
+            update: CatalogsController.updateBlockReason,
+            activate: CatalogsController.activateBlockReason,
+            move: CatalogsController.moveBlockReason,
+        },
+        'rental-statuses': {
+            store: CatalogsController.storeRentalStatus,
+            update: CatalogsController.updateRentalStatus,
+            activate: CatalogsController.activateRentalStatus,
+            move: CatalogsController.moveRentalStatus,
+        },
+    };
 </script>
 
 <AppHead title={t('catalogs.title')} />
+
+{#snippet catalog(kind: 'block-reasons' | 'rental-statuses', heading: string, add: string, entries: Entry[])}
+    <section class="space-y-4" aria-labelledby={`${kind}-heading`}>
+        <h2 id={`${kind}-heading`} class="text-base font-medium">{heading}</h2>
+        <ul class="divide-y divide-border rounded-lg border border-border">
+            {#each entries as entry, position (entry.id)}
+                <li class="flex flex-wrap items-end gap-3 p-4" data-test={kind}>
+                    <Form
+                        {...actions[kind].update.form(entry.id)}
+                        class="flex flex-wrap items-end gap-3"
+                        options={{ preserveScroll: true }}
+                    >
+                        {#snippet children({ errors, processing })}
+                            <div class="grid gap-1">
+                                <Label for={`${kind}-name-${entry.id}`}>{t('catalogs.name')}</Label>
+                                <Input
+                                    id={`${kind}-name-${entry.id}`}
+                                    name="name"
+                                    value={entry.name}
+                                    required
+                                    maxlength={limits.name}
+                                    autocomplete="off"
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                            <Button type="submit" variant="outline" disabled={processing}>
+                                {t('common.save')}
+                            </Button>
+                        {/snippet}
+                    </Form>
+                    {#if !entry.active}
+                        <StatusBadge label={t('catalogs.deactivated')} tone="neutral" />
+                    {/if}
+                    <EntryControls
+                        name={entry.name}
+                        {position}
+                        count={entries.length}
+                        active={entry.active}
+                        move={actions[kind].move.form(entry.id)}
+                        activate={actions[kind].activate.form(entry.id)}
+                    />
+                </li>
+            {/each}
+        </ul>
+        <Form
+            {...actions[kind].store.form()}
+            class="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
+            resetOnSuccess
+        >
+            {#snippet children({ errors, processing })}
+                <div class="grid gap-1">
+                    <Label for={`new-${kind}-name`}>{add}</Label>
+                    <Input id={`new-${kind}-name`} name="name" required maxlength={limits.name} autocomplete="off" />
+                    <InputError message={errors.name} />
+                </div>
+                <Button type="submit" disabled={processing} data-test={`add-${kind}`}>{add}</Button>
+            {/snippet}
+        </Form>
+    </section>
+{/snippet}
 
 <div class="max-w-4xl space-y-10 p-4">
     <Heading
@@ -221,4 +300,8 @@
         </Form>
         <p class="text-sm text-muted-foreground">{t('catalogs.defaults_hint')}</p>
     </section>
+
+    {@render catalog('block-reasons', t('catalogs.block_reasons'), t('catalogs.add_block_reason'), blockReasons)}
+    {@render catalog('rental-statuses', t('catalogs.rental_statuses'), t('catalogs.add_rental_status'), rentalStatuses)}
+    <InputError message={(page.props.errors as Record<string, string> | undefined)?.active} />
 </div>

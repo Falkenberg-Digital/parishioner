@@ -37,6 +37,7 @@ interface Bookings
     /** The booking, deleted or not; null when there is none. */
     public function find(int $id): ?Booking;
 
+    /** Creates the booking; a blocked period with several targets becomes one per target, and the first is answered (ADR-0057 item 2). */
     public function create(BookingDraft $draft, int $account): int|BookingProblems;
 
     /** Saves a booking of the same kind; the draft's kind is ignored. */
@@ -47,6 +48,14 @@ interface Bookings
 
     public function access(Booking $booking, int $account): BookingAccess;
 
-    /** Whether the account may create a booking in at least one parish. */
+    /** Whether the account may create a booking of some kind. */
     public function mayCreate(int $account): bool;
+
+    /**
+     * The kinds the account may create: events and rentals with the creation of bookings in some
+     * parish, blocked periods with the maintenance of resources (ADR-0057 item 1).
+     *
+     * @return list<BookingKind>
+     */
+    public function creatableKinds(int $account): array;
 }

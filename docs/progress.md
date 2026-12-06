@@ -261,3 +261,16 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   trail. **Approvals** in the navigation lists the bookings waiting for the account, with the
   conflicts that block them; both states are list columns. Notifications follow with step 9, the
   publication gate with phase P5. ADR-0056, which settles OQ-028, is proposed to the owner.
+
+- Blocked periods and rentals (step 7, ADR-0057): blocked periods belong to the holders of
+  **Maintain resources** for the whole tenant; the booking permissions no longer create, change or
+  delete them, and the form offers each account only the kinds it may create. A blocked period
+  targets one room or one piece of equipment; the form accepts several targets and creates one block
+  per target in one transaction, all or none. Block reasons and rental statuses are catalogs of the
+  tenant on the **Catalogs** page, shipped with renovation, cleaning, repair and other, and with
+  requested, confirmed, released for invoicing and cancelled; a deactivated entry stays on the
+  bookings that use it, and released for invoicing cannot be deactivated. A cancelled rental holds
+  nothing. Only holders of the new permission **Release rentals for invoicing** set a rental to that
+  status or take it back, and the release is audited. A rental names its renter, a person of the
+  directory or an external name. List criteria and colours per kind follow with phase P3. ADR-0057,
+  which settles OQ-001, OQ-007, OQ-008 and OQ-020, is proposed to the owner.
