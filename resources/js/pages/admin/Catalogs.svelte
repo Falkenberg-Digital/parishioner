@@ -23,6 +23,7 @@
     } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { SegmentedControl } from '@/components/ui/segmented-control';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
     import { t } from '@/lib/i18n';
@@ -100,14 +101,25 @@
     let editing = $state<{ kind: Kind; entry: Entry | null } | null>(null);
     const config = $derived(editing ? kinds[editing.kind] : null);
 
+    // One catalog at a time (ADR-0066).
+    let tab = $state<Kind>('roles');
+    const lists = $derived({
+        roles,
+        services,
+        'block-reasons': blockReasons,
+        'rental-statuses': rentalStatuses,
+    });
+    const headings: Record<Kind, string> = {
+        roles: 'catalogs.roles',
+        services: 'catalogs.services',
+        'block-reasons': 'catalogs.block_reasons',
+        'rental-statuses': 'catalogs.rental_statuses',
+    };
+    const tabs = $derived((Object.keys(headings) as Kind[]).map((kind) => ({ value: kind, label: t(headings[kind]) })));
+
     // Deactivated entries are hidden unless asked for, and always come last (ADR-0066).
     let showOff = $state(false);
-    const deactivated = $derived(
-        [roles, services, blockReasons, rentalStatuses].reduce(
-            (sum, list) => sum + list.filter((entry) => !entry.active).length,
-            0,
-        ),
-    );
+    const deactivated = $derived(lists[tab].filter((entry) => !entry.active).length);
     const visible = (entries: Entry[]): Entry[] => [
         ...entries.filter((entry) => entry.active),
         ...(showOff ? entries.filter((entry) => !entry.active) : []),
@@ -142,25 +154,38 @@
 
 <AppHead title={t('catalogs.title')} />
 
-{#snippet catalog(kind: Kind, heading: string, entries: Entry[])}
-    <section class="space-y-4" aria-labelledby={`${kind}-heading`}>
-        <div class="flex items-center justify-between gap-3">
-            <h2 id={`${kind}-heading`} class="text-base font-medium">{heading}</h2>
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-test={`add-${kinds[kind].row}`}
-                onclick={() => (editing = { kind, entry: null })}
-            >
-                {t(kinds[kind].add)}
+<div class="max-w-4xl space-y-6 p-4">
+    <Heading level={1} title={t('catalogs.title')} description={t('catalogs.description')} />
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+            label={t('catalogs.title')}
+            options={tabs}
+            bind:value={() => tab, (value) => (tab = value as Kind)}
+        />
+        {#if deactivated > 0 || showOff}
+            <label class="flex items-center gap-2 text-sm">
+                {t('resources.show_deactivated', { count: String(deactivated) })}
+                <Switch bind:checked={showOff} data-test="show-deactivated" />
+            </label>
+        {/if}
+    </div>
+
+    <section class="space-y-3" aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading" class="sr-only">{t(headings[tab])}</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-muted-foreground">
+                {#if tab === 'services'}{t('catalogs.defaults_hint')}{/if}
+            </p>
+            <Button type="button" data-test={`add-${kinds[tab].row}`} onclick={() => (editing = { kind: tab, entry: null })}>
+                {t(kinds[tab].add)}
             </Button>
         </div>
         <ReorderList
-            items={visible(entries)}
+            items={visible(lists[tab])}
             label={(entry) => entry.name}
-            onmove={(entry, steps) => moveEntry(kind, entries, entry, steps)}
-            test={kinds[kind].row}
+            onmove={(entry, steps) => moveEntry(tab, lists[tab], entry, steps)}
+            test={kinds[tab].row}
         >
             {#snippet row(entry)}
                 <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
@@ -175,31 +200,13 @@
                             <StatusBadge label={t('catalogs.deactivated')} tone="neutral" />
                         {/if}
                     </div>
-                    <Button type="button" variant="outline" size="sm" onclick={() => (editing = { kind, entry })}>
+                    <Button type="button" variant="outline" size="sm" onclick={() => (editing = { kind: tab, entry })}>
                         {t('common.edit')}<span class="sr-only"> {entry.name}</span>
                     </Button>
                 </div>
             {/snippet}
         </ReorderList>
     </section>
-{/snippet}
-
-<div class="max-w-4xl space-y-10 p-4">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-        <Heading level={1} title={t('catalogs.title')} description={t('catalogs.description')} />
-        {#if deactivated > 0 || showOff}
-            <label class="flex items-center gap-2 text-sm">
-                {t('resources.show_deactivated', { count: String(deactivated) })}
-                <Switch bind:checked={showOff} data-test="show-deactivated" />
-            </label>
-        {/if}
-    </div>
-
-    {@render catalog('roles', t('catalogs.roles'), roles)}
-    {@render catalog('services', t('catalogs.services'), services)}
-    <p class="-mt-6 text-sm text-muted-foreground">{t('catalogs.defaults_hint')}</p>
-    {@render catalog('block-reasons', t('catalogs.block_reasons'), blockReasons)}
-    {@render catalog('rental-statuses', t('catalogs.rental_statuses'), rentalStatuses)}
     <InputError message={(page.props.errors as Record<string, string> | undefined)?.active} />
 </div>
 
@@ -228,6 +235,14 @@
                         />
                         <InputError message={errors.name} />
                     </div>
+                    <TranslationFields
+                        id="entry-translations"
+                        {locales}
+                        translations={entry?.translations ?? {}}
+                        original={entry?.original ?? ''}
+                        maxlength={limits.name}
+                        {errors}
+                    />
                     {#if kind === 'services'}
                         <div class="grid gap-1">
                             <Label for="entry-carries">{t('catalogs.carries')}</Label>
@@ -243,16 +258,6 @@
                             </select>
                             <InputError message={errors.carries} />
                         </div>
-                    {/if}
-                    {#if entry}
-                        <TranslationFields
-                            id="entry-translations"
-                            {locales}
-                            translations={entry.translations}
-                            original={entry.original}
-                            maxlength={limits.name}
-                            {errors}
-                        />
                     {/if}
                     <DialogFooter>
                         {#if entry}

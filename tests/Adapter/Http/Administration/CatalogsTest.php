@@ -228,6 +228,26 @@ final class CatalogsTest extends TestCase
         self::assertSame('Kantor', $this->entry(CatalogKind::Role, 7)->name, 'A translation leaves the original as it is.');
     }
 
+    #[Requirement('FR-ADM-021')]
+    #[Requirement('NFR-I18N-003')]
+    public function test_translations_may_be_entered_when_an_entry_is_added(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+
+        $this->post(route('admin.roles.store'), ['name' => 'Kantor', 'translations' => ['fr' => 'Chantre']])->assertRedirect(route('admin.catalogs.index'));
+        $this->post(route('admin.services.store'), ['name' => 'Apéro', 'carries' => 'text', 'translations' => ['de' => 'Aperitif']]);
+        $this->post(route('admin.block-reasons.store'), ['name' => 'Umbau', 'translations' => ['fr' => 'Transformation']]);
+        $this->post(route('admin.rental-statuses.store'), ['name' => 'Offen', 'translations' => ['fr' => 'Ouvert']]);
+
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page
+            ->where('roles.7.translations.fr.text', 'Chantre')
+            ->where('blockReasons.4.translations.fr.text', 'Transformation')
+            ->where('rentalStatuses.4.translations.fr.text', 'Ouvert'));
+        $this->get(route('admin.catalogs.index'), ['Accept-Language' => 'de'])->assertInertia(fn (Assert $page) => $page
+            ->where('services.3.translations.de.text', 'Aperitif'));
+    }
+
     #[Requirement('NFR-I18N-003')]
     public function test_renaming_marks_translations_outdated_and_an_empty_one_removes_it(): void
     {
