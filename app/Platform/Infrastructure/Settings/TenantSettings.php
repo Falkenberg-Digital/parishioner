@@ -42,6 +42,21 @@ final readonly class TenantSettings
         return $values;
     }
 
+    /**
+     * Several values in one transaction: a failure leaves every previous value in place (FR-ADM-030,
+     * ADR-0042 item 10).
+     *
+     * @param  array<string, string>  $values
+     */
+    public function putMany(array $values): void
+    {
+        $this->databases->connection()->transaction(function () use ($values): void {
+            foreach ($values as $key => $value) {
+                $this->put($key, $value);
+            }
+        });
+    }
+
     public function put(string $key, string $value): void
     {
         $this->databases->connection()->transaction(function () use ($key, $value): void {

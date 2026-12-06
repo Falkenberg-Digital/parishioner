@@ -22,7 +22,7 @@ final readonly class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        foreach (self::headers($this->devOrigin(), $request->isSecure()) as $name => $value) {
+        foreach (self::headers($this->devOrigin(), $request->isSecure(), self::externalOrigins()) as $name => $value) {
             $response->headers->set($name, $value);
         }
 
@@ -32,12 +32,13 @@ final readonly class SecurityHeaders
     /**
      * The headers of a response; `$devOrigin` is the Vite development server's origin while it runs.
      *
+     * @param  list<string>  $external  the external origins of the configuration (ADR-0042 item 8)
      * @return array<string, string>
      */
-    public static function headers(?string $devOrigin, bool $secure): array
+    public static function headers(?string $devOrigin, bool $secure, array $external = []): array
     {
         $headers = [
-            'Content-Security-Policy' => self::policy($devOrigin),
+            'Content-Security-Policy' => self::policy($devOrigin, $external),
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'same-origin',
@@ -51,24 +52,32 @@ final readonly class SecurityHeaders
         return $headers;
     }
 
-    public static function policy(?string $devOrigin): string
+    /** @param list<string> $external images and requests may also go to these origins */
+    public static function policy(?string $devOrigin, array $external = []): string
     {
         $own = $devOrigin === null ? "'self'" : "'self' {$devOrigin}";
         $connect = $devOrigin === null ? "'self'" : "'self' {$devOrigin} ".preg_replace('/^http/', 'ws', $devOrigin);
+        $others = implode('', array_map(static fn (string $origin): string => " {$origin}", $external));
 
         return implode('; ', [
             "default-src 'self'",
             "script-src {$own}",
             "style-src {$own}",
             "style-src-attr 'unsafe-inline'",
-            "img-src 'self' data:",
+            "img-src 'self' data:{$others}",
             "font-src {$own}",
-            "connect-src {$connect}",
+            "connect-src {$connect}{$others}",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'",
         ]);
+    }
+
+    /** @return list<string> */
+    public static function externalOrigins(): array
+    {
+        return array_values(array_filter(config()->array('security.external_origins'), is_string(...)));
     }
 
     /** The origin in Vite's hot file, never in production. */

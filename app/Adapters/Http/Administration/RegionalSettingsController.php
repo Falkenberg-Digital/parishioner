@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\RegionalPreferences;
@@ -32,6 +33,7 @@ final readonly class RegionalSettingsController
         return Inertia::render('admin/Settings', [
             'name' => $this->name->current(),
             'nameLength' => TenantNames::LENGTH,
+            'externalOrigins' => SecurityHeaders::externalOrigins(),
             'settings' => [
                 'enabled' => $current->enabled,
                 'region' => $current->region,

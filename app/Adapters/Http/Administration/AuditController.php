@@ -25,6 +25,8 @@ final readonly class AuditController
 {
     public const int PER_PAGE = 50;
 
+    public const int LAST_PAGE = 10_000;
+
     public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes) {}
 
     public function index(Request $request): Response
@@ -34,7 +36,8 @@ final readonly class AuditController
             'action' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9.-]+$/'],
             'from' => ['nullable', 'integer', 'min:0'],
             'until' => ['nullable', 'integer', 'min:0'],
-            'page' => ['nullable', 'integer', 'min:1'],
+            // The page number is bounded; the page size is the system's (ADR-0042 item 6).
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.self::LAST_PAGE],
         ])->validate();
         $filter = new AuditFilter(
             self::int($input['account'] ?? null),

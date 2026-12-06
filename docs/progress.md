@@ -139,5 +139,14 @@ ADR-0040 (security headers, error pages and structured logs).
   checks every signed-in page with axe in both themes, the skip link and focus ring, the target
   sizes and reflow at 320 pixels.
 
-Still to come in P1: the remaining checks of the phase (addresses, cookies, request forgery,
-transport, request limits, name sorting, access tokens) and the milestone test.
+- Request rules (ADR-0042): addresses carry ids and opaque tokens only, and no route serves stored
+  files by path. A request with a password, a code or a token in its query string, or the session's
+  name in the query or the form, is refused with 400 and audited as `request.refused` with the
+  field names only. The session cookie is HttpOnly, SameSite lax and Secure over HTTPS; the
+  anti-forgery check is tested enforced. A plain request goes to HTTPS when the system's address
+  is HTTPS. Bodies over 1 MB get 413, the audit list stops at page 10,000, and saving several
+  settings is one transaction. Every refused permission check is audited as `access.refused`. The
+  external origins a tenant may contact are configuration, empty now, and listed under
+  **Settings**. `SpreadsheetCell` keeps a cell that starts like a formula as text, for later exports.
+
+Still to come in P1: name sorting, contact-field visibility, access tokens and the milestone test.

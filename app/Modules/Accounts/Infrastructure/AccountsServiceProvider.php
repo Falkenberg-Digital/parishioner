@@ -66,6 +66,12 @@ final class AccountsServiceProvider extends ServiceProvider
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (Account $account, ?int $parish = null): bool => $this->app->make(Permissions::class)->allows($account->id, $permission, $parish));
         }
+        // A refused permission is an attempt the administrators may want to see (FR-ADM-035, ADR-0042 item 10).
+        Gate::after(function (mixed $account, string $ability, mixed $result): void {
+            if ($result === false && Permission::tryFrom($ability) !== null) {
+                $this->app->make(AuditTrail::class)->record('access.refused', 'permission', $ability);
+            }
+        });
         Event::listen(Login::class, function (Login $login): void {
             if ($login->guard === 'web') {
                 $this->app->make(SessionTable::class)->signedIn($this->app->make(Session::class));
