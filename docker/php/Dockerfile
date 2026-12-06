@@ -8,8 +8,8 @@ FROM php:8.4.28-fpm-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git procps unzip curl openssh-client rsync libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev mariadb-client \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        git procps unzip curl openssh-client rsync libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev mariadb-client \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip bcmath pcntl gd exif \
     && pecl install pcov-1.0.12 \
     && docker-php-ext-enable pcov \
