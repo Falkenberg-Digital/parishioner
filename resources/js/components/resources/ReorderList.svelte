@@ -2,7 +2,7 @@
     // A list whose rows are reordered by dragging a handle, or with the arrow keys on the focused handle
     // (NFR-A11Y-006). The list reports each change as a number of places to move one row; the caller
     // saves it. While the save runs the list shows the new order.
-    import GripVertical from '@lucide/svelte/icons/grip-vertical';
+    import { GripVertical } from '@/components/ui/icon';
     import type { Snippet } from 'svelte';
     import { tick } from 'svelte';
     import { t } from '@/lib/i18n';
@@ -151,7 +151,7 @@
 >
     {#each shown as item, index (item.id)}
         <li
-            class="relative flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+            class="relative flex flex-wrap items-center justify-between gap-3 px-3 py-3 data-[lifted=true]:z-10 data-[lifted=true]:cursor-grabbing data-[lifted=true]:rounded-lg data-[lifted=true]:bg-background data-[lifted=true]:shadow-lg data-[sliding=true]:transition-transform data-[sliding=true]:duration-150 data-[settling=true]:transition-transform data-[settling=true]:duration-150"
             data-test={test ? `${test}-row` : undefined}
         >
             <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -174,20 +174,3 @@
     {/each}
 </ul>
 
-<style>
-    .reorder-list > :global(li[data-sliding='true']) {
-        transition: transform 150ms ease;
-    }
-
-    .reorder-list > :global(li[data-lifted='true']) {
-        z-index: 5;
-        cursor: grabbing;
-        border-radius: var(--radius-lg, 0.5rem);
-        background: var(--background, white);
-        box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
-    }
-
-    .reorder-list > :global(li[data-settling='true']) {
-        transition: transform 150ms ease;
-    }
-</style>

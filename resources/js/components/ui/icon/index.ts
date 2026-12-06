@@ -7,6 +7,7 @@ export { default as ClipboardCheck } from '@lucide/svelte/icons/clipboard-check'
 export { default as Copy } from '@lucide/svelte/icons/copy';
 export { default as Eye } from '@lucide/svelte/icons/eye';
 export { default as EyeOff } from '@lucide/svelte/icons/eye-off';
+export { default as GripVertical } from '@lucide/svelte/icons/grip-vertical';
 export { default as LayoutGrid } from '@lucide/svelte/icons/layout-grid';
 export { default as LockKeyhole } from '@lucide/svelte/icons/lock-keyhole';
 export { default as LogOut } from '@lucide/svelte/icons/log-out';

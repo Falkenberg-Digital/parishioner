@@ -182,7 +182,8 @@
             <Form
                 {...entry ? config.update.form(entry.id) : config.store.form()}
                 class="grid gap-4"
-                options={{ preserveScroll: true, onSuccess: () => (editing = null) }}
+                options={{ preserveScroll: true }}
+                onSuccess={() => (editing = null)}
             >
                 {#snippet children({ errors, processing })}
                     <div class="grid gap-1">

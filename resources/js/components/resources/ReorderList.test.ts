@@ -20,14 +20,22 @@ describe('ReorderList @NFR-A11Y-006', () => {
         const onmove = vi.fn().mockResolvedValue(undefined);
         render(Fixture, { props: { onmove } });
 
-        await fireEvent.keyDown(screen.getByRole('button', { name: /Reorder Altar server/ }), {
-            key: 'ArrowDown',
-        });
-        await fireEvent.keyDown(screen.getByRole('button', { name: /Reorder Childcare person/ }), {
-            key: 'ArrowUp',
-        });
+        await fireEvent.keyDown(
+            screen.getByRole('button', { name: /Reorder Altar server/ }),
+            {
+                key: 'ArrowDown',
+            },
+        );
+        await fireEvent.keyDown(
+            screen.getByRole('button', { name: /Reorder Childcare person/ }),
+            {
+                key: 'ArrowUp',
+            },
+        );
 
-        expect(onmove.mock.calls.map(([item, steps]) => [item.name, steps])).toEqual([
+        expect(
+            onmove.mock.calls.map(([item, steps]) => [item.name, steps]),
+        ).toEqual([
             ['Altar server', 1],
             ['Childcare person', -1],
         ]);
@@ -37,15 +45,24 @@ describe('ReorderList @NFR-A11Y-006', () => {
         const onmove = vi.fn().mockResolvedValue(undefined);
         render(Fixture, { props: { onmove } });
 
-        await fireEvent.keyDown(screen.getByRole('button', { name: /Reorder Organist/ }), {
-            key: 'ArrowUp',
-        });
-        await fireEvent.keyDown(screen.getByRole('button', { name: /Reorder Childcare person/ }), {
-            key: 'ArrowDown',
-        });
-        await fireEvent.keyDown(screen.getByRole('button', { name: /Reorder Organist/ }), {
-            key: 'Enter',
-        });
+        await fireEvent.keyDown(
+            screen.getByRole('button', { name: /Reorder Organist/ }),
+            {
+                key: 'ArrowUp',
+            },
+        );
+        await fireEvent.keyDown(
+            screen.getByRole('button', { name: /Reorder Childcare person/ }),
+            {
+                key: 'ArrowDown',
+            },
+        );
+        await fireEvent.keyDown(
+            screen.getByRole('button', { name: /Reorder Organist/ }),
+            {
+                key: 'Enter',
+            },
+        );
 
         expect(onmove).not.toHaveBeenCalled();
     });
