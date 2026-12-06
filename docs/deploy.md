@@ -70,9 +70,9 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
 
         | Name                 | Value (example)                                                                                             |
         | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-        | `DEPLOY_HOST`        | `st8nl.ftp.infomaniak.com` (host name only: no user, no `ssh://`)                                           |
-        | `DEPLOY_USER`        | `st8nl_parish`                                                                                              |
-        | `DEPLOY_KNOWN_HOSTS` | the one line of step 3, e.g. `st8nl.ftp.infomaniak.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…`               |
+        | `DEPLOY_HOST`        | `<account>.ftp.example-host.com` (host name only: no user, no `ssh://`)                                           |
+        | `DEPLOY_USER`        | `acct_parish`                                                                                              |
+        | `DEPLOY_KNOWN_HOSTS` | the one line of step 3, e.g. `<account>.ftp.example-host.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…`               |
         | `DEPLOY_SITES`       | `https://parishioner-demo.falkenberg.digital` (several separated by spaces; without `https://` it is added) |
 
     `APP_SETTINGS` for the demo. The host names are the provider's; the database and user names
@@ -81,12 +81,12 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
     ```
     APP_NAME="Parishioner Demo"
     APP_URL=https://parishioner-demo.falkenberg.digital
-    DB_HOST=st8nl.myd.infomaniak.com
+    DB_HOST=<account>.db.example-host.com
     DB_PORT=3306
-    DB_DATABASE=st8nl_parishioner_central
-    DB_USERNAME=st8nl_app
+    DB_DATABASE=acct_parishioner_central
+    DB_USERNAME=acct_app
     DB_PASSWORD=…
-    DB_MIGRATION_USERNAME=st8nl_migrate
+    DB_MIGRATION_USERNAME=acct_migrate
     DB_MIGRATION_PASSWORD=…
     MAIL_MAILER=log
     ```
@@ -95,11 +95,11 @@ Every tenant site serves `~/parishioner/current/public`: at Infomaniak through a
 
     ```
     MAIL_MAILER=smtp
-    MAIL_HOST=mail.infomaniak.com
+    MAIL_HOST=mail.example-host.com
     MAIL_PORT=587
-    MAIL_USERNAME=demo@falkenberg.digital
+    MAIL_USERNAME=demo@example.com
     MAIL_PASSWORD=…
-    MAIL_FROM_ADDRESS=demo@falkenberg.digital
+    MAIL_FROM_ADDRESS=demo@example.com
     MAIL_FROM_NAME="Parishioner Demo"
     ```
 
@@ -155,7 +155,7 @@ tenants and the platform's queue.
     ```sh
     cd ~/parishioner/current
     read -rs password && printf '%s' "$password" | php artisan platform:tenant-create baden \
-        --host=pfarrei-baden.example.ch --database=st8nl_baden --username=st8nl_baden_app \
+        --host=pfarrei-baden.example.ch --database=acct_baden --username=acct_baden_app \
         --operator=<your name> --password-stdin; unset password
     ```
 

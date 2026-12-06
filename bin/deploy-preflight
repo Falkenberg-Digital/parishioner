@@ -35,7 +35,7 @@ fi
 
 # 2. Their formats.
 if is_set DEPLOY_HOST && [[ ! $DEPLOY_HOST =~ ^[A-Za-z0-9.-]+$ ]]; then
-    problem "DEPLOY_HOST must be a host name only, like st8nl.ftp.infomaniak.com (no user, no ssh://, no spaces)."
+    problem "DEPLOY_HOST must be a host name only, like <account>.ftp.example-host.com (no user, no ssh://, no spaces)."
 fi
 if is_set DEPLOY_USER && [[ ! $DEPLOY_USER =~ ^[A-Za-z0-9._-]+$ ]]; then
     problem "DEPLOY_USER must be the SSH user name only (no @, no spaces)."

@@ -1,0 +1,11 @@
+# Secret scanner configuration (ADR-0074).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The fixed two-factor test key of the end-to-end administrator: a development fixture, seeded only by the test tooling."
+paths = [
+    '''database/seeders/EndToEndSeeder\.php''',
+    '''tests/e2e/totp\.ts''',
+]
+regexes = ['''KRSXG5CQMFZGS43IN5XGKZLSKRSXG5CQ''']
