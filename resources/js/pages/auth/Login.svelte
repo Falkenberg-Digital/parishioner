@@ -11,21 +11,17 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import PasswordInput from '@/components/PasswordInput.svelte';
-    import TextLink from '@/components/TextLink.svelte';
     import { Button } from '@/components/ui/button';
     import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Spinner } from '@/components/ui/spinner';
     import { store } from '@/routes/login';
-    import { request } from '@/routes/password';
 
     let {
         status = '',
-        canResetPassword,
     }: {
         status?: string;
-        canResetPassword: boolean;
     } = $props();
 </script>
 
@@ -37,7 +33,6 @@
     </div>
 {/if}
 
-
 <Form
     {...store.form()}
     resetOnSuccess={['password']}
@@ -46,27 +41,20 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">{t('common.email_address')}</Label>
+                <Label for="username">{t('common.username')}</Label>
                 <Input
-                    id="email"
-                    type="email"
-                    name="email"
+                    id="username"
+                    name="username"
                     required
-                    autocomplete="email"
-                    placeholder={t('common.email_placeholder')}
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck={false}
                 />
-                <InputError message={errors.email} />
+                <InputError message={errors.username} />
             </div>
 
             <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                    <Label for="password">{t('common.password')}</Label>
-                    {#if canResetPassword}
-                        <TextLink href={request()} class="text-sm">
-                            {t('signin.forgot_password')}
-                        </TextLink>
-                    {/if}
-                </div>
+                <Label for="password">{t('common.password')}</Label>
                 <PasswordInput
                     id="password"
                     name="password"

@@ -1,13 +1,8 @@
+/** The signed-in account as every page receives it: the person's name and the account's username. */
 export type User = {
-    id: number;
     name: string;
-    email: string;
+    username: string;
     avatar?: string;
-    two_factor_enabled?: boolean;
-    email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
 };
 
 export type Auth = {

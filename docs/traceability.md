@@ -521,16 +521,16 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | FR-SRC-021 | Should | Open | P3 | Lists | 0 | not implemented |
 | FR-SRC-022 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-SRC-023 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-USR-001 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-002 | Must | Agreed | P1 | Accounts | 2 | complete |
+| FR-USR-001 | Must | Agreed | P1 | Accounts | 5 | complete |
+| FR-USR-002 | Must | Agreed | P1 | Accounts | 3 | complete |
 | FR-USR-003 | Won't | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-004 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| FR-USR-004 | Must | Agreed | P1 | Accounts | 27 | complete |
 | FR-USR-005 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-006 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| FR-USR-006 | Must | Agreed | P1 | Accounts | 12 | complete |
 | FR-USR-007 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-008 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-009 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-010 | Should | Agreed | P1 | Accounts | 0 | not implemented |
+| FR-USR-008 | Must | Agreed | P1 | Accounts | 1 | complete |
+| FR-USR-009 | Must | Agreed | P1 | Accounts | 3 | complete |
+| FR-USR-010 | Should | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-011 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-USR-012 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-USR-013 | Must | Agreed | P4 | Accounts | 0 | not implemented |
@@ -554,7 +554,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | FR-USR-031 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-USR-032 | Must | Open | P1 | Accounts | 0 | not implemented |
 | FR-USR-033 | Should | Proposed | P1 | Accounts | 0 | not implemented |
-| FR-USR-034 | Should | Agreed | P1 | Accounts | 0 | not implemented |
+| FR-USR-034 | Should | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-035 | Should | Proposed | P1 | Accounts | 0 | not implemented |
 | INT-AI-001 | Must | Agreed | P6 | Mcp | 0 | not implemented |
 | INT-AI-002 | Must | Agreed | P6 | Mcp | 0 | not implemented |
@@ -706,7 +706,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-008 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-009 | Must | Open | P6 | Repository | 0 | not implemented |
 | NFR-OPS-010 | Must | Open | P6 | Repository | 0 | not implemented |
-| NFR-OPS-011 | Must | Agreed | P1 | Repository | 25 | complete |
+| NFR-OPS-011 | Must | Agreed | P1 | Repository | 28 | complete |
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | 0 | not implemented |
@@ -763,12 +763,12 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-PRIV-025 | Must | Open | P6 | Communication | 0 | not implemented |
 | NFR-SEC-001 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-002 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-003 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| NFR-SEC-003 | Must | Agreed | P1 | Accounts | 12 | complete |
 | NFR-SEC-004 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-005 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-006 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-007 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-008 | Should | Agreed | P1 | Accounts | 0 | not implemented |
+| NFR-SEC-006 | Must | Agreed | P1 | Accounts | 2 | complete |
+| NFR-SEC-007 | Must | Agreed | P1 | Accounts | 18 | complete |
+| NFR-SEC-008 | Should | Agreed | P1 | Accounts | 2 | complete |
 | NFR-SEC-009 | Should | Open | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-010 | Should | Open | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-011 | Must | Agreed | P1 | Accounts | 0 | not implemented |
@@ -794,7 +794,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-031 | Must | Open | P2 | Scheduling | 0 | not implemented |
 | NFR-SEC-032 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | NFR-SEC-033 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| NFR-SEC-034 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| NFR-SEC-034 | Must | Agreed | P1 | Accounts | 15 | complete |
 | NFR-SEC-035 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | NFR-SEC-036 | Must | Agreed | P1 | Http | 0 | not implemented |
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | 0 | not implemented |
@@ -803,13 +803,13 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-040 | Must | Agreed | P0 | Repository | 17 | complete |
 | NFR-SEC-041 | Must | Agreed | P0 | Repository | 7 | complete |
 | NFR-SEC-042 | Must | Agreed | P1 | Repository | 0 | not implemented |
-| NFR-SEC-043 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-SEC-044 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| NFR-SEC-043 | Must | Agreed | P1 | Accounts | 10 | complete |
+| NFR-SEC-044 | Must | Agreed | P1 | Accounts | 1 | complete |
 | NFR-TEN-001 | Must | Agreed | P1 | Platform | 25 | complete |
-| NFR-TEN-002 | Must | Agreed | P1 | Platform | 35 | complete |
+| NFR-TEN-002 | Must | Agreed | P1 | Platform | 36 | complete |
 | NFR-TEN-003 | Must | Agreed | P1 | Platform | 28 | complete |
 | NFR-TEN-004 | Must | Agreed | P1 | Platform | 13 | complete |
-| NFR-TEN-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-005 | Must | Agreed | P1 | Platform | 1 | complete |
 | NFR-TEN-006 | Must | Agreed | P5 | Platform | 0 | not implemented |
 | NFR-TEN-007 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-008 | Must | Agreed | P6 | Platform | 0 | not implemented |

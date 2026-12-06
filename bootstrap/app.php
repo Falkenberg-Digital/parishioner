@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\HandleAppearance;
-use App\Http\Middleware\HandleInertiaRequests;
+use App\Adapters\Http\Middleware\HandleAppearance;
+use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Localisation\SetLocale;
 use Illuminate\Foundation\Application;

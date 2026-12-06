@@ -158,7 +158,7 @@ deptrac:
     - name: Shell
       collectors:
         - type: classLike
-          value: '^(App\\Actions\\|App\\Concerns\\|App\\Console\\|App\\Http\\|App\\Models\\|App\\Providers\\|Database\\).*'
+          value: '^(Database\\).*'
     - name: FrameworkIo
       collectors:
         - type: classLike

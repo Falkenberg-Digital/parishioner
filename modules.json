@@ -42,15 +42,7 @@
     "adapters": ["Http", "Interfaces", "Mcp", "Console"],
     "shell": {
         "decision": "ADR-0016",
-        "comment": "Starter kit code that predates the module layout. Phase P1 moves it into Accounts and Adapters/Http; the list may only shrink.",
-        "namespaces": [
-            "App\\Actions\\",
-            "App\\Concerns\\",
-            "App\\Console\\",
-            "App\\Http\\",
-            "App\\Models\\",
-            "App\\Providers\\",
-            "Database\\"
-        ]
+        "comment": "Starter kit code that predates the module layout. Phase P1 moved the sign-in code into Accounts and Adapters/Http (ADR-0032); the factories and seeders remain. The list may only shrink.",
+        "namespaces": ["Database\\"]
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Auth;
 
-use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Tests\Support\Factories\AccountFactory;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
@@ -38,10 +38,10 @@ class TwoFactorChallengeTest extends TestCase
             'confirmPassword' => true,
         ]);
 
-        $user = User::factory()->withTwoFactor()->create();
+        $user = AccountFactory::new()->withTwoFactor()->create();
 
         $this->post(route('login'), [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'password',
         ]);
 

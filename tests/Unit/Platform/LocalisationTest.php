@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Platform;
 
+use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
+use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Platform\Localisation\LocaleNegotiator;
 use App\Platform\Localisation\Messages;
 use App\Platform\Localisation\SetLocale;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Time\Clock;
 use App\Platform\Time\SystemClock;
-use App\Providers\AppServiceProvider;
-use App\Providers\FortifyServiceProvider;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,9 +24,9 @@ use Tests\TestCase;
 #[CoversClass(Messages::class)]
 #[CoversClass(SetLocale::class)]
 #[CoversClass(PlatformServiceProvider::class)]
-#[UsesClass(AppServiceProvider::class)]
+#[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(LocaleNegotiator::class)]
-#[UsesClass(FortifyServiceProvider::class)]
+#[UsesClass(PeopleServiceProvider::class)]
 #[Requirement('NFR-I18N-001')]
 final class LocalisationTest extends TestCase
 {

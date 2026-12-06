@@ -4,113 +4,84 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Settings;
 
-use App\Models\User;
+use App\Adapters\Http\Settings\SecurityController;
+use App\Adapters\Http\Settings\TwoFactorAuthenticationRequest;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Fortify\Features;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
-// The starter kit shell has no Adapters layer yet (ADR-0016); these tests cover the HTTP routes end to end.
-#[CoversNothing]
-class SecurityTest extends TestCase
+/** The security page: password change with the current password, and the second factor. */
+#[CoversClass(SecurityController::class)]
+#[CoversClass(TwoFactorAuthenticationRequest::class)]
+final class SecurityTest extends TestCase
 {
     use TenantDatabases;
 
-    public function test_security_page_is_displayed()
+    #[Requirement('NFR-SEC-008')]
+    public function test_the_security_page_shows_whether_a_second_factor_is_enrolled(): void
     {
-        $this->requireFortifyFeature(Features::twoFactorAuthentication());
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
+        $this->actingAs(AccountFactory::new()->withTwoFactor()->create())
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/Security')
                 ->where('canManageTwoFactor', true)
-                ->where('twoFactorEnabled', false),
-            );
+                ->where('twoFactorEnabled', true)
+                ->where('requiresConfirmation', true));
     }
 
-    public function test_security_page_requires_password_confirmation_when_enabled()
+    public function test_the_security_page_asks_for_the_password_first(): void
     {
-        $this->requireFortifyFeature(Features::twoFactorAuthentication());
-
-        $user = User::factory()->create();
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
-        $response = $this->actingAs($user)
-            ->get(route('security.edit'));
-
-        $response->assertRedirect(route('password.confirm'));
+        $this->actingAs(AccountFactory::new()->create())->get(route('security.edit'))->assertRedirect(route('password.confirm'));
     }
 
-    public function test_security_page_renders_without_two_factor_when_feature_is_disabled()
+    #[Requirement('FR-USR-009')]
+    #[Requirement('NFR-SEC-044')]
+    public function test_a_new_password_is_stored_with_the_current_one_and_the_old_one_stops_working(): void
     {
-        $this->requireFortifyFeature(Features::twoFactorAuthentication());
+        $account = AccountFactory::new()->create();
 
-        config(['fortify.features' => []]);
+        $this->actingAs($account)->from(route('security.edit'))->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'Kirchturm-Glocke-7',
+            'password_confirmation' => 'Kirchturm-Glocke-7',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('security.edit'));
 
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('security.edit'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('settings/Security')
-                ->where('canManageTwoFactor', false)
-                ->missing('twoFactorEnabled')
-                ->missing('requiresConfirmation'),
-            );
+        self::assertTrue(Hash::check('Kirchturm-Glocke-7', $account->refresh()->password));
+        self::assertFalse(Hash::check('password', $account->password));
     }
 
-    public function test_password_can_be_updated()
+    #[Requirement('FR-USR-009')]
+    public function test_a_wrong_or_missing_current_password_changes_nothing(): void
     {
-        $user = User::factory()->create();
+        $account = AccountFactory::new()->create();
 
-        $response = $this
-            ->actingAs($user)
-            ->from(route('security.edit'))
-            ->put(route('user-password.update'), [
-                'current_password' => 'password',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
-            ]);
+        foreach (['wrong-password', ''] as $current) {
+            $this->actingAs($account)->from(route('security.edit'))->put(route('user-password.update'), [
+                'current_password' => $current,
+                'password' => 'Kirchturm-Glocke-7',
+                'password_confirmation' => 'Kirchturm-Glocke-7',
+            ])->assertSessionHasErrors('current_password');
+        }
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('security.edit'));
-
-        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+        self::assertTrue(Hash::check('password', $account->refresh()->password));
     }
 
-    public function test_correct_password_must_be_provided_to_update_password()
+    #[Requirement('NFR-SEC-007')]
+    public function test_a_new_password_that_breaks_the_policy_is_refused_with_every_reason(): void
     {
-        $user = User::factory()->create();
+        $account = AccountFactory::new()->create(['username' => 'sakristan']);
 
-        $response = $this
-            ->actingAs($user)
-            ->from(route('security.edit'))
-            ->put(route('user-password.update'), [
-                'current_password' => 'wrong-password',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
-            ]);
+        $this->actingAs($account)->from(route('security.edit'))->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'sakristan',
+            'password_confirmation' => 'sakristan',
+        ])->assertSessionHasErrors(['password' => __('password.too_short')])->assertSessionHasErrors(['password' => __('password.matches_identity')]);
 
-        $response
-            ->assertSessionHasErrors('current_password')
-            ->assertRedirect(route('security.edit'));
+        self::assertTrue(Hash::check('password', $account->refresh()->password));
     }
 }

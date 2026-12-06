@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Platform;
 
+use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
+use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Platform\Infrastructure\Database\ProvisionDatabaseCommand;
+use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\OperationLog;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantJobs;
@@ -16,18 +19,21 @@ use App\Platform\Tenancy\JobTenant;
 use App\Platform\Tenancy\Tenant;
 use App\Platform\Tenancy\TenantPrefixes;
 use App\Platform\Tenancy\TenantStatus;
-use App\Providers\AppServiceProvider;
-use App\Providers\FortifyServiceProvider;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\Console\WipeCommand;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
+use ReflectionProperty;
 use RuntimeException;
 use Tests\Support\Jobs\RecordPlatformWork;
 use Tests\Support\Requirement;
@@ -44,9 +50,10 @@ use Tests\TestCase;
 #[UsesClass(OperationLog::class)]
 #[UsesClass(JobTenant::class)]
 #[UsesClass(Tenant::class)]
+#[UsesClass(TenantSettings::class)]
 #[UsesClass(ProvisionDatabaseCommand::class)]
-#[UsesClass(AppServiceProvider::class)]
-#[UsesClass(FortifyServiceProvider::class)]
+#[UsesClass(AccountsServiceProvider::class)]
+#[UsesClass(PeopleServiceProvider::class)]
 #[Requirement('NFR-OPS-011')]
 final class PlatformServiceProviderTest extends TestCase
 {
@@ -61,7 +68,7 @@ final class PlatformServiceProviderTest extends TestCase
     /** @return iterable<string, array{class-string}> */
     public static function tenancyServices(): iterable
     {
-        foreach ([CurrentTenant::class, TenantJobs::class, TenantPrefixes::class, TenantRegistry::class, OperationLog::class] as $class) {
+        foreach ([CurrentTenant::class, TenantJobs::class, TenantPrefixes::class, TenantRegistry::class, OperationLog::class, TenantSettings::class] as $class) {
             yield class_basename($class) => [$class];
         }
     }
@@ -126,6 +133,29 @@ final class PlatformServiceProviderTest extends TestCase
 
         $events->dispatch($end($job));
         self::assertSame($tenant, $current->find());
+    }
+
+    public function test_dates_are_immutable(): void
+    {
+        self::assertInstanceOf(CarbonImmutable::class, Date::now());
+    }
+
+    public function test_destructive_database_commands_are_refused_in_production_only(): void
+    {
+        $prohibited = static fn (): bool => (bool) (new ReflectionProperty(WipeCommand::class, 'prohibitedFromRunning'))->getValue();
+        $provider = new PlatformServiceProvider($this->app);
+
+        try {
+            $this->app['env'] = 'production';
+            $provider->boot();
+            self::assertTrue($prohibited());
+
+            $this->app['env'] = 'testing';
+            $provider->boot();
+            self::assertFalse($prohibited());
+        } finally {
+            DB::prohibitDestructiveCommands(false);
+        }
     }
 
     public function test_the_console_offers_the_provisioning_command(): void

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http;
 
-use App\Models\User;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Tests\Support\Factories\AccountFactory;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard()
     {
-        $user = User::factory()->create();
+        $user = AccountFactory::new()->create();
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));

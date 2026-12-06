@@ -34,7 +34,7 @@ test('the sign-in page renders through the design system in every shipped locale
         });
         await expect(submit).toHaveAttribute('data-slot', 'button');
         await expect(
-            page.getByLabel(messages['common.email_address']),
+            page.getByLabel(messages['common.username']),
         ).toHaveAttribute('data-slot', 'input');
         await expectNoAxeViolations(page);
         await context.close();
