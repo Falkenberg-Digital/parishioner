@@ -47,6 +47,11 @@ services:
         volumes:
             - ./public:/var/www/html/public:ro
             - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+        # The tenants' host names (ADR-0031 item 9) for the browser tests, which share this network:
+        # browsers resolve *.localhost themselves, Node's requests need these lines.
+        extra_hosts:
+            - 'tenant-a.localhost:127.0.0.1'
+            - 'tenant-b.localhost:127.0.0.1'
         depends_on:
             app:
                 condition: service_healthy

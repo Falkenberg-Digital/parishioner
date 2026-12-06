@@ -35,8 +35,8 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | FR-ABS-028 | Should | Proposed | P4 | People | 0 | not implemented |
 | FR-ABS-029 | Should | Agreed | P4 | People | 0 | not implemented |
 | FR-ABS-030 | Should | Agreed | P4 | People | 0 | not implemented |
-| FR-ADM-001 | Must | Proposed | P1 | Platform | 0 | not implemented |
-| FR-ADM-002 | Must | Proposed | P1 | Platform | 0 | not implemented |
+| FR-ADM-001 | Must | Proposed | P1 | Platform | 14 | complete |
+| FR-ADM-002 | Must | Proposed | P1 | Platform | 5 | complete |
 | FR-ADM-003 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-ADM-004 | Should | Proposed | P6 | Platform | 0 | not implemented |
 | FR-ADM-005 | Must | Agreed | P1 | Accounts | 0 | not implemented |
@@ -522,7 +522,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | FR-SRC-022 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-SRC-023 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-USR-001 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| FR-USR-002 | Must | Agreed | P1 | Accounts | 0 | not implemented |
+| FR-USR-002 | Must | Agreed | P1 | Accounts | 2 | complete |
 | FR-USR-003 | Won't | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-USR-004 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | FR-USR-005 | Must | Agreed | P1 | Accounts | 0 | not implemented |
@@ -685,7 +685,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-MNT-005 | Must | Agreed | P0 | Repository | 22 | complete |
 | NFR-MNT-006 | Must | Agreed | P0 | Repository | 6 | complete |
 | NFR-MNT-007 | Must | Agreed | P6 | Repository | 0 | not implemented |
-| NFR-MNT-008 | Must | Agreed | P0 | Repository | 16 | complete |
+| NFR-MNT-008 | Must | Agreed | P0 | Repository | 17 | complete |
 | NFR-MNT-009 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-MNT-010 | Must | Agreed | P5 | Repository | 0 | not implemented |
 | NFR-MNT-011 | Must | Agreed | P5 | Repository | 0 | not implemented |
@@ -696,7 +696,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-MNT-016 | Must | Proposed | P0 | Repository | 12 | complete |
 | NFR-MNT-017 | Must | Proposed | P0 | Repository | 5 | complete |
 | NFR-MNT-018 | Must | Proposed | P5 | Repository | 4 | complete |
-| NFR-OPS-001 | Must | Agreed | P1 | Repository | 0 | not implemented |
+| NFR-OPS-001 | Must | Agreed | P1 | Repository | 2 | complete |
 | NFR-OPS-002 | Must | Agreed | P6 | Repository | 12 | complete |
 | NFR-OPS-003 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-OPS-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
@@ -715,7 +715,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-OPS-017 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-018 | Should | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-OPS-019 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-OPS-020 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-OPS-020 | Must | Agreed | P1 | Platform | 2 | complete |
 | NFR-PERF-001 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PERF-002 | Must | Open | P3 | Lists | 0 | not implemented |
 | NFR-PERF-003 | Must | Open | P3 | Lists | 0 | not implemented |
@@ -756,7 +756,7 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-PRIV-018 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PRIV-019 | Must | Open | P5 | Interfaces | 0 | not implemented |
 | NFR-PRIV-020 | Must | Agreed | P6 | Repository | 0 | not implemented |
-| NFR-PRIV-021 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-PRIV-021 | Must | Agreed | P1 | Platform | 10 | complete |
 | NFR-PRIV-022 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PRIV-023 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PRIV-024 | Must | Open | P6 | Mcp | 0 | not implemented |
@@ -800,24 +800,24 @@ Phases in scope: P0. A requirement is `complete` when at least one test names it
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-SEC-038 | Must | Open | P1 | Platform | 0 | not implemented |
 | NFR-SEC-039 | Should | Open | P1 | Platform | 0 | not implemented |
-| NFR-SEC-040 | Must | Agreed | P0 | Repository | 14 | complete |
+| NFR-SEC-040 | Must | Agreed | P0 | Repository | 17 | complete |
 | NFR-SEC-041 | Must | Agreed | P0 | Repository | 7 | complete |
 | NFR-SEC-042 | Must | Agreed | P1 | Repository | 0 | not implemented |
 | NFR-SEC-043 | Must | Agreed | P1 | Accounts | 0 | not implemented |
 | NFR-SEC-044 | Must | Agreed | P1 | Accounts | 0 | not implemented |
-| NFR-TEN-001 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-TEN-002 | Must | Agreed | P1 | Platform | 11 | complete |
-| NFR-TEN-003 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-TEN-004 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-001 | Must | Agreed | P1 | Platform | 25 | complete |
+| NFR-TEN-002 | Must | Agreed | P1 | Platform | 30 | complete |
+| NFR-TEN-003 | Must | Agreed | P1 | Platform | 25 | complete |
+| NFR-TEN-004 | Must | Agreed | P1 | Platform | 12 | complete |
 | NFR-TEN-005 | Must | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-006 | Must | Agreed | P5 | Platform | 0 | not implemented |
 | NFR-TEN-007 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-008 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-009 | Must | Agreed | P6 | Platform | 0 | not implemented |
-| NFR-TEN-010 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-010 | Must | Agreed | P1 | Platform | 4 | complete |
 | NFR-TEN-011 | Must | Agreed | P6 | Platform | 0 | not implemented |
 | NFR-TEN-012 | Must | Agreed | P1 | Platform | 0 | not implemented |
-| NFR-TEN-013 | Must | Agreed | P1 | Platform | 0 | not implemented |
+| NFR-TEN-013 | Must | Agreed | P1 | Platform | 22 | complete |
 | NFR-TEN-014 | Won't | Agreed | P1 | Platform | 0 | not implemented |
 | NFR-TEN-015 | Should | Open | P6 | Platform | 0 | not implemented |
 | NFR-TEN-016 | Could | Open | P6 | Platform | 0 | not implemented |
