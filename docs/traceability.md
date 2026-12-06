@@ -51,11 +51,11 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-ADM-014 | Must | Agreed | P2 | Scheduling | 6 | complete |
 | FR-ADM-015 | Must | Agreed | P2 | Scheduling | 15 | complete |
 | FR-ADM-016 | Should | Agreed | P2 | Scheduling | 0 | deferred |
-| FR-ADM-017 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| FR-ADM-018 | Must | Agreed | P5 | Communication | 8 | complete |
+| FR-ADM-017 | Must | Agreed | P2 | Scheduling | 2 | complete |
+| FR-ADM-018 | Must | Agreed | P5 | Communication | 10 | complete |
 | FR-ADM-019 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-020 | Should | Agreed | P3 | Lists | 0 | not implemented |
-| FR-ADM-021 | Must | Open | P2 | Accounts | 38 | complete |
+| FR-ADM-021 | Must | Open | P2 | Accounts | 24 | complete |
 | FR-ADM-022 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-023 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-024 | Should | Agreed | P4 | People | 0 | not implemented |
@@ -648,7 +648,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | NFR-A11Y-003 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-A11Y-004 | Must | Agreed | P1 | Http | 4 | complete |
 | NFR-A11Y-005 | Must | Agreed | P1 | Http | 1 | complete |
-| NFR-A11Y-006 | Must | Agreed | P1 | Http | 34 | complete |
+| NFR-A11Y-006 | Must | Agreed | P1 | Http | 11 | complete |
 | NFR-A11Y-007 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-008 | Must | Agreed | P3 | Http | 0 | not implemented |
 | NFR-A11Y-009 | Must | Agreed | P1 | Http | 22 | complete |
@@ -663,7 +663,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | NFR-A11Y-018 | Should | Open | P8 | Http | 0 | not implemented |
 | NFR-I18N-001 | Must | Agreed | P1 | Platform | 50 | complete |
 | NFR-I18N-002 | Must | Agreed | P1 | Platform | 72 | complete |
-| NFR-I18N-003 | Must | Agreed | P1 | Platform | 81 | complete |
+| NFR-I18N-003 | Must | Agreed | P1 | Platform | 82 | complete |
 | NFR-I18N-004 | Must | Agreed | P1 | Platform | 3 | complete |
 | NFR-I18N-005 | Must | Agreed | P1 | Platform | 22 | complete |
 | NFR-I18N-006 | Must | Agreed | P1 | Platform | 26 | complete |

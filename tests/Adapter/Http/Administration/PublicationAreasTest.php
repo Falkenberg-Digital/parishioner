@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Administration;
 
+use App\Adapters\Http\Administration\CatalogForms;
 use App\Adapters\Http\Administration\PublicationAreasController;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Permission;
@@ -13,6 +14,9 @@ use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Platform\Infrastructure\Settings\TenantSettings;
+use App\Platform\Localisation\RegionalPreferences;
+use Closure;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
@@ -22,6 +26,7 @@ use Tests\TestCase;
 
 /** The administration page of the publication areas (FR-ADM-018, ADR-0063 item 3). */
 #[CoversClass(PublicationAreasController::class)]
+#[CoversClass(CatalogForms::class)]
 final class PublicationAreasTest extends TestCase
 {
     use TenantDatabases;
@@ -33,6 +38,19 @@ final class PublicationAreasTest extends TestCase
         $this->app->make(Permissions::class)->replace($account->id, $grants);
 
         return $account;
+    }
+
+    /**
+     * Whether an area of the page carries these values, whatever else it carries.
+     *
+     * @param  array<string, mixed>  $expected
+     * @return Closure(mixed): bool
+     */
+    private static function shows(array $expected): Closure
+    {
+        ksort($expected);
+
+        return static fn (mixed $area): bool => collect($area)->only(array_keys($expected))->sortKeys()->all() === $expected;
     }
 
     /** @return list<CatalogEntry> */
@@ -80,15 +98,43 @@ final class PublicationAreasTest extends TestCase
         $this->put(route('admin.publication-areas.activate', $letter->id), ['active' => false])->assertRedirect(route('admin.publication-areas.index'));
 
         $this->get(route('admin.publication-areas.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('areas', [
-                ['id' => $services->id, 'name' => 'Gottesdienste', 'layer' => 'website', 'parent' => null, 'active' => true],
-                ['id' => $letter->id, 'name' => 'Wochenbrief', 'layer' => 'newsletter', 'parent' => null, 'active' => false],
-                ['id' => $family->id, 'name' => 'Familie', 'layer' => 'website', 'parent' => 'Gottesdienste', 'active' => true],
-            ])
+            ->has('areas', 3)
+            ->where('areas.0', self::shows(['id' => $services->id, 'name' => 'Gottesdienste', 'layer' => 'website', 'parent' => null, 'active' => true]))
+            ->where('areas.1', self::shows(['id' => $letter->id, 'name' => 'Wochenbrief', 'layer' => 'newsletter', 'parent' => null, 'active' => false]))
+            ->where('areas.2', self::shows(['id' => $family->id, 'name' => 'Familie', 'layer' => 'website', 'parent' => 'Gottesdienste', 'active' => true]))
             ->where('parents', [['id' => $services->id, 'name' => 'Gottesdienste', 'layer' => 'website']]));
 
         $this->put(route('admin.publication-areas.activate', $letter->id), ['active' => true]);
         self::assertTrue($this->areas()[1]->active);
+    }
+
+    #[Requirement('FR-ADM-018')]
+    #[Requirement('NFR-I18N-003')]
+    public function test_an_area_may_carry_names_per_language_when_it_is_added_and_when_it_is_edited(): void
+    {
+        $this->app->make(TenantSettings::class)->put(RegionalPreferences::ENABLED, 'de,fr');
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
+
+        $this->post(route('admin.publication-areas.store'), ['name' => 'Gottesdienste', 'layer' => 'website', 'translations' => ['fr' => 'Cultes', 'de' => '']])
+            ->assertRedirect(route('admin.publication-areas.index'));
+        $services = $this->areas()[0];
+        $this->post(route('admin.publication-areas.store'), ['name' => 'Familien', 'layer' => 'website', 'parent' => $services->id])->assertSessionHasNoErrors();
+        $family = $this->areas()[1];
+
+        $this->get(route('admin.publication-areas.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page
+            ->where('locales', ['en', 'de', 'fr'])
+            ->where('areas.0.name', 'Cultes')
+            ->where('areas.0.original', 'Gottesdienste')
+            ->where('areas.0.translations.fr', ['text' => 'Cultes', 'current' => true, 'source' => 'person'])
+            ->where('areas.1.name', 'Familien')
+            ->where('areas.1.parent', 'Cultes')
+            ->where('parents.0.name', 'Cultes'));
+
+        $this->patch(route('admin.publication-areas.update', $family->id), ['name' => 'Familien', 'translations' => ['fr' => 'Familles']])
+            ->assertRedirect(route('admin.publication-areas.index'));
+        $this->get(route('admin.publication-areas.index'), ['Accept-Language' => 'fr'])->assertInertia(fn (Assert $page) => $page
+            ->where('areas.1.name', 'Familles'));
+        self::assertSame('Familien', $this->areas()[1]->name, 'A translation leaves the entered name as it is.');
     }
 
     #[Requirement('FR-ADM-018')]

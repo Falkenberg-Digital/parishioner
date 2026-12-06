@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
-use App\Adapters\Http\CatalogNames;
 use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\CatalogProblem;
+use App\Platform\Localisation\Regional;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -27,31 +27,30 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class PublicationAreasController
 {
-    public function __construct(private BookingCatalogs $catalogs, private CatalogNames $names) {}
+    public function __construct(private BookingCatalogs $catalogs, private CatalogForms $forms, private Regional $regional) {}
 
     public function index(): Response
     {
         $entries = $this->catalogs->entries(CatalogKind::PublicationArea);
-        $names = [];
-        foreach ($entries as $entry) {
-            $names[$entry->id] = $this->names->of($entry);
+        $rows = [];
+        foreach ($this->forms->entries(CatalogKind::PublicationArea) as $row) {
+            $rows[is_int($row['id']) ? $row['id'] : 0] = $row;
         }
+        $name = static fn (int $id): string => is_string($rows[$id]['name'] ?? null) ? $rows[$id]['name'] : '';
 
         return Inertia::render('admin/PublicationAreas', [
-            'areas' => array_map(static fn (CatalogEntry $entry): array => [
-                'id' => $entry->id,
-                'name' => $names[$entry->id],
+            'areas' => array_map(static fn (CatalogEntry $entry): array => ($rows[$entry->id] ?? []) + [
                 'layer' => $entry->layer?->value,
-                'parent' => $entry->parent === null ? null : ($names[$entry->parent] ?? null),
-                'active' => $entry->active,
+                'parent' => $entry->parent === null ? null : $name($entry->parent),
             ], $entries),
             'parents' => array_values(array_map(static fn (CatalogEntry $entry): array => [
                 'id' => $entry->id,
-                'name' => $names[$entry->id],
+                'name' => $name($entry->id),
                 'layer' => $entry->layer?->value,
             ], array_filter($entries, static fn (CatalogEntry $entry): bool => $entry->active && $entry->parent === null))),
             'layers' => array_map(static fn (AreaLayer $layer): string => $layer->value, AreaLayer::cases()),
             'limits' => ['name' => BookingCatalogs::NAME_LENGTH],
+            'locales' => $this->regional->current()->enabled,
         ]);
     }
 
@@ -65,6 +64,10 @@ final readonly class PublicationAreasController
         $parent = is_numeric($input['parent'] ?? null) ? (int) $input['parent'] : null;
         $added = $this->catalogs->addArea(self::text($input['name']), AreaLayer::from(self::text($input['layer'])), $parent);
         self::refuse($added instanceof CatalogProblem ? $added : null);
+        if (is_int($added)) {
+            // The optional names per language are saved right after the area exists (ADR-0066).
+            $this->forms->translate($request, CatalogKind::PublicationArea, $added, []);
+        }
 
         return $this->done('catalogs.added');
     }
@@ -72,7 +75,9 @@ final readonly class PublicationAreasController
     public function update(Request $request, int $area): RedirectResponse
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);
-        self::refuse($this->found(fn (): ?CatalogProblem => $this->catalogs->rename(CatalogKind::PublicationArea, $area, self::text($input['name']))));
+        $before = $this->forms->stored(CatalogKind::PublicationArea, $area);
+        self::refuse($this->found(fn (): ?CatalogProblem => $this->forms->rename($request, CatalogKind::PublicationArea, $area, self::text($input['name']))));
+        $this->forms->translate($request, CatalogKind::PublicationArea, $area, $before);
 
         return $this->done('catalogs.saved');
     }
