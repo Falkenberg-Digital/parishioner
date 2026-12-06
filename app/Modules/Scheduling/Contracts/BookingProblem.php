@@ -23,6 +23,7 @@ enum BookingProblem: string
     case InactiveEntry = 'inactive_entry';
     case DuplicateAssignment = 'duplicate_assignment';
     case NotPermitted = 'not_permitted';
+    case Conflict = 'conflict';
 
     public function message(): string
     {

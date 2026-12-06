@@ -207,7 +207,7 @@ final class BookingTableTest extends TestCase
         self::assertSame('2026-12-20 17:30', $booking->endsAt->format('Y-m-d H:i'));
 
         self::assertSame(['duration' => BookingProblem::DurationMismatch], $this->problems($this->bookings->create($this->event(['durationMinutes' => 60]), $this->creator())));
-        self::assertIsInt($this->bookings->create($this->event(['durationMinutes' => 150]), $this->creator()), 'A duration that agrees with the end is accepted.');
+        self::assertIsInt($this->bookings->create($this->event(['durationMinutes' => 150, 'status' => EventStatus::Planned]), $this->creator()), 'A duration that agrees with the end is accepted.');
     }
 
     #[Requirement('FR-EVT-028')]
@@ -346,7 +346,7 @@ final class BookingTableTest extends TestCase
 
         $organizer = $this->account([new Grant(Permission::EditOwnBookings, [$this->martin])], $this->anna);
         $beat = $this->app->make(People::class)->register('Beat', 'Huber', null);
-        $other = $this->created($this->event(['organizer' => $beat]), $creator);
+        $other = $this->created($this->event(['organizer' => $beat, 'start' => '2026-12-21 17:00', 'end' => '2026-12-21 19:30']), $creator);
         $organizerElsewhere = $this->account([new Grant(Permission::EditOwnBookings, [$this->baden])], $beat);
         $stranger = $this->account([new Grant(Permission::EditOwnBookings)]);
         $administrator = $this->account([new Grant(Permission::EditAllBookings)]);

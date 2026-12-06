@@ -22,8 +22,11 @@ use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
+use App\Modules\Scheduling\Contracts\RoomGroupSummary;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use IntlDateFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
@@ -114,6 +117,29 @@ final class BookingsTest extends TestCase
         $this->post(route('bookings.store'), $this->form($changes))->assertSessionHasNoErrors();
 
         return $this->bookings()->all()[array_key_last($this->bookings()->all())]->id;
+    }
+
+    #[Requirement('FR-BKG-014')]
+    #[Requirement('FR-BKG-015')]
+    #[Requirement('FR-BKG-008')]
+    public function test_a_hard_conflict_names_the_resource_the_booking_its_time_and_a_coupling(): void
+    {
+        $organizer = $this->organizer();
+        $this->stored($organizer, ['status' => 'confirmed']);
+        $short = static fn (string $at): string => (string) (new IntlDateFormatter('en', IntlDateFormatter::SHORT, IntlDateFormatter::SHORT, 'Europe/Zurich'))->format(new DateTimeImmutable($at));
+        $time = ['booking' => 'Adventskonzert', 'from' => $short('2026-12-20 16:00 UTC'), 'until' => $short('2026-12-20 18:30 UTC')];
+
+        $this->post(route('bookings.store'), $this->form(['title' => 'Probe', 'status' => 'confirmed', 'start' => '2026-12-20T19:00', 'end' => '2026-12-20T21:00']))
+            ->assertSessionHasErrors(['rooms' => __('bookings.conflict.taken', ['resource' => 'Saal', ...$time])]);
+
+        $catalog = $this->app->make(ResourceCatalog::class);
+        $zentrum = array_values(array_filter($catalog->groups(), static fn (RoomGroupSummary $group): bool => $group->name === 'Zentrum'))[0];
+        $foyer = $catalog->addRoom(new RoomDetails($catalog->buildings()[0]->id, $zentrum->id, 'STM-FOY', 'Foyer'));
+        self::assertIsInt($foyer);
+        self::assertIsInt($catalog->couple($this->saal, $foyer, 'Gemeinsamer Eingang'));
+        $this->post(route('bookings.store'), $this->form(['title' => 'Apéro', 'status' => 'confirmed', 'rooms' => [$foyer]]))
+            ->assertSessionHasErrors(['rooms' => __('bookings.conflict.coupled_reason', ['resource' => 'Foyer', 'room' => 'Saal', 'reason' => 'Gemeinsamer Eingang', ...$time])]);
+        self::assertCount(1, $this->bookings()->all());
     }
 
     #[Requirement('FR-EVT-001')]

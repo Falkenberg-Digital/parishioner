@@ -75,6 +75,7 @@ final readonly class BookingTable implements Bookings
         private Accounts $accounts,
         private Regional $regional,
         private BookingCatalogs $catalogs,
+        private SlotTable $slots,
     ) {}
 
     public function all(): array
@@ -104,19 +105,27 @@ final readonly class BookingTable implements Bookings
             }
         }
 
-        return $this->db()->transaction(function () use ($row, $links, $account, $draft): int {
-            $now = $this->now();
-            $id = self::int($this->db()->table('bookings')->insertGetId($row + [
-                'kind' => $draft->kind->value,
-                'created_by' => $account,
-                'created_at' => $now,
-                'last_changed_by' => $account,
-                'last_changed_at' => $now,
-            ]));
-            $this->link($id, $links);
+        try {
+            return $this->db()->transaction(function () use ($row, $links, $account, $draft): int {
+                if (BookingRules::occupies($draft->kind->value, self::optional($row['status']))) {
+                    $this->slots->lock($links['rooms']);
+                }
+                $now = $this->now();
+                $id = self::int($this->db()->table('bookings')->insertGetId($row + [
+                    'kind' => $draft->kind->value,
+                    'created_by' => $account,
+                    'created_at' => $now,
+                    'last_changed_by' => $account,
+                    'last_changed_at' => $now,
+                ]));
+                $this->link($id, $links);
+                $this->guard($id, $draft->kind, $row, $links);
 
-            return $id;
-        });
+                return $id;
+            });
+        } catch (SlotsTaken $taken) {
+            return $taken->problems();
+        }
     }
 
     public function update(int $id, BookingDraft $draft, int $account): ?BookingProblems
@@ -136,26 +145,71 @@ final readonly class BookingTable implements Bookings
             return new BookingProblems(['parishes' => BookingProblem::NotPermitted]);
         }
 
-        $this->db()->transaction(function () use ($id, $row, $links, $account): void {
-            $stored = get_object_vars($this->db()->table('bookings')->where('id', $id)->lockForUpdate()->first() ?? (object) []);
-            $changed = array_filter($row, static fn (mixed $value, string $column): bool => self::differs($stored[$column] ?? null, $value), ARRAY_FILTER_USE_BOTH);
-            $linksChanged = $this->linksOf($id) !== $links;
-            if ($changed === [] && ! $linksChanged) {
-                return;
-            }
-            $this->db()->table('bookings')->where('id', $id)->update($changed + [
-                'last_changed_by' => $account,
-                'last_changed_at' => $this->now(),
-            ]);
-            if ($linksChanged) {
-                foreach (self::LINKS as [$table]) {
-                    $this->db()->table($table)->where('booking_id', $id)->delete();
-                }
-                $this->link($id, $links);
-            }
-        });
+        try {
+            $this->db()->transaction(function () use ($current, $row, $links, $account): void {
+                $this->save($current, $row, $links, $account);
+            });
+        } catch (SlotsTaken $taken) {
+            return $taken->problems();
+        }
 
         return null;
+    }
+
+    /**
+     * Writes the changed columns and links of a booking, and moves its slots when its span, status,
+     * rooms or equipment changed (ADR-0054 item 1).
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     */
+    private function save(Booking $current, array $row, array $links, int $account): void
+    {
+        $id = $current->id;
+        if (BookingRules::occupies($current->kind->value, self::optional($row['status']))) {
+            $this->slots->lock($links['rooms']);
+        }
+        $stored = get_object_vars($this->db()->table('bookings')->where('id', $id)->lockForUpdate()->first() ?? (object) []);
+        $changed = array_filter($row, static fn (mixed $value, string $column): bool => self::differs($stored[$column] ?? null, $value), ARRAY_FILTER_USE_BOTH);
+        $storedLinks = $this->linksOf($id);
+        if ($changed === [] && $storedLinks === $links) {
+            return;
+        }
+        $this->db()->table('bookings')->where('id', $id)->update($changed + [
+            'last_changed_by' => $account,
+            'last_changed_at' => $this->now(),
+        ]);
+        if ($storedLinks !== $links) {
+            foreach (self::LINKS as [$table]) {
+                $this->db()->table($table)->where('booking_id', $id)->delete();
+            }
+            $this->link($id, $links);
+        }
+        $moved = array_intersect_key($changed, ['starts_at' => true, 'ends_at' => true, 'status' => true]) !== [];
+        if ($moved || $storedLinks['rooms'] !== $links['rooms'] || $storedLinks['equipment'] !== $links['equipment']) {
+            $this->guard($id, $current->kind, $row, $links);
+        }
+    }
+
+    /**
+     * Gives the booking its slots, or rolls the save back with every hard conflict (FR-BKG-014).
+     *
+     * @param  array<string, mixed>  $row
+     * @param  Links  $links
+     */
+    private function guard(int $id, BookingKind $kind, array $row, array $links): void
+    {
+        $conflicts = $this->slots->hold(
+            $id,
+            BookingRules::occupies($kind->value, self::optional($row['status'] ?? null)),
+            self::text($row['starts_at'] ?? null),
+            self::text($row['ends_at'] ?? null),
+            $links['rooms'],
+            $links['equipment'],
+        );
+        if ($conflicts !== []) {
+            throw new SlotsTaken($conflicts);
+        }
     }
 
     public function delete(int $id, int $account): bool
@@ -171,6 +225,7 @@ final readonly class BookingTable implements Bookings
                 'deleted_at' => $this->now(),
             ]);
             if ($marked === 1) {
+                $this->slots->release($booking->id);
                 $this->audit->record('bookings.booking-deleted', 'booking', $booking->id, ['title' => $booking->title, 'kind' => $booking->kind->value]);
             }
 

@@ -29,8 +29,10 @@ use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\RentalStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
+use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
@@ -42,6 +44,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use IntlDateFormatter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -103,7 +106,7 @@ final readonly class BookingsController
         $kind = Validator::make($request->all(), ['kind' => ['required', Rule::enum(BookingKind::class)]])->validate()['kind'];
         $id = $this->bookings->create($this->draft($request, BookingKind::from(self::text($kind))), $account);
         if ($id instanceof BookingProblems) {
-            self::refuse($id);
+            $this->refuse($id);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.created')]);
 
@@ -244,7 +247,7 @@ final readonly class BookingsController
         }
         $problems = $this->bookings->update($record->id, $this->draft($request, $record->kind), $account);
         if ($problems !== null) {
-            self::refuse($problems);
+            $this->refuse($problems);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.saved')]);
 
@@ -471,10 +474,57 @@ final readonly class BookingsController
         return ['edit' => $access->edit, 'delete' => $access->delete, 'missing' => $access->missing?->label()];
     }
 
-    /** Every refusal of the save, each on its field (FR-EVT-029). */
-    private static function refuse(BookingProblems $problems): never
+    /**
+     * Every refusal of the save, each on its field (FR-EVT-029); a hard conflict names the resource,
+     * the booking that holds it and its time, and a coupling with its reason (FR-BKG-014, FR-BKG-008).
+     */
+    private function refuse(BookingProblems $problems): never
     {
-        throw ValidationException::withMessages(array_map(static fn (BookingProblem $problem): string => __($problem->message()), $problems->fields));
+        $messages = array_map(static fn (BookingProblem $problem): array => [__($problem->message())], $problems->fields);
+        $conflicts = [];
+        foreach ($problems->conflicts as $conflict) {
+            $conflicts[$conflict->kind === ResourceKind::Room ? 'rooms' : 'equipment'][] = $this->conflict($conflict);
+        }
+
+        throw ValidationException::withMessages(array_map(static fn (array $lines): string => implode(' ', $lines), $conflicts + $messages));
+    }
+
+    private function conflict(HardConflict $conflict): string
+    {
+        $holder = $this->bookings->find($conflict->booking);
+        $formatter = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::SHORT, IntlDateFormatter::SHORT, $this->regional->current()->timeZone);
+        $values = [
+            'resource' => $this->resourceName($conflict->kind, $conflict->resource),
+            'booking' => $holder->title ?? '',
+            'from' => $holder === null ? '' : (string) $formatter->format($holder->startsAt),
+            'until' => $holder === null ? '' : (string) $formatter->format($holder->endsAt),
+        ];
+        if ($conflict->coupling === null) {
+            return __('bookings.conflict.taken', $values);
+        }
+        foreach ($this->resources->couplings() as $coupling) {
+            if ($coupling->id === $conflict->coupling) {
+                $other = $coupling->blockingRoomId === $conflict->resource ? $coupling->blockedRoomId : $coupling->blockingRoomId;
+                $values['room'] = $this->resourceName(ResourceKind::Room, $other);
+
+                return $coupling->reason === null
+                    ? __('bookings.conflict.coupled', $values)
+                    : __('bookings.conflict.coupled_reason', [...$values, 'reason' => $coupling->reason]);
+            }
+        }
+
+        return __('bookings.problem.conflict');
+    }
+
+    private function resourceName(ResourceKind $kind, int $id): string
+    {
+        foreach ($kind === ResourceKind::Room ? $this->resources->rooms() : $this->resources->equipment() as $resource) {
+            if ($resource->id === $id) {
+                return $resource->name;
+            }
+        }
+
+        return '';
     }
 
     /** @return array<int, string> */
