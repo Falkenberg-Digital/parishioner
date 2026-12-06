@@ -18,6 +18,7 @@ use App\Modules\Scheduling\Contracts\RoomGroupKind;
 use App\Modules\Scheduling\Contracts\RoomGroupSummary;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Domain\ResourceRules;
+use App\Modules\Scheduling\Infrastructure\DisplayOrder;
 use App\Modules\Scheduling\Infrastructure\ResourceTable;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
@@ -42,6 +43,7 @@ use Tests\TestCase;
 #[CoversClass(RoomGroupSummary::class)]
 #[CoversClass(RoomSummary::class)]
 #[UsesClass(ResourceRules::class)]
+#[UsesClass(DisplayOrder::class)]
 final class ResourceTableTest extends TestCase
 {
     use TenantDatabases;

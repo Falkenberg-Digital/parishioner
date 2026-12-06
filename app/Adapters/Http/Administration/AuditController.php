@@ -8,6 +8,8 @@ use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
@@ -28,7 +30,7 @@ final readonly class AuditController
 
     public const int LAST_PAGE = 10_000;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources) {}
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources, private BookingCatalogs $catalogs) {}
 
     public function index(Request $request): Response
     {
@@ -95,7 +97,7 @@ final readonly class AuditController
      */
     private function resourceNames(): array
     {
-        $names = ['building' => [], 'group' => [], 'room' => [], 'equipment' => [], 'coupling' => []];
+        $names = ['building' => [], 'group' => [], 'room' => [], 'equipment' => [], 'coupling' => [], 'role' => [], 'service' => []];
         foreach ($this->resources->buildings() as $building) {
             $names['building'][$building->id] = $building->name;
         }
@@ -110,6 +112,12 @@ final readonly class AuditController
         }
         foreach ($this->resources->couplings() as $coupling) {
             $names['coupling'][$coupling->id] = ($names['room'][$coupling->blockingRoomId] ?? '?').' → '.($names['room'][$coupling->blockedRoomId] ?? '?');
+        }
+
+        foreach (CatalogKind::cases() as $kind) {
+            foreach ($this->catalogs->entries($kind) as $entry) {
+                $names[$kind->value][$entry->id] = $entry->name ?? __($entry->defaultLabel() ?? '');
+            }
         }
 
         return $names;

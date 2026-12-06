@@ -55,7 +55,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-018 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | FR-ADM-019 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-020 | Should | Agreed | P3 | Lists | 0 | not implemented |
-| FR-ADM-021 | Must | Open | P2 | Accounts | 0 | not implemented |
+| FR-ADM-021 | Must | Open | P2 | Accounts | 22 | complete |
 | FR-ADM-022 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-023 | Must | Agreed | P4 | People | 0 | not implemented |
 | FR-ADM-024 | Should | Agreed | P4 | People | 0 | not implemented |
@@ -72,15 +72,15 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-035 | Must | Agreed | P1 | Accounts | 1 | complete |
 | FR-ADM-036 | Must | Agreed | P6 | Accounts | 0 | not implemented |
 | FR-BKG-001 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-BKG-002 | Must | Agreed | P2 | Scheduling | 16 | complete |
+| FR-BKG-002 | Must | Agreed | P2 | Scheduling | 17 | complete |
 | FR-BKG-003 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-BKG-004 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-BKG-005 | Should | Agreed | P2 | Scheduling | 11 | complete |
-| FR-BKG-006 | Must | Agreed | P2 | Scheduling | 23 | complete |
-| FR-BKG-007 | Must | Open | P2 | Scheduling | 3 | complete |
+| FR-BKG-005 | Should | Agreed | P2 | Scheduling | 14 | complete |
+| FR-BKG-006 | Must | Agreed | P2 | Scheduling | 24 | complete |
+| FR-BKG-007 | Must | Open | P2 | Scheduling | 8 | complete |
 | FR-BKG-008 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-009 | Should | Agreed | P2 | Scheduling | 3 | complete |
-| FR-BKG-010 | Must | Open | P2 | Scheduling | 4 | complete |
+| FR-BKG-010 | Must | Open | P2 | Scheduling | 7 | complete |
 | FR-BKG-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-012 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-013 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
@@ -252,8 +252,8 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-040 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-041 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-042 | Must | Agreed | P4 | Scheduling | 0 | not implemented |
-| FR-EVT-043 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-044 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-043 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-EVT-044 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-EVT-045 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-LST-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-002 | Must | Open | P3 | Lists | 0 | not implemented |
@@ -771,7 +771,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-008 | Should | Agreed | P1 | Accounts | 2 | complete |
 | NFR-SEC-009 | Should | Open | P1 | Accounts | 1 | complete |
 | NFR-SEC-010 | Should | Open | P1 | Accounts | 0 | deferred |
-| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 13 | complete |
+| NFR-SEC-011 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-012 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-013 | Must | Agreed | P1 | Accounts | 14 | complete |
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
@@ -786,7 +786,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-SEC-023 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-SEC-024 | Must | Agreed | P1 | Http | 16 | complete |
 | NFR-SEC-025 | Must | Agreed | P1 | Http | 8 | complete |
-| NFR-SEC-026 | Must | Agreed | P1 | Http | 24 | complete |
+| NFR-SEC-026 | Must | Agreed | P1 | Http | 25 | complete |
 | NFR-SEC-027 | Must | Agreed | P1 | Http | 10 | complete |
 | NFR-SEC-028 | Must | Agreed | P5 | Communication | 0 | not implemented |
 | NFR-SEC-029 | Must | Agreed | P2 | Scheduling | 0 | not implemented |

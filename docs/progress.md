@@ -186,3 +186,10 @@ Exit gate M1, still open: `make check` and the nightly pipeline green on main, a
   maintained under **Rooms and equipment** by holders of the new permission `resources.maintain`
   for the whole tenant; ADR-0048, which adds it and settles OQ-018, OQ-019, OQ-126 and OQ-127, is
   proposed to the owner.
+- Role and service catalogs (step 2, ADR-0049): the Scheduling module holds a catalog of roles
+  and one of services per tenant. A new tenant starts with the roles and services of FR-EVT-043
+  and FR-EVT-044, which show in each reader's language until an administrator renames them. Holders
+  of `tenant.administer` add, rename, reorder, deactivate and reactivate entries under **Roles and
+  services**; a name is unique in its catalog, ignoring case, and each service is handed to a team,
+  a person or a free text. Every change is audited. ADR-0049, which settles OQ-102, is proposed to
+  the owner.

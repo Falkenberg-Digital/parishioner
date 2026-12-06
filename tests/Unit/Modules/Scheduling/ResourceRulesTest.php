@@ -59,13 +59,20 @@ final class ResourceRulesTest extends TestCase
         self::assertSame($stored, ResourceRules::shortCode($given, $parish));
     }
 
-    #[Requirement('FR-BKG-010')]
-    public function test_a_buffer_is_zero_to_365_days(): void
+    /** @return iterable<string, array{int, bool}> */
+    public static function buffers(): iterable
     {
-        self::assertTrue(ResourceRules::buffer(0));
-        self::assertTrue(ResourceRules::buffer(365));
-        self::assertFalse(ResourceRules::buffer(-1));
-        self::assertFalse(ResourceRules::buffer(366));
+        yield 'none' => [0, true];
+        yield 'a year' => [365, true];
+        yield 'negative' => [-1, false];
+        yield 'over a year' => [366, false];
+    }
+
+    #[DataProvider('buffers')]
+    #[Requirement('FR-BKG-010')]
+    public function test_a_buffer_is_zero_to_365_days(int $days, bool $valid): void
+    {
+        self::assertSame($valid, ResourceRules::buffer($days));
     }
 
     /** @return iterable<string, array{?string, string|false|null}> */
@@ -92,14 +99,21 @@ final class ResourceRulesTest extends TestCase
         self::assertSame($stored, ResourceRules::colour($given));
     }
 
-    #[Requirement('FR-BKG-007')]
-    public function test_a_reason_is_optional_and_limited(): void
+    /** @return iterable<string, array{?string, string|false|null}> */
+    public static function reasons(): iterable
     {
-        self::assertNull(ResourceRules::reason(null));
-        self::assertNull(ResourceRules::reason(" \n "));
-        self::assertSame('Gemeinsamer Eingang', ResourceRules::reason("  Gemeinsamer \n Eingang "));
-        self::assertSame(str_repeat('é', 200), ResourceRules::reason(str_repeat('é', 200)));
-        self::assertFalse(ResourceRules::reason(str_repeat('é', 201)));
+        yield 'none' => [null, null];
+        yield 'blank' => [" \n ", null];
+        yield 'trimmed and joined' => ["  Gemeinsamer \n Eingang ", 'Gemeinsamer Eingang'];
+        yield 'at the limit' => [str_repeat('é', 200), str_repeat('é', 200)];
+        yield 'too long' => [str_repeat('é', 201), false];
+    }
+
+    #[DataProvider('reasons')]
+    #[Requirement('FR-BKG-007')]
+    public function test_a_reason_is_optional_and_limited(?string $given, string|false|null $stored): void
+    {
+        self::assertSame($stored, ResourceRules::reason($given));
     }
 
     public function test_the_limits_are_the_contracts(): void

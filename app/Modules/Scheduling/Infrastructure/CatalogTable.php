@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Scheduling\Infrastructure;
+
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\CatalogEntry;
+use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\CatalogProblem;
+use App\Modules\Scheduling\Contracts\ServiceCarries;
+use App\Modules\Scheduling\Domain\CatalogDefaults;
+use App\Modules\Scheduling\Domain\ResourceRules;
+use App\Platform\Audit\AuditTrail;
+use App\Platform\Time\Clock;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
+use InvalidArgumentException;
+
+/**
+ * The role and service catalogs of the current tenant (ADR-0049). The defaults are written the first
+ * time a catalog is read or changed; their unique keys keep a second writer from doubling them.
+ * Every change runs in a transaction and is audited in it (ADR-0035).
+ */
+final readonly class CatalogTable implements BookingCatalogs
+{
+    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit) {}
+
+    public function entries(CatalogKind $kind): array
+    {
+        $this->defaults($kind);
+
+        return array_map(static fn (array $row): CatalogEntry => new CatalogEntry(
+            self::int($row['id']),
+            $kind,
+            self::optional($row['default_key']),
+            self::optional($row['name']),
+            (bool) $row['active'],
+            $kind === CatalogKind::Service ? ServiceCarries::from(is_string($row['carries'] ?? null) ? $row['carries'] : '') : null,
+        ), self::order($kind)->rows($this->db()));
+    }
+
+    public function addRole(string $name): int|CatalogProblem
+    {
+        return $this->add(CatalogKind::Role, $name, []);
+    }
+
+    public function addService(string $name, ServiceCarries $carries): int|CatalogProblem
+    {
+        return $this->add(CatalogKind::Service, $name, ['carries' => $carries->value]);
+    }
+
+    public function rename(CatalogKind $kind, int $id, string $name): ?CatalogProblem
+    {
+        $stored = ResourceRules::name($name);
+        if ($stored === null) {
+            return CatalogProblem::InvalidName;
+        }
+        $this->defaults($kind);
+
+        return $this->db()->transaction(function () use ($kind, $id, $stored): ?CatalogProblem {
+            $row = $this->row($kind, $id);
+            if ($this->taken($kind, $stored, $id)) {
+                return CatalogProblem::NameTaken;
+            }
+            if ($row['name'] !== $stored) {
+                $this->db()->table(self::table($kind))->where('id', $id)->update(['name' => $stored, 'updated_at' => $this->clock->now()]);
+                $this->audit->record('catalogs.'.$kind->value.'-renamed', $kind->value, $id, ['name' => $row['name'], 'key' => $row['default_key']], ['name' => $stored]);
+            }
+
+            return null;
+        });
+    }
+
+    public function setCarries(int $service, ServiceCarries $carries): void
+    {
+        $this->defaults(CatalogKind::Service);
+        $this->db()->transaction(function () use ($service, $carries): void {
+            $row = $this->row(CatalogKind::Service, $service);
+            if ($row['carries'] !== $carries->value) {
+                $this->db()->table('services')->where('id', $service)->update(['carries' => $carries->value, 'updated_at' => $this->clock->now()]);
+                $this->audit->record('catalogs.service-changed', 'service', $service, ['carries' => $row['carries']], ['carries' => $carries->value]);
+            }
+        });
+    }
+
+    public function setActive(CatalogKind $kind, int $id, bool $active): void
+    {
+        $this->defaults($kind);
+        $this->db()->transaction(function () use ($kind, $id, $active): void {
+            $row = $this->row($kind, $id);
+            if ((bool) $row['active'] !== $active) {
+                $this->db()->table(self::table($kind))->where('id', $id)->update(['active' => $active, 'updated_at' => $this->clock->now()]);
+                $this->audit->record('catalogs.'.$kind->value.($active ? '-reactivated' : '-deactivated'), $kind->value, $id);
+            }
+        });
+    }
+
+    public function move(CatalogKind $kind, int $id, int $step): void
+    {
+        $this->defaults($kind);
+        $this->db()->transaction(function () use ($kind, $id, $step): void {
+            $this->row($kind, $id);
+            $moved = self::order($kind)->move($this->db(), $id, $step);
+            if ($moved !== null) {
+                $this->audit->record('catalogs.'.$kind->value.'-moved', $kind->value, $id, ['position' => $moved[0]], ['position' => $moved[1]]);
+            }
+        });
+    }
+
+    /** @param array<string, string> $extra */
+    private function add(CatalogKind $kind, string $name, array $extra): int|CatalogProblem
+    {
+        $stored = ResourceRules::name($name);
+        if ($stored === null) {
+            return CatalogProblem::InvalidName;
+        }
+        $this->defaults($kind);
+
+        return $this->db()->transaction(function () use ($kind, $stored, $extra): int|CatalogProblem {
+            if ($this->taken($kind, $stored, null)) {
+                return CatalogProblem::NameTaken;
+            }
+            $now = $this->clock->now();
+            $values = ['name' => $stored] + $extra;
+            $id = self::int($this->db()->table(self::table($kind))->insertGetId($values + [
+                'display_order' => self::order($kind)->next($this->db()),
+                'active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]));
+            $this->audit->record('catalogs.'.$kind->value.'-added', $kind->value, $id, null, $values);
+
+            return $id;
+        });
+    }
+
+    /** Writes the shipped entries a catalog lacks, in their order, once (ADR-0049 item 2). */
+    private function defaults(CatalogKind $kind): void
+    {
+        $table = self::table($kind);
+        $shipped = $kind === CatalogKind::Role ? array_fill_keys(CatalogDefaults::ROLES, []) : array_map(static fn (string $carries): array => ['carries' => $carries], CatalogDefaults::SERVICES);
+        if ($this->db()->table($table)->whereNotNull('default_key')->count() >= count($shipped)) {
+            return;
+        }
+        $now = $this->clock->now();
+        $position = 0;
+        foreach ($shipped as $key => $extra) {
+            $this->db()->table($table)->insertOrIgnore(['default_key' => $key, 'name' => null, 'display_order' => ++$position, 'active' => true, 'created_at' => $now, 'updated_at' => $now] + $extra);
+        }
+    }
+
+    private function taken(CatalogKind $kind, string $name, ?int $except): bool
+    {
+        $names = $this->db()->table(self::table($kind))
+            ->whereNotNull('name')
+            ->when($except !== null, static fn ($query) => $query->where('id', '!=', $except))
+            ->lockForUpdate()
+            ->pluck('name')
+            ->all();
+
+        return CatalogDefaults::taken($name, array_values(array_filter($names, is_string(...))));
+    }
+
+    /** @return array<string, mixed> */
+    private function row(CatalogKind $kind, int $id): array
+    {
+        $row = $this->db()->table(self::table($kind))->where('id', $id)->lockForUpdate()->first();
+        if ($row === null) {
+            throw new InvalidArgumentException("No {$kind->value} {$id}.");
+        }
+
+        /** @var array<string, mixed> */
+        return get_object_vars($row);
+    }
+
+    private static function order(CatalogKind $kind): DisplayOrder
+    {
+        return new DisplayOrder(self::table($kind));
+    }
+
+    private static function table(CatalogKind $kind): string
+    {
+        return $kind === CatalogKind::Role ? 'roles' : 'services';
+    }
+
+    private function db(): ConnectionInterface
+    {
+        return $this->databases->connection();
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
+    private static function optional(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+}

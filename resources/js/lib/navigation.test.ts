@@ -15,6 +15,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.dashboard',
             'nav.accounts',
             'nav.parishes',
+            'nav.catalogs',
             'nav.audit',
             'nav.tenant_settings',
         ]);
@@ -25,9 +26,12 @@ describe('mainNavigation @NFR-SEC-015', () => {
             url: '/admin/parishes',
         });
         expect(mainNavigation(['tenant.administer'])[3].href).toMatchObject({
-            url: '/admin/audit',
+            url: '/admin/catalogs',
         });
         expect(mainNavigation(['tenant.administer'])[4].href).toMatchObject({
+            url: '/admin/audit',
+        });
+        expect(mainNavigation(['tenant.administer'])[5].href).toMatchObject({
             url: '/admin/settings',
         });
     });
