@@ -9,9 +9,16 @@ on:
   push:
     branches: [main]
   pull_request:
+  # GitHub may delay or drop a scheduled run under load; the nightly is then started by hand with
+  # nightly set (Actions > ci > Run workflow).
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Run as the nightly (1,000 cases per property)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +34,7 @@ jobs:
     env:
       # Pull requests mutate the lines changed against their base; main and nightly run in full.
       GATE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
-      PROPERTY_RUNS: ${{ github.event_name == 'schedule' && '1000' || '100' }}
+      PROPERTY_RUNS: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1000' || '100' }}
 
     steps:
       - name: Check out the code
