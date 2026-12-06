@@ -44,12 +44,12 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-ADM-007 | Must | Open | P1 | Accounts | 12 | complete |
 | FR-ADM-008 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-ADM-009 | Should | Agreed | P1 | Accounts | 2 | complete |
-| FR-ADM-010 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-011 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-012 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-013 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-014 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-ADM-015 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-ADM-010 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-ADM-011 | Must | Agreed | P2 | Scheduling | 5 | complete |
+| FR-ADM-012 | Must | Agreed | P2 | Scheduling | 4 | complete |
+| FR-ADM-013 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-ADM-014 | Must | Agreed | P2 | Scheduling | 6 | complete |
+| FR-ADM-015 | Must | Agreed | P2 | Scheduling | 15 | complete |
 | FR-ADM-016 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-ADM-017 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-ADM-018 | Must | Agreed | P5 | Communication | 0 | not implemented |
@@ -103,11 +103,11 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-BKG-030 | Could | Open | P2 | Scheduling | 1 | complete |
 | FR-BKG-031 | Must | Agreed | P2 | Scheduling | 1 | complete |
 | FR-BKG-032 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-033 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
 | FR-BKG-034 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-BKG-035 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-036 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-BKG-037 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| FR-BKG-036 | Must | Agreed | P2 | Scheduling | 6 | complete |
+| FR-BKG-037 | Must | Open | P2 | Scheduling | 1 | complete |
 | FR-BKG-038 | Must | Open | P2 | Scheduling | 2 | complete |
 | FR-BKG-039 | Must | Open | P2 | Scheduling | 11 | complete |
 | FR-CAL-001 | Must | Agreed | P3 | Lists | 0 | not implemented |
@@ -214,7 +214,7 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-002 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-003 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-004 | Must | Agreed | P2 | Scheduling | 7 | complete |
-| FR-EVT-005 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-005 | Should | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-006 | Must | Agreed | P2 | Scheduling | 29 | complete |
 | FR-EVT-007 | Should | Agreed | P2 | Scheduling | 25 | complete |
 | FR-EVT-008 | Must | Agreed | P2 | Scheduling | 2 | complete |
@@ -246,11 +246,11 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | FR-EVT-034 | Must | Open | P2 | Scheduling | 9 | complete |
 | FR-EVT-035 | Should | Agreed | P2 | Scheduling | 0 | not implemented |
 | FR-EVT-036 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-EVT-037 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-038 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-037 | Must | Agreed | P2 | Scheduling | 3 | complete |
+| FR-EVT-038 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-EVT-039 | Should | Agreed | P2 | Scheduling | 1 | complete |
-| FR-EVT-040 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
-| FR-EVT-041 | Must | Agreed | P2 | Scheduling | 0 | not implemented |
+| FR-EVT-040 | Must | Agreed | P2 | Scheduling | 1 | complete |
+| FR-EVT-041 | Must | Agreed | P2 | Scheduling | 17 | complete |
 | FR-EVT-042 | Must | Agreed | P4 | Scheduling | 0 | not implemented |
 | FR-EVT-043 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-EVT-044 | Must | Agreed | P2 | Scheduling | 6 | complete |
@@ -572,10 +572,10 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | INT-AI-014 | Must | Agreed | P6 | Mcp | 0 | not implemented |
 | INT-AI-015 | Should | Agreed | P6 | Mcp | 0 | not implemented |
 | INT-AI-016 | Should | Agreed | P6 | Mcp | 0 | not implemented |
-| INT-CAL-001 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
+| INT-CAL-001 | Must | Agreed | P5 | Interfaces | 13 | complete |
 | INT-CAL-002 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | INT-CAL-003 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
-| INT-CAL-004 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
+| INT-CAL-004 | Must | Agreed | P5 | Interfaces | 1 | complete |
 | INT-CAL-005 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | INT-CAL-006 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | INT-CAL-007 | Should | Agreed | P5 | Interfaces | 0 | not implemented |

@@ -154,6 +154,7 @@ final class BookingTableTest extends TestCase
     #[Requirement('FR-EVT-018')]
     #[Requirement('FR-EVT-019')]
     #[Requirement('FR-EVT-024')]
+    #[Requirement('FR-EVT-005')]
     public function test_an_event_is_stored_with_utc_times_its_links_and_who_created_it(): void
     {
         $account = $this->creator();
@@ -218,6 +219,7 @@ final class BookingTableTest extends TestCase
     #[Requirement('FR-EVT-006')]
     #[Requirement('FR-EVT-013')]
     #[Requirement('FR-EVT-018')]
+    #[Requirement('FR-EVT-005')]
     public function test_every_refused_field_of_a_save_is_reported_together_and_nothing_is_written(): void
     {
         $problems = $this->problems($this->bookings->create(new BookingDraft(
@@ -261,6 +263,8 @@ final class BookingTableTest extends TestCase
     #[Requirement('FR-EVT-013')]
     #[Requirement('FR-EVT-018')]
     #[Requirement('FR-EVT-019')]
+    #[Requirement('FR-ADM-011')]
+    #[Requirement('FR-ADM-013')]
     public function test_references_must_exist_and_be_active_unless_the_booking_already_held_them(): void
     {
         $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings)]);

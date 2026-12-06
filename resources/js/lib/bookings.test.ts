@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { approvalState, bookingState } from './bookings';
+import {
+    approvalState,
+    bookingState,
+    obstacleState,
+    organizerMessage,
+    resourceState,
+} from './bookings';
 
 describe('bookingState @FR-EVT-009', () => {
     const translate = (key: string) => `[${key}]`;
@@ -77,5 +83,68 @@ describe('approvalState @FR-BKG-020', () => {
             { label: 'bookings.approval.state.not_required', tone: 'neutral' },
             { label: 'bookings.approval.state.unknown', tone: 'neutral' },
         ]);
+    });
+});
+
+describe('availability states @FR-BKG-036 @FR-BKG-033', () => {
+    it('names every obstacle by a word, with a tone that is not the only sign', () => {
+        expect(obstacleState('taken')).toEqual({
+            label: 'availability.obstacle.taken',
+            tone: 'danger',
+        });
+        expect(obstacleState('coupled')).toEqual({
+            label: 'availability.obstacle.coupled',
+            tone: 'danger',
+        });
+        expect(obstacleState('soft')).toEqual({
+            label: 'availability.obstacle.soft',
+            tone: 'warning',
+        });
+        expect(obstacleState('tight')).toEqual({
+            label: 'availability.obstacle.tight',
+            tone: 'warning',
+        });
+    });
+
+    it('states whether a resource is available, and that warnings leave it available', () => {
+        expect(resourceState({ available: true, obstacles: [] })).toEqual({
+            label: 'availability.state.available',
+            tone: 'success',
+        });
+        expect(
+            resourceState({ available: true, obstacles: [{ type: 'tight' }] }),
+        ).toEqual({
+            label: 'availability.state.available_with_warnings',
+            tone: 'warning',
+        });
+        expect(
+            resourceState({ available: false, obstacles: [{ type: 'taken' }] }),
+        ).toEqual({ label: 'availability.state.unavailable', tone: 'danger' });
+    });
+});
+
+describe('organizerMessage @FR-EVT-041', () => {
+    it('addresses the organizer and carries the title and the start', () => {
+        expect(
+            organizerMessage(
+                'anna.muster@example.ch',
+                'Advent & Konzert?',
+                '20.12.2026, 17:00',
+            ),
+        ).toBe(
+            'mailto:anna.muster@example.ch?subject=Advent%20%26%20Konzert%3F&body=Advent%20%26%20Konzert%3F%0A20.12.2026%2C%2017%3A00%0A%0A',
+        );
+    });
+
+    it('lets no address or title add a recipient or a header', () => {
+        const address = organizerMessage(
+            'a@example.ch?cc=b@example.ch',
+            'x&bcc=c@example.ch',
+            '',
+        );
+
+        expect(address.split('?')).toHaveLength(2);
+        expect(address).not.toContain('&bcc=');
+        expect(address).not.toContain('?cc=');
     });
 });

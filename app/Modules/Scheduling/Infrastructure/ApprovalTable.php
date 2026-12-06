@@ -15,7 +15,6 @@ use App\Modules\Scheduling\Contracts\ApprovalRefusal;
 use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\ApprovalState;
 use App\Modules\Scheduling\Contracts\Availability;
-use App\Modules\Scheduling\Contracts\AvailabilityQuery;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\Bookings;
@@ -150,17 +149,7 @@ final readonly class ApprovalTable implements Approvals
     /** @return list<Obstacle> the obstacles of the booking on the resources of the group */
     private function obstacles(Booking $booking, ApprovalGroup $group): array
     {
-        $obstacles = $this->availability->obstacles(new AvailabilityQuery(
-            $booking->startsAt,
-            $booking->endsAt,
-            $group === ApprovalGroup::Rooms ? $booking->rooms : [],
-            $group === ApprovalGroup::Equipment ? $booking->equipment : [],
-            $booking->kind,
-            $booking->status,
-            $booking->id,
-        ));
-
-        return array_values(array_filter($obstacles, static fn (Obstacle $obstacle): bool => $obstacle->kind === $group->kind()));
+        return array_values(array_filter($this->availability->of($booking), static fn (Obstacle $obstacle): bool => $obstacle->kind === $group->kind()));
     }
 
     /**

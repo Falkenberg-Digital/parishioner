@@ -17,13 +17,13 @@
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { StatusBadge } from '@/components/ui/status-badge';
-    import { approvalState, bookingState } from '@/lib/bookings';
+    import { approvalState, bookingState, organizerMessage } from '@/lib/bookings';
     import type { RentalStatus } from '@/lib/bookings';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { formatBytes, formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { duplicate, edit } from '@/routes/bookings';
+    import { availability, calendar, duplicate, edit, print } from '@/routes/bookings';
     import { create as createSeries } from '@/routes/bookings/series';
     import { show as showSeries } from '@/routes/series';
     import { download } from '@/routes/bookings/documents';
@@ -99,6 +99,7 @@
         access,
         series,
         approvals,
+        links,
     }: {
         booking: Detail;
         documents: Document[];
@@ -106,6 +107,11 @@
         access: { edit: boolean; delete: boolean; missing: string | null; duplicate: boolean; series: boolean };
         series: { id: number; position: string; date: string | null } | null;
         approvals: { groups: Approval[]; history: Decision[]; remarkLength: number };
+        links: {
+            resources: { kind: string; id: number; label: string }[];
+            maintain: boolean;
+            organizerEmail: string | null;
+        };
     } = $props();
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -272,16 +278,68 @@
         <section aria-labelledby="resources-heading" class="space-y-2">
             <h2 id="resources-heading" class="text-base font-medium">{t('bookings.section.resources')}</h2>
             <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-                {#if booking.rooms.length > 0}
-                    <dt class="text-muted-foreground">{t('bookings.field.rooms')}</dt>
-                    <dd class="font-mono">{booking.rooms.join(', ')}</dd>
-                {/if}
-                {#if booking.equipment.length > 0}
-                    <dt class="text-muted-foreground">{t('bookings.field.equipment')}</dt>
-                    <dd>{booking.equipment.join(', ')}</dd>
-                {/if}
+                {#each ['room', 'equipment'] as kind (kind)}
+                    {@const held = links.resources.filter((resource) => resource.kind === kind)}
+                    {#if held.length > 0}
+                        <dt class="text-muted-foreground">{t(kind === 'room' ? 'bookings.field.rooms' : 'bookings.field.equipment')}</dt>
+                        <dd class="flex flex-wrap gap-x-3" class:font-mono={kind === 'room'}>
+                            {#each held as resource (resource.id)}
+                                <Link
+                                    href={`${availability(booking.id).url}#${resource.kind}-${resource.id}`}
+                                    class="inline-flex min-h-6 items-center underline underline-offset-4"
+                                    aria-label={t('bookings.links.availability_of', { resource: resource.label })}
+                                    data-test="resource-link"
+                                >
+                                    {resource.label}
+                                </Link>
+                            {/each}
+                        </dd>
+                    {/if}
+                {/each}
             </dl>
+            <p class="text-sm">
+                <Link
+                    href={availability(booking.id)}
+                    class="inline-flex min-h-6 items-center underline underline-offset-4"
+                    data-test="availability-link"
+                >
+                    {t('bookings.links.availability')}
+                </Link>
+            </p>
         </section>
+    {/if}
+
+    {#if booking.deletedAt === null}
+        <nav aria-labelledby="links-heading" class="space-y-2" data-test="booking-links">
+            <h2 id="links-heading" class="text-base font-medium">{t('bookings.links.title')}</h2>
+            <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <li>
+                    <Link href={print(booking.id)} class="inline-flex min-h-6 items-center underline underline-offset-4">
+                        {t('bookings.links.print')}
+                    </Link>
+                </li>
+                <li>
+                    <a
+                        href={calendar(booking.id).url}
+                        download
+                        class="inline-flex min-h-6 items-center underline underline-offset-4"
+                    >
+                        {t('bookings.links.calendar')}
+                    </a>
+                </li>
+                {#if links.organizerEmail !== null}
+                    <li>
+                        <a
+                            href={organizerMessage(links.organizerEmail, booking.title, formatDateTime(booking.start, formatting()))}
+                            class="inline-flex min-h-6 items-center underline underline-offset-4"
+                            data-test="organizer-message"
+                        >
+                            {t('bookings.links.message')}
+                        </a>
+                    </li>
+                {/if}
+            </ul>
+        </nav>
     {/if}
 
     {#if booking.kind !== 'blocked_period' && (booking.rooms.length > 0 || booking.equipment.length > 0)}

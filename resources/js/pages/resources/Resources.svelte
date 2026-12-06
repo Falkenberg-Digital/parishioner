@@ -462,7 +462,7 @@
         {#if rooms.length > 0}
             <ul class="divide-y divide-border rounded-lg border border-border">
                 {#each rooms as room, position (room.id)}
-                    <li class="space-y-3 p-4" data-test="room">
+                    <li id={`room-${room.id}`} class="space-y-3 p-4" data-test="room">
                         <div class="flex flex-wrap items-center gap-2 text-sm">
                             {@render swatch(room.colour)}
                             <span class="font-mono">{room.shortCode}</span>
@@ -557,7 +557,7 @@
         {#if equipment.length > 0}
             <ul class="divide-y divide-border rounded-lg border border-border">
                 {#each equipment as piece, position (piece.id)}
-                    <li class="space-y-3 p-4" data-test="equipment">
+                    <li id={`equipment-${piece.id}`} class="space-y-3 p-4" data-test="equipment">
                         <div class="flex flex-wrap items-center gap-2 text-sm">
                             {@render swatch(piece.colour)}
                             <span>{piece.name}</span>
