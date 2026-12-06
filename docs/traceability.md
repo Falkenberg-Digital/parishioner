@@ -719,9 +719,9 @@ Phases in scope: P0, P1. A requirement is `complete` when at least one test name
 | NFR-PERF-001 | Must | Agreed | P6 | Repository | 0 | not implemented |
 | NFR-PERF-002 | Must | Open | P3 | Lists | 0 | not implemented |
 | NFR-PERF-003 | Must | Open | P3 | Lists | 0 | not implemented |
-| NFR-PERF-004 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| NFR-PERF-004 | Must | Open | P2 | Scheduling | 1 | complete |
 | NFR-PERF-005 | Must | Open | P3 | Lists | 0 | not implemented |
-| NFR-PERF-006 | Must | Open | P2 | Scheduling | 0 | not implemented |
+| NFR-PERF-006 | Must | Open | P2 | Scheduling | 1 | complete |
 | NFR-PERF-007 | Must | Open | P5 | Interfaces | 0 | not implemented |
 | NFR-PERF-008 | Must | Open | P4 | People | 0 | not implemented |
 | NFR-PERF-009 | Must | Open | P6 | Repository | 0 | not implemented |
