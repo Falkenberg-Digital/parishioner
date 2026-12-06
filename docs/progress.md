@@ -51,7 +51,8 @@ Open items:
 ## P1 — Platform core
 
 Decisions: ADR-0031 (tenancy in Platform), ADR-0032 (accounts, sign-in by username, sessions per
-tenant), ADR-0033 (session limits, no remember-me, session list and warning).
+tenant), ADR-0033 (session limits, no remember-me, session list and warning), ADR-0034 (permissions
+with parish scope, account administration, second factor for administrators).
 
 - Tenancy (step 1 and 2): the host name selects the tenant, each tenant has its own database and its
   own cache and session files; `platform:tenant-create`, `platform:tenant-status` and
@@ -64,6 +65,12 @@ tenant), ADR-0033 (session limits, no remember-me, session list and warning).
   every page warns five minutes before and extends an idle session; users list their sessions and
   end one or all others; a password change ends the others. There is no "remember me".
 
-Still to come in P1: permissions and the account lifecycle (with an administrator ending another
-account's sessions), audit and outbox, time and language, regions and parishes, the application shell
+- Permissions (step 4): the seven permissions are granted per account, for the whole tenant or for
+  named parishes, and checked on every request; a change applies to the next request. Holders of
+  administer tenant list the accounts under `/admin/accounts`, grant and withdraw permissions,
+  deactivate and reactivate accounts, issue a one-time password and end all sessions of an account;
+  they must enrol a second factor first. `accounts:create-administrator` creates a tenant's first
+  administrator. The seed adds the account `admin` (also `parishioner-dev`) and one parish per tenant.
+
+Still to come in P1: invitations and deleting accounts, audit and outbox, time and language, regions and parishes, the application shell
 and the milestone test.

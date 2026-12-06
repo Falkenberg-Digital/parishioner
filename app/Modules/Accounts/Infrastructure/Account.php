@@ -50,6 +50,6 @@ final class Account extends Authenticatable
 
     public function summary(): AccountSummary
     {
-        return new AccountSummary($this->id, $this->person_id, $this->username, $this->status, $this->hasEnabledTwoFactorAuthentication());
+        return new AccountSummary($this->id, $this->person_id, $this->username, $this->status, $this->hasEnabledTwoFactorAuthentication(), $this->must_change_password);
     }
 }

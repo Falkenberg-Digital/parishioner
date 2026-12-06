@@ -6,34 +6,43 @@ namespace Database\Seeders;
 
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountStatus;
+use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\People;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
 use Illuminate\Database\Seeder;
 
 /**
- * The local sign-in account `test` with the password `parishioner-dev` in every registered tenant
- * (ADR-0031 item 9); seeding twice changes nothing.
+ * In every registered tenant: the local sign-in account `test` with the password `parishioner-dev`
+ * (ADR-0031 item 9), the account `admin` with the same password that administers the tenant and
+ * enrols a second factor at its first sign-in (ADR-0034), and one parish. Seeding twice changes
+ * nothing.
  */
 class DatabaseSeeder extends Seeder
 {
     public const string PASSWORD = 'parishioner-dev';
 
-    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts): void
+    public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, Parishes $parishes): void
     {
         foreach ($registry->all() as $tenant) {
-            $tenancy->run($tenant, static function () use ($people, $accounts): void {
+            $tenancy->run($tenant, static function () use ($people, $accounts, $permissions, $parishes, $tenant): void {
                 self::account($people, $accounts, 'test', 'Test', 'User');
+                $admin = self::account($people, $accounts, 'admin', 'Admin', 'User');
+                $permissions->replace($admin, [new Grant(Permission::AdministerTenant)]);
+                if ($parishes->all() === []) {
+                    $parishes->add('Parish '.$tenant->key, strtoupper(substr($tenant->key, 0, 10)));
+                }
             });
         }
     }
 
-    /** Opens an active account with the local password unless the username is taken. */
-    public static function account(People $people, Accounts $accounts, string $username, string $firstName, string $lastName): void
+    /** Opens an active account with the local password unless the username is taken; returns its id. */
+    public static function account(People $people, Accounts $accounts, string $username, string $firstName, string $lastName): int
     {
-        if ($accounts->findByUsername($username) !== null) {
-            return;
-        }
-        $accounts->open($people->register($firstName, $lastName, "{$username}@example.com"), $username, self::PASSWORD, AccountStatus::Active);
+        return $accounts->findByUsername($username)->id
+            ?? $accounts->open($people->register($firstName, $lastName, "{$username}@example.com"), $username, self::PASSWORD, AccountStatus::Active);
     }
 }

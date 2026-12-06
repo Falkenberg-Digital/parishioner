@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Middleware\HandleAppearance;
 use App\Adapters\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
+use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
 use App\Platform\Infrastructure\Tenancy\ResolveTenant;
 use App\Platform\Localisation\SetLocale;
 use Illuminate\Foundation\Application;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             // Before anything reads the signed-in account: a session past its limits ends here (ADR-0033 item 1).
             EnforceSessionLimits::class,
+            RequireAccountSetup::class,
             SetLocale::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

@@ -8,6 +8,8 @@ use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\PasswordLength;
 use App\Modules\Accounts\Contracts\PasswordProblem;
+use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ use Laravel\Fortify\Features;
  */
 final readonly class SecurityController
 {
-    public function __construct(private Accounts $accounts, private Sessions $sessions) {}
+    public function __construct(private Accounts $accounts, private Sessions $sessions, private Permissions $permissions) {}
 
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
@@ -35,6 +37,9 @@ final readonly class SecurityController
             'twoFactorEnabled' => $account !== null && $account->twoFactorEnabled,
             'requiresConfirmation' => Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm'),
             'passwordRules' => PasswordLength::rules(),
+            // Why the account is kept here (ADR-0034 item 5, NFR-SEC-044).
+            'mustChangePassword' => $account !== null && $account->mustChangePassword,
+            'twoFactorRequired' => $account !== null && ! $account->twoFactorEnabled && $this->permissions->allows($account->id, Permission::AdministerTenant),
         ]);
     }
 

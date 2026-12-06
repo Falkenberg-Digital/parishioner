@@ -17,3 +17,4 @@ export { default as Search } from '@lucide/svelte/icons/search';
 export { default as Settings } from '@lucide/svelte/icons/settings';
 export { default as ShieldCheck } from '@lucide/svelte/icons/shield-check';
 export { default as Sun } from '@lucide/svelte/icons/sun';
+export { default as Users } from '@lucide/svelte/icons/users';

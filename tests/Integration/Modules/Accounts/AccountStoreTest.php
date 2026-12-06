@@ -11,6 +11,7 @@ use App\Modules\Accounts\Contracts\PasswordProblem;
 use App\Modules\Accounts\Contracts\UsernameProblem;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Modules\Accounts\Infrastructure\AccountStore;
+use App\Modules\Accounts\Infrastructure\SignInAttempts;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -146,5 +147,72 @@ final class AccountStoreTest extends TestCase
         $account = AccountFactory::new()->withTwoFactor()->create();
 
         self::assertTrue($this->accounts->find($account->id)?->twoFactorEnabled);
+    }
+
+    private function sessionRow(string $id, int $account): void
+    {
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $account, 'ip_address' => null, 'user_agent' => '', 'payload' => '', 'last_activity' => 1]);
+    }
+
+    #[Requirement('FR-USR-031')]
+    public function test_the_tenants_accounts_are_listed_by_username(): void
+    {
+        AccountFactory::new()->create(['username' => 'zora']);
+        AccountFactory::new()->create(['username' => 'anna']);
+
+        self::assertSame(['anna', 'zora'], array_map(static fn (AccountSummary $account): string => $account->username, $this->accounts->all()));
+    }
+
+    #[Requirement('FR-USR-033')]
+    #[Requirement('NFR-SEC-043')]
+    public function test_deactivation_ends_every_session_and_reactivation_restores_the_account(): void
+    {
+        $anna = AccountFactory::new()->create()->id;
+        $bruno = AccountFactory::new()->create()->id;
+        $this->sessionRow('anna-laptop', $anna);
+        $this->sessionRow('anna-phone', $anna);
+        $this->sessionRow('bruno-laptop', $bruno);
+
+        $this->accounts->deactivate($anna);
+
+        self::assertSame(AccountStatus::Deactivated, $this->accounts->find($anna)?->status);
+        self::assertSame(['bruno-laptop'], DB::table('sessions')->pluck('id')->all());
+
+        $this->accounts->reactivate($anna);
+        self::assertSame(AccountStatus::Active, $this->accounts->find($anna)?->status);
+    }
+
+    public function test_reactivation_leaves_an_account_that_was_not_deactivated_as_it_is(): void
+    {
+        $invited = AccountFactory::new()->withStatus(AccountStatus::Invited)->create()->id;
+
+        $this->accounts->reactivate($invited);
+
+        self::assertSame(AccountStatus::Invited, $this->accounts->find($invited)?->status);
+    }
+
+    #[Requirement('NFR-SEC-044')]
+    public function test_a_one_time_password_replaces_the_password_ends_every_session_and_must_be_changed(): void
+    {
+        $account = AccountFactory::new()->create(['username' => 'anna'])->id;
+        $this->sessionRow('anna-laptop', $account);
+        $attempts = $this->app->make(SignInAttempts::class);
+        foreach (range(1, 10) as $attempt) {
+            $attempts->failed('anna', '192.0.2.1');
+        }
+        self::assertGreaterThan(0, $attempts->wait('anna', '192.0.2.2'));
+
+        $password = $this->accounts->issueOneTimePassword($account);
+
+        self::assertMatchesRegularExpression('/^[a-hj-km-np-z2-9]{5}(-[a-hj-km-np-z2-9]{5}){3}$/', $password);
+        self::assertNotSame($password, $this->accounts->issueOneTimePassword($account));
+        $password = $this->accounts->issueOneTimePassword($account);
+        self::assertTrue(Hash::check($password, (string) DB::table('accounts')->where('id', $account)->value('password')));
+        self::assertTrue($this->accounts->find($account)?->mustChangePassword);
+        self::assertSame(0, DB::table('sessions')->count());
+        self::assertSame(0, $attempts->wait('anna', '192.0.2.2'), 'the account is no longer throttled');
+
+        self::assertSame([], $this->accounts->changePassword($account, 'Kirchturm-Glocke-7'));
+        self::assertFalse($this->accounts->find($account)?->mustChangePassword);
     }
 }
