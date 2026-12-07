@@ -50,6 +50,7 @@ make check
 | `make check`                                                                                | Every gate in pipeline order, stages 1 to 6                                                     |
 | `make static`, `make test-fast`, `make test-db`, `make mutation`, `make e2e`, `make report` | One stage                                                                                       |
 | `make generate`                                                                             | Regenerate `deptrac.yaml`, `docs/`, the Swiss German and pseudo-locale catalogues, the favicons |
+| `make hooks`                                                                                | Run the static gates before every `git push` (the hook in `.githooks/pre-push`)                 |
 | `make selftest`                                                                             | Plant three defects and check that the gates catch each one                                     |
 | `make gate PHASE=0`                                                                         | The exit gate of a phase                                                                        |
 | `make release`                                                                              | Build a release folder from HEAD into `build/release`                                           |
@@ -82,7 +83,8 @@ only the owner runs against a real environment. [docs/deploy.md](docs/deploy.md)
 
 Read [AGENTS.md](AGENTS.md) first; it applies to people and AI agents alike. Every change names the
 decisions it implements (`Decision: ADR-0016` in the commit message), and `make check` passes
-before a change is done.
+before a change is done. Run `make hooks` once per clone, so that the static gates run before every
+push and the cheap failures never reach ci (ADR-0085).
 
 ## Licence
 
