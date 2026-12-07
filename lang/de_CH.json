@@ -1384,7 +1384,7 @@
     "resources.rooms_description": "Jeder Raum hat ein Kürzel, das mit dem Kürzel seiner Pfarrei beginnt. Der Puffer hält andere Buchungen die angegebene Zahl Tage vor und nach einer Buchung fern.",
     "resources.saved": "Die Änderung wurde gespeichert.",
     "resources.short_code": "Kürzel",
-    "resources.short_code_hint": "Das Kürzel beginnt mit dem Kürzel der Pfarrei des Gebäudes, zum Beispiel STM-SAAL.",
+    "resources.short_code_hint": "Das Kürzel beginnt mit dem Kürzel der Pfarrei von «:building»; ergänzen Sie den Rest.",
     "resources.show_deactivated": "Deaktivierte anzeigen (:count)",
     "resources.site": "Standort",
     "resources.title": "Räume und Ausstattung",

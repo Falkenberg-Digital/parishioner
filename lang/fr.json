@@ -1374,7 +1374,7 @@
     "resources.rooms_description": "Chaque salle a un code court qui commence par le code court de sa paroisse. Le tampon tient les autres réservations à l’écart pendant le nombre de jours indiqué avant et après une réservation.",
     "resources.saved": "La modification a été enregistrée.",
     "resources.short_code": "Code court",
-    "resources.short_code_hint": "Le code court commence par le code court de la paroisse du bâtiment, par exemple STM-SALLE.",
+    "resources.short_code_hint": "Le code court commence par le code court de la paroisse de «:building» ; saisissez le reste.",
     "resources.show_deactivated": "Afficher les éléments désactivés (:count)",
     "resources.site": "Site",
     "resources.title": "Salles et équipement",

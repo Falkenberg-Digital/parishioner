@@ -126,6 +126,23 @@
 
     // One kind of resource at a time (ADR-0066). A link to a room or a piece of equipment opens its kind.
     let tab = $state<Kind>('buildings');
+
+    // The room dialog: the building decides the first part of the short code (ADR-0047 item 3), so
+    // the code shows the parish code of the chosen building and asks only for the rest.
+    let pickedBuilding = $state('');
+    let codeRest = $state('');
+    const picked = $derived(buildings.find((building) => String(building.id) === pickedBuilding));
+    const pickedName = $derived(picked?.name ?? '');
+    const codePrefix = $derived(`${parishOf(picked)?.shortCode ?? ''}-`);
+    $effect(() => {
+        if (editing?.kind !== 'rooms') {
+            return;
+        }
+        const room = editing.entry;
+        pickedBuilding = String(room?.building ?? buildingsFor(null)[0]?.id ?? '');
+        const prefix = `${parishOf(buildings.find((building) => building.id === room?.building))?.shortCode ?? ''}-`;
+        codeRest = room === null ? '' : room.shortCode.startsWith(prefix) ? room.shortCode.slice(prefix.length) : room.shortCode;
+    });
     const tabs = $derived(
         (Object.keys(headings) as Kind[]).map((kind) => ({
             value: kind,
@@ -213,8 +230,8 @@
         return group.name ?? t('resources.equipment_group');
     }
 
-    function parishOf(building: Building): Parish | undefined {
-        return parishes.find((parish) => parish.id === building.parish);
+    function parishOf(building: Building | undefined): Parish | undefined {
+        return parishes.find((parish) => parish.id === building?.parish);
     }
 
     function roomLabel(id: number | null): string {
@@ -592,35 +609,10 @@
                     onSuccess={() => (editing = null)}
                 >
                     {#snippet children({ errors, processing })}
-                        <div class="grid gap-1">
-                            <Label for="entry-code">{t('resources.short_code')}</Label>
-                            <Input
-                                id="entry-code"
-                                name="short_code"
-                                defaultValue={room?.shortCode ?? ''}
-                                required
-                                maxlength={limits.shortCode}
-                                autocomplete="off"
-                                class="w-40 font-mono uppercase"
-                                aria-describedby="entry-code-hint"
-                            />
-                            <span id="entry-code-hint" class="text-xs text-muted-foreground">
-                                {t('resources.short_code_hint')}
-                            </span>
-                            <InputError message={errors.short_code} />
-                        </div>
-                        {@render nameField(room?.name ?? '', errors.name)}
-                        {@render names(room, errors)}
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div class="grid gap-1">
                                 <Label for="entry-building">{t('resources.building')}</Label>
-                                <select
-                                    id="entry-building"
-                                    name="building"
-                                    required
-                                    value={room === null ? undefined : String(room.building)}
-                                    class={select}
-                                >
+                                <select id="entry-building" name="building" required bind:value={pickedBuilding} class={select}>
                                     {#each buildingsFor(room) as building (building.id)}
                                         <option value={String(building.id)}>{building.name}</option>
                                     {/each}
@@ -642,6 +634,30 @@
                                 </select>
                                 <InputError message={errors.group} />
                             </div>
+                        </div>
+                        {@render nameField(room?.name ?? '', errors.name)}
+                        {@render names(room, errors)}
+                        <div class="grid gap-1">
+                            <Label for="entry-code">{t('resources.short_code')}</Label>
+                            <div class="flex w-64 max-w-full">
+                                <span class="flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 font-mono text-sm" data-test="code-prefix">{codePrefix}</span>
+                                <Input
+                                    id="entry-code"
+                                    bind:value={codeRest}
+                                    required
+                                    maxlength={limits.shortCode - codePrefix.length}
+                                    autocomplete="off"
+                                    class="rounded-l-none font-mono uppercase"
+                                    aria-describedby="entry-code-hint"
+                                />
+                            </div>
+                            <input type="hidden" name="short_code" value={codePrefix + codeRest.trim()} />
+                            <span id="entry-code-hint" class="text-xs text-muted-foreground">
+                                {t('resources.short_code_hint', { building: pickedName })}
+                            </span>
+                            <InputError message={errors.short_code} />
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
                             <div class="grid gap-1">
                                 <Label for="entry-before">{t('resources.buffer_before')}</Label>
                                 <Input

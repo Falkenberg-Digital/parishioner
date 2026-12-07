@@ -8312,8 +8312,8 @@
     "resources.short_code_hint": {
         "state": "machine",
         "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "34bc9f4e8410496e"
+        "date": "2026-12-07",
+        "source": "9a7450b372661fc2"
     },
     "resources.show_deactivated": {
         "state": "machine",

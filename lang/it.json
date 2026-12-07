@@ -1374,7 +1374,7 @@
     "resources.rooms_description": "Ogni sala ha un codice breve che inizia con il codice breve della sua parrocchia. Il margine tiene lontane le altre prenotazioni per il numero di giorni indicato prima e dopo una prenotazione.",
     "resources.saved": "La modifica è stata salvata.",
     "resources.short_code": "Codice breve",
-    "resources.short_code_hint": "Il codice breve inizia con il codice breve della parrocchia dell’edificio, per esempio STM-SALA.",
+    "resources.short_code_hint": "Il codice breve inizia con il codice breve della parrocchia di «:building»; inserisci il resto.",
     "resources.show_deactivated": "Mostra i disattivati (:count)",
     "resources.site": "Sede",
     "resources.title": "Sale e attrezzatura",

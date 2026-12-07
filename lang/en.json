@@ -1374,7 +1374,7 @@
     "resources.rooms_description": "Each room has a short code that begins with its parish's short code. The buffer keeps other bookings away for the given number of days before and after a booking.",
     "resources.saved": "The change has been saved.",
     "resources.short_code": "Short code",
-    "resources.short_code_hint": "The short code begins with the short code of the building's parish, for example STM-HALL.",
+    "resources.short_code_hint": "The short code begins with the short code of the parish of «:building»; type the rest.",
     "resources.show_deactivated": "Show deactivated (:count)",
     "resources.site": "Site",
     "resources.title": "Rooms and equipment",
