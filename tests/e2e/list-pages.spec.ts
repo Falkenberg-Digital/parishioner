@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054 @FR-LST-057 @FR-LST-058 @FR-LST-061 @FR-LST-022 @FR-SER-016', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054 @FR-LST-057 @FR-LST-058 @FR-LST-061 @FR-LST-022 @FR-SER-016 @FR-LST-063', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -385,4 +385,19 @@ test('areas and equipment are added with a name in another language in one dialo
     );
     await page.locator('[data-test="open-list"]').click();
     await expect(page).toHaveURL(/\/lists\/\d+$/);
+
+    // The reader shows the list in columns of their own, and takes them back.
+    const sortable = page.locator('[data-test="sort-column"]');
+    const columnCount = await sortable.count();
+    await page.locator('[data-test="choose-columns"]').click();
+    const picker = page.getByRole('dialog');
+    await picker.locator('[data-test="chosen-remove"]').first().click();
+    await picker.locator('[data-test="apply-columns"]').click();
+    await expect(page.locator('[data-test="columns-personal"]')).toBeVisible();
+    await expect(sortable).toHaveCount(columnCount - 1);
+    await page.reload();
+    await expect(sortable).toHaveCount(columnCount - 1);
+    await page.locator('[data-test="reset-columns"]').click();
+    await expect(page.locator('[data-test="columns-personal"]')).toHaveCount(0);
+    await expect(sortable).toHaveCount(columnCount);
 });

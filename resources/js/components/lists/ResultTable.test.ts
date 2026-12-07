@@ -75,6 +75,13 @@ const result = (more: Record<string, unknown> = {}) => ({
         column('involved_persons', 'Persons involved', false),
     ],
     omitted: [],
+    choosable: [
+        { name: 'start', label: 'Start' },
+        { name: 'title', label: 'Title' },
+        { name: 'rooms', label: 'Rooms' },
+    ],
+    personal: false,
+    columnLimit: 20,
     sort: [{ attribute: 'start', descending: false }],
     stored: [{ attribute: 'start', descending: false }],
     fallback: false,
@@ -121,6 +128,7 @@ const result = (more: Record<string, unknown> = {}) => ({
 });
 
 const address = (next: ViewState) => joined('/lists/3', viewQuery(next));
+const columns = vi.fn();
 
 // A link is written in full; the test reads what follows the origin.
 const href = (container: HTMLElement, test: string, position = 0) =>
@@ -147,7 +155,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
 
     it('shows the count, the range, the columns and the cells of each booking @FR-LST-012 @FR-LST-045', async () => {
         const { container } = render(ResultTable, {
-            props: { result: result(), view, address },
+            props: { result: result(), view, address, columns },
         });
         const rows = container.querySelectorAll('[data-test="found-booking"]');
         const headings = [
@@ -262,6 +270,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                 }),
                 view,
                 address,
+                columns,
             },
         });
         const rows = container.querySelectorAll('[data-test="found-booking"]');
@@ -320,6 +329,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                 }),
                 view: { ...view, sort: 'title' },
                 address,
+                columns,
             },
         });
         const headings = container.querySelectorAll(
@@ -362,6 +372,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                 }),
                 view: { ...view, sort: 'nothing' },
                 address,
+                columns,
             },
         });
 
@@ -388,7 +399,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
 
     it('narrows the result from the first page and clears the narrowing @FR-LST-046 @FR-LST-047 @FR-LST-048 @FR-LST-049', async () => {
         const { container, rerender } = render(ResultTable, {
-            props: { result: result(), view, address },
+            props: { result: result(), view, address, columns },
         });
         const field = (test: string) =>
             container.querySelector(
@@ -421,6 +432,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: result(),
             view: { ...view, q: 'Orgel', parish: 1, past: true, sort: 'title' },
             address,
+            columns,
         });
         expect(field('filter-text').value).toBe('Orgel');
         expect(field('filter-parish').value).toBe('1');
@@ -439,7 +451,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
 
     it('lets the reader choose a colour rule, which the address names unless it is the one of the list @FR-SER-016 @FR-LST-017', async () => {
         const { container, rerender } = render(ResultTable, {
-            props: { result: result(), view, address },
+            props: { result: result(), view, address, columns },
         });
         const rule = () =>
             container.querySelector(
@@ -468,6 +480,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: result(),
             view: { ...view, colour: 'series_member' },
             address,
+            columns,
         });
         expect(rule().value).toBe('series_member');
         await fireEvent.change(rule(), { target: { value: 'default' } });
@@ -479,6 +492,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: result({ storedColour: 'equipment', uncoloured: true }),
             view,
             address,
+            columns,
         });
         expect(rule().value).toBe('equipment');
         expect(rule().selectedOptions[0].textContent).toContain(
@@ -488,7 +502,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
 
     it('changes the page size and goes to a page within the pages there are @FR-LST-044 @FR-LST-045', async () => {
         const { container } = render(ResultTable, {
-            props: { result: result(), view, address },
+            props: { result: result(), view, address, columns },
         });
 
         // Another page size starts at the first page again.
@@ -529,6 +543,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                 }),
                 view: { ...view, page: 1 },
                 address,
+                columns,
             },
         });
 
@@ -555,7 +570,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
 
     it('shows nothing without a result', () => {
         const { container } = render(ResultTable, {
-            props: { result: null, view, address },
+            props: { result: null, view, address, columns },
         });
 
         expect(container.textContent?.trim()).toBe('');
@@ -579,7 +594,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             columns: [column('title', 'Title')],
         });
         const { container, rerender } = render(ResultTable, {
-            props: { result: coloured, view, address },
+            props: { result: coloured, view, address, columns },
         });
         const markers = container.querySelectorAll(
             '[data-test="colour-cell"] [data-slot="value-marker"]',
@@ -616,6 +631,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: result({ uncoloured: true }),
             view,
             address,
+            columns,
         });
         expect(
             container.querySelector('[data-test="colour-unavailable"]'),
@@ -648,7 +664,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             ],
         });
         const { container, rerender } = render(ResultTable, {
-            props: { result: separated, view, address },
+            props: { result: separated, view, address, columns },
         });
         const rows = [...container.querySelectorAll('tbody tr')];
 
@@ -682,6 +698,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: { ...separated, colour: null },
             view: { ...view, sep: 'week,month' },
             address,
+            columns,
         });
         expect(
             container.querySelector('tbody td')?.getAttribute('colspan'),
@@ -706,6 +723,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: { ...separated, separable: false },
             view: { ...view, sep: 'week' },
             address,
+            columns,
         });
         expect(
             container.querySelector('[data-test="separators-unavailable"]'),
@@ -717,6 +735,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             result: { ...separated, separable: false },
             view,
             address,
+            columns,
         });
         expect(
             container.querySelector('[data-test="separators-unavailable"]'),
@@ -739,7 +758,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             ],
         });
         const { container, rerender } = render(ResultTable, {
-            props: { result: counted, view, address },
+            props: { result: counted, view, address, columns },
         });
 
         // A column that is not counted offers no statistic; the page stays where it is.
@@ -778,6 +797,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             },
             view: { ...view, stat: 'start' },
             address,
+            columns,
         });
         const statistic = container.querySelector(
             '[data-test="statistic"]',
@@ -815,6 +835,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             },
             view: { ...view, stat: 'start' },
             address,
+            columns,
         });
         expect(
             container.querySelector('[data-test="statistic-empty"]'),

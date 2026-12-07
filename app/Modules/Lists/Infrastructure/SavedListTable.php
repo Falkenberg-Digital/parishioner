@@ -21,6 +21,8 @@ final readonly class SavedListTable implements SavedListStore
 
     private const string FAVOURITES = 'list_favourites';
 
+    private const string COLUMNS = 'list_columns';
+
     private const string PREFERENCES = 'list_preferences';
 
     public function __construct(private DatabaseManager $databases, private Clock $clock) {}
@@ -103,6 +105,7 @@ final readonly class SavedListTable implements SavedListStore
             ...$this->db()->table(self::TABLE)->whereNotNull('owner_account_id')->distinct()->pluck('owner_account_id')->all(),
             ...$this->db()->table(self::FAVOURITES)->distinct()->pluck('account_id')->all(),
             ...$this->db()->table(self::PREFERENCES)->pluck('account_id')->all(),
+            ...$this->db()->table(self::COLUMNS)->distinct()->pluck('account_id')->all(),
         ];
 
         return array_values(array_unique(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $accounts)));
@@ -113,6 +116,7 @@ final readonly class SavedListTable implements SavedListStore
         $this->db()->transaction(function () use ($accounts): void {
             $this->db()->table(self::FAVOURITES)->whereIn('account_id', $accounts)->delete();
             $this->db()->table(self::PREFERENCES)->whereIn('account_id', $accounts)->delete();
+            $this->db()->table(self::COLUMNS)->whereIn('account_id', $accounts)->delete();
             $this->db()->table(self::TABLE)->whereIn('owner_account_id', $accounts)->where('visibility', ListVisibility::Private->value)->delete();
             $this->db()->table(self::TABLE)->whereIn('owner_account_id', $accounts)->update(['owner_account_id' => null]);
         });
@@ -132,6 +136,24 @@ final readonly class SavedListTable implements SavedListStore
             $this->db()->table(self::FAVOURITES)->insertOrIgnore(['account_id' => $account, 'list_id' => $list]);
         } else {
             $this->db()->table(self::FAVOURITES)->where('account_id', $account)->where('list_id', $list)->delete();
+        }
+    }
+
+    public function columns(int $account, int $list): ?array
+    {
+        $stored = $this->db()->table(self::COLUMNS)->where('account_id', $account)->where('list_id', $list)->value('columns');
+        $columns = is_string($stored) ? json_decode($stored, true) : null;
+
+        return is_array($columns) ? array_values(array_filter($columns, is_string(...))) : null;
+    }
+
+    public function setColumns(int $account, int $list, ?array $columns): void
+    {
+        $chosen = $this->db()->table(self::COLUMNS)->where('account_id', $account)->where('list_id', $list);
+        if ($columns === null) {
+            $chosen->delete();
+        } else {
+            $this->db()->table(self::COLUMNS)->updateOrInsert(['account_id' => $account, 'list_id' => $list], ['columns' => json_encode($columns, JSON_THROW_ON_ERROR)]);
         }
     }
 

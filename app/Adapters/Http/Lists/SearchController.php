@@ -45,7 +45,7 @@ final readonly class SearchController
             'view' => $view->props(true),
             'problems' => array_map(static fn (DefinitionProblem $problem): array => ['row' => $problem->row, 'fault' => $problem->fault->value], $problems),
             // Without a row a search returns nothing and says so (FR-SRC-004 criterion 4).
-            'result' => $definition === null || $problems !== [] || $state->rows === [] ? null : $this->results->page($definition, $this->readers->of($request), $view),
+            'result' => $definition === null || $problems !== [] || $state->rows === [] ? null : $this->results->page($definition, $this->readers->of($request), $view, $view->columns !== []),
         ]);
     }
 }

@@ -64,4 +64,10 @@ interface SavedListStore
 
     /** @param array{main?: ?int, weekly?: string, weeklyList?: ?int} $values */
     public function setPreferences(int $account, array $values): void;
+
+    /** @return ?list<string> the columns the account chose for the list, or null without a choice */
+    public function columns(int $account, int $list): ?array;
+
+    /** @param ?list<string> $columns null takes the choice back */
+    public function setColumns(int $account, int $list, ?array $columns): void;
 }

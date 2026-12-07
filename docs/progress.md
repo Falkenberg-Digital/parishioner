@@ -485,4 +485,10 @@ resources above were finished after the tag.
   rule is in the address (`colour`) and replaces the one of the list; `series_member` gives each
   series its own colour. A row offers to duplicate its booking to who may create one of its kind.
   The conflict criteria take the value "resolved", which finds a booking with a conflict resolved
-  within the tenant's period. Personal columns are the fifth part.
+  within the tenant's period.
+- Result view, fifth part (step 5, ADR-0080 item 13): above every result **Choose columns** opens
+  one dialog with the columns in their order. For a list, and for the booking list, the choice is
+  kept per account and list and shown instead of the list's own until **Reset columns** takes it
+  back; the list is not changed, a column of the list keeps its heading and width, and the choice
+  goes with the list or the account. For a search the columns are in the address. A cell the
+  reader may not read stays empty in their own columns too.

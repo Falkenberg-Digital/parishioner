@@ -317,7 +317,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-LST-060 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-061 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-LST-062 | Must | Agreed | P3 | Lists | 7 | complete |
-| FR-LST-063 | Should | Open | P3 | Lists | 0 | not implemented |
+| FR-LST-063 | Should | Open | P3 | Lists | 9 | complete |
 | FR-LST-064 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-LST-065 | Should | Proposed | P3 | Lists | 0 | not implemented |
 | FR-LST-066 | Must | Agreed | P3 | Lists | 0 | not implemented |

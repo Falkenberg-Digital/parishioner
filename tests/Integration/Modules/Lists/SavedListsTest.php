@@ -477,6 +477,7 @@ final class SavedListsTest extends TestCase
         $private = $this->added($this->ben, 'Bens private', ListVisibility::Private);
         $this->marks->setFavourite($this->ben, $open, true);
         $this->marks->setMainList($this->ben, $open);
+        $this->marks->setColumns($this->ben, $open, ['title']);
         $accounts = $this->app->make(Accounts::class);
         $accounts->deactivate($this->ben->account);
         $accounts->delete($this->ben->account);
@@ -488,6 +489,48 @@ final class SavedListsTest extends TestCase
         self::assertFalse(DB::table('saved_lists')->where('id', $private)->exists());
         self::assertSame(0, DB::table('list_favourites')->count());
         self::assertSame(0, DB::table('list_preferences')->count());
+        self::assertSame(0, DB::table('list_columns')->count());
         self::assertSame(AccountStatus::Active, $accounts->find($this->anna->account)?->status);
+    }
+
+    #[Requirement('FR-LST-063')]
+    public function test_an_account_keeps_columns_of_its_own_for_a_list_until_it_takes_them_back(): void
+    {
+        $list = $this->added($this->anna, 'Advent');
+        $private = $this->added($this->anna, 'Nur meine', ListVisibility::Private);
+        self::assertNull($this->marks->columns($this->anna, $list));
+
+        self::assertTrue($this->marks->setColumns($this->anna, $list, ['title', 'rooms', 'start']));
+        self::assertTrue($this->marks->setColumns($this->ben, $list, ['start']));
+        self::assertSame(['title', 'rooms', 'start'], $this->marks->columns($this->anna, $list));
+        self::assertSame(['start'], $this->marks->columns($this->ben, $list));
+        // The list itself is unchanged, and another list has its own.
+        self::assertEquals(self::definition(), $this->lists->find($this->anna, $list)?->definition);
+        self::assertNull($this->marks->columns($this->anna, $private));
+        self::assertTrue($this->marks->setColumns($this->anna, $list, ['status']));
+        self::assertSame(['status'], $this->marks->columns($this->anna, $list));
+
+        // Columns that cannot be shown, none, too many or one twice are refused and change nothing.
+        foreach ([[], ['title', 'title'], ['full_text'], ['shoe_size'], array_fill(0, 21, 'title'), [1 => 'title'], [7]] as $refused) {
+            self::assertFalse($this->marks->setColumns($this->anna, $list, $refused));
+        }
+        self::assertSame(['status'], $this->marks->columns($this->anna, $list));
+        // A list the reader may not see takes none and answers none.
+        self::assertFalse($this->marks->setColumns($this->ben, $private, ['title']));
+        self::assertFalse($this->marks->setColumns($this->ben, $private, null));
+        self::assertTrue($this->marks->setColumns($this->anna, $private, ['title']));
+        self::assertNull($this->marks->columns($this->ben, $private));
+
+        self::assertTrue($this->marks->setColumns($this->anna, $list, null));
+        self::assertNull($this->marks->columns($this->anna, $list));
+        self::assertSame(['start'], $this->marks->columns($this->ben, $list), 'Taking back is the account\'s own.');
+        // The choice goes with its list, and with an account that chose nothing else.
+        self::assertNull($this->lists->delete($this->anna, $private));
+        self::assertSame(1, DB::table('list_columns')->count());
+        $accounts = $this->app->make(Accounts::class);
+        $accounts->deactivate($this->ben->account);
+        $accounts->delete($this->ben->account);
+        $this->lists->visible($this->anna);
+        self::assertSame(0, DB::table('list_columns')->count());
     }
 }

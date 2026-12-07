@@ -196,3 +196,12 @@ export function separators(weeks: boolean, months: boolean): string {
         .filter((unit) => unit !== '')
         .join(',');
 }
+
+/** Whether a reader may keep these columns as their own: one to `max`, none twice (FR-LST-063). */
+export function keepable(columns: readonly string[], max: number): boolean {
+    return (
+        columns.length > 0 &&
+        columns.length <= max &&
+        new Set(columns).size === columns.length
+    );
+}

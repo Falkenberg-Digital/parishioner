@@ -3,6 +3,7 @@
     // the list, the order chosen by a column heading, the narrowing and the way to the other
     // pages. Every change is a visit to the address that names it.
     import { Link, router } from '@inertiajs/svelte';
+    import ColumnPicker from '@/components/lists/ColumnPicker.svelte';
     import { Button } from '@/components/ui/button';
     import { ArrowDown, ArrowUp } from '@/components/ui/icon';
     import { Input } from '@/components/ui/input';
@@ -45,6 +46,7 @@
         result,
         view,
         address,
+        columns,
     }: {
         result: {
             total: number;
@@ -55,6 +57,10 @@
             columns: ResultColumn[];
             /** The headings of the stored columns that are no longer offered. */
             omitted: string[];
+            /** The columns a reader may choose for themselves, whether these are theirs, and how many a result may have. */
+            choosable: { name: string; label: string }[];
+            personal: boolean;
+            columnLimit: number;
             sort: Sort[];
             stored: Sort[];
             /** Whether the address asked for an order the result does not offer. */
@@ -75,6 +81,8 @@
         view: ViewState;
         /** The address of this result looked at another way. */
         address: (view: ViewState) => string;
+        /** Keeps the reader's own columns of this result; null takes them back. */
+        columns: (names: string[] | null) => void;
     } = $props();
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -211,6 +219,7 @@
         <p role="status" class="text-sm text-muted-foreground" data-test="colour-unavailable">{t('lists.colour.unavailable')}</p>
     {/if}
 
+    <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
     <p class="text-sm" aria-live="polite" data-test="search-count">
         {t('search.count', { count: result.total })}
         {#if result.total > 0}
