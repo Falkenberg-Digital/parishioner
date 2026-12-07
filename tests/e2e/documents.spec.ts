@@ -14,7 +14,7 @@ const pdf = Buffer.from(
 test('an editor attaches a document, downloads it, and a file with a script is refused @FR-EVT-022 @NFR-SEC-031 @NFR-SEC-032', async ({
     page,
 }) => {
-    await signInAsAdministrator(page, messages);
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-documents');
     await page.goto('/bookings/1');
     const documents = page.locator('[data-test="documents"]');
 

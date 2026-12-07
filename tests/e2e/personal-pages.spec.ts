@@ -12,7 +12,7 @@ test('an address of a personal page is issued, opens without a session on a smal
     page,
     browser,
 }) => {
-    await signInAsAdministrator(page, messages);
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-personal');
 
     // Addresses an interrupted run left behind are revoked first.
     await page.goto('/admin/personal-pages');
