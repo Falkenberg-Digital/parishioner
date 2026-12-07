@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\Lists\Infrastructure;
 
+use App\Modules\Lists\Application\Definitions;
+use App\Modules\Lists\Application\Evaluation;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
+use App\Modules\Lists\Contracts\ListDefinitions;
+use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
 
-/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076). */
+/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076), list definitions and their one evaluation (ADR-0077). */
 final class ListsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->singleton(CriteriaCatalog::class, CriteriaTable::class);
         $this->app->singleton(ListGroups::class, ListGroupTable::class);
+        $this->app->singleton(ListDefinitions::class, Definitions::class);
+        $this->app->singleton(ListEvaluation::class, Evaluation::class);
     }
 
     public function boot(): void

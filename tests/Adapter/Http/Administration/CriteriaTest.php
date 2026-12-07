@@ -66,7 +66,7 @@ final class CriteriaTest extends TestCase
         $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
         $this->get(route('admin.criteria.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('admin/Criteria')
-            ->has('criteria', 55)
+            ->has('criteria', 43)
             ->where('criteria.1', [
                 'id' => $status->id,
                 'name' => 'status',
@@ -81,7 +81,7 @@ final class CriteriaTest extends TestCase
                 'shippedKinds' => ['event'],
                 'active' => true,
             ])
-            ->where('sections', ['time_and_kind', 'texts', 'people', 'registration', 'service', 'places', 'rentals_and_blocks', 'publication', 'series', 'record'])
+            ->where('sections', ['time_and_kind', 'texts', 'people', 'service', 'places', 'rentals_and_blocks', 'publication', 'series', 'record'])
             ->where('limits', ['label' => 100])
             ->where('locales', ['en', 'de', 'fr', 'it']));
     }
@@ -102,12 +102,12 @@ final class CriteriaTest extends TestCase
         $this->put(route('admin.criteria.activate', $rooms->id), ['active' => false])->assertRedirect(route('admin.criteria.index'));
         self::assertFalse($this->entry('rooms')->active);
         $this->get(route('admin.criteria.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('criteria.30.name', 'rooms')
-            ->where('criteria.30.active', false)
-            ->where('criteria.30.operators', ['contains_any_of', 'is_empty'])
-            ->where('criteria.30.allOperators', ['contains_any_of', 'contains_all_of', 'contains_none_of', 'is_empty', 'is_not_empty'])
-            ->where('criteria.30.kinds', ['event', 'rental'])
-            ->where('criteria.30.shippedKinds', ['event', 'rental', 'blocked_period']));
+            ->where('criteria.23.name', 'rooms')
+            ->where('criteria.23.active', false)
+            ->where('criteria.23.operators', ['contains_any_of', 'is_empty'])
+            ->where('criteria.23.allOperators', ['contains_any_of', 'contains_all_of', 'contains_none_of', 'is_empty', 'is_not_empty'])
+            ->where('criteria.23.kinds', ['event', 'rental'])
+            ->where('criteria.23.shippedKinds', ['event', 'rental', 'blocked_period']));
         $this->put(route('admin.criteria.activate', $rooms->id), ['active' => true])->assertSessionHasNoErrors();
         self::assertTrue($this->entry('rooms')->active);
     }

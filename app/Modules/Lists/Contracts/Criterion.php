@@ -14,7 +14,8 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 final readonly class Criterion
 {
     /**
-     * @param  list<Operator>  $operators  the operators offered, a part of the type's set
+     * @param  list<Operator>  $operators  the operators offered, a part of the shipped ones
+     * @param  list<Operator>  $shippedOperators  the operators the attribute takes: its type's set, or fewer
      * @param  list<BookingKind>  $kinds  the kinds it is offered for, a part of the shipped kinds
      * @param  list<BookingKind>  $shippedKinds  the kinds that have the attribute
      * @param  ?string  $reference  the record a reference points to
@@ -24,6 +25,7 @@ final readonly class Criterion
         public string $name,
         public CriterionType $type,
         public array $operators,
+        public array $shippedOperators,
         public array $kinds,
         public array $shippedKinds,
         public string $section,

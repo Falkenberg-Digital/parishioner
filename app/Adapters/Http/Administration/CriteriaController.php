@@ -52,7 +52,7 @@ final readonly class CriteriaController
                 'section' => $entry->section,
                 'type' => $entry->type->value,
                 'operators' => self::values($entry->operators),
-                'allOperators' => self::values($entry->type->operators()),
+                'allOperators' => self::values($entry->shippedOperators),
                 'kinds' => self::values($entry->kinds),
                 'shippedKinds' => self::values($entry->shippedKinds),
                 'active' => $entry->active,

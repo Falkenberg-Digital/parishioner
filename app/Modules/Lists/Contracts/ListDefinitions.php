@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Lists\Contracts;
+
+/**
+ * List definitions as documents and their rules (FR-LST-081, FR-SRC-019, FR-SRC-020, ADR-0077
+ * items 1, 2 and 5).
+ */
+interface ListDefinitions
+{
+    /** The versioned JSON document of a definition; reading it back gives an equal definition. */
+    public function write(ListDefinition $definition): string;
+
+    /** The definition of a document, or null when its version or its shape is not known. */
+    public function read(string $document): ?ListDefinition;
+
+    /**
+     * What keeps a definition from being evaluated; none for a valid one. A stored definition stays
+     * valid when the tenant deactivates or narrows an entry of the catalog (FR-SRC-013).
+     *
+     * @return list<DefinitionProblem>
+     */
+    public function problems(ListDefinition $definition): array;
+
+    /**
+     * What keeps a definition from being saved: the problems above, and a row whose entry the tenant
+     * does not offer, with its operator, for every booking kind of the definition (FR-LST-010).
+     *
+     * @return list<DefinitionProblem>
+     */
+    public function problemsOfSaving(ListDefinition $definition): array;
+}
