@@ -32,6 +32,8 @@ declare module '@inertiajs/core' {
                 languages: string[];
             };
             tenant: TenantIdentity | null;
+            /** The lists the account marked as favourites (FR-LST-021). */
+            favourites?: { id: number; name: string }[];
             formatting: Formatting;
             session: SessionDeadlines | null;
             [key: string]: unknown;

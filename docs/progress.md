@@ -427,3 +427,23 @@ resources above were finished after the tag.
   of bookings found; the result shows start, title, kind, state and rooms in pages of 25, 50, 100
   or 200. Columns, sorting and exports come with the result view (step 5); saving a search as a
   list is step 4. ADR-0078 is proposed to the owner.
+- Saved lists (step 4, ADR-0079): every signed-in account finds the saved lists under **Lists**,
+  each under its list group, the groups foldable with "expand all" and "collapse all" (remembered
+  for the browser session), narrowed by a search on the names of lists and groups. A row shows the
+  name, the short description, the booking kinds, how many bookings the list returns now, the last
+  change, the owner, and whether it is the user's main list or a favourite. A list has a
+  visibility: all users, private (its owner only, an administrator neither) or administrators
+  only; a list somebody may not see is answered as one that does not exist. The owner or an
+  administrator changes, archives and deletes a list; only an administrator moves it to another
+  owner. Archived lists wait behind "Show archived". The system writes the built-in lists
+  (everything current, current events, rentals and blocked periods, my bookings, and the current
+  bookings of each parish): they are fixed, cannot be deleted, and an administrator may hide them
+  from other users. In a criterion that takes a person, "Me" stands for whoever reads the list. A
+  user marks favourites, which join their navigation, and one main list; without one their views
+  use "everything current". Selected lists are added to or removed from the favourites or deleted
+  together, with a report of each list skipped. A list is made in an editor of its own, with the
+  rows of the search and all four linkages; the rows of a priority group stand in a numbered frame
+  "evaluated first". **Save as list** on the search page opens the editor with the search, and a
+  list saved that way or made by duplicating starts private. Opening a list shows its definition
+  in words and its result as the search shows one. Feeds, traffic lights, the weekly agenda and
+  the columns of a list come with later steps. ADR-0079 is proposed to the owner.

@@ -25,7 +25,10 @@
     } = $props();
 
     const mainNavGroups = $derived(
-        navigation(page.props.auth.user?.permissions ?? []),
+        navigation(
+            page.props.auth.user?.permissions ?? [],
+            page.props.favourites ?? [],
+        ),
     );
 
 </script>

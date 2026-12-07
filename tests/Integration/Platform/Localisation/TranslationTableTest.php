@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace Tests\Integration\Platform\Localisation;
 
 use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Lists\Contracts\ListCriterion;
+use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListDetails;
+use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Lists\Contracts\ListVisibility;
+use App\Modules\Lists\Contracts\Operator;
+use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
@@ -26,6 +34,7 @@ use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
@@ -140,8 +149,12 @@ final class TranslationTableTest extends TestCase
         self::assertIsInt($group);
         self::assertIsInt($resources->addRoom(new RoomDetails($building, $group, 'STM-SAAL', 'Saal')));
         self::assertIsInt($resources->addEquipment(new EquipmentDetails('Beamer')));
+        // A saved list is made by a user; the built-in ones have no name of their own (ADR-0079 item 5).
+        $owner = AccountFactory::new()->create();
+        $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::Contains, ['Advent'])]);
+        self::assertIsInt($this->app->make(SavedLists::class)->add(new ListReader($owner->id, $owner->person_id, false), new ListDetails('Advent', null, null, ListVisibility::AllUsers, $definition)));
         $fields = $this->app->make(TranslatableFields::class)->all();
-        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name', 'criterion.label', 'list_group.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
+        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name', 'criterion.label', 'saved_list.name', 'list_group.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
 
         foreach ($fields as $field) {
             $originals = $field->originals();

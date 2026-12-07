@@ -7,6 +7,7 @@ import {
     rowFor,
     rowSummary,
     searchQuery,
+    segments,
     valueCount,
     withOperator,
     without,
@@ -266,5 +267,51 @@ describe('the summary of a row @FR-SRC-016', () => {
                 translate,
             ),
         ).toBe('mood <equals> calm');
+    });
+});
+
+describe('segments @FR-LST-006 @FR-LST-007', () => {
+    const linked = (...linkages: string[]): SearchRow[] =>
+        linkages.map((l) => ({
+            a: 'title',
+            o: 'contains',
+            l,
+            v: ['x'],
+            r: null,
+        }));
+
+    it('lets every row stand alone while none is prioritised', () => {
+        expect(segments(linked('and', 'or', 'and'))).toEqual([
+            { from: 0, to: 1, group: null },
+            { from: 1, to: 2, group: null },
+            { from: 2, to: 3, group: null },
+        ]);
+        expect(segments([])).toEqual([]);
+    });
+
+    it('joins a row and the prioritised rows after it into one numbered group', () => {
+        expect(
+            segments(
+                linked(
+                    'and',
+                    'prioritised_or',
+                    'prioritised_and',
+                    'or',
+                    'and',
+                    'prioritised_and',
+                ),
+            ),
+        ).toEqual([
+            { from: 0, to: 3, group: 1 },
+            { from: 3, to: 4, group: null },
+            { from: 4, to: 6, group: 2 },
+        ]);
+    });
+
+    it('ignores the linkage of the first row', () => {
+        expect(segments(linked('prioritised_or', 'and'))).toEqual([
+            { from: 0, to: 1, group: null },
+            { from: 1, to: 2, group: null },
+        ]);
     });
 });

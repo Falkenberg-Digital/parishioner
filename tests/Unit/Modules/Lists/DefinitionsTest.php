@@ -216,6 +216,58 @@ final class DefinitionsTest extends TestCase
         self::assertSame(['count status is planned', 'page 50 25 status is planned'], $asked);
     }
 
+    #[Requirement('FR-LST-029')]
+    public function test_the_value_me_is_asked_as_the_person_who_reads(): void
+    {
+        $asked = [];
+        $search = new class($asked) implements BookingSearch
+        {
+            /** @param list<string> $asked */
+            public function __construct(private array &$asked) {}
+
+            public function count(BookingQuery $query): int
+            {
+                $this->asked[] = ConditionText::of($query->condition);
+
+                return 0;
+            }
+
+            public function page(BookingQuery $query, int $offset, int $limit): array
+            {
+                $this->asked[] = ConditionText::of($query->condition);
+
+                return [];
+            }
+        };
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $mine = static fn (int|string ...$values): ListDefinition => new ListDefinition([BookingKind::Event], [
+            new ListCriterion('title', Operator::IsNotEmpty),
+            new ListCriterion('involved_persons', Operator::ContainsAnyOf, array_values($values), Linkage::Or),
+        ]);
+
+        $evaluation->count($mine('me', 4), 9);
+        $evaluation->page($mine('me', 4), 0, 25, 9);
+        // The reader named twice is asked once; without a reader the value is a person no booking names.
+        $evaluation->count($mine(9, 'me'), 9);
+        $evaluation->count($mine('me'));
+        $evaluation->count($mine(4, 5), 9);
+
+        self::assertSame([
+            $this->text($mine(9, 4)),
+            $this->text($mine(9, 4)),
+            $this->text($mine(9)),
+            $this->text($mine(0)),
+            $this->text($mine(4, 5)),
+        ], $asked);
+        self::assertStringContainsString('9', $asked[0]);
+        self::assertNotSame($asked[2], $asked[3]);
+    }
+
+    private function text(ListDefinition $definition): string
+    {
+        return ConditionText::of($this->compiler()->compile($definition)->condition);
+    }
+
     #[Requirement('FR-SRC-020')]
     public function test_a_definition_with_a_problem_is_not_evaluated(): void
     {

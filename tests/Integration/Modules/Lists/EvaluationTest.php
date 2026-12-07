@@ -179,6 +179,30 @@ final class EvaluationTest extends TestCase
         self::assertSame([], $this->found(new ListCriterion('created_by', Operator::IsOneOf, [999_999])));
     }
 
+    #[Requirement('FR-LST-029')]
+    public function test_the_value_me_is_the_person_who_reads_the_list(): void
+    {
+        $other = AccountFactory::new()->create()->person_id;
+        DB::table('bookings')->where('id', $this->concert)->update(['organizer_person_id' => $this->creatorPerson]);
+        DB::table('booking_contributors')->insert(['booking_id' => $this->rehearsal, 'person_id' => $other]);
+        $mine = new ListDefinition([BookingKind::Event], [new ListCriterion('involved_persons', Operator::ContainsAnyOf, [ListCriterion::READER])]);
+
+        self::assertSame([], $this->definitions->problemsOfSaving($mine));
+        self::assertSame([$this->concert], $this->evaluation->page($mine, 0, 50, $this->creatorPerson));
+        self::assertSame(1, $this->evaluation->count($mine, $this->creatorPerson));
+        self::assertSame([$this->rehearsal], $this->evaluation->page($mine, 0, 50, $other));
+        // Nobody reads: the value matches no booking, and the definition does not name a person.
+        self::assertSame([], $this->evaluation->page($mine, 0, 50));
+        self::assertSame(0, $this->evaluation->count($mine, 999_999));
+        self::assertStringContainsString('"values":["me"]', $this->definitions->write($mine));
+        // Beside another person the reader is one of the set.
+        $both = new ListDefinition([BookingKind::Event], [new ListCriterion('involved_persons', Operator::ContainsAnyOf, [ListCriterion::READER, $other])]);
+        self::assertSame([$this->rehearsal, $this->concert], $this->evaluation->page($both, 0, 50, $this->creatorPerson));
+        // Who created a booking is asked by person, the reader included.
+        $created = new ListDefinition(BookingKind::cases(), [new ListCriterion('created_by', Operator::IsOneOf, [ListCriterion::READER])]);
+        self::assertSame([$this->service], $this->evaluation->page($created, 0, 50, $this->creatorPerson));
+    }
+
     #[Requirement('FR-LST-005')]
     #[Requirement('FR-LST-006')]
     #[Requirement('FR-LST-008')]

@@ -11,7 +11,10 @@ export type BreadcrumbItem = {
 };
 
 export type NavItem = {
+    /** A translation key, or the text itself when `literal` is set. */
     title: string;
+    /** True when the title is a name somebody entered, shown as it is. */
+    literal?: boolean;
     href: NonNullable<LinkComponentBaseProps['href']>;
     icon?: NavIcon;
     isActive?: boolean;

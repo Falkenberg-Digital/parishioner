@@ -1,0 +1,157 @@
+<script module lang="ts">
+    import { index } from '@/routes/lists';
+
+    export const layout = {
+        breadcrumbs: [{ title: 'lists.title', href: index() }],
+    };
+</script>
+
+<script lang="ts">
+    // The editor of a saved list (ADR-0079 item 10): its name and where it stands, and its
+    // definition with the rows of the ad-hoc search and all four linkages. A new list and an
+    // existing one are edited by the same page.
+    import { page, router } from '@inertiajs/svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import Heading from '@/components/Heading.svelte';
+    import InputError from '@/components/InputError.svelte';
+    import CriteriaEditor from '@/components/lists/CriteriaEditor.svelte';
+    import TranslationFields from '@/components/translations/TranslationFields.svelte';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import { Label } from '@/components/ui/label';
+    import { t } from '@/lib/i18n';
+    import { listPayload } from '@/lib/lists';
+    import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
+    import type { Translations } from '@/lib/translations';
+    import { show, store, update } from '@/routes/lists';
+
+    let {
+        criteria,
+        sections,
+        common,
+        choices,
+        list,
+        groups,
+        visibilities,
+        accounts,
+        limits,
+        locales,
+    }: {
+        criteria: SearchCriterion[];
+        sections: string[];
+        common: string[];
+        choices: Record<string, Choice[]>;
+        list: {
+            id: number | null;
+            name: string;
+            description: string;
+            group: number | null;
+            visibility: string;
+            owner: number | null;
+            kinds: string[];
+            rows: SearchRow[];
+            translations: Translations;
+            original: string;
+        };
+        groups: { id: number; name: string }[];
+        visibilities: string[];
+        /** The accounts an administrator may move the list to; empty for everybody else. */
+        accounts: { id: number; name: string }[];
+        limits: { name: number; description: number };
+        locales: string[];
+    } = $props();
+
+    const LINKAGES = ['and', 'or', 'prioritised_and', 'prioritised_or'];
+    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
+
+    let kinds = $state<string[]>([]);
+    let rows = $state<SearchRow[]>([]);
+    let saving = $state(false);
+    // The editor shows the list the server sent, again after every visit.
+    $effect.pre(() => {
+        kinds = [...list.kinds];
+        rows = list.rows.map((row) => ({ ...row, v: [...row.v] }));
+    });
+
+    const errors = $derived((page.props.errors ?? {}) as Record<string, string | undefined>);
+
+    function save(event: SubmitEvent) {
+        event.preventDefault();
+        const data = listPayload(new FormData(event.currentTarget as HTMLFormElement), kinds, rows);
+        const options = { preserveScroll: true, onStart: () => (saving = true), onFinish: () => (saving = false) };
+
+        if (list.id === null) {
+            router.post(store().url, data, options);
+        } else {
+            router.put(update(list.id).url, data, options);
+        }
+    }
+</script>
+
+<AppHead title={list.id === null ? t('lists.form.new') : list.name} />
+
+<div class="max-w-5xl space-y-6 p-4">
+    <Heading level={1} title={list.id === null ? t('lists.form.new') : t('lists.form.edit', { name: list.name })} description={t('lists.form.description')} />
+
+    <form class="space-y-6" onsubmit={save} data-test="list-form">
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-1 sm:col-span-2">
+                <Label for="list-name">{t('catalogs.name')}</Label>
+                <Input id="list-name" name="name" value={list.name} required maxlength={limits.name} autocomplete="off" />
+                <InputError message={errors.name} />
+            </div>
+            {#if list.id !== null}
+                <div class="sm:col-span-2">
+                    <TranslationFields id="list-translations" {locales} translations={list.translations} original={list.original} maxlength={limits.name} {errors} />
+                </div>
+            {/if}
+            <div class="grid gap-1 sm:col-span-2">
+                <Label for="list-description">{t('lists.field.description')}</Label>
+                <Input id="list-description" name="description" value={list.description} maxlength={limits.description} autocomplete="off" />
+                <InputError message={errors.description} />
+            </div>
+            <div class="grid gap-1">
+                <Label for="list-group">{t('lists.field.group')}</Label>
+                <select id="list-group" name="group" class={field} value={list.group === null ? '' : String(list.group)}>
+                    <option value="">{t('lists.group.none')}</option>
+                    {#each groups as group (group.id)}
+                        <option value={String(group.id)}>{group.name}</option>
+                    {/each}
+                </select>
+                <InputError message={errors.group} />
+            </div>
+            <div class="grid gap-1">
+                <Label for="list-visibility">{t('lists.field.visibility')}</Label>
+                <select id="list-visibility" name="visibility" class={field} value={list.visibility}>
+                    {#each visibilities.includes(list.visibility) ? visibilities : [list.visibility, ...visibilities] as visibility (visibility)}
+                        <option value={visibility}>{t(`lists.visibility.${visibility}`)}</option>
+                    {/each}
+                </select>
+                <InputError message={errors.visibility} />
+            </div>
+            {#if accounts.length > 0}
+                <div class="grid gap-1">
+                    <Label for="list-owner">{t('lists.field.owner')}</Label>
+                    <select id="list-owner" name="owner" class={field} value={list.owner === null ? '' : String(list.owner)}>
+                        {#if list.owner === null}
+                            <option value="">{t('lists.owner.none')}</option>
+                        {/if}
+                        {#each accounts as account (account.id)}
+                            <option value={String(account.id)}>{account.name}</option>
+                        {/each}
+                    </select>
+                </div>
+            {/if}
+        </div>
+
+        <InputError message={errors.definition} />
+        <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
+
+        <div class="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving} data-test="save-list">{t('common.save')}</Button>
+            <Button type="button" variant="outline" onclick={() => router.visit(list.id === null ? index().url : show(list.id).url)}>
+                {t('common.cancel')}
+            </Button>
+        </div>
+    </form>
+</div>

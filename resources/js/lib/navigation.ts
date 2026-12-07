@@ -9,6 +9,7 @@ import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
+import { index as lists, show as list } from '@/routes/lists';
 import { index as resources } from '@/routes/resources';
 import { index as search } from '@/routes/search';
 import type { NavItem } from '@/types';
@@ -16,13 +17,18 @@ import type { NavItem } from '@/types';
 /** One labelled block of the main navigation; `label` is null for entries without a heading. */
 export type NavGroup = { label: string | null; items: NavItem[] };
 
+/** A list the account marked as a favourite, by the name the account reads. */
+export type FavouriteList = { id: number; name: string };
+
 /**
  * The main navigation for an account holding `permissions`, grouped by kind of work (ADR-0073),
  * without icons: an entry appears only when the account may use what it leads to (NFR-SEC-015),
- * and a group only when it has an entry; the server checks every request again.
+ * and a group only when it has an entry; the server checks every request again. The account's
+ * favourite lists follow the schedule under their own names (FR-LST-021).
  */
 export function mainNavigationGroups(
     permissions: readonly string[],
+    favourites: readonly FavouriteList[] = [],
 ): NavGroup[] {
     const may = (permission: string): boolean =>
         permissions.includes(permission);
@@ -31,6 +37,7 @@ export function mainNavigationGroups(
     const schedule: NavItem[] = [
         { title: 'nav.bookings', href: bookings() },
         { title: 'nav.search', href: search() },
+        { title: 'nav.lists', href: lists() },
     ];
 
     if (may('rooms.approve') || may('equipment.approve')) {
@@ -67,6 +74,14 @@ export function mainNavigationGroups(
 
     return [
         { label: 'nav.schedule', items: schedule },
+        {
+            label: 'nav.favourites',
+            items: favourites.map((favourite) => ({
+                title: favourite.name,
+                literal: true,
+                href: list(favourite.id),
+            })),
+        },
         { label: 'nav.publishing', items: publishing },
         { label: 'nav.setup', items: setUp },
         { label: 'nav.access', items: access },
@@ -74,6 +89,11 @@ export function mainNavigationGroups(
 }
 
 /** The same entries as one flat list, for the header. */
-export function mainNavigation(permissions: readonly string[]): NavItem[] {
-    return mainNavigationGroups(permissions).flatMap((group) => group.items);
+export function mainNavigation(
+    permissions: readonly string[],
+    favourites: readonly FavouriteList[] = [],
+): NavItem[] {
+    return mainNavigationGroups(permissions, favourites).flatMap(
+        (group) => group.items,
+    );
 }

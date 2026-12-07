@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Middleware;
 
+use App\Adapters\Http\Lists\FavouriteLists;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
@@ -29,7 +30,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -47,6 +48,8 @@ final class HandleInertiaRequests extends Middleware
                 'languages' => $this->tenant->find() === null ? [] : $this->regional->current()->enabled,
             ],
             'tenant' => $this->tenantIdentity($request),
+            // The lists the account marked as favourites stand in its navigation (FR-LST-021).
+            'favourites' => fn (): array => $this->tenant->find() === null ? [] : $this->favourites->of($request),
             'formatting' => $this->formatting(),
             'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

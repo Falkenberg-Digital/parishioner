@@ -9,6 +9,7 @@ use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Lists\Contracts\Criterion;
 use App\Modules\Lists\Contracts\CriterionType;
+use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\PersonName;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
@@ -110,7 +111,8 @@ final readonly class SearchChoices
         }
         $labels = [];
         match ($set) {
-            'person' => $labels = array_map(static fn (PersonName $name): string => $name->display(), $this->people->everyone()),
+            // The reader stands first, so that a search or a list can follow whoever reads it (ADR-0079 item 4).
+            'person' => $labels = [ListCriterion::READER => self::text('search.me')] + array_map(static fn (PersonName $name): string => $name->display(), $this->people->everyone()),
             'series' => $labels = $this->series->titles(),
             default => null,
         };

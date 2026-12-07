@@ -2,10 +2,27 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Lists\ListsController;
 use App\Adapters\Http\Lists\SearchController;
 use Illuminate\Support\Facades\Route;
 
 // The ad-hoc search: one page whose address is the search, for every signed-in account (ADR-0078).
 Route::middleware(['auth'])->group(function (): void {
     Route::get('search', [SearchController::class, 'index'])->name('search.index');
+});
+
+// Saved lists: every signed-in account sees the catalogue; the Lists module decides who sees and changes which list (ADR-0079).
+Route::middleware(['auth'])->prefix('lists')->name('lists.')->group(function (): void {
+    Route::get('/', [ListsController::class, 'index'])->name('index');
+    Route::get('create', [ListsController::class, 'create'])->name('create');
+    Route::post('/', [ListsController::class, 'store'])->name('store');
+    Route::post('bulk', [ListsController::class, 'bulk'])->name('bulk');
+    Route::get('{list}', [ListsController::class, 'show'])->whereNumber('list')->name('show');
+    Route::get('{list}/edit', [ListsController::class, 'edit'])->whereNumber('list')->name('edit');
+    Route::put('{list}', [ListsController::class, 'update'])->whereNumber('list')->name('update');
+    Route::delete('{list}', [ListsController::class, 'destroy'])->whereNumber('list')->name('destroy');
+    Route::post('{list}/duplicate', [ListsController::class, 'duplicate'])->whereNumber('list')->name('duplicate');
+    // What the signed-in account marks, and what only some may set (ADR-0079 items 5, 6 and 8).
+    Route::post('{list}/mark', [ListsController::class, 'mark'])->whereNumber('list')->name('mark');
+    Route::post('{list}/state', [ListsController::class, 'state'])->whereNumber('list')->name('state');
 });

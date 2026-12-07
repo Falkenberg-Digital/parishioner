@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -210,4 +210,73 @@ test('areas and equipment are added with a name in another language in one dialo
         messages['search.fault.value_count'],
     );
     await expect(page.locator('[data-test="search-count"]')).toHaveCount(0);
+
+    // A search is saved as a list: the editor opens with its rows, and a prioritised row is framed.
+    const listName = `List ${name}`;
+    await page.goto('/search?c[0][a]=title&c[0][o]=is_not_empty');
+    await page.locator('[data-test="save-as-list"]').click();
+    await expect(page).toHaveURL(/\/lists\/create\?/);
+    await expect(rows).toHaveCount(1);
+    await page.locator('#list-name').fill(listName);
+    await page.locator('[data-test="section-texts"] summary').click();
+    await page.locator('[data-test="add-title"]').click();
+    await rows
+        .nth(1)
+        .locator('[data-test="row-operator"]')
+        .selectOption('is_not_empty');
+    await expect(page.locator('[data-test="priority-group"]')).toHaveCount(0);
+    await rows
+        .nth(1)
+        .locator('[data-test="row-linkage"]')
+        .selectOption('prioritised_or');
+    await expect(
+        page.locator('[data-test="priority-group"] [data-test="search-row"]'),
+    ).toHaveCount(2);
+    await page.locator('[data-test="save-list"]').click();
+
+    // The list shows its definition in words, the group framed, and its result.
+    await expect(page).toHaveURL(/\/lists\/\d+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(listName);
+    await expect(
+        page.locator(
+            '[data-test="priority-group"] [data-test="definition-row"]',
+        ),
+    ).toHaveCount(2);
+    await expect(page.locator('[data-test="search-count"]')).toBeVisible();
+
+    // The catalogue finds it by name; it starts private, and a favourite joins the navigation.
+    await page.goto('/lists');
+    await page.locator('[data-test="list-search"]').fill(listName);
+    const entry = page.locator('[data-test="catalogue-list"]');
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toContainText(messages['lists.visibility.private']);
+    const favourite = page
+        .locator('nav')
+        .getByRole('link', { name: listName, exact: true });
+    await expect(favourite).toHaveCount(0);
+    await entry.locator('[data-test="toggle-favourite"]').click();
+    await expect(favourite).toHaveCount(1);
+
+    // Folded groups stay folded for the session.
+    await page.locator('[data-test="list-search"]').fill('');
+    await page.locator('[data-test="collapse-all"]').click();
+    await expect(page.locator('[data-test="list-group"][open]')).toHaveCount(0);
+    await page.reload();
+    await expect(
+        page.locator('[data-test="list-group"]').first(),
+    ).toBeVisible();
+    await expect(page.locator('[data-test="list-group"][open]')).toHaveCount(0);
+    await page.locator('[data-test="expand-all"]').click();
+    await expect(
+        page.locator('[data-test="list-group"]:not([open])'),
+    ).toHaveCount(0);
+
+    // Deleting selected lists asks first and names their number.
+    await page.locator('[data-test="list-search"]').fill(listName);
+    await entry.locator('[data-test="select-list"]').check();
+    await page.locator('[data-test="bulk-delete"]').click();
+    await expect(page.locator('[data-test="delete-count"]')).toContainText('1');
+    await page.locator('[data-test="confirm-delete"]').click();
+    await expect(entry).toHaveCount(0);
+    await expect(favourite).toHaveCount(0);
 });

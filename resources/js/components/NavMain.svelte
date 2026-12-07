@@ -33,7 +33,7 @@
                         <SidebarMenuButton
                             asChild
                             isActive={url.isCurrentUrl(item.href, url.currentUrl)}
-                            tooltip={t(item.title)}
+                            tooltip={item.literal ? item.title : t(item.title)}
                         >
                             {#snippet children(props)}
                                 <Link
@@ -44,7 +44,7 @@
                                     {#if item.icon}
                                         <item.icon class="size-4 shrink-0" />
                                     {/if}
-                                    <span>{t(item.title)}</span>
+                                    <span>{item.literal ? item.title : t(item.title)}</span>
                                 </Link>
                             {/snippet}
                         </SidebarMenuButton>
