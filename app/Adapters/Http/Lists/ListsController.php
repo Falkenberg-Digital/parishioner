@@ -385,6 +385,7 @@ final readonly class ListsController
         return Inertia::render('lists/ListForm', [
             ...$this->form->props($this->form->entries(array_values(array_filter(array_column($rows, 'a'), is_string(...))))),
             'columns' => $this->presentation->offered($this->form->entries()),
+            'colours' => $this->presentation->colours($this->form->entries()),
             'list' => $list,
             // A deactivated group takes no new list; the one a list is filed under stays on offer.
             'groups' => array_values(array_filter($this->names->groups(), static fn (array $group): bool => ! $group['other'] && ($group['active'] || $group['id'] === $stored?->group))),
@@ -423,7 +424,7 @@ final readonly class ListsController
      * The definition the form sent, with all four linkages; a row that cannot be read is refused
      * on its position.
      *
-     * @param  ?ListDefinition  $stored  the stored definition, whose attributes stay known and whose colour rule is kept
+     * @param  ?ListDefinition  $stored  the stored definition, whose attributes stay known, and whose colour rule is kept by a form that names none
      */
     private function entered(Request $request, ?ListDefinition $stored): ListDefinition
     {
@@ -435,7 +436,9 @@ final readonly class ListsController
         }
         [$columns, $sort] = ListPresentation::entered($request);
 
-        return new ListDefinition($definition->kinds ?? [], $definition->criteria ?? [], $columns, $sort, $stored->colour ?? ListDefinition::DEFAULT_COLOUR);
+        $colour = $request->input('colour');
+
+        return new ListDefinition($definition->kinds ?? [], $definition->criteria ?? [], $columns, $sort, is_string($colour) ? $colour : $stored->colour ?? ListDefinition::DEFAULT_COLOUR);
     }
 
     /** Turns a refusal into validation errors on the fields and rows it concerns. */

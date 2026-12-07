@@ -120,6 +120,8 @@ export type ListPayload = {
     rows: { a: string; o: string; l: string; v: string[]; r: string | null }[];
     columns: ShownColumn[];
     sort: SortRow[];
+    /** The attribute bookings are coloured by, or `default`. */
+    colour: string;
     translations: Record<string, string>;
 };
 
@@ -210,6 +212,7 @@ export function listPayload(
             width: column.width,
         })),
         sort: sort.map((level) => ({ a: level.a, d: level.d })),
+        colour: text('colour') === '' ? 'default' : text('colour'),
         translations,
     };
 }

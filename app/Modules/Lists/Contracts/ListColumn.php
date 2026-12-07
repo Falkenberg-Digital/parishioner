@@ -17,6 +17,9 @@ final readonly class ListColumn
 
     public const array DEFAULTS = ['start', 'title', 'booking_kind', 'status', 'rooms', 'parishes'];
 
+    /** The columns without a micro statistic: what only some readers of a booking may see (ADR-0080 item 10). */
+    public const array UNCOUNTED = ['internal_remarks'];
+
     /**
      * @param  ?string  $label  the heading instead of the attribute's name
      * @param  ?string  $width  `narrow`, `medium` or `wide`; without one the type of the attribute decides

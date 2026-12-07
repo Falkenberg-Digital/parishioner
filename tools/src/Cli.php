@@ -223,11 +223,12 @@ final class Cli
         return $this->gate($result);
     }
 
-    /** U1 and U3 over the code, U4 over the logo's tokens (ADR-0029). */
+    /** U1 and U3 over the code, U4 over the logo's tokens (ADR-0029) and the value colours (ADR-0080). */
     private function tokens(): bool
     {
         $ok = $this->gate($this->gates()->tokens());
         $ok = $this->gate($this->gates()->statusColours()) && $ok;
+        $ok = $this->gate($this->gates()->valueColours()) && $ok;
 
         return $this->gate((new Logo($this->root))->contrast()) && $ok;
     }

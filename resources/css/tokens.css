@@ -73,6 +73,18 @@
     --font-family-mono:
         ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono',
         monospace;
+    /* Value colours (ADR-0080 item 11): the markers of the colour rule of a list, in a fixed
+       sequence. Only ValueMarker may use them, always beside the label of the value. bin/check
+       tokens holds each to 3:1 against the page and the card in both themes. */
+    --value-none: oklch(0.6 0 0);
+    --value-1: oklch(0.55 0.17 255);
+    --value-2: oklch(0.55 0.19 27);
+    --value-3: oklch(0.52 0.13 155);
+    --value-4: oklch(0.55 0.12 75);
+    --value-5: oklch(0.52 0.2 305);
+    --value-6: oklch(0.53 0.09 205);
+    --value-7: oklch(0.55 0.2 350);
+    --value-8: oklch(0.5 0.1 120);
 }
 
 .dark {
@@ -129,4 +141,13 @@
     --logo-roof-shade: oklch(0.56 0.13 261);
     --logo-opening: oklch(0.27 0.055 264);
     --logo-cross: oklch(0.8 0.15 82);
+    --value-none: oklch(0.65 0 0);
+    --value-1: oklch(0.72 0.14 255);
+    --value-2: oklch(0.72 0.16 27);
+    --value-3: oklch(0.75 0.15 155);
+    --value-4: oklch(0.8 0.14 85);
+    --value-5: oklch(0.72 0.16 305);
+    --value-6: oklch(0.78 0.11 205);
+    --value-7: oklch(0.74 0.17 350);
+    --value-8: oklch(0.78 0.14 125);
 }

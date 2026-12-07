@@ -172,6 +172,30 @@ final class StaticGatesTest extends TestCase
         self::assertFails($gates->statusColours(), 'resources/js/pages/Page.svelte:1: status colour text-status-danger outside StatusBadge.');
     }
 
+    #[Requirement('NFR-A11Y-009')]
+    #[Requirement('FR-LST-017')]
+    public function test_value_colours_reach_their_contrast_and_are_used_only_in_the_value_marker(): void
+    {
+        $tokens = static fn (string $light, string $dark): string => ":root {\n    --background: oklch(1 0 0);\n    --card: oklch(0.98 0 0);\n    --value-1: {$light};\n}\n\n.dark {\n    --background: oklch(0.145 0 0);\n    --card: oklch(0.2 0 0);\n    --value-1: {$dark};\n}\n";
+        $passing = $this->gates([
+            'resources/css/tokens.css' => $tokens('oklch(0.55 0.17 255)', 'oklch(0.72 0.14 255)'),
+            'resources/js/components/ui/value-marker/ValueMarker.svelte' => '<span class="bg-value-1"></span>',
+            'resources/js/pages/Page.svelte' => '<span class="text-value"></span>',
+        ])->valueColours();
+        self::assertTrue($passing->passed(), $passing->render());
+        self::assertStringContainsString('pairs checked: 4', $passing->render());
+
+        $failing = $this->gates([
+            'resources/css/tokens.css' => $tokens('oklch(0.9 0.05 255)', 'oklch(0.3 0.05 255)'),
+            'resources/js/pages/Page.svelte' => "<span class=\"bg-value-none\"></span>\n<span class=\"border-value-3\"></span>",
+        ])->valueColours();
+        self::assertFails($failing, 'light theme: --value-1 against --background is');
+        self::assertFails($failing, 'light theme: --value-1 against --card is');
+        self::assertFails($failing, 'dark theme: --value-1 against --card is');
+        self::assertFails($failing, 'resources/js/pages/Page.svelte:1: value colour bg-value-none outside ValueMarker.');
+        self::assertFails($failing, 'resources/js/pages/Page.svelte:2: value colour border-value-3 outside ValueMarker.');
+    }
+
     /** @return iterable<string, array{string, string, bool}> */
     public static function clientCalls(): iterable
     {

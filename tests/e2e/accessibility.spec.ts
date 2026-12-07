@@ -26,6 +26,7 @@ const PAGES = [
     '/lists',
     '/lists/1',
     '/lists/1?past=1&sort=-title&q=a',
+    '/lists/1?past=1&sep=week,month&stat=start',
     '/lists/create?c[0][a]=title&c[0][o]=is_not_empty&c[1][a]=topic&c[1][o]=is_not_empty&c[1][l]=prioritised_or',
     '/admin/catalogs',
     '/admin/accounts',

@@ -7,12 +7,16 @@
         offered,
         initialColumns,
         initialSort,
+        colours = [],
+        colour = 'default',
         limits = { columns: 3, label: 60, sorts: 2 },
         errors,
     }: {
         offered: OfferedColumn[];
         initialColumns: ShownColumn[];
         initialSort: SortRow[];
+        colours?: { name: string; label: string }[];
+        colour?: string;
         limits?: { columns: number; label: number; sorts: number };
         errors?: Record<string, string | undefined>;
     } = $props();
@@ -23,5 +27,5 @@
     let sort = $state(initialSort.map((level) => ({ ...level })));
 </script>
 
-<PresentationEditor {offered} bind:columns bind:sort {limits} {errors} />
+<PresentationEditor {offered} bind:columns bind:sort {colours} {colour} {limits} {errors} />
 <output data-test="state">{JSON.stringify({ columns, sort })}</output>

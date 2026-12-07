@@ -10,6 +10,7 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\BookingTally;
 use App\Modules\Scheduling\Contracts\FactShape;
 use App\Modules\Scheduling\Contracts\FactTest;
 use App\Modules\Scheduling\Contracts\ResourceKind;
@@ -90,6 +91,12 @@ final readonly class BookingSearchTable implements BookingSearch
     /** An earlier booking of the same series that is not deleted: its absence makes a booking the first. */
     private const string EARLIER = 'EXISTS (SELECT 1 FROM bookings e WHERE e.series_id = b.series_id AND e.deleted_at IS NULL AND (e.starts_at < b.starts_at OR (e.starts_at = b.starts_at AND e.id < b.id)))';
 
+    /** How a recorded conflict is bound to a booking: it belongs to both of its bookings. */
+    private const string BOTH = '(x.booking_id = b.id OR x.other_booking_id = b.id)';
+
+    /** The days a booking may occupy in a tally: ten years. */
+    private const string DAYS = 'seq_0_to_3659';
+
     public function __construct(private DatabaseManager $databases, private Regional $regional) {}
 
     public function count(BookingQuery $query): int
@@ -129,6 +136,76 @@ final readonly class BookingSearchTable implements BookingSearch
         }
 
         return $ids;
+    }
+
+    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null): array
+    {
+        if ($query->kinds === [] || $facts === []) {
+            return [];
+        }
+        [$where, $bindings] = $this->where($query);
+        [$start, $started] = $this->local('b.starts_at');
+        // A booking that ends at midnight does not occupy the day that begins then.
+        [$end, $ended] = $this->local('DATE_SUB(b.ends_at, INTERVAL 1 SECOND)');
+        $inline = count($facts) === 1 ? $this->inline($facts[0]) : null;
+        [$value, $valued] = $inline ?? ['t.v', []];
+        $join = '';
+        $joined = [];
+        if ($inline === null) {
+            [$source, $joined] = $this->source($facts, $qualifier, null);
+            $join = "LEFT JOIN ({$source}) t ON t.bid = b.id ";
+        }
+        $rows = $this->db()->select(
+            "SELECT {$value} AS tallied, COUNT(DISTINCT b.id) AS bookings, COUNT(DISTINCT DATE_ADD(DATE({$start}), INTERVAL s.seq DAY)) AS days "
+            ."FROM bookings b {$join}JOIN ".self::DAYS." s ON s.seq <= GREATEST(0, DATEDIFF(DATE({$end}), DATE({$start}))) "
+            ."WHERE {$where} GROUP BY tallied ORDER BY bookings DESC, tallied",
+            [...$valued, ...$started, ...$joined, ...$ended, ...$started, ...$bindings],
+        );
+        $text = self::textual($facts);
+        $tally = [];
+        foreach ($rows as $row) {
+            $value = is_object($row) ? ($row->tallied ?? null) : null;
+            $found = is_object($row) ? ($row->bookings ?? 0) : 0;
+            $days = is_object($row) ? ($row->days ?? 0) : 0;
+            $tally[] = new BookingTally(self::value($value, $text), is_numeric($found) ? (int) $found : 0, is_numeric($days) ? (int) $days : 0);
+        }
+
+        return $tally;
+    }
+
+    public function values(array $bookings, array $facts, ?int $qualifier = null): array
+    {
+        if ($bookings === [] || $facts === []) {
+            return [];
+        }
+        [$source, $bindings] = $this->source($facts, $qualifier, $bookings);
+        $text = self::textual($facts);
+        $values = [];
+        foreach ($this->db()->select("SELECT t.bid, t.v FROM ({$source}) t ORDER BY t.bid, t.v", $bindings) as $row) {
+            $booking = is_object($row) ? ($row->bid ?? null) : null;
+            $value = self::value(is_object($row) ? ($row->v ?? null) : null, $text);
+            if (is_numeric($booking) && $value !== null) {
+                $values[(int) $booking][] = $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /** @param list<BookingFact> $facts */
+    private static function textual(array $facts): bool
+    {
+        return array_filter($facts, static fn (BookingFact $fact): bool => in_array($fact->shape(), [FactShape::Text, FactShape::Instant], true)) !== [];
+    }
+
+    /** A value as the contract names it: a number as an integer unless the fact is a text. */
+    private static function value(mixed $value, bool $text): int|string|null
+    {
+        return match (true) {
+            ! $text && is_numeric($value) => (int) $value,
+            is_string($value) || is_int($value) => $value,
+            default => null,
+        };
     }
 
     /**
@@ -282,7 +359,7 @@ final readonly class BookingSearchTable implements BookingSearch
     /** @return array{string, string} the open recorded conflicts of a booking on one kind of resource */
     private static function conflicts(ResourceKind $kind): array
     {
-        return ["booking_conflicts x WHERE (x.booking_id = b.id OR x.other_booking_id = b.id) AND x.resolved_at IS NULL AND x.resource_kind = '{$kind->value}'", 'x.type'];
+        return ['booking_conflicts x WHERE '.self::BOTH." AND x.resolved_at IS NULL AND x.resource_kind = '{$kind->value}'", 'x.type'];
     }
 
     /**
@@ -319,7 +396,20 @@ final readonly class BookingSearchTable implements BookingSearch
         if ($test === FactTest::IsEmpty) {
             return ['1 = 0', []];
         }
-        $span = $this->db()->selectOne('SELECT MIN(starts_at) AS first, MAX(starts_at) AS last FROM bookings');
+        [$local, $bindings] = $this->local('b.starts_at');
+
+        return ["WEEKDAY({$local}) + 1 IN (".self::marks($values).')', [...$bindings, ...$values]];
+    }
+
+    /**
+     * An instant of the booking in the tenant's time zone (ADR-0077 item 9): the offset of the zone
+     * is chosen in the statement by the transitions that fall into the span of the stored bookings.
+     *
+     * @return Sql
+     */
+    private function local(string $column): array
+    {
+        $span = $this->db()->selectOne('SELECT MIN(LEAST(starts_at, created_at)) AS first, MAX(GREATEST(ends_at, last_changed_at)) AS last FROM bookings');
         $first = is_object($span) && is_string($span->first ?? null) ? $span->first : '2000-01-01 00:00:00';
         $last = is_object($span) && is_string($span->last ?? null) ? $span->last : $first;
         $utc = new DateTimeZone('UTC');
@@ -331,7 +421,7 @@ final readonly class BookingSearchTable implements BookingSearch
         $bindings = [];
         $before = $transitions[0]['offset'] ?? 0;
         foreach (array_slice($transitions, 1) as $transition) {
-            $offset .= ' WHEN b.starts_at < ? THEN ?';
+            $offset .= " WHEN {$column} < ? THEN ?";
             $bindings[] = (new DateTimeImmutable('@'.$transition['ts']))->format(self::FORMAT);
             $bindings[] = $before;
             $before = $transition['offset'];
@@ -339,7 +429,81 @@ final readonly class BookingSearchTable implements BookingSearch
         $offset = $bindings === [] ? '?' : "{$offset} ELSE ? END";
         $bindings[] = $before;
 
-        return ["WEEKDAY(DATE_ADD(b.starts_at, INTERVAL ({$offset}) SECOND)) + 1 IN (".self::marks($values).')', [...$bindings, ...$values]];
+        return ["DATE_ADD({$column}, INTERVAL ({$offset}) SECOND)", $bindings];
+    }
+
+    /**
+     * The value of a fact that a booking has at most one of, as an expression on the booking; null
+     * for a fact kept in rows beside it.
+     *
+     * @return ?Sql
+     */
+    private function inline(BookingFact $fact): ?array
+    {
+        if ($fact === BookingFact::Weekday) {
+            [$local, $bindings] = $this->local('b.starts_at');
+
+            return ["WEEKDAY({$local}) + 1", $bindings];
+        }
+        if ($fact === BookingFact::SeriesPosition) {
+            return ["CASE WHEN b.series_id IS NULL THEN 'none' WHEN ".self::EARLIER." THEN 'member' ELSE 'first' END", []];
+        }
+        if ($fact === BookingFact::Organizer) {
+            // An internal contact is shown to some readers only, so it is no value here.
+            return ['CASE WHEN b.contact_internal_only = 1 THEN NULL ELSE b.organizer_person_id END', []];
+        }
+        if (! isset(self::COLUMNS[$fact->value])) {
+            return null;
+        }
+        $column = self::COLUMNS[$fact->value];
+        if ($fact->shape() === FactShape::Instant) {
+            [$local, $bindings] = $this->local($column);
+
+            return ["DATE_FORMAT({$local}, '%Y-%m-%d')", $bindings];
+        }
+
+        return [$fact->shape() === FactShape::Text ? "NULLIF(TRIM({$column}), '')" : $column, []];
+    }
+
+    /**
+     * The values of facts as rows of a booking and a value, without the empty ones.
+     *
+     * @param  list<BookingFact>  $facts
+     * @param  ?list<int>  $bookings  the bookings asked for; null for all
+     * @return Sql
+     */
+    private function source(array $facts, ?int $qualifier, ?array $bookings): array
+    {
+        $only = static fn (string $column): string => $bookings === null ? '1 = 1' : "{$column} IN (".self::marks($bookings).')';
+        $selects = [];
+        $bindings = [];
+        foreach ($facts as $fact) {
+            $inline = $this->inline($fact);
+            if ($inline !== null) {
+                $selects[] = "SELECT b.id AS bid, {$inline[0]} AS v FROM bookings b WHERE b.deleted_at IS NULL AND ".$only('b.id');
+                $bindings = [...$bindings, ...$inline[1], ...$bookings ?? []];
+
+                continue;
+            }
+            $conflicts = match ($fact) {
+                BookingFact::RoomConflicts => self::conflicts(ResourceKind::Room),
+                BookingFact::EquipmentConflicts => self::conflicts(ResourceKind::Equipment),
+                default => null,
+            };
+            [$rows, $column] = $conflicts ?? self::rows($fact);
+            // A conflict belongs to both of its bookings.
+            foreach ($conflicts === null ? ['x.booking_id' => 'x.booking_id = b.id'] : ['x.booking_id' => self::BOTH, 'x.other_booking_id' => self::BOTH] as $booking => $bound) {
+                $select = "SELECT {$booking} AS bid, {$column} AS v FROM ".str_replace($bound, $only($booking), $rows);
+                $bindings = [...$bindings, ...$bookings ?? []];
+                if ($qualifier !== null && $fact === BookingFact::RoleHolders) {
+                    $select .= ' AND x.role_id = ?';
+                    $bindings[] = $qualifier;
+                }
+                $selects[] = $select;
+            }
+        }
+
+        return ['SELECT u.bid, u.v FROM ('.implode(' UNION ', $selects).') u WHERE u.v IS NOT NULL', $bindings];
     }
 
     /**

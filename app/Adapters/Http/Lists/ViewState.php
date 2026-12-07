@@ -9,12 +9,15 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 /**
  * How a reader looks at a result, as its address writes it (FR-LST-062, ADR-0080 item 5): `sort`
  * (attributes separated by commas, a leading `-` for descending), `page`, `size`, `past`, the
- * narrowing `q`, `parish`, `from` and `until`, and for a search the columns `cols`. A value that
+ * narrowing `q`, `parish`, `from` and `until`, the separators `sep`, the column `stat` whose micro
+ * statistic is open, and for a search the columns `cols`. A value that
  * cannot be read is refused; what a sort key means is judged against the result afterwards.
  */
 final readonly class ViewState
 {
-    public const array KEYS = ['sort', 'page', 'size', 'past', 'q', 'parish', 'from', 'until', 'cols'];
+    public const array KEYS = ['sort', 'page', 'size', 'past', 'q', 'parish', 'from', 'until', 'sep', 'stat', 'cols'];
+
+    public const array SEPARATORS = ['week', 'month', 'week,month'];
 
     public const array SIZES = [25, 50, 100, 200];
 
@@ -25,6 +28,8 @@ final readonly class ViewState
     /**
      * @param  list<array{attribute: string, descending: bool}>  $sort
      * @param  list<string>  $columns
+     * @param  list<string>  $separators  `week`, `month` or both
+     * @param  string  $statistic  the attribute of the column whose statistic is open; empty for none
      */
     public function __construct(
         public array $sort,
@@ -36,6 +41,8 @@ final readonly class ViewState
         public ?string $from,
         public ?string $until,
         public array $columns,
+        public array $separators = [],
+        public string $statistic = '',
     ) {}
 
     /**
@@ -65,7 +72,9 @@ final readonly class ViewState
             && mb_strlen($given['q']) <= self::TEXT
             && ($given['parish'] === '' || $number($given['parish']))
             && ($given['from'] === '' || $day($given['from']))
-            && ($given['until'] === '' || $day($given['until']));
+            && ($given['until'] === '' || $day($given['until']))
+            && ($given['sep'] === '' || in_array($given['sep'], self::SEPARATORS, true))
+            && ($given['stat'] === '' || preg_match('/^[a-z_]{1,40}$/D', $given['stat']) === 1);
         if (! $valid) {
             throw new BadRequestHttpException;
         }
@@ -84,6 +93,8 @@ final readonly class ViewState
             $given['from'] === '' ? null : $given['from'],
             $given['until'] === '' ? null : $given['until'],
             $given['cols'] === '' ? [] : explode(',', $given['cols']),
+            array_values(array_intersect(['week', 'month'], explode(',', $given['sep']))),
+            $given['stat'],
         );
     }
 
@@ -106,6 +117,8 @@ final readonly class ViewState
             'from' => $this->from,
             'until' => $this->until,
             'cols' => implode(',', $this->columns),
+            'sep' => implode(',', $this->separators),
+            'stat' => $this->statistic,
             'sizes' => self::SIZES,
         ];
     }

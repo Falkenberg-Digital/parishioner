@@ -114,6 +114,11 @@ final readonly class Definitions implements ListDefinitions
         return $columns;
     }
 
+    public function colours(): array
+    {
+        return PresentationRules::COLOURS;
+    }
+
     /**
      * What the tenant offers: its active entries with the operators and kinds it kept.
      *

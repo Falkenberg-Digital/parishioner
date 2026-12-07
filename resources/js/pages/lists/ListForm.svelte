@@ -33,6 +33,7 @@
         common,
         choices,
         columns,
+        colours,
         list,
         groups,
         visibilities,
@@ -46,6 +47,8 @@
         choices: Record<string, Choice[]>;
         /** The attributes a column or a sort criterion may name. */
         columns: OfferedColumn[];
+        /** The attributes a list may colour its bookings by. */
+        colours: { name: string; label: string }[];
         list: {
             id: number | null;
             name: string;
@@ -57,6 +60,7 @@
             rows: SearchRow[];
             columns: ShownColumn[];
             sort: SortRow[];
+            colour: string;
             translations: Translations;
             original: string;
         };
@@ -158,7 +162,7 @@
         <InputError message={errors.definition} />
         <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
 
-        <PresentationEditor offered={columns} bind:columns={shown} bind:sort {limits} {errors} />
+        <PresentationEditor offered={columns} bind:columns={shown} bind:sort {colours} colour={list.colour} {limits} {errors} />
 
         <div class="flex flex-wrap gap-2">
             <Button type="submit" disabled={saving} data-test="save-list">{t('common.save')}</Button>

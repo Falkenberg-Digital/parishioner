@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -251,6 +251,7 @@ test('areas and equipment are added with a name in another language in one dialo
         .locator('[data-test="sort-direction"]')
         .first()
         .selectOption('desc');
+    await page.locator('[data-test="colour-rule"]').selectOption('status');
     await page.locator('[data-test="save-list"]').click();
 
     // The list shows its definition in words, the group framed, and its result.
@@ -268,7 +269,8 @@ test('areas and equipment are added with a name in another language in one dialo
     await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/past=1/);
     const headings = page.locator('[data-test="result-column"]');
-    await expect(headings.last()).toHaveText('Entered');
+    // A heading holds its name and the way to its micro statistic.
+    await expect(headings.last()).toContainText('Entered');
     await expect(
         headings.filter({ hasText: messages['criteria.attribute.title'] }),
     ).toHaveAttribute('aria-sort', 'descending');
@@ -279,6 +281,32 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(headings.first()).toHaveAttribute('aria-sort', 'ascending');
     await page.reload();
     await expect(headings.first()).toHaveAttribute('aria-sort', 'ascending');
+
+    // Ordered by start, months can be named; the address keeps the choice.
+    await page.locator('[data-test="separate-months"]').click();
+    await page.locator('[data-test="apply-filter"]').click();
+    await expect(page).toHaveURL(/sep=month/);
+    await expect(page.locator('[data-test="separate-months"]')).toHaveAttribute(
+        'aria-checked',
+        'true',
+    );
+    await expect(page.locator('[data-test="separator"]').first()).toBeVisible();
+
+    // The list colours by its rule, and a column counts the whole result without leaving it.
+    await expect(page.locator('[data-test="colour-legend"]')).toContainText(
+        messages['criteria.attribute.status'],
+    );
+    await page.locator('[data-test="count-column"]').first().click();
+    await expect(page).toHaveURL(/stat=start/);
+    await expect(page.locator('[data-test="statistic-scope"]')).toBeVisible();
+    await expect(
+        page.locator('[data-test="statistic-row"]').first(),
+    ).toBeVisible();
+    await page.locator('[data-test="close-statistic"]').click();
+    await expect(page).not.toHaveURL(/stat=/);
+    await page.locator('[data-test="separate-months"]').click();
+    await page.locator('[data-test="apply-filter"]').click();
+    await expect(page).not.toHaveURL(/sep=/);
 
     // Narrowing keeps the order and is cleared in one step.
     await page.locator('[data-test="filter-text"]').fill('zzzznothing');

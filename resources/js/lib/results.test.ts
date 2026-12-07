@@ -4,6 +4,7 @@ import {
     narrowed,
     nextSort,
     pageWithin,
+    separators,
     sortedBy,
     unnarrowed,
     viewQuery,
@@ -20,6 +21,8 @@ const view: ViewState = {
     parish: null,
     from: null,
     until: null,
+    sep: '',
+    stat: '',
     cols: '',
     sizes: [25, 50, 100, 200],
 };
@@ -161,5 +164,27 @@ describe('going to a page', () => {
         expect(pageWithin(2.7, 5)).toBe(2);
         expect(pageWithin(Number.NaN, 5)).toBe(1);
         expect(pageWithin(1, 0)).toBe(1);
+    });
+});
+
+describe('separators and the statistic in the address', () => {
+    it('writes the separators asked for and the column that is counted @FR-LST-050 @FR-LST-062', () => {
+        expect(separators(false, false)).toBe('');
+        expect(separators(true, false)).toBe('week');
+        expect(separators(false, true)).toBe('month');
+        expect(separators(true, true)).toBe('week,month');
+        expect(
+            viewQuery({
+                ...view,
+                sep: 'week,month',
+                stat: 'rooms',
+                until: '2027-01-31',
+                page: 2,
+            }),
+        ).toBe('until=2027-01-31&sep=week%2Cmonth&stat=rooms&page=2');
+        // Narrowing less keeps how the result is separated and counted.
+        expect(
+            unnarrowed({ ...view, q: 'a', sep: 'week', stat: 'rooms' }),
+        ).toMatchObject({ q: '', sep: 'week', stat: 'rooms' });
     });
 });

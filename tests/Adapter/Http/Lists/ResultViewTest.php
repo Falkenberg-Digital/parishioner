@@ -6,9 +6,11 @@ namespace Tests\Adapter\Http\Lists;
 
 use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\Lists\ListCells;
+use App\Adapters\Http\Lists\ListColours;
 use App\Adapters\Http\Lists\ListPresentation;
 use App\Adapters\Http\Lists\ListResults;
 use App\Adapters\Http\Lists\ListsController;
+use App\Adapters\Http\Lists\ListValues;
 use App\Adapters\Http\Lists\SearchController;
 use App\Adapters\Http\Lists\ViewState;
 use App\Modules\Accounts\Contracts\Grant;
@@ -44,6 +46,8 @@ use Tests\TestCase;
  */
 #[CoversClass(ListResults::class)]
 #[CoversClass(ListCells::class)]
+#[CoversClass(ListColours::class)]
+#[CoversClass(ListValues::class)]
 #[CoversClass(ListPresentation::class)]
 #[CoversClass(ViewState::class)]
 #[CoversClass(SearchController::class)]
@@ -370,7 +374,7 @@ final class ResultViewTest extends TestCase
         self::assertCount(5, $titles(['q' => ' - ']));
 
         $props = $this->search(['q' => ' Orgel ', 'parish' => (string) $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'past' => '0', 'size' => '25', 'page' => '3']);
-        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sizes' => [25, 50, 100, 200]], $props['view']);
+        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sep' => '', 'stat' => '', 'sizes' => [25, 50, 100, 200]], $props['view']);
         self::assertIsArray($props['result']);
         // A page beyond the last shows the last.
         self::assertSame([1, 1, 1, 1], [$props['result']['total'], $props['result']['page'], $props['result']['first'], $props['result']['last']]);
@@ -412,9 +416,9 @@ final class ResultViewTest extends TestCase
         $shown = $this->props(route('lists.show', ['list' => $id]));
         self::assertIsArray($shown['result']);
         self::assertSame([
-            ['attribute' => 'title', 'label' => 'Anlass', 'width' => 'wide', 'sortable' => true],
-            ['attribute' => 'parishes', 'label' => __('criteria.attribute.parishes'), 'width' => 'medium', 'sortable' => true],
-            ['attribute' => 'title', 'label' => __('criteria.attribute.title'), 'width' => 'wide', 'sortable' => true],
+            ['attribute' => 'title', 'label' => 'Anlass', 'width' => 'wide', 'sortable' => true, 'counted' => true],
+            ['attribute' => 'parishes', 'label' => __('criteria.attribute.parishes'), 'width' => 'medium', 'sortable' => true, 'counted' => true],
+            ['attribute' => 'title', 'label' => __('criteria.attribute.title'), 'width' => 'wide', 'sortable' => true, 'counted' => true],
         ], $shown['result']['columns']);
         // What ended before today is left out until the reader asks for it.
         self::assertSame(['Adventskonzert', 'Geburtstag', 'Vesper', 'Umbau'], self::titlesOf($shown['result']));
@@ -498,5 +502,187 @@ final class ResultViewTest extends TestCase
             ->where('list.sort', [['a' => 'start', 'd' => 'asc']])
             ->where('columns', fn ($columns): bool => ! collect($columns)->pluck('name')->contains('status')));
         $this->get(route('lists.create', ['size' => '7']))->assertStatus(400);
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     * @return array<string, array{token: int, label: string}> the colour of each booking by its title
+     */
+    private static function coloursOf(array $result): array
+    {
+        self::assertIsArray($result['bookings']);
+
+        return array_combine(self::titlesOf($result), array_column($result['bookings'], 'colour'));
+    }
+
+    /** @return array<string, mixed> the result of a new list of everything with a colour rule */
+    private function coloured(string $colour): array
+    {
+        $result = $this->props(route('lists.show', ['list' => $this->saved("By {$colour}", ['colour' => $colour])]))['result'];
+        self::assertIsArray($result);
+
+        /** @var array<string, mixed> $result */
+        return $result;
+    }
+
+    #[Requirement('FR-LST-017')]
+    #[Requirement('FR-SRC-011')]
+    public function test_a_result_is_coloured_by_the_booking_kind_unless_its_list_names_another_rule(): void
+    {
+        $event = ['token' => 1, 'label' => __('bookings.kind.event')];
+        $rental = ['token' => 2, 'label' => __('bookings.kind.rental')];
+        $blocked = ['token' => 3, 'label' => __('bookings.kind.blocked_period')];
+        $none = ['token' => 0, 'label' => __('lists.colour.none')];
+
+        $found = $this->found();
+        self::assertSame(['attribute' => 'booking_kind', 'label' => __('criteria.attribute.booking_kind'), 'legend' => [$event, $rental, $blocked]], $found['colour']);
+        self::assertFalse($found['uncoloured']);
+        self::assertSame(['Erntedank' => $event, 'Adventskonzert' => $event, 'Vesper' => $event, 'Geburtstag' => $rental, 'Umbau' => $blocked], self::coloursOf($found));
+        // The legend names what the page shows.
+        self::assertSame([$rental], $this->found(['q' => 'Geburtstag'])['colour']['legend'] ?? null);
+
+        // A value takes the colour at its position in the declared order; no value the neutral one.
+        $planned = ['token' => 1, 'label' => __('bookings.status.planned')];
+        $confirmed = ['token' => 2, 'label' => __('bookings.status.confirmed')];
+        $byStatus = $this->coloured('status');
+        self::assertSame(['Adventskonzert' => $planned, 'Vesper' => $confirmed, 'Geburtstag' => $none, 'Umbau' => $none], self::coloursOf($byStatus));
+        self::assertSame(['attribute' => 'status', 'label' => __('criteria.attribute.status'), 'legend' => [$planned, $confirmed, $none]], $byStatus['colour']);
+
+        // Records take theirs by name: Baden stands before St. Martin.
+        self::assertSame(
+            ['Adventskonzert' => ['token' => 2, 'label' => 'St. Martin'], 'Vesper' => ['token' => 1, 'label' => 'Baden'], 'Geburtstag' => ['token' => 2, 'label' => 'St. Martin'], 'Umbau' => $none],
+            self::coloursOf($this->coloured('parishes')),
+        );
+        // A length takes its colour among the lengths of the whole result.
+        self::assertSame(
+            ['Adventskonzert' => ['token' => 2, 'label' => '2:30'], 'Vesper' => ['token' => 1, 'label' => '1:00'], 'Geburtstag' => ['token' => 3, 'label' => '4:00'], 'Umbau' => ['token' => 4, 'label' => '144:00']],
+            self::coloursOf($this->coloured('duration')),
+        );
+        // A series colours by the position in it, a conflict by its state, a start by its holiday.
+        self::assertSame(['token' => 3, 'label' => __('series.position.none')], self::coloursOf($this->coloured('series'))['Vesper']);
+        self::assertSame(['token' => 1, 'label' => __('search.conflict.none')], self::coloursOf($this->coloured('room_conflict'))['Vesper']);
+        self::assertSame(['token' => 4, 'label' => __('search.holiday.neither')], self::coloursOf($this->coloured('start_date_holiday'))['Vesper']);
+        self::assertSame(['token' => 7, 'label' => 'Sunday'], self::coloursOf($this->coloured('weekday_of_start'))['Adventskonzert']);
+    }
+
+    #[Requirement('FR-LST-017')]
+    #[Requirement('FR-LST-018')]
+    public function test_every_colour_rule_can_be_saved_and_one_the_tenant_no_longer_offers_is_said(): void
+    {
+        $this->get(route('lists.create'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('list.colour', 'default')
+            ->where('colours', fn ($colours): bool => collect($colours)->pluck('name')->all() === ['booking_kind', 'status', 'weekday_of_start', 'duration', 'start_date_holiday', 'parishes', 'buildings', 'rooms', 'room_groups', 'room_conflict', 'series', 'publication_areas', 'organizer', 'role_assignment', 'equipment', 'equipment_conflict'])
+            ->where('colours.0.label', __('criteria.attribute.booking_kind')));
+        foreach (['buildings', 'rooms', 'room_groups', 'publication_areas', 'organizer', 'role_assignment', 'equipment', 'equipment_conflict'] as $rule) {
+            $result = $this->coloured($rule);
+            self::assertIsArray($result['colour']);
+            self::assertSame($rule, $result['colour']['attribute']);
+            foreach (self::coloursOf($result) as $title => $colour) {
+                self::assertNotSame('', $colour['label'], "{$rule} {$title}");
+                self::assertContains($colour, $result['colour']['legend']);
+            }
+        }
+
+        $this->post(route('lists.store'), ['name' => 'Odd', 'visibility' => 'all_users', 'kinds' => ['event'], 'rows' => [], 'colour' => 'title'])
+            ->assertSessionHasErrors(['colour' => __('search.fault.unknown_colour')]);
+        // The form of an existing list shows its rule, and a form that names none keeps it.
+        $id = $this->saved('By rooms again', ['colour' => 'rooms']);
+        $this->get(route('lists.edit', ['list' => $id]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('list.colour', 'rooms'));
+        $this->put(route('lists.update', ['list' => $id]), ['name' => 'By rooms again', 'visibility' => 'all_users', 'kinds' => ['event'], 'rows' => []])->assertSessionHasNoErrors();
+        $this->get(route('lists.edit', ['list' => $id]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('list.colour', 'rooms'));
+
+        $catalog = $this->app->make(CriteriaCatalog::class);
+        $rooms = $catalog->meaning('rooms');
+        self::assertNotNull($rooms);
+        $catalog->setActive($rooms->id, false);
+        $shown = $this->props(route('lists.show', ['list' => $id]))['result'];
+        self::assertIsArray($shown);
+        self::assertNull($shown['colour']);
+        self::assertTrue($shown['uncoloured']);
+        self::assertSame([null], array_values(array_unique(array_column($shown['bookings'], 'colour'))));
+        $this->get(route('lists.edit', ['list' => $id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('colours', fn ($colours): bool => ! collect($colours)->pluck('name')->contains('rooms')));
+    }
+
+    #[Requirement('FR-LST-050')]
+    #[Requirement('FR-LST-062')]
+    public function test_weeks_and_months_are_named_before_their_first_booking_when_the_result_runs_by_start(): void
+    {
+        $before = static fn (array $result): array => array_combine(self::titlesOf($result), array_column($result['bookings'], 'before'));
+        $week = static fn (int $week, int $year): string => __('lists.separator.week', ['week' => $week, 'year' => $year]);
+
+        $both = $this->found(['sep' => 'week,month']);
+        self::assertTrue($both['separable']);
+        self::assertSame([
+            'Erntedank' => ['November 2026', $week(44, 2026)],
+            'Adventskonzert' => ['December 2026', $week(51, 2026)],
+            'Vesper' => [$week(52, 2026)],
+            'Geburtstag' => [],
+            // The week of 4 January is the first of 2027.
+            'Umbau' => ['January 2027', $week(1, 2027)],
+        ], $before($both));
+        // Separator rows are not counted.
+        self::assertSame(5, $both['total']);
+        self::assertSame(['December 2026'], $before($this->found(['sep' => 'month', 'q' => 'Vesper']))['Vesper']);
+        self::assertSame([$week(52, 2026)], $before($this->found(['sep' => 'week', 'q' => 'Vesper']))['Vesper']);
+        self::assertSame([[], [], [], [], []], array_values($before($this->found())));
+        // Every page names the week and the month it begins in.
+        self::assertSame(['Geburtstag' => ['December 2026', $week(52, 2026)]], $before($this->found(['sep' => 'week,month', 'size' => '25', 'q' => 'Geburtstag'])));
+        // Descending by start they are named as well; by another order not at all.
+        self::assertSame(['January 2027', $week(1, 2027)], array_values($before($this->found(['sep' => 'week,month', 'sort' => '-start'])))[0]);
+        $byTitle = $this->found(['sep' => 'week,month', 'sort' => 'title']);
+        self::assertFalse($byTitle['separable']);
+        self::assertSame([[], [], [], [], []], array_values($before($byTitle)));
+        self::assertSame('week,month', $this->search(['sep' => 'week,month'])['view']['sep'] ?? null);
+        foreach (['day', 'month,week', 'week,'] as $unknown) {
+            $this->get(route('search.index', ['c' => [self::ANY], 'sep' => $unknown]))->assertStatus(400);
+        }
+    }
+
+    #[Requirement('FR-LST-052')]
+    #[Requirement('FR-LST-053')]
+    #[Requirement('FR-LST-054')]
+    public function test_a_column_counts_the_whole_narrowed_result_by_its_values(): void
+    {
+        $text = static fn (string $label): array => ['t' => 'text', 'v' => $label];
+
+        $plain = $this->found();
+        self::assertNull($plain['statistic']);
+        self::assertSame([true], array_values(array_unique(array_column($plain['columns'], 'counted'))));
+
+        // The rental and the blocked period have no status; the blocked period occupies six days.
+        $byStatus = $this->found(['stat' => 'status', 'size' => '25']);
+        self::assertSame([
+            'attribute' => 'status',
+            'label' => __('criteria.attribute.status'),
+            'rows' => [
+                ['cell' => $text(__('lists.statistic.none')), 'bookings' => 2, 'days' => 7],
+                ['cell' => $text(__('bookings.status.cancelled')), 'bookings' => 1, 'days' => 1],
+                ['cell' => $text(__('bookings.status.confirmed')), 'bookings' => 1, 'days' => 1],
+                ['cell' => $text(__('bookings.status.planned')), 'bookings' => 1, 'days' => 1],
+            ],
+        ], $byStatus['statistic']);
+        // It covers the whole result, whatever page is shown, and follows the narrowing.
+        self::assertSame($byStatus['statistic'], $this->found(['stat' => 'status', 'size' => '25', 'page' => '2'])['statistic']);
+        self::assertSame([['cell' => $text(__('bookings.status.confirmed')), 'bookings' => 1, 'days' => 1]], $this->found(['stat' => 'status', 'q' => 'Vesper'])['statistic']['rows'] ?? null);
+
+        // Rooms and parishes by their names, a start by its day, a title as it is.
+        $rooms = $this->found(['stat' => 'rooms'])['statistic']['rows'] ?? [];
+        self::assertSame([['cell' => $text('STM-SAAL Saal'), 'bookings' => 3, 'days' => 8], ['cell' => $text(__('lists.statistic.none')), 'bookings' => 2, 'days' => 2]], $rooms);
+        $starts = $this->found(['stat' => 'start'])['statistic']['rows'] ?? [];
+        self::assertContains(['cell' => ['t' => 'day', 'v' => strtotime('2026-12-20 12:00:00 UTC')], 'bookings' => 1, 'days' => 1], $starts);
+        self::assertCount(5, $this->found(['stat' => 'title'])['statistic']['rows'] ?? []);
+        $columns = $this->found(['cols' => 'title,duration,notice_board,created_by,internal_remarks', 'stat' => 'duration']);
+        self::assertContains(['cell' => $text('2:30'), 'bookings' => 1, 'days' => 1], $columns['statistic']['rows'] ?? []);
+        self::assertSame([true, true, true, true, false], array_column($columns['columns'], 'counted'));
+        self::assertSame(
+            [['cell' => $text(__('common.no')), 'bookings' => 4, 'days' => 9], ['cell' => $text(__('common.yes')), 'bookings' => 1, 'days' => 1]],
+            $this->found(['cols' => 'title,notice_board', 'stat' => 'notice_board'])['statistic']['rows'] ?? null,
+        );
+        // What only some readers of a booking may see is not counted, and neither is what is no column of the result.
+        self::assertNull($this->found(['cols' => 'title,internal_remarks', 'stat' => 'internal_remarks'])['statistic']);
+        self::assertNull($this->found(['cols' => 'title', 'stat' => 'status'])['statistic']);
+        self::assertSame('status', $this->search(['stat' => 'status'])['view']['stat'] ?? null);
+        $this->get(route('search.index', ['c' => [self::ANY], 'stat' => 'Status!']))->assertStatus(400);
     }
 }

@@ -43,15 +43,34 @@ final readonly class ListPresentation
     }
 
     /**
+     * The attributes a list may colour its bookings by, with their labels (FR-LST-017).
+     *
+     * @param  array<string, Criterion>  $entries  the entries the tenant offers
+     * @return list<array{name: string, label: string}>
+     */
+    public function colours(array $entries): array
+    {
+        $offered = [];
+        foreach ($this->definitions->colours() as $attribute) {
+            if (isset($entries[$attribute]) && $entries[$attribute]->active) {
+                $offered[] = ['name' => $attribute, 'label' => $this->labels->of($entries[$attribute])];
+            }
+        }
+
+        return $offered;
+    }
+
+    /**
      * The columns and the order of a definition as the rows of the form.
      *
-     * @return array{columns: list<array{a: string, label: string, width: string}>, sort: list<array{a: string, d: string}>}
+     * @return array{columns: list<array{a: string, label: string, width: string}>, sort: list<array{a: string, d: string}>, colour: string}
      */
     public static function rows(ListDefinition $definition): array
     {
         return [
             'columns' => array_map(static fn (ListColumn $column): array => ['a' => $column->attribute, 'label' => $column->label ?? '', 'width' => $column->width ?? ''], $definition->columns),
             'sort' => array_map(static fn (ListSort $sort): array => ['a' => $sort->attribute, 'd' => $sort->descending ? 'desc' : 'asc'], $definition->sort),
+            'colour' => $definition->colour,
         ];
     }
 

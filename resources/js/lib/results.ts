@@ -15,6 +15,10 @@ export type ViewState = {
     parish: number | null;
     from: string | null;
     until: string | null;
+    /** `week`, `month` or `week,month`: the separator rows of the result; empty for none. */
+    sep: string;
+    /** The attribute of the column whose micro statistic is open; empty for none. */
+    stat: string;
     /** The columns of a search, separated by commas; empty for the default ones. */
     cols: string;
     sizes: number[];
@@ -27,7 +31,12 @@ export type ResultColumn = {
     label: string;
     width: string;
     sortable: boolean;
+    /** Whether the column offers a micro statistic. */
+    counted: boolean;
 };
+
+/** The colour of a value: the token 0 is the neutral one, and the label always goes with it. */
+export type Colour = { token: number; label: string };
 
 export const DEFAULT_SIZE = 50;
 
@@ -64,6 +73,14 @@ export function viewQuery(view: ViewState): string {
 
     if (view.until !== null && view.until !== '') {
         parts.push(['until', view.until]);
+    }
+
+    if (view.sep !== '') {
+        parts.push(['sep', view.sep]);
+    }
+
+    if (view.stat !== '') {
+        parts.push(['stat', view.stat]);
     }
 
     if (view.page > 1) {
@@ -157,4 +174,11 @@ export function pageWithin(asked: number, pages: number): number {
     }
 
     return Math.min(Math.max(1, Math.trunc(asked)), Math.max(1, pages));
+}
+
+/** The `sep` of the address for the separators asked for: weeks, months, both or none. */
+export function separators(weeks: boolean, months: boolean): string {
+    return [weeks ? 'week' : '', months ? 'month' : '']
+        .filter((unit) => unit !== '')
+        .join(',');
 }

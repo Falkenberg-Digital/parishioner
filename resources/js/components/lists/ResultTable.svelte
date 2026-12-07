@@ -9,12 +9,13 @@
     import { Label } from '@/components/ui/label';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
+    import { ValueMarker } from '@/components/ui/value-marker';
     import { approvalState, bookingState } from '@/lib/bookings';
     import type { RentalStatus } from '@/lib/bookings';
-    import { formatDateTime, formatting } from '@/lib/format';
+    import { formatDate, formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { narrowed, nextSort, pageWithin, sortedBy, unnarrowed } from '@/lib/results';
-    import type { Cell, ResultColumn, Sort, ViewState } from '@/lib/results';
+    import { narrowed, nextSort, pageWithin, separators, sortedBy, unnarrowed } from '@/lib/results';
+    import type { Cell, Colour, ResultColumn, Sort, ViewState } from '@/lib/results';
     import type { Choice } from '@/lib/search';
     import { show } from '@/routes/bookings';
 
@@ -26,6 +27,10 @@
         past: boolean;
         cancelled: boolean;
         cells: Cell[];
+        /** The colour of the booking by the rule of the list; null when the rule is not offered. */
+        colour: Colour | null;
+        /** The months and weeks named before the booking. */
+        before: string[];
     };
 
     let {
@@ -46,6 +51,13 @@
             stored: Sort[];
             /** Whether the address asked for an order the result does not offer. */
             fallback: boolean;
+            /** Whether the result is ordered by start, so that weeks and months can be named. */
+            separable: boolean;
+            colour: { attribute: string; label: string; legend: Colour[] } | null;
+            /** Whether the list names a colour rule that is no longer offered. */
+            uncoloured: boolean;
+            /** The micro statistic of the column that was asked for. */
+            statistic: { attribute: string; label: string; rows: { cell: Cell; bookings: number; days: number }[] } | null;
             parishes: Choice[];
             bookings: Found[];
         } | null;
@@ -63,6 +75,8 @@
     let until = $state('');
     let past = $state(false);
     let target = $state('');
+    let weeks = $state(false);
+    let months = $state(false);
     // The fields show the view of the address, again after every visit.
     $effect.pre(() => {
         text = view.q;
@@ -71,6 +85,8 @@
         until = view.until ?? '';
         past = view.past;
         target = '';
+        weeks = view.sep.split(',').includes('week');
+        months = view.sep.split(',').includes('month');
     });
 
     const unsortable = $derived((result?.columns ?? []).filter((column) => !column.sortable).map((column) => column.label));
@@ -85,6 +101,7 @@
                 from: from === '' ? null : from,
                 until: until === '' ? null : until,
                 past,
+                sep: separators(weeks, months),
                 page: 1,
             }),
         );
@@ -125,6 +142,16 @@
             {t('lists.filter.past')}
             <Switch bind:checked={past} data-test="filter-past" />
         </label>
+        {#if result.separable}
+            <label class="flex h-9 items-center gap-2 text-sm">
+                {t('lists.separator.weeks')}
+                <Switch bind:checked={weeks} data-test="separate-weeks" />
+            </label>
+            <label class="flex h-9 items-center gap-2 text-sm">
+                {t('lists.separator.months')}
+                <Switch bind:checked={months} data-test="separate-months" />
+            </label>
+        {/if}
         <Button type="submit" variant="outline" data-test="apply-filter">{t('lists.filter.apply')}</Button>
         {#if narrowed(view)}
             <Button type="button" variant="ghost" onclick={() => router.visit(address(unnarrowed(view)))} data-test="reset-filter">
@@ -149,6 +176,13 @@
         </p>
     {/if}
 
+    {#if view.sep !== '' && !result.separable}
+        <p role="status" class="text-sm text-muted-foreground" data-test="separators-unavailable">{t('lists.separator.unavailable')}</p>
+    {/if}
+    {#if result.uncoloured}
+        <p role="status" class="text-sm text-muted-foreground" data-test="colour-unavailable">{t('lists.colour.unavailable')}</p>
+    {/if}
+
     <p class="text-sm" aria-live="polite" data-test="search-count">
         {t('search.count', { count: result.total })}
         {#if result.total > 0}
@@ -165,6 +199,9 @@
                 <caption class="sr-only">{t('search.result.title')}</caption>
                 <thead class="border-b border-border">
                     <tr>
+                        {#if result.colour !== null}
+                            <th scope="col" class="py-2 pr-4 align-bottom font-medium" data-test="colour-column">{t('lists.colour.column')}</th>
+                        {/if}
                         {#each result.columns as column, position (position)}
                             {@const sorted = sortedBy(result.sort, column.attribute)}
                             <th scope="col" class="py-2 pr-4 align-bottom font-medium {widths[column.width] ?? ''}" aria-sort={column.sortable ? sorted : undefined} data-test="result-column">
@@ -185,6 +222,16 @@
                                 {:else}
                                     {column.label}
                                 {/if}
+                                {#if column.counted}
+                                    <Link
+                                        href={address({ ...view, stat: column.attribute })}
+                                        class="flex min-h-6 items-center text-xs font-normal text-muted-foreground underline underline-offset-4"
+                                        aria-label={t('lists.statistic.open', { column: column.label })}
+                                        data-test="count-column"
+                                    >
+                                        {t('lists.statistic.short')}
+                                    </Link>
+                                {/if}
                             </th>
                         {/each}
                     </tr>
@@ -192,7 +239,21 @@
                 <tbody class="divide-y divide-border">
                     {#each result.bookings as booking (booking.id)}
                         {@const state = bookingState(booking, t)}
+                        {#each booking.before as named (named)}
+                            <tr data-test="separator">
+                                <td colspan={result.columns.length + (result.colour === null ? 0 : 1)} class="bg-muted px-2 py-1 text-xs font-medium">
+                                    {named}
+                                </td>
+                            </tr>
+                        {/each}
                         <tr data-test="found-booking">
+                            {#if result.colour !== null}
+                                <td class="py-2 pr-4 align-top" data-test="colour-cell">
+                                    {#if booking.colour !== null}
+                                        <ValueMarker label={booking.colour.label} token={booking.colour.token} />
+                                    {/if}
+                                </td>
+                            {/if}
                             {#each booking.cells as cell, position (position)}
                                 <td class="py-2 pr-4 align-top" data-test="result-cell">
                                     {#if cell.t === 'instant'}
@@ -224,9 +285,55 @@
                 </tbody>
             </table>
         </div>
+        {#if result.colour !== null && result.colour.legend.length > 0}
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-test="colour-legend">
+                <span id="colour-legend-title" class="text-muted-foreground">{t('lists.colour.legend', { attribute: result.colour.label })}</span>
+                <ul class="flex flex-wrap gap-x-4 gap-y-1" aria-labelledby="colour-legend-title">
+                    {#each result.colour.legend as entry (entry.token + entry.label)}
+                        <li><ValueMarker label={entry.label} token={entry.token} /></li>
+                    {/each}
+                </ul>
+            </div>
+        {/if}
         {#if unsortable.length > 0}
             <p class="text-sm text-muted-foreground" data-test="unsortable-columns">{t('lists.result.unsortable', { columns: unsortable.join(', ') })}</p>
         {/if}
+    {/if}
+    {#if result.statistic !== null}
+        <section class="space-y-2 rounded-lg border border-border p-3" aria-labelledby="statistic-title" data-test="statistic">
+            <p id="statistic-title" class="text-sm font-medium">{t('lists.statistic.title', { column: result.statistic.label })}</p>
+            <!-- The scope is said, so that the numbers are not read as those of the page (FR-LST-054). -->
+            <p class="text-sm text-muted-foreground" data-test="statistic-scope">{t('lists.statistic.scope', { total: result.total })}</p>
+            {#if result.statistic.rows.length === 0}
+                <p class="text-sm text-muted-foreground" data-test="statistic-empty">{t('lists.statistic.empty')}</p>
+            {:else}
+                <table class="text-left text-sm">
+                    <thead class="border-b border-border">
+                        <tr>
+                            <th scope="col" class="py-1 pr-6 font-medium">{t('lists.statistic.value')}</th>
+                            <th scope="col" class="py-1 pr-6 text-right font-medium">{t('lists.statistic.bookings')}</th>
+                            <th scope="col" class="py-1 text-right font-medium">{t('lists.statistic.days')}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        {#each result.statistic.rows as row, position (position)}
+                            <tr data-test="statistic-row">
+                                <th scope="row" class="max-w-96 truncate py-1 pr-6 font-normal">
+                                    {row.cell.t === 'day' ? formatDate(Number(row.cell.v), formatting()) : row.cell.v}
+                                </th>
+                                <td class="py-1 pr-6 text-right tabular-nums">{row.bookings}</td>
+                                <td class="py-1 text-right tabular-nums">{row.days}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            {/if}
+            <p class="text-sm">
+                <Link href={address({ ...view, stat: '' })} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="close-statistic">
+                    {t('lists.statistic.close')}
+                </Link>
+            </p>
+        </section>
     {/if}
     <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
         <div class="flex items-center gap-2">

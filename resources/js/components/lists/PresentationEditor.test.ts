@@ -151,4 +151,57 @@ describe('PresentationEditor @FR-LST-012 @FR-LST-014', () => {
             (all(container, 'add-sort')[0] as HTMLButtonElement).disabled,
         ).toBe(true);
     });
+
+    it('chooses the colour rule in a field of the form and keeps one that is no longer offered @FR-LST-017', async () => {
+        const colours = [
+            { name: 'status', label: 'Status' },
+            { name: 'rooms', label: 'Rooms' },
+        ];
+        const { container, unmount } = mount({ colours });
+        const rule = () =>
+            container.querySelector<HTMLSelectElement>(
+                '[data-test="colour-rule"]',
+            ) as HTMLSelectElement;
+
+        expect(rule().name).toBe('colour');
+        expect(rule().value).toBe('default');
+        expect(
+            [...rule().options].map((option) => [option.value, option.text]),
+        ).toEqual([
+            ['default', 'List default (booking kind)'],
+            ['status', 'Status'],
+            ['rooms', 'Rooms'],
+        ]);
+        unmount();
+
+        const stale = mount({
+            colours,
+            colour: 'equipment',
+            errors: { colour: 'This colour rule is not offered.' },
+        });
+        const kept = stale.container.querySelector<HTMLSelectElement>(
+            '[data-test="colour-rule"]',
+        ) as HTMLSelectElement;
+
+        expect(kept.value).toBe('equipment');
+        expect(kept.options[1].text).toContain('equipment');
+        expect(kept.options).toHaveLength(4);
+        expect(stale.container.textContent).toContain(
+            'This colour rule is not offered.',
+        );
+        stale.unmount();
+
+        const chosen = mount({ colours, colour: 'rooms' });
+
+        expect(
+            chosen.container.querySelector<HTMLSelectElement>(
+                '[data-test="colour-rule"]',
+            )?.value,
+        ).toBe('rooms');
+        expect(
+            chosen.container.querySelector<HTMLSelectElement>(
+                '[data-test="colour-rule"]',
+            )?.options,
+        ).toHaveLength(3);
+    });
 });

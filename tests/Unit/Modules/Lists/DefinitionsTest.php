@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\Lists;
 
 use App\Modules\Accounts\Contracts\AccountSummary;
+use App\Modules\Lists\Application\AttributeValues;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
@@ -19,6 +20,7 @@ use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListTally;
 use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\CriteriaDefaults;
@@ -34,6 +36,7 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\BookingTally;
 use App\Modules\Scheduling\Contracts\FactTest;
 use App\Platform\Localisation\RegionalPreferences;
 use App\Platform\Time\FrozenClock;
@@ -43,6 +46,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\ConditionText;
 use Tests\Support\ListCompiling;
+use Tests\Support\NoTally;
 use Tests\Support\Requirement;
 
 /**
@@ -66,6 +70,9 @@ use Tests\Support\Requirement;
 #[UsesClass(LinkageGroups::class)]
 #[UsesClass(PresentationRules::class)]
 #[UsesClass(BookingOrder::class)]
+#[UsesClass(AttributeValues::class)]
+#[UsesClass(ListTally::class)]
+#[UsesClass(BookingTally::class)]
 #[CoversClass(ListColumn::class)]
 #[CoversClass(ListSort::class)]
 #[CoversClass(ListView::class)]
@@ -207,6 +214,8 @@ final class DefinitionsTest extends TestCase
         $asked = [];
         $search = new class($asked) implements BookingSearch
         {
+            use NoTally;
+
             /** @param list<string> $asked */
             public function __construct(private array &$asked) {}
 
@@ -224,7 +233,7 @@ final class DefinitionsTest extends TestCase
                 return [7, 9];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
         $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('status', Operator::IsOneOf, ['planned'])]);
 
         self::assertSame(2, $evaluation->count($definition));
@@ -238,6 +247,8 @@ final class DefinitionsTest extends TestCase
         $asked = [];
         $search = new class($asked) implements BookingSearch
         {
+            use NoTally;
+
             /** @param list<string> $asked */
             public function __construct(private array &$asked) {}
 
@@ -255,7 +266,7 @@ final class DefinitionsTest extends TestCase
                 return [];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
         $mine = static fn (int|string ...$values): ListDefinition => new ListDefinition([BookingKind::Event], [
             new ListCriterion('title', Operator::IsNotEmpty),
             new ListCriterion('involved_persons', Operator::ContainsAnyOf, array_values($values), Linkage::Or),
@@ -290,6 +301,8 @@ final class DefinitionsTest extends TestCase
         $asked = [];
         $search = new class($asked) implements BookingSearch
         {
+            use NoTally;
+
             /** @param list<array{string, list<BookingOrder>}> $asked */
             public function __construct(private array &$asked) {}
 
@@ -307,7 +320,7 @@ final class DefinitionsTest extends TestCase
                 return [];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
         $kinds = [BookingKind::Event, BookingKind::Rental];
         $row = new ListCriterion('title', Operator::IsNotEmpty);
         $definition = new ListDefinition($kinds, [$row], null, [new ListSort('status', true), new ListSort('title')]);
@@ -351,7 +364,7 @@ final class DefinitionsTest extends TestCase
     #[Requirement('FR-LST-043')]
     public function test_a_view_that_cannot_be_evaluated_is_refused(): void
     {
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), self::createStub(BookingSearch::class));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), self::createStub(BookingSearch::class), $this->values(self::createStub(BookingSearch::class)));
         $definition = new ListDefinition([BookingKind::Event]);
 
         try {
@@ -411,7 +424,7 @@ final class DefinitionsTest extends TestCase
     public function test_a_definition_with_a_problem_is_not_evaluated(): void
     {
         $search = self::createStub(BookingSearch::class);
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
 
         try {
             $evaluation->count(new ListDefinition([]));
@@ -422,6 +435,29 @@ final class DefinitionsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('value in row 1.');
         $evaluation->page(new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::IsEmpty), new ListCriterion('status', Operator::IsOneOf, ['postponed'])]), 0, 50);
+    }
+
+    #[Requirement('FR-LST-054')]
+    #[Requirement('FR-LST-017')]
+    public function test_a_statistic_counts_the_narrowed_query_and_values_are_read_for_the_bookings_asked(): void
+    {
+        $asked = [];
+        $search = self::createStub(BookingSearch::class);
+        $search->method('tally')->willReturnCallback(static function (BookingQuery $query, array $facts) use (&$asked): array {
+            $asked[] = ConditionText::of($query->condition);
+
+            return [new BookingTally('planned', 2, 2)];
+        });
+        $search->method('values')->willReturn([7 => ['planned']]);
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::IsNotEmpty)]);
+
+        self::assertEquals([new ListTally('planned', 2, 2)], $evaluation->statistic($definition, 'status'));
+        self::assertEquals([new ListTally('planned', 2, 2)], $evaluation->statistic($definition, 'status', new ListView(parish: 3)));
+        // The view narrows the statistic as it narrows the result (FR-LST-054 criterion 3).
+        self::assertSame($this->text($definition), $asked[0]);
+        self::assertStringContainsString('parishes is 3', $asked[1]);
+        self::assertSame([7 => ['planned']], $evaluation->values('status', [7, 8]));
     }
 
     public function test_every_fault_has_its_name(): void
