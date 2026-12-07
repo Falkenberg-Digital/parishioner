@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Lists;
 
+use App\Adapters\Http\Lists\CriteriaForm;
+use App\Adapters\Http\Lists\ListReaders;
+use App\Adapters\Http\Lists\ListResults;
 use App\Adapters\Http\Lists\SearchChoices;
 use App\Adapters\Http\Lists\SearchController;
 use App\Adapters\Http\Lists\SearchState;
@@ -32,6 +35,9 @@ use Tests\TestCase;
 #[CoversClass(SearchController::class)]
 #[CoversClass(SearchState::class)]
 #[CoversClass(SearchChoices::class)]
+#[CoversClass(CriteriaForm::class)]
+#[CoversClass(ListResults::class)]
+#[CoversClass(ListReaders::class)]
 final class SearchTest extends TestCase
 {
     use CatalogIds;
@@ -167,7 +173,8 @@ final class SearchTest extends TestCase
             ->where('choices.room_group.0.label', 'Zentrum')
             ->where('choices.building.0.label', 'Pfarreizentrum')
             // Every person the directory shows the user (ADR-0078 item 7).
-            ->has('choices.person', 2)
+            ->has('choices.person', 3)
+            ->where('choices.person.0', ['value' => 'me', 'label' => __('search.me')])
             ->where('choices.person', fn ($people): bool => collect($people)->contains(['value' => $this->anna, 'label' => 'Anna Muster']))
             ->where('choices.rental_status.0.value', $this->catalogId(RentalStatus::Requested))
             ->has('choices.role')
@@ -274,6 +281,9 @@ final class SearchTest extends TestCase
         self::assertSame(['Vesper'], $this->titles([['a' => 'duration', 'o' => 'shorter_than', 'v' => ['90']]]));
         self::assertSame(['Geburtstag'], $this->titles([['a' => 'rental_status', 'o' => 'is_one_of', 'v' => [$this->catalogId(RentalStatus::Requested)]]]));
         self::assertSame(['Adventskonzert', 'Vesper'], $this->titles([['a' => 'involved_persons', 'o' => 'contains_any_of', 'v' => [$this->anna]]]));
+        // "Me" is whoever reads: the signed-in account organizes nothing.
+        self::assertSame([], $this->titles([['a' => 'involved_persons', 'o' => 'contains_any_of', 'v' => ['me']]]));
+        self::assertSame(['Adventskonzert', 'Vesper'], $this->titles([['a' => 'involved_persons', 'o' => 'contains_none_of', 'v' => ['me']]], ['kinds' => 'event']));
         // 20 December 2026 is a Sunday.
         self::assertSame(['Adventskonzert'], $this->titles([['a' => 'weekday_of_start', 'o' => 'is_one_of', 'v' => ['7']]]));
     }

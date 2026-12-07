@@ -118,6 +118,10 @@ final class DefinitionRulesTest extends TestCase
         yield 'a reference' => [self::row('renter', 'is_one_of', [12]), null];
         yield 'a reference by name' => [self::row('renter', 'is_one_of', ['Anna']), 'value'];
         yield 'references' => [self::row('rooms', 'contains_all_of', [1, 2, 3]), null];
+        yield 'the reader as a person' => [self::row('renter', 'is_one_of', ['me', 4]), null];
+        yield 'the reader in a role' => [self::row('role_assignment', 'contains_any_of', ['me']), null];
+        yield 'the reader as a room' => [self::row('rooms', 'contains_any_of', ['me']), 'value'];
+        yield 'another word as a person' => [self::row('renter', 'is_one_of', ['you']), 'value'];
         yield 'a reference below one' => [self::row('rooms', 'contains_any_of', [1, 0]), 'value'];
         yield 'as many references as allowed' => [self::row('rooms', 'contains_any_of', range(1, 200)), null];
         yield 'too many references' => [self::row('rooms', 'contains_any_of', range(1, 201)), 'value_count'];

@@ -44,6 +44,9 @@ final class DefinitionRules
 
     public const string EVERY_KIND = 'every';
 
+    /** The value that stands for the person who reads the list (ADR-0079 item 4). */
+    public const string READER = 'me';
+
     public const int MAX_ROWS = 50;
 
     public const int MAX_VALUES = 200;
@@ -148,9 +151,15 @@ final class DefinitionRules
             'datetime' => DateValue::resolve($value, $today) !== null,
             'duration', 'number' => is_int($value) && $value >= 0,
             'enum' => CriteriaValues::of($attribute) === null ? is_int($value) && $value >= 1 : in_array($value, CriteriaValues::of($attribute), true),
-            'reference', 'reference_list' => is_int($value) && $value >= 1,
+            'reference', 'reference_list' => (is_int($value) && $value >= 1) || ($value === self::READER && self::namesPersons($attribute)),
             default => false,
         };
+    }
+
+    /** Whether the values of an attribute are persons, so that one of them may be the reader. */
+    private static function namesPersons(string $attribute): bool
+    {
+        return (CriteriaDefaults::table()[$attribute]['reference'] ?? null) === 'person';
     }
 
     /**

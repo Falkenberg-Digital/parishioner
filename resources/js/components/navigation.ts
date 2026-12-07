@@ -6,7 +6,7 @@ import {
     Users,
 } from '@/components/ui/icon';
 import { mainNavigation, mainNavigationGroups } from '@/lib/navigation';
-import type { NavGroup } from '@/lib/navigation';
+import type { FavouriteList, NavGroup } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 const icons: Record<string, NavItem['icon']> = {
@@ -18,17 +18,23 @@ const icons: Record<string, NavItem['icon']> = {
 };
 
 function withIcon(item: NavItem): NavItem {
-    return { ...item, icon: icons[item.title] };
+    return { ...item, icon: item.literal ? undefined : icons[item.title] };
 }
 
 /** The main navigation with its icons as one flat list, for the header. */
-export function mainNavItems(permissions: readonly string[]): NavItem[] {
-    return mainNavigation(permissions).map(withIcon);
+export function mainNavItems(
+    permissions: readonly string[],
+    favourites: readonly FavouriteList[] = [],
+): NavItem[] {
+    return mainNavigation(permissions, favourites).map(withIcon);
 }
 
 /** The main navigation with its icons, in groups, for the sidebar. */
-export function mainNavGroups(permissions: readonly string[]): NavGroup[] {
-    return mainNavigationGroups(permissions).map((group) => ({
+export function mainNavGroups(
+    permissions: readonly string[],
+    favourites: readonly FavouriteList[] = [],
+): NavGroup[] {
+    return mainNavigationGroups(permissions, favourites).map((group) => ({
         ...group,
         items: group.items.map(withIcon),
     }));

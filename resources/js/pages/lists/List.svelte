@@ -1,0 +1,172 @@
+<script module lang="ts">
+    import { index } from '@/routes/lists';
+
+    export const layout = {
+        breadcrumbs: [{ title: 'lists.title', href: index() }],
+    };
+</script>
+
+<script lang="ts">
+    // A saved list (ADR-0079 item 9): what it is, its definition in words and its result as the
+    // ad-hoc search shows one, with what the reader may do with it.
+    import { router } from '@inertiajs/svelte';
+    import type { ComponentProps } from 'svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import Heading from '@/components/Heading.svelte';
+    import DefinitionView from '@/components/lists/DefinitionView.svelte';
+    import ResultTable from '@/components/lists/ResultTable.svelte';
+    import { Button } from '@/components/ui/button';
+    import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
+    import { StatusBadge } from '@/components/ui/status-badge';
+    import { formatDateTime, formatting } from '@/lib/format';
+    import { t } from '@/lib/i18n';
+    import { DEFAULT_SIZE } from '@/lib/search';
+    import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
+    import { destroy, duplicate, edit, mark, show, state as setState,
+    } from '@/routes/lists';
+
+    let {
+        criteria,
+        choices,
+        list,
+        problems,
+        paging,
+        sizes,
+        result,
+        administers,
+    }: {
+        criteria: SearchCriterion[];
+        choices: Record<string, Choice[]>;
+        list: {
+            id: number;
+            name: string;
+            description: string | null;
+            group: string;
+            visibility: string;
+            owner: string | null;
+            changed: number | null;
+            builtIn: boolean;
+            hidden: boolean;
+            archived: boolean;
+            changeable: boolean;
+            kinds: string[];
+            rows: SearchRow[];
+            /** False when the stored definition cannot be read at all. */
+            readable: boolean;
+            favourite: boolean;
+            main: boolean;
+        };
+        problems: { row: number | null; fault: string; message: string }[];
+        paging: { page: number; size: number };
+        sizes: number[];
+        result: ComponentProps<typeof ResultTable>['result'];
+        administers: boolean;
+    } = $props();
+
+    let confirming = $state(false);
+
+    function address(page: number, size: number): string {
+        const query = [page > 1 ? `page=${page}` : '', size === DEFAULT_SIZE ? '' : `size=${size}`].filter((part) => part !== '');
+
+        return query.length === 0 ? show(list.id).url : `${show(list.id).url}?${query.join('&')}`;
+    }
+
+    function post(url: string, data: Record<string, boolean> = {}) {
+        router.post(url, data, { preserveScroll: true });
+    }
+</script>
+
+<AppHead title={list.name} />
+
+<div class="max-w-5xl space-y-6 p-4">
+    <Heading level={1} title={list.name} description={list.description ?? ''} />
+
+    <div class="flex flex-wrap gap-1" data-test="list-badges">
+        {#if list.builtIn}
+            <StatusBadge label={t('lists.badge.built_in')} tone="neutral" />
+        {/if}
+        <StatusBadge label={t(`lists.visibility.${list.visibility}`)} tone="info" />
+        {#if list.hidden}
+            <StatusBadge label={t('lists.badge.hidden')} tone="warning" />
+        {/if}
+        {#if list.archived}
+            <StatusBadge label={t('lists.badge.archived')} tone="neutral" />
+        {/if}
+        {#if list.main}
+            <StatusBadge label={t('lists.badge.main')} tone="success" />
+        {/if}
+    </div>
+
+    <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+        <dt class="text-muted-foreground">{t('lists.field.group')}</dt>
+        <dd>{list.group}</dd>
+        {#if list.owner !== null}
+            <dt class="text-muted-foreground">{t('lists.field.owner')}</dt>
+            <dd>{list.owner}</dd>
+        {/if}
+        {#if list.changed !== null}
+            <dt class="text-muted-foreground">{t('lists.column.changed')}</dt>
+            <dd>{formatDateTime(list.changed, formatting())}</dd>
+        {/if}
+    </dl>
+
+    <div class="flex flex-wrap gap-2" data-test="list-actions">
+        <Button type="button" variant="outline" aria-pressed={list.favourite} onclick={() => post(mark(list.id).url, { favourite: !list.favourite })} data-test="toggle-favourite">
+            {list.favourite ? t('lists.favourite.remove') : t('lists.favourite.add')}
+        </Button>
+        <Button type="button" variant="outline" aria-pressed={list.main} onclick={() => post(mark(list.id).url, { main: !list.main })} data-test="toggle-main">
+            {list.main ? t('lists.main.unset') : t('lists.main.set')}
+        </Button>
+        {#if list.changeable && list.readable}
+            <Button type="button" variant="outline" onclick={() => router.visit(edit(list.id).url)} data-test="edit-list">{t('common.edit')}</Button>
+        {/if}
+        {#if list.readable}
+            <Button type="button" variant="outline" onclick={() => post(duplicate(list.id).url)} data-test="duplicate-list">{t('lists.duplicate')}</Button>
+        {/if}
+        {#if list.changeable}
+            <Button type="button" variant="outline" onclick={() => post(setState(list.id).url, { archived: !list.archived })} data-test="archive-list">
+                {list.archived ? t('lists.restore') : t('lists.archive')}
+            </Button>
+        {/if}
+        {#if administers && list.builtIn}
+            <Button type="button" variant="outline" onclick={() => post(setState(list.id).url, { hidden: !list.hidden })} data-test="hide-list">
+                {list.hidden ? t('lists.unhide') : t('lists.hide')}
+            </Button>
+        {/if}
+        {#if list.changeable}
+            <Button type="button" variant="ghost" class="text-destructive-foreground" onclick={() => (confirming = true)} data-test="delete-list">
+                {t('lists.delete')}
+            </Button>
+        {/if}
+    </div>
+
+    <section class="space-y-3" aria-labelledby="list-definition">
+        <h2 id="list-definition" class="text-base font-medium">{t('lists.definition.title')}</h2>
+        {#if !list.readable}
+            <p role="alert" class="text-sm text-destructive" data-test="list-unreadable">{t('lists.unreadable')}</p>
+        {:else}
+            {#if problems.length > 0}
+                <p role="alert" class="text-sm text-destructive" data-test="list-invalid">{t('lists.invalid')}</p>
+            {/if}
+            <DefinitionView {criteria} {choices} kinds={list.kinds} rows={list.rows} {problems} />
+        {/if}
+    </section>
+
+    {#if result !== null}
+        <section class="space-y-4" aria-labelledby="list-result">
+            <h2 id="list-result" class="text-base font-medium">{t('search.result.title')}</h2>
+            <ResultTable {result} page={paging.page} size={paging.size} {sizes} {address} />
+        </section>
+    {/if}
+</div>
+
+<Dialog open={confirming} onOpenChange={(value: boolean) => (confirming = value)}>
+    <DialogContent class="max-w-md">
+        <DialogTitle>{t('lists.delete.title')}</DialogTitle>
+        <DialogDescription>{t('lists.delete.one', { name: list.name })}</DialogDescription>
+        <DialogFooter>
+            <Button type="button" variant="outline" onclick={() => (confirming = false)}>{t('common.cancel')}</Button>
+            <Button type="button" variant="destructive" onclick={() => router.delete(destroy(list.id).url)} data-test="confirm-delete">{t('lists.delete')}</Button>
+        </DialogFooter>
+    </DialogContent>
+</Dialog>

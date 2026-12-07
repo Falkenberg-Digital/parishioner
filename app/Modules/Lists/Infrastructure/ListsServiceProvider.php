@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Modules\Lists\Infrastructure;
 
+use App\Modules\Lists\Application\BuiltInNames;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
+use App\Modules\Lists\Application\ListKeeping;
+use App\Modules\Lists\Application\SavedListStore;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
+use App\Modules\Lists\Contracts\ListMarks;
+use App\Modules\Lists\Contracts\SavedLists;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
 
-/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076), list definitions and their one evaluation (ADR-0077). */
+/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076), list definitions and their one evaluation (ADR-0077), saved lists (ADR-0079). */
 final class ListsServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -23,6 +28,11 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->singleton(ListGroups::class, ListGroupTable::class);
         $this->app->singleton(ListDefinitions::class, Definitions::class);
         $this->app->singleton(ListEvaluation::class, Evaluation::class);
+        $this->app->singleton(SavedListStore::class, SavedListTable::class);
+        $this->app->singleton(BuiltInNames::class, ShippedListNames::class);
+        $this->app->singleton(ListKeeping::class);
+        $this->app->alias(ListKeeping::class, SavedLists::class);
+        $this->app->alias(ListKeeping::class, ListMarks::class);
     }
 
     public function boot(): void
@@ -37,6 +47,17 @@ final class ListsServiceProvider extends ServiceProvider
                 }
 
                 return $labels;
+            }));
+            // The name of a list a user saved may be given per language (ADR-0060, ADR-0079 item 1).
+            $fields->add(new TranslatableField('saved_list', 'name', SavedLists::NAME_LENGTH, function (): array {
+                $names = [];
+                foreach ($this->app->make(SavedListStore::class)->all() as $list) {
+                    if ($list->builtInKey === null) {
+                        $names[$list->id] = $list->name;
+                    }
+                }
+
+                return $names;
             }));
             $fields->add(new TranslatableField('list_group', 'name', ListGroups::NAME_LENGTH, function (): array {
                 $names = [];

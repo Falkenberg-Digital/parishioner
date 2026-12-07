@@ -13,15 +13,20 @@ use InvalidArgumentException;
  */
 interface ListEvaluation
 {
-    /** @throws InvalidArgumentException for a definition with problems */
-    public function count(ListDefinition $definition): int;
+    /**
+     * @param  ?int  $reader  the person who reads the list, for a definition that names "me"; without one that value matches no booking
+     *
+     * @throws InvalidArgumentException for a definition with problems
+     */
+    public function count(ListDefinition $definition, ?int $reader = null): int;
 
     /**
      * The identifiers of one page of the bookings a definition finds, by start and identifier.
      *
+     * @param  ?int  $reader  the person who reads the list
      * @return list<int>
      *
      * @throws InvalidArgumentException for a definition with problems
      */
-    public function page(ListDefinition $definition, int $offset, int $limit): array;
+    public function page(ListDefinition $definition, int $offset, int $limit, ?int $reader = null): array;
 }

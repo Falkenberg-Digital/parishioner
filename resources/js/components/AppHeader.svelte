@@ -56,8 +56,15 @@
         'text-foreground bg-accent';
 
     const mainNavItems = $derived(
-        navigation(page.props.auth.user?.permissions ?? []),
+        navigation(
+            page.props.auth.user?.permissions ?? [],
+            page.props.favourites ?? [],
+        ),
     );
+
+    // A favourite list stands under the name somebody gave it.
+    const titleOf = (item: NavItem): string =>
+        item.literal ? item.title : t(item.title);
 
     // Links to external resources appear here once the product has them.
     const rightNavItems: NavItem[] = [];
@@ -103,7 +110,7 @@
                                         {#if item.icon}
                                             <item.icon class="h-5 w-5" />
                                         {/if}
-                                        {t(item.title)}
+                                        {titleOf(item)}
                                     </Link>
                                 {/each}
                             </nav>
@@ -118,7 +125,7 @@
                                         {#if item.icon}
                                             <item.icon class="h-5 w-5" />
                                         {/if}
-                                        <span>{t(item.title)}</span>
+                                        <span>{titleOf(item)}</span>
                                     </a>
                                 {/each}
                             </div>
@@ -153,7 +160,7 @@
                                     {#if item.icon}
                                         <item.icon class="mr-2 h-4 w-4" />
                                     {/if}
-                                    {t(item.title)}
+                                    {titleOf(item)}
                                 </Link>
                                 {#if url.isCurrentUrl(item.href, url.currentUrl)}
                                     <div
@@ -192,7 +199,7 @@
                                                 class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-9 w-9 group cursor-pointer"
                                             >
                                                 <span class="sr-only"
-                                                    >{t(item.title)}</span
+                                                    >{titleOf(item)}</span
                                                 >
                                                 <item.icon
                                                     class="size-5 opacity-80 group-hover:opacity-100"
@@ -201,7 +208,7 @@
                                         {/snippet}
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>{t(item.title)}</p>
+                                        <p>{titleOf(item)}</p>
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>

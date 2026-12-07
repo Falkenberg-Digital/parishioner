@@ -12,14 +12,16 @@ const grouped = (permissions: string[]) =>
 
 describe('mainNavigation @NFR-SEC-015', () => {
     it('offers the administration only to an account that administers the tenant', () => {
-        expect(titles([])).toEqual(['nav.bookings', 'nav.search']);
+        expect(titles([])).toEqual(['nav.bookings', 'nav.search', 'nav.lists']);
         expect(titles(['bookings.create'])).toEqual([
             'nav.bookings',
             'nav.search',
+            'nav.lists',
         ]);
         expect(titles(['tenant.administer'])).toEqual([
             'nav.bookings',
             'nav.search',
+            'nav.lists',
             'nav.publication_areas',
             'nav.parishes',
             'nav.catalogs',
@@ -34,7 +36,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
         const urls = mainNavigation(['tenant.administer']).map(
             (item) => (item.href as { url: string }).url,
         );
-        expect(urls.slice(2)).toEqual([
+        expect(urls.slice(3)).toEqual([
             '/admin/publication-areas',
             '/admin/parishes',
             '/admin/catalogs',
@@ -55,9 +57,10 @@ describe('mainNavigation @NFR-SEC-015', () => {
         expect(titles(['resources.maintain'])).toEqual([
             'nav.bookings',
             'nav.search',
+            'nav.lists',
             'nav.resources',
         ]);
-        expect(mainNavigation(['resources.maintain'])[2].href).toMatchObject({
+        expect(mainNavigation(['resources.maintain'])[3].href).toMatchObject({
             url: '/resources',
         });
     });
@@ -67,10 +70,11 @@ describe('mainNavigation @NFR-SEC-015', () => {
             expect(titles([permission])).toEqual([
                 'nav.bookings',
                 'nav.search',
+                'nav.lists',
                 'nav.approvals',
             ]);
         }
-        expect(mainNavigation(['rooms.approve'])[2].href).toMatchObject({
+        expect(mainNavigation(['rooms.approve'])[3].href).toMatchObject({
             url: '/approvals',
         });
     });
@@ -79,26 +83,29 @@ describe('mainNavigation @NFR-SEC-015', () => {
 describe('mainNavigationGroups @NFR-SEC-015', () => {
     it('shows an account without permissions the schedule only', () => {
         expect(grouped([])).toEqual([
-            ['nav.schedule', ['nav.bookings', 'nav.search']],
+            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.lists']],
         ]);
     });
 
     it('puts the approvals into the schedule', () => {
         expect(grouped(['rooms.approve'])).toEqual([
-            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.approvals']],
+            [
+                'nav.schedule',
+                ['nav.bookings', 'nav.search', 'nav.lists', 'nav.approvals'],
+            ],
         ]);
     });
 
     it('shows the set-up group to an account that maintains resources, without the access group', () => {
         expect(grouped(['resources.maintain'])).toEqual([
-            ['nav.schedule', ['nav.bookings', 'nav.search']],
+            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.lists']],
             ['nav.setup', ['nav.resources']],
         ]);
     });
 
     it('groups the administration into publishing, set-up and access and audit', () => {
         expect(grouped(['tenant.administer', 'resources.maintain'])).toEqual([
-            ['nav.schedule', ['nav.bookings', 'nav.search']],
+            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.lists']],
             ['nav.publishing', ['nav.publication_areas']],
             [
                 'nav.setup',
@@ -115,6 +122,34 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
                 'nav.access',
                 ['nav.accounts', 'nav.audit', 'nav.tenant_settings'],
             ],
+        ]);
+    });
+});
+
+describe('favourite lists in the navigation @FR-LST-021', () => {
+    const favourites = [
+        { id: 7, name: 'Advent' },
+        { id: 9, name: 'nav.search' },
+    ];
+
+    it('follow the schedule under the names they were given', () => {
+        const groups = mainNavigationGroups([], favourites);
+
+        expect(groups.map((group) => group.label)).toEqual([
+            'nav.schedule',
+            'nav.favourites',
+        ]);
+        expect(groups[1].items).toMatchObject([
+            { title: 'Advent', literal: true, href: { url: '/lists/7' } },
+            // A name is never read as a translation key.
+            { title: 'nav.search', literal: true, href: { url: '/lists/9' } },
+        ]);
+        expect(mainNavigation([], favourites)).toHaveLength(5);
+    });
+
+    it('add no group for an account without a favourite', () => {
+        expect(grouped([])).toEqual([
+            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.lists']],
         ]);
     });
 });

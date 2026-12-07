@@ -42,9 +42,24 @@ final readonly class SearchState
         if (array_diff(array_map(strval(...), array_keys($query)), ['kinds', 'c', 'page', 'size']) !== []) {
             throw new BadRequestHttpException;
         }
-        $kinds = is_string($query['kinds'] ?? null) ? array_values(array_unique(array_filter(explode(',', $query['kinds']), static fn (string $kind): bool => $kind !== ''))) : self::KINDS;
+        [$kinds, $rows] = self::parts($query['kinds'] ?? null, $query['c'] ?? null);
+        $page = self::number($query['page'] ?? null);
+        $size = self::number($query['size'] ?? null);
+
+        return new self($kinds, $rows, max(1, $page ?? 1), in_array($size, self::SIZES, true) ? $size : self::DEFAULT_SIZE);
+    }
+
+    /**
+     * The kinds and the rows as an address or a form sends them: the kinds as a comma separated
+     * text or a list, all three when none is named.
+     *
+     * @return array{list<string>, list<Row>}
+     */
+    public static function parts(mixed $kinds, mixed $given): array
+    {
+        $named = is_string($kinds) ? explode(',', $kinds) : (is_array($kinds) ? array_map(self::text(...), $kinds) : self::KINDS);
         $rows = [];
-        foreach (array_slice(is_array($query['c'] ?? null) ? $query['c'] : [], 0, self::ROWS) as $row) {
+        foreach (array_slice(is_array($given) ? $given : [], 0, self::ROWS) as $row) {
             $row = is_array($row) ? $row : [];
             $values = is_array($row['v'] ?? null) ? $row['v'] : (is_string($row['v'] ?? null) ? [$row['v']] : []);
             $rows[] = [
@@ -56,15 +71,13 @@ final readonly class SearchState
                 'r' => self::text($row['r'] ?? null) === '' ? null : self::text($row['r'] ?? null),
             ];
         }
-        $page = self::number($query['page'] ?? null);
-        $size = self::number($query['size'] ?? null);
 
-        return new self($kinds, $rows, max(1, $page ?? 1), in_array($size, self::SIZES, true) ? $size : self::DEFAULT_SIZE);
+        return [array_values(array_unique(array_filter($named, static fn (string $kind): bool => $kind !== ''))), $rows];
     }
 
     private static function text(mixed $value): string
     {
-        return is_string($value) ? trim($value) : '';
+        return is_string($value) ? trim($value) : (is_int($value) ? (string) $value : '');
     }
 
     private static function number(mixed $value): ?int

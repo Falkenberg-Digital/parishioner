@@ -1,0 +1,478 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Adapters\Http\Lists;
+
+use App\Adapters\Http\TranslatedNames;
+use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Lists\Contracts\DefinitionFault;
+use App\Modules\Lists\Contracts\DefinitionProblem;
+use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListCriterion;
+use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListDefinitions;
+use App\Modules\Lists\Contracts\ListDetails;
+use App\Modules\Lists\Contracts\ListEvaluation;
+use App\Modules\Lists\Contracts\ListMarks;
+use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Lists\Contracts\ListVisibility;
+use App\Modules\Lists\Contracts\SavedList;
+use App\Modules\Lists\Contracts\SavedListProblem;
+use App\Modules\Lists\Contracts\SavedListRefusal;
+use App\Modules\Lists\Contracts\SavedLists;
+use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Platform\Localisation\Regional;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Saved lists for every signed-in account (FR-LST-019 to FR-LST-036, FR-LST-039, FR-LST-040,
+ * FR-SRC-009, ADR-0079): the catalogue, a list with its result, the editor of its definition, and
+ * what a user marks. The Lists module decides who sees and changes which list, and audits it.
+ *
+ * @phpstan-import-type Row from SearchState
+ */
+final readonly class ListsController
+{
+    public function __construct(
+        private SavedLists $lists,
+        private ListMarks $marks,
+        private ListReaders $readers,
+        private ListNames $names,
+        private TranslatedNames $translations,
+        private CriteriaForm $form,
+        private ListDefinitions $definitions,
+        private ListEvaluation $evaluation,
+        private ListResults $results,
+        private Accounts $accounts,
+        private People $people,
+        private Regional $regional,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $reader = $this->readers->of($request);
+        $lists = $this->lists->visible($reader);
+        $favourites = $this->marks->favourites($reader);
+        $main = $this->marks->mainList($reader);
+        $filed = [];
+        foreach ($lists as $list) {
+            $filed[$this->names->groupOf($list)][] = [
+                'id' => $list->id,
+                'name' => $this->names->of($list),
+                'description' => $list->description,
+                'kinds' => $list->definition === null ? [] : CriteriaForm::rows($list->definition)['kinds'],
+                'count' => $this->count($list, $reader),
+                'changed' => $list->builtIn === null ? $list->changedAt->getTimestamp() : null,
+                'owner' => $this->names->owner($list),
+                'builtIn' => $list->builtIn !== null,
+                'visibility' => $list->visibility->value,
+                'hidden' => $list->hidden,
+                'archived' => $list->archived,
+                'changeable' => $list->changeable,
+                'favourite' => in_array($list->id, $favourites, true),
+                'main' => $list->id === $main,
+            ];
+        }
+        $groups = [];
+        foreach ($this->names->groups() as $group) {
+            // A group without a list the reader may see is not shown (FR-LST-025 criterion 3).
+            if (isset($filed[$group['id']])) {
+                $groups[] = ['id' => $group['id'], 'name' => $group['name'], 'lists' => $filed[$group['id']]];
+            }
+        }
+
+        return Inertia::render('lists/Lists', [
+            'groups' => $groups,
+            // Without a main list of their own, a user's views use "everything current" (FR-LST-022 criterion 3).
+            'fallback' => $main === null ? $this->names->of($this->lists->fallback($reader)) : null,
+            'administers' => $reader->administers,
+        ]);
+    }
+
+    public function show(Request $request, int $list): Response|HttpResponse
+    {
+        $reader = $this->readers->of($request);
+        $found = $this->lists->find($reader, $list);
+        if ($found === null) {
+            return $this->unavailable($request);
+        }
+        $state = SearchState::read($request->query());
+        $definition = $found->definition;
+        // A stored definition that no longer holds is reported and returns nothing (FR-LST-010 criterion 3).
+        $problems = $definition === null ? [new DefinitionProblem(null, DefinitionFault::NoKind)] : $this->definitions->problems($definition);
+        $shown = $definition === null ? ['kinds' => [], 'rows' => []] : CriteriaForm::rows($definition);
+
+        return Inertia::render('lists/List', [
+            ...$this->form->props($this->form->entries(array_column($shown['rows'], 'a'))),
+            'list' => [
+                ...$this->summary($found),
+                'kinds' => $shown['kinds'],
+                'rows' => $shown['rows'],
+                'readable' => $definition !== null,
+                'favourite' => in_array($found->id, $this->marks->favourites($reader), true),
+                'main' => $this->marks->mainList($reader) === $found->id,
+            ],
+            'problems' => $definition === null ? [] : $this->faults($problems, $definition),
+            'paging' => ['page' => $state->page, 'size' => $state->size],
+            'sizes' => SearchState::SIZES,
+            'result' => $definition === null || $problems !== [] ? null : $this->results->page($definition, $reader, $state->page, $state->size),
+            'administers' => $reader->administers,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $reader = $this->readers->of($request);
+        // "Save as list" hands the search of an address over (FR-SRC-009); the editor alone starts empty.
+        $state = SearchState::read($request->query());
+        $proposal = __($state->rows === [] ? 'lists.new.name' : 'lists.new.from_search');
+
+        return $this->editor($reader, null, [
+            'id' => null,
+            'name' => $this->lists->freeName(is_string($proposal) ? $proposal : ''),
+            'description' => '',
+            'group' => null,
+            // A list saved from a search starts private (default of OQ-048), another one visible to all.
+            'visibility' => ($state->rows === [] ? ListVisibility::AllUsers : ListVisibility::Private)->value,
+            'owner' => $reader->account,
+            'kinds' => $state->kinds,
+            'rows' => $state->rows,
+            'translations' => (object) [],
+            'original' => '',
+        ]);
+    }
+
+    public function edit(Request $request, int $list): Response|HttpResponse
+    {
+        $reader = $this->readers->of($request);
+        $found = $this->lists->find($reader, $list);
+        if ($found === null || $found->definition === null || ! $found->changeable) {
+            return $this->unavailable($request);
+        }
+
+        return $this->editor($reader, $found, [
+            'id' => $found->id,
+            'name' => $this->names->of($found),
+            'description' => $found->description ?? '',
+            'group' => $found->group,
+            'visibility' => $found->visibility->value,
+            'owner' => $found->owner,
+            ...CriteriaForm::rows($found->definition),
+            'translations' => $this->translations->shown(ListNames::TYPE, [$found->id => $found->name])[$found->id],
+            'original' => $found->name ?? '',
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $input = $this->input($request);
+        $added = $this->lists->add($reader, new ListDetails($input['name'], $input['description'], $input['group'], $input['visibility'], $this->entered($request, [])));
+        if ($added instanceof SavedListRefusal) {
+            $this->refuse($added, $this->entered($request, []));
+
+            return back();
+        }
+        // The optional names per language are saved right after the list exists (ADR-0066).
+        $this->translations->save($request, ListNames::TYPE, $added, trim($input['name']), []);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('lists.saved')]);
+
+        return to_route('lists.show', ['list' => $added]);
+    }
+
+    public function update(Request $request, int $list): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $found = $this->lists->find($reader, $list) ?? throw new NotFoundHttpException;
+        $input = $this->input($request);
+        $definition = $this->entered($request, $found->definition === null ? [] : array_column(CriteriaForm::rows($found->definition)['rows'], 'a'));
+        $before = $this->translations->stored(ListNames::TYPE, $list, $found->name);
+        // The Name field holds the name as the editor reads it (ADR-0062).
+        $name = $this->translations->entered($request, ListNames::TYPE, $list, $found->name, '', $input['name']) ?? ($found->name ?? $input['name']);
+        $refusal = $this->lists->change($reader, $list, new ListDetails($name, $input['description'], $input['group'], $input['visibility'], $definition));
+        if ($refusal !== null) {
+            $this->refuse($refusal, $definition);
+        }
+        $this->translations->save($request, ListNames::TYPE, $list, $this->lists->find($reader, $list)?->name, $before);
+        if ($reader->administers && $input['owner'] !== null && $input['owner'] !== $found->owner) {
+            $this->refuse(self::refusal($this->lists->transfer($reader, $list, $input['owner'])), $definition);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('lists.saved')]);
+
+        // Who made a list of theirs private for somebody else no longer sees it.
+        return $this->lists->find($reader, $list) === null ? to_route('lists.index') : to_route('lists.show', ['list' => $list]);
+    }
+
+    public function destroy(Request $request, int $list): RedirectResponse
+    {
+        $problem = $this->lists->delete($this->readers->of($request), $list);
+        if ($problem === SavedListProblem::NotAvailable) {
+            throw new NotFoundHttpException;
+        }
+        Inertia::flash('toast', $problem === null ? ['type' => 'success', 'message' => __('lists.deleted')] : ['type' => 'error', 'message' => __($problem->message())]);
+
+        return to_route('lists.index');
+    }
+
+    public function duplicate(Request $request, int $list): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $source = $this->lists->find($reader, $list) ?? throw new NotFoundHttpException;
+        $name = __('lists.copy_of', ['name' => $this->names->of($source)]);
+        $copy = $this->lists->duplicate($reader, $list, is_string($name) ? $name : '');
+        if ($copy instanceof SavedListRefusal) {
+            throw new NotFoundHttpException;
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('lists.duplicated')]);
+
+        return to_route('lists.edit', ['list' => $copy]);
+    }
+
+    /** The favourite and the main list of the signed-in account (FR-LST-021, FR-LST-022, FR-LST-036). */
+    public function mark(Request $request, int $list): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $input = Validator::make($request->all(), ['favourite' => ['sometimes', 'boolean'], 'main' => ['sometimes', 'boolean']])->validate();
+        $done = true;
+        if (array_key_exists('favourite', $input)) {
+            $done = $this->marks->setFavourite($reader, $list, (bool) $input['favourite']);
+        }
+        if ($done && array_key_exists('main', $input)) {
+            $done = (bool) $input['main'] ? $this->marks->setMainList($reader, $list) : ($this->marks->mainList($reader) !== $list || $this->marks->setMainList($reader, null));
+        }
+        if (! $done) {
+            throw new NotFoundHttpException;
+        }
+
+        return back();
+    }
+
+    /** Archiving a list, and hiding a built-in one from users who are not administrators (ADR-0079 items 5 and 8). */
+    public function state(Request $request, int $list): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $input = Validator::make($request->all(), ['archived' => ['sometimes', 'boolean'], 'hidden' => ['sometimes', 'boolean']])->validate();
+        $problem = null;
+        if (array_key_exists('archived', $input)) {
+            $problem = $this->lists->setArchived($reader, $list, (bool) $input['archived']);
+        }
+        if ($problem === null && array_key_exists('hidden', $input)) {
+            $problem = $this->lists->setHidden($reader, $list, (bool) $input['hidden']);
+        }
+        if ($problem === SavedListProblem::NotAvailable) {
+            throw new NotFoundHttpException;
+        }
+        if ($problem !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __($problem->message())]);
+        }
+
+        return back();
+    }
+
+    /**
+     * One action on several lists of the catalogue (FR-LST-034): each list the user may not act on
+     * is skipped and named with its reason.
+     */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        $input = Validator::make($request->all(), [
+            'action' => ['required', Rule::in(['favourite', 'unfavourite', 'delete'])],
+            'lists' => ['required', 'array', 'min:1', 'max:200'],
+            'lists.*' => ['integer'],
+        ])->validate();
+        $done = 0;
+        $skipped = [];
+        foreach (is_array($input['lists']) ? $input['lists'] : [] as $id) {
+            $id = is_numeric($id) ? (int) $id : 0;
+            $list = $this->lists->find($reader, $id);
+            $problem = match (true) {
+                $list === null => SavedListProblem::NotAvailable,
+                $input['action'] === 'delete' => $this->lists->delete($reader, $id),
+                default => $this->marks->setFavourite($reader, $id, $input['action'] === 'favourite') ? null : SavedListProblem::NotAvailable,
+            };
+            if ($problem === null) {
+                $done++;
+            } else {
+                $reason = __('lists.skipped.'.$problem->value);
+                $skipped[] = ($list === null ? '#'.$id : $this->names->of($list)).' ('.(is_string($reason) ? $reason : $problem->value).')';
+            }
+        }
+        $message = trans_choice('lists.bulk.'.(is_string($input['action']) ? $input['action'] : ''), $done, ['count' => $done]);
+        if ($skipped !== []) {
+            $message .= ' '.__('lists.bulk.skipped', ['lists' => implode(', ', $skipped)]);
+        }
+        Inertia::flash('toast', ['type' => $skipped === [] ? 'success' : 'warning', 'message' => $message]);
+
+        return to_route('lists.index');
+    }
+
+    /** How many bookings the list returns for this reader; null when its definition cannot be evaluated. */
+    private function count(SavedList $list, ListReader $reader): ?int
+    {
+        if ($list->definition === null) {
+            return null;
+        }
+        try {
+            return $this->evaluation->count($list->definition, $reader->person);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /** @return array<string, mixed> what every page shows of a list */
+    private function summary(SavedList $list): array
+    {
+        $groups = array_column($this->names->groups(), 'name', 'id');
+
+        return [
+            'id' => $list->id,
+            'name' => $this->names->of($list),
+            'description' => $list->description,
+            'group' => $groups[$this->names->groupOf($list)] ?? '',
+            'visibility' => $list->visibility->value,
+            'owner' => $this->names->owner($list),
+            'changed' => $list->builtIn === null ? $list->changedAt->getTimestamp() : null,
+            'builtIn' => $list->builtIn !== null,
+            'hidden' => $list->hidden,
+            'archived' => $list->archived,
+            'changeable' => $list->changeable,
+        ];
+    }
+
+    /**
+     * The editor of a list (ADR-0079 item 10).
+     *
+     * @param  array<string, mixed>  $list
+     */
+    private function editor(ListReader $reader, ?SavedList $stored, array $list): Response
+    {
+        $rows = is_array($list['rows'] ?? null) ? $list['rows'] : [];
+        $owns = $stored === null || $stored->owner === $reader->account;
+        $accounts = [];
+        foreach ($reader->administers && $stored !== null ? $this->accounts->all() : [] as $account) {
+            $accounts[] = ['id' => $account->id, 'name' => $this->people->displayName($account->personId) ?? $account->username];
+        }
+
+        return Inertia::render('lists/ListForm', [
+            ...$this->form->props($this->form->entries(array_values(array_filter(array_column($rows, 'a'), is_string(...))))),
+            'list' => $list,
+            // A deactivated group takes no new list; the one a list is filed under stays on offer.
+            'groups' => array_values(array_filter($this->names->groups(), static fn (array $group): bool => ! $group['other'] && ($group['active'] || $group['id'] === $stored?->group))),
+            'visibilities' => array_values(array_filter([
+                ListVisibility::AllUsers->value,
+                $owns ? ListVisibility::Private->value : null,
+                $reader->administers ? ListVisibility::AdministratorsOnly->value : null,
+            ])),
+            'accounts' => $accounts,
+            'limits' => ['name' => SavedLists::NAME_LENGTH, 'description' => SavedLists::DESCRIPTION_LENGTH],
+            'locales' => $this->regional->current()->enabled,
+        ]);
+    }
+
+    /** @return array{name: string, description: ?string, group: ?int, visibility: ListVisibility, owner: ?int} */
+    private function input(Request $request): array
+    {
+        $input = Validator::make($request->all(), [
+            'name' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
+            'group' => ['nullable', 'integer'],
+            'visibility' => ['required', Rule::enum(ListVisibility::class)],
+            'owner' => ['nullable', 'integer'],
+        ])->validate();
+
+        return [
+            'name' => is_string($input['name']) ? $input['name'] : '',
+            'description' => is_string($input['description'] ?? null) ? $input['description'] : null,
+            'group' => is_numeric($input['group'] ?? null) ? (int) $input['group'] : null,
+            'visibility' => ListVisibility::from(is_string($input['visibility']) ? $input['visibility'] : ''),
+            'owner' => is_numeric($input['owner'] ?? null) ? (int) $input['owner'] : null,
+        ];
+    }
+
+    /**
+     * The definition the form sent, with all four linkages; a row that cannot be read is refused
+     * on its position.
+     *
+     * @param  list<string>  $used  the attributes the stored definition names, which stay known
+     */
+    private function entered(Request $request, array $used): ListDefinition
+    {
+        [$kinds, $rows] = SearchState::parts($request->input('kinds', []), $request->input('rows'));
+        [$definition, $problems] = CriteriaForm::definition($kinds, $rows, $this->form->entries($used), Linkage::cases());
+        if ($definition === null) {
+            $this->refuse(new SavedListRefusal(SavedListProblem::Definition, $problems), new ListDefinition([], []));
+        }
+
+        return $definition ?? new ListDefinition([], []);
+    }
+
+    /** Turns a refusal into validation errors on the fields and rows it concerns. */
+    private function refuse(?SavedListRefusal $refusal, ListDefinition $definition): void
+    {
+        if ($refusal === null) {
+            return;
+        }
+        if ($refusal->problem === SavedListProblem::NotAvailable) {
+            throw new NotFoundHttpException;
+        }
+        $field = match ($refusal->problem) {
+            SavedListProblem::InvalidDescription => 'description',
+            SavedListProblem::UnknownGroup => 'group',
+            SavedListProblem::NotAllowed => 'visibility',
+            SavedListProblem::Definition => 'definition',
+            default => 'name',
+        };
+        $messages = [$field => __($refusal->problem->message())];
+        foreach ($this->faults($refusal->rows, $definition) as $fault) {
+            $messages[$fault['row'] === null ? 'kinds' : 'rows.'.$fault['row']] = $fault['message'];
+        }
+
+        throw ValidationException::withMessages($messages);
+    }
+
+    private static function refusal(?SavedListProblem $problem): ?SavedListRefusal
+    {
+        return $problem === null ? null : new SavedListRefusal($problem);
+    }
+
+    /**
+     * The problems of a definition in words; a row that does not apply names the booking kinds it
+     * does not apply to (FR-LST-010 criterion 1).
+     *
+     * @param  list<DefinitionProblem>  $problems
+     * @return list<array{row: ?int, fault: string, message: string}>
+     */
+    private function faults(array $problems, ListDefinition $definition): array
+    {
+        $entries = $this->form->entries(array_map(static fn (ListCriterion $criterion): string => $criterion->attribute, $definition->criteria));
+
+        return array_map(function (DefinitionProblem $problem) use ($definition, $entries): array {
+            $message = __('search.fault.'.$problem->fault->value);
+            $criterion = $problem->row === null ? null : ($definition->criteria[$problem->row] ?? null);
+            if ($problem->fault === DefinitionFault::NotApplicable && $criterion !== null && isset($entries[$criterion->attribute])) {
+                $missing = array_udiff($definition->kinds, $entries[$criterion->attribute]->kinds, static fn (BookingKind $one, BookingKind $other): int => $one->value <=> $other->value);
+                $message = __('lists.fault.not_applicable', ['kinds' => implode(', ', array_map(static fn (BookingKind $kind): string => (string) __('bookings.kind.'.$kind->value), $missing))]);
+            }
+
+            return ['row' => $problem->row, 'fault' => $problem->fault->value, 'message' => is_string($message) ? $message : $problem->fault->value];
+        }, $problems);
+    }
+
+    /** A list that does not exist, or not for this reader, says so and gives nothing away (FR-LST-020 criterion 3). */
+    private function unavailable(Request $request): HttpResponse
+    {
+        return Inertia::render('lists/Unavailable')->toResponse($request)->setStatusCode(404);
+    }
+}

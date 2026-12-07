@@ -10,6 +10,9 @@ namespace App\Modules\Lists\Contracts;
  */
 final readonly class ListCriterion
 {
+    /** As a value of an attribute that names persons: the person who reads the list (ADR-0079 item 4). */
+    public const string READER = 'me';
+
     /**
      * @param  list<int|string>  $values  none, one, two for a range, or a set, as the operator takes them
      * @param  ?int  $role  the role an assignment is limited to, for `role_assignment` only

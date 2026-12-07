@@ -10,6 +10,8 @@ export type SearchCriterion = {
     kinds: string[];
     /** The name of the set its values are chosen from, or null when they are typed. */
     choices: string | null;
+    /** False for a deactivated entry, which a stored definition may still name. */
+    active?: boolean;
 };
 
 export type Choice = { value: number | string; label: string };
@@ -111,6 +113,39 @@ export function without(
     position: number,
 ): SearchRow[] {
     return rows.filter((_, index) => index !== position);
+}
+
+/** The rows `from` to before `to`, and the number of their priority group, or null. */
+export type Segment = { from: number; to: number; group: number | null };
+
+/**
+ * The rows in the blocks they are evaluated in (ADR-0077 item 3): a row and the prioritised rows
+ * that follow it are one priority group, numbered from 1; every other row stands alone.
+ */
+export function segments(rows: readonly SearchRow[]): Segment[] {
+    const found: Segment[] = [];
+    let groups = 0;
+
+    rows.forEach((row, index) => {
+        const last = found[found.length - 1];
+
+        if (
+            index > 0 &&
+            row.l.startsWith('prioritised_') &&
+            last !== undefined
+        ) {
+            if (last.group === null) {
+                groups += 1;
+                last.group = groups;
+            }
+
+            last.to = index + 1;
+        } else {
+            found.push({ from: index, to: index + 1, group: null });
+        }
+    });
+
+    return found;
 }
 
 /** The days a relative date lies from today, or null for a fixed date. */
