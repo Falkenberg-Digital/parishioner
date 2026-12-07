@@ -725,11 +725,11 @@ The build summary adds the number of passing tests per requirement.
 | NFR-OPS-018 | Should | Agreed | P6 | Repository | not implemented |
 | NFR-OPS-019 | Must | Agreed | P1 | Platform | complete |
 | NFR-OPS-020 | Must | Agreed | P1 | Platform | complete |
-| NFR-PERF-001 | Must | Agreed | P6 | Repository | not implemented |
-| NFR-PERF-002 | Must | Open | P3 | Lists | not implemented |
-| NFR-PERF-003 | Must | Open | P3 | Lists | not implemented |
+| NFR-PERF-001 | Must | Agreed | P6 | Repository | complete |
+| NFR-PERF-002 | Must | Open | P3 | Lists | complete |
+| NFR-PERF-003 | Must | Open | P3 | Lists | complete |
 | NFR-PERF-004 | Must | Open | P2 | Scheduling | complete |
-| NFR-PERF-005 | Must | Open | P3 | Lists | not implemented |
+| NFR-PERF-005 | Must | Open | P3 | Lists | complete |
 | NFR-PERF-006 | Must | Open | P2 | Scheduling | complete |
 | NFR-PERF-007 | Must | Open | P5 | Interfaces | not implemented |
 | NFR-PERF-008 | Must | Open | P4 | People | not implemented |
