@@ -330,11 +330,11 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-LST-073 | Must | Agreed | P3 | Lists | 5 | complete |
 | FR-LST-074 | Must | Open | P3 | Lists | 4 | complete |
 | FR-LST-075 | Must | Open | P3 | Lists | 7 | complete |
-| FR-LST-076 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-LST-077 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-LST-078 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-LST-079 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-LST-080 | Must | Open | P3 | Lists | 0 | not implemented |
+| FR-LST-076 | Must | Agreed | P3 | Lists | 4 | complete |
+| FR-LST-077 | Must | Agreed | P3 | Lists | 3 | complete |
+| FR-LST-078 | Must | Agreed | P3 | Lists | 5 | complete |
+| FR-LST-079 | Must | Agreed | P3 | Lists | 3 | complete |
+| FR-LST-080 | Must | Open | P3 | Lists | 6 | complete |
 | FR-LST-081 | Should | Open | P3 | Lists | 48 | complete |
 | FR-MET-001 | Should | Proposed | P6 | Metrics | 0 | not implemented |
 | FR-MET-002 | Should | Proposed | P6 | Metrics | 0 | not implemented |
@@ -515,20 +515,20 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SRC-015 | Should | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-016 | Should | Agreed | P3 | Lists | 3 | complete |
 | FR-SRC-017 | Should | Proposed | P3 | Lists | 1 | complete |
-| FR-SRC-018 | Must | Agreed | P3 | Lists | 11 | complete |
+| FR-SRC-018 | Must | Agreed | P3 | Lists | 12 | complete |
 | FR-SRC-019 | Must | Agreed | P3 | Lists | 72 | complete |
 | FR-SRC-020 | Must | Agreed | P3 | Lists | 88 | complete |
-| FR-SRC-021 | Should | Agreed | P3 | Lists | 2 | complete |
+| FR-SRC-021 | Should | Agreed | P3 | Lists | 6 | complete |
 | FR-SRC-022 | Must | Agreed | P3 | Lists | 1 | complete |
 | FR-SRC-023 | Must | Agreed | P3 | Lists | 87 | complete |
-| FR-SRC-024 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-025 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-026 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-027 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-028 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-029 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-030 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-031 | Should | Agreed | P3 | Lists | 0 | not implemented |
+| FR-SRC-024 | Must | Agreed | P3 | Lists | 11 | complete |
+| FR-SRC-025 | Must | Agreed | P3 | Lists | 25 | complete |
+| FR-SRC-026 | Must | Agreed | P3 | Lists | 12 | complete |
+| FR-SRC-027 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-028 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-029 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-030 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-031 | Should | Agreed | P3 | Lists | 2 | complete |
 | FR-USR-001 | Must | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-002 | Must | Agreed | P1 | Accounts | 3 | complete |
 | FR-USR-003 | Won't | Agreed | P1 | Accounts | 0 | not implemented |
@@ -552,10 +552,10 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-USR-021 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | FR-USR-022 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | FR-USR-023 | Should | Agreed | P5 | Interfaces | 0 | not implemented |
-| FR-USR-024 | Must | Agreed | P4 | Http | 0 | not implemented |
-| FR-USR-025 | Must | Agreed | P4 | Http | 0 | not implemented |
-| FR-USR-026 | Must | Open | P4 | Http | 0 | not implemented |
-| FR-USR-027 | Must | Agreed | P4 | Http | 0 | not implemented |
+| FR-USR-024 | Must | Agreed | P4 | Http | 3 | complete |
+| FR-USR-025 | Must | Agreed | P4 | Http | 1 | complete |
+| FR-USR-026 | Must | Open | P4 | Http | 4 | complete |
+| FR-USR-027 | Must | Agreed | P4 | Http | 1 | complete |
 | FR-USR-028 | Could | Open | P1 | Accounts | 0 | not implemented |
 | FR-USR-029 | Must | Agreed | P1 | Accounts | 11 | complete |
 | FR-USR-030 | Must | Agreed | P1 | Accounts | 10 | complete |
@@ -652,7 +652,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | INT-WEB-019 | Should | Agreed | P5 | Interfaces | 0 | not implemented |
 | INT-WEB-020 | Must | Agreed | P5 | Interfaces | 0 | not implemented |
 | NFR-A11Y-001 | Must | Agreed | P8 | Http | 0 | not implemented |
-| NFR-A11Y-002 | Must | Agreed | P1 | Http | 4 | complete |
+| NFR-A11Y-002 | Must | Agreed | P1 | Http | 5 | complete |
 | NFR-A11Y-003 | Must | Agreed | P1 | Http | 1 | complete |
 | NFR-A11Y-004 | Must | Agreed | P1 | Http | 4 | complete |
 | NFR-A11Y-005 | Must | Agreed | P1 | Http | 1 | complete |
@@ -785,10 +785,10 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | NFR-SEC-014 | Must | Agreed | P1 | Accounts | 3 | complete |
 | NFR-SEC-015 | Must | Agreed | P1 | Accounts | 15 | complete |
 | NFR-SEC-016 | Must | Agreed | P1 | Accounts | 5 | complete |
-| NFR-SEC-017 | Must | Agreed | P1 | Accounts | 10 | complete |
-| NFR-SEC-018 | Must | Agreed | P1 | Accounts | 2 | complete |
-| NFR-SEC-019 | Must | Open | P1 | Accounts | 15 | complete |
-| NFR-SEC-020 | Must | Agreed | P4 | Accounts | 0 | not implemented |
+| NFR-SEC-017 | Must | Agreed | P1 | Accounts | 11 | complete |
+| NFR-SEC-018 | Must | Agreed | P1 | Accounts | 3 | complete |
+| NFR-SEC-019 | Must | Open | P1 | Accounts | 16 | complete |
+| NFR-SEC-020 | Must | Agreed | P4 | Accounts | 2 | complete |
 | NFR-SEC-021 | Must | Agreed | P6 | Mcp | 0 | not implemented |
 | NFR-SEC-022 | Must | Agreed | P6 | Mcp | 0 | not implemented |
 | NFR-SEC-023 | Must | Agreed | P1 | Http | 1 | complete |

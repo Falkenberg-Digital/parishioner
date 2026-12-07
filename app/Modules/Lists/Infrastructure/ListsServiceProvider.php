@@ -9,6 +9,7 @@ use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
 use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\ListKeeping;
+use App\Modules\Lists\Application\PersonalPageKeeping;
 use App\Modules\Lists\Application\SavedListStore;
 use App\Modules\Lists\Application\TrafficLightKeeping;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
@@ -17,13 +18,14 @@ use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
 use App\Modules\Lists\Contracts\ListMarks;
+use App\Modules\Lists\Contracts\PersonalPages;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Lists\Contracts\TrafficLights;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
 
-/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076), list definitions and their one evaluation (ADR-0077), saved lists (ADR-0079). */
+/** The Lists module (ADR-0014): the criteria catalog and the list groups (ADR-0076), list definitions and their one evaluation (ADR-0077), saved lists (ADR-0079), traffic lights (ADR-0083) and personal pages (ADR-0084). */
 final class ListsServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -39,6 +41,7 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->alias(ListKeeping::class, SavedLists::class);
         $this->app->alias(ListKeeping::class, ListMarks::class);
         $this->app->singleton(TrafficLights::class, TrafficLightKeeping::class);
+        $this->app->singleton(PersonalPages::class, PersonalPageKeeping::class);
     }
 
     public function boot(): void
