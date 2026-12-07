@@ -179,28 +179,6 @@ final readonly class ConflictTrace implements BookingConflicts
         return array_values(array_map(self::record(...), $rows));
     }
 
-    public function states(): array
-    {
-        $since = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->modify("-{$this->period()} days")->format(self::FORMAT);
-        $rows = $this->db()->table('booking_conflicts')
-            ->where(static fn (Builder $query): Builder => $query->whereNull('resolved_at')->orWhere('resolved_at', '>=', $since))
-            ->orderBy('id')
-            ->get(['booking_id', 'other_booking_id', 'resource_kind', 'resolved_at'])
-            ->all();
-        $resolved = [];
-        foreach ($rows as $row) {
-            $group = ($row->resource_kind ?? null) === ResourceKind::Room->value ? 'rooms' : 'equipment';
-            foreach ([self::int($row->booking_id ?? null), self::int($row->other_booking_id ?? null)] as $booking) {
-                $resolved[$booking][$group][] = ($row->resolved_at ?? null) !== null;
-            }
-        }
-
-        return array_map(static fn (array $groups): array => [
-            'rooms' => ConflictTraceRules::states($groups['rooms'] ?? []),
-            'equipment' => ConflictTraceRules::states($groups['equipment'] ?? []),
-        ], $resolved);
-    }
-
     public function period(): int
     {
         return ConflictTraceRules::period($this->settings->get(self::PERIOD));

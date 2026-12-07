@@ -28,6 +28,7 @@ use Collator;
 use DateTimeImmutable;
 use DateTimeZone;
 use IntlDateFormatter;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * The result view of a list or a search (FR-LST-012 to FR-LST-016, FR-LST-042 to FR-LST-049,
@@ -99,7 +100,13 @@ final readonly class ListResults
         }
         $now = $this->clock->now()->getTimestamp();
         $ids = array_map(static fn (Booking $booking): int => $booking->id, $found);
-        $colour = $this->colours->of($definition, $entries, $ids, fn (): array => $this->durations($definition, $view));
+        $rules = [ListDefinition::DEFAULT_COLOUR, ...$this->definitions->colours(), ListColours::SERIES_MEMBER];
+        if ($state->colour !== '' && ! in_array($state->colour, $rules, true)) {
+            // A colour rule that does not exist is invalid input (ADR-0081 item 4).
+            throw new BadRequestHttpException;
+        }
+        $colour = $this->colours->of($definition, $entries, $ids, fn (): array => $this->durations($definition, $view), $state->colour);
+        $creatable = $this->bookings->creatableKinds($reader->account);
         // Weeks and months are named where the result runs through them: ordered by the start (ADR-0080 item 9).
         $separable = $sort[0]->attribute === 'start';
         $before = $separable ? $this->separators($found, $state->separators) : [];
@@ -133,6 +140,13 @@ final readonly class ListResults
             'colour' => $colour === null ? null : ['attribute' => $colour['attribute'], 'label' => $colour['label'], 'legend' => $colour['legend']],
             // A list keeps a colour rule the tenant no longer offers and says so (FR-LST-018 criterion 3).
             'uncoloured' => $colour === null,
+            // The rules a reader may choose for the result they look at (FR-SER-016, ADR-0081 item 4).
+            'colours' => [
+                ['name' => ListDefinition::DEFAULT_COLOUR, 'label' => self::text('lists.colour.default')],
+                ...array_map(fn (string $rule): array => ['name' => $rule, 'label' => $this->labels->of($entries[$rule])], array_values(array_filter($this->definitions->colours(), static fn (string $rule): bool => ($entries[$rule] ?? null)?->active === true))),
+                ...(($entries['series'] ?? null)?->active === true ? [['name' => ListColours::SERIES_MEMBER, 'label' => self::text('lists.colour.series_member')]] : []),
+            ],
+            'storedColour' => $definition->colour,
             'statistic' => $counted,
             'parishes' => $this->choices->of(isset($entries['parishes']) ? [$entries['parishes']] : [])['parish'] ?? [],
             'bookings' => array_map(fn (Booking $booking): array => [
@@ -148,6 +162,8 @@ final readonly class ListResults
                 // What a row leads to beside the booking: the availability of its resources and its series (FR-LST-058, FR-LST-059).
                 'resources' => $booking->rooms !== [] || $booking->equipment !== [],
                 'series' => $booking->series,
+                // Who may create a booking of this kind may duplicate this one (ADR-0081 item 2).
+                'duplicable' => in_array($booking->kind, $creatable, true),
                 'cells' => $cells[$booking->id] ?? [],
                 'colour' => $colour['rows'][$booking->id] ?? null,
                 'before' => $before[$booking->id] ?? [],
@@ -266,6 +282,13 @@ final readonly class ListResults
         usort($rows, static fn (array $one, array $other): int => [$other['bookings'], (int) $collator->compare((string) $one['cell']['v'], (string) $other['cell']['v'])] <=> [$one['bookings'], 0]);
 
         return $rows;
+    }
+
+    private static function text(string $key): string
+    {
+        $text = __($key);
+
+        return is_string($text) ? $text : $key;
     }
 
     private static function width(Criterion $entry): string

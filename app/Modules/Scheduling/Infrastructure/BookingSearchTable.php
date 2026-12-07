@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Scheduling\Infrastructure;
 
 use App\Modules\Scheduling\Contracts\BookingCondition;
+use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingOrder;
@@ -15,6 +16,7 @@ use App\Modules\Scheduling\Contracts\FactShape;
 use App\Modules\Scheduling\Contracts\FactTest;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Platform\Localisation\Regional;
+use App\Platform\Time\Clock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\ConnectionInterface;
@@ -97,7 +99,7 @@ final readonly class BookingSearchTable implements BookingSearch
     /** The days a booking may occupy in a tally: ten years. */
     private const string DAYS = 'seq_0_to_3659';
 
-    public function __construct(private DatabaseManager $databases, private Regional $regional) {}
+    public function __construct(private DatabaseManager $databases, private Regional $regional, private Clock $clock, private BookingConflicts $trace) {}
 
     public function count(BookingQuery $query): int
     {
@@ -290,6 +292,8 @@ final readonly class BookingSearchTable implements BookingSearch
             $fact === BookingFact::Weekday => $this->weekday($test, $values),
             $fact === BookingFact::RoomConflicts => self::set($test, $values, ...self::conflicts(ResourceKind::Room)),
             $fact === BookingFact::EquipmentConflicts => self::set($test, $values, ...self::conflicts(ResourceKind::Equipment)),
+            $fact === BookingFact::RoomConflictsResolved => self::set($test, $values, ...$this->resolved(ResourceKind::Room)),
+            $fact === BookingFact::EquipmentConflictsResolved => self::set($test, $values, ...$this->resolved(ResourceKind::Equipment)),
             $fact->shape() === FactShape::Set => self::set($test, $values, ...[...self::rows($fact), $qualifier]),
             $fact->shape() === FactShape::Text => self::text(self::column($fact), $test, $values),
             default => self::scalar(self::column($fact), $test, $values),
@@ -369,6 +373,19 @@ final readonly class BookingSearchTable implements BookingSearch
     private static function conflicts(ResourceKind $kind): array
     {
         return ['booking_conflicts x WHERE '.self::BOTH." AND x.resolved_at IS NULL AND x.resource_kind = '{$kind->value}'", 'x.type'];
+    }
+
+    /**
+     * The recorded conflicts of a booking on one kind of resource that were resolved within the
+     * tenant's period (ADR-0069 item 6); the moment is written by this class, never by a caller.
+     *
+     * @return array{string, string}
+     */
+    private function resolved(ResourceKind $kind): array
+    {
+        $since = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->modify("-{$this->trace->period()} days")->format(self::FORMAT);
+
+        return ['booking_conflicts x WHERE '.self::BOTH." AND x.resolved_at >= '{$since}' AND x.resource_kind = '{$kind->value}'", 'x.type'];
     }
 
     /**

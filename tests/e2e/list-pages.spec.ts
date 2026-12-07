@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054 @FR-LST-057 @FR-LST-058 @FR-LST-061', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054 @FR-LST-057 @FR-LST-058 @FR-LST-061 @FR-LST-022 @FR-SER-016', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -369,4 +369,20 @@ test('areas and equipment are added with a name in another language in one dialo
     await page.locator('[data-test="confirm-delete"]').click();
     await expect(entry).toHaveCount(0);
     await expect(favourite).toHaveCount(0);
+
+    // The booking list shows a list and says which; the colour rule is the reader's, in the address.
+    await page.goto('/bookings');
+    await expect(page.locator('[data-test="shown-list"]')).toContainText(
+        messages['lists.builtin.everything_current'],
+    );
+    await page
+        .locator('[data-test="colour-rule"]')
+        .selectOption('series_member');
+    await page.locator('[data-test="apply-filter"]').click();
+    await expect(page).toHaveURL(/colour=series_member/);
+    await expect(page.locator('[data-test="colour-legend"]')).toContainText(
+        messages['lists.colour.series_member'],
+    );
+    await page.locator('[data-test="open-list"]').click();
+    await expect(page).toHaveURL(/\/lists\/\d+$/);
 });

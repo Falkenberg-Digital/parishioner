@@ -129,19 +129,4 @@ final class ConflictTraceRules
     {
         return $days !== null && preg_match('/^[0-9]{1,4}$/', (string) $days) === 1 && (int) $days >= self::PERIOD_MIN && (int) $days <= self::PERIOD_MAX;
     }
-
-    /**
-     * The states of the conflicts of one booking as the list criteria read them: `open`, `resolved`
-     * or both (ADR-0069 item 6).
-     *
-     * @param  list<bool>  $resolved  per record, whether it is resolved
-     * @return list<string>
-     */
-    public static function states(array $resolved): array
-    {
-        return array_values(array_filter([
-            in_array(false, $resolved, true) ? 'open' : null,
-            in_array(true, $resolved, true) ? 'resolved' : null,
-        ]));
-    }
 }

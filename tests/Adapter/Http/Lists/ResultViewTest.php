@@ -11,6 +11,7 @@ use App\Adapters\Http\Lists\ListPresentation;
 use App\Adapters\Http\Lists\ListResults;
 use App\Adapters\Http\Lists\ListsController;
 use App\Adapters\Http\Lists\ListValues;
+use App\Adapters\Http\Lists\MainListController;
 use App\Adapters\Http\Lists\SearchController;
 use App\Adapters\Http\Lists\ViewState;
 use App\Modules\Accounts\Contracts\Grant;
@@ -52,6 +53,7 @@ use Tests\TestCase;
 #[CoversClass(ViewState::class)]
 #[CoversClass(SearchController::class)]
 #[CoversClass(ListsController::class)]
+#[CoversClass(MainListController::class)]
 final class ResultViewTest extends TestCase
 {
     use CatalogIds;
@@ -374,7 +376,7 @@ final class ResultViewTest extends TestCase
         self::assertCount(5, $titles(['q' => ' - ']));
 
         $props = $this->search(['q' => ' Orgel ', 'parish' => (string) $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'past' => '0', 'size' => '25', 'page' => '3']);
-        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sep' => '', 'stat' => '', 'sizes' => [25, 50, 100, 200]], $props['view']);
+        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sep' => '', 'stat' => '', 'colour' => '', 'sizes' => [25, 50, 100, 200]], $props['view']);
         self::assertIsArray($props['result']);
         // A page beyond the last shows the last.
         self::assertSame([1, 1, 1, 1], [$props['result']['total'], $props['result']['page'], $props['result']['first'], $props['result']['last']]);
@@ -502,6 +504,62 @@ final class ResultViewTest extends TestCase
             ->where('list.sort', [['a' => 'start', 'd' => 'asc']])
             ->where('columns', fn ($columns): bool => ! collect($columns)->pluck('name')->contains('status')));
         $this->get(route('lists.create', ['size' => '7']))->assertStatus(400);
+    }
+
+    #[Requirement('FR-LST-022')]
+    #[Requirement('NFR-SEC-026')]
+    public function test_the_booking_list_shows_the_main_list_or_everything_current_and_says_which(): void
+    {
+        $current = $this->props(route('bookings.index'));
+        self::assertIsArray($current['list']);
+        self::assertSame([__('lists.builtin.everything_current'), false], [$current['list']['name'], $current['list']['chosen']]);
+        self::assertSame(['Adventskonzert', 'Vesper', 'Geburtstag', 'Umbau'], self::titlesOf($current['result']));
+        self::assertTrue($current['mayCreate']);
+
+        $vesper = $this->saved('Vesper', ['rows' => [['a' => 'title', 'o' => 'contains', 'v' => ['Vesper']]], 'colour' => 'status']);
+        $this->post(route('lists.mark', ['list' => $vesper]), ['main' => true])->assertSessionHasNoErrors();
+
+        $main = $this->props(route('bookings.index'));
+        self::assertSame(['id' => $vesper, 'name' => 'Vesper', 'chosen' => true], $main['list']);
+        self::assertSame(['Vesper'], self::titlesOf($main['result']));
+        self::assertIsArray($main['result']);
+        self::assertSame(['status', 'status'], [$main['result']['storedColour'], $main['result']['colour']['attribute'] ?? null]);
+        // The view of the result is read from the address as on the page of the list.
+        $viewed = $this->props(route('bookings.index', ['colour' => 'booking_kind', 'size' => '25', 'q' => 'nirgends']));
+        self::assertIsArray($viewed['view']);
+        self::assertSame(['booking_kind', 25, 'nirgends'], [$viewed['view']['colour'], $viewed['view']['size'], $viewed['view']['q']]);
+        self::assertSame([], self::titlesOf($viewed['result']));
+        // The address names no columns of its own and nothing but the view.
+        foreach ([['cols' => 'title'], ['c' => [self::ANY]], ['status' => 'planned'], ['size' => '7']] as $query) {
+            $this->get(route('bookings.index', $query))->assertStatus(400);
+        }
+
+        // A reader who chose none of their own sees everything current again.
+        $this->post(route('lists.mark', ['list' => $vesper]), ['main' => false]);
+        self::assertSame(false, $this->props(route('bookings.index'))['list']['chosen'] ?? null);
+    }
+
+    #[Requirement('FR-SER-016')]
+    #[Requirement('FR-LST-017')]
+    public function test_the_reader_chooses_the_colour_rule_of_any_result_in_its_address(): void
+    {
+        $found = $this->found(['colour' => 'status']);
+        self::assertSame('status', $found['colour']['attribute'] ?? null);
+        self::assertSame('default', $found['storedColour']);
+        self::assertIsArray($found['colours']);
+        self::assertSame(['name' => 'default', 'label' => __('lists.colour.default')], $found['colours'][0]);
+        self::assertContains(['name' => 'series_member', 'label' => __('lists.colour.series_member')], $found['colours']);
+        self::assertContains(['name' => 'status', 'label' => __('criteria.attribute.status')], $found['colours']);
+
+        // The reader's rule replaces the one of the list, and `default` names the tenant's own.
+        $list = $this->saved('By status', ['colour' => 'status']);
+        $shown = fn (array $query): mixed => $this->props(route('lists.show', ['list' => $list, ...$query]))['result']['colour']['attribute'] ?? null;
+        self::assertSame(['status', 'parishes', 'booking_kind'], [$shown([]), $shown(['colour' => 'parishes']), $shown(['colour' => 'default'])]);
+
+        foreach (['title', 'single', 'Status', str_repeat('a', 41)] as $unknown) {
+            $this->get(route('search.index', ['c' => [self::ANY], 'colour' => $unknown]))->assertStatus(400);
+        }
+        $this->get(route('search.index', ['c' => [self::ANY], 'colour' => ['status']]))->assertStatus(400);
     }
 
     /**

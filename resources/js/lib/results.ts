@@ -19,6 +19,8 @@ export type ViewState = {
     sep: string;
     /** The attribute of the column whose micro statistic is open; empty for none. */
     stat: string;
+    /** The colour rule the reader chose in place of the one of the list; empty for none. */
+    colour: string;
     /** The columns of a search, separated by commas; empty for the default ones. */
     cols: string;
     sizes: number[];
@@ -89,6 +91,10 @@ export function viewQuery(view: ViewState): string {
 
     if (view.stat !== '') {
         parts.push(['stat', view.stat]);
+    }
+
+    if (view.colour !== '') {
+        parts.push(['colour', view.colour]);
     }
 
     if (view.page > 1) {

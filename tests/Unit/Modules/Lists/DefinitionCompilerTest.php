@@ -115,6 +115,8 @@ final class DefinitionCompilerTest extends TestCase
         yield 'a hard conflict is a taken or a coupled resource' => ['room_conflict', Operator::IsOneOf, ['hard', 'tight_turnaround'], 'room_conflicts is taken|coupled|tight'];
         yield 'no conflict' => ['equipment_conflict', Operator::IsOneOf, ['none'], 'equipment_conflicts empty'];
         yield 'no conflict or a soft one' => ['equipment_conflict', Operator::IsOneOf, ['soft', 'none'], 'any(equipment_conflicts empty, equipment_conflicts is soft)'];
+        yield 'a resolved conflict' => ['room_conflict', Operator::IsOneOf, ['resolved'], 'not(room_conflicts_resolved empty)'];
+        yield 'a resolved conflict on equipment or an open soft one' => ['equipment_conflict', Operator::IsOneOf, ['soft', 'resolved'], 'any(not(equipment_conflicts_resolved empty), equipment_conflicts is soft)'];
         yield 'any conflict' => ['room_conflict', Operator::IsNoneOf, ['none'], 'not(room_conflicts empty)'];
 
         yield 'a text contains' => ['title', Operator::Contains, [' Chor '], 'any(title contains Chor)'];

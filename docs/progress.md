@@ -334,12 +334,9 @@ the commit of the milestone.
   names them, and a change is the attribute `publicationAreas` of the booking change event. Names
   per language follow with those of the resources. ADR-0063 is proposed to the owner.
 
-- Filter of the booking list (step 10, ADR-0064): the list filters by booking kind, parishes, rooms,
-  equipment, event status, publication areas (also "no publication area"), place in a series,
-  rental status and blocked period reason. Every criterion states the kinds it applies to and
-  returns no booking of another kind; a filter that asks for a kind a criterion does not apply to
-  shows an explanation and no booking. The filter is the query of the list's address. The criteria
-  catalog, operators and saved lists follow in phase P3.
+- Filter of the booking list (step 10): the fixed filter of phase P2 was replaced in phase P3 by
+  the result view of the main list (ADR-0081); the criteria state their applicable kinds in the
+  criteria catalog.
 
 - Holidays (step 11, ADR-0067): a holder of administer tenant maintains public holidays, school
   holidays and the other calendar day entries under **Holidays**: a read-only list and one form at
@@ -354,14 +351,13 @@ the commit of the milestone.
   when. Both bookings list their conflicts, open ones first, with the other booking by its title
   only. Each record opened or resolved is a booking change event of the kind `conflict` for both
   bookings; the notices to the organizers follow with package C. A granted approval refers to the
-  conflicts resolved before it. The booking list finds bookings by open or resolved conflicts of
+  conflicts resolved before it. The search and the lists find bookings by open or resolved conflicts of
   their rooms and of their equipment; a holder of administer tenant sets under **Settings** for how
   many days a resolved conflict is found, 365 by default. ADR-0069 is proposed to the owner.
 
-- Colour rule of the booking list (step 11, ADR-0070): the list colours by single booking, by
-  series or by first occurrence. The rule is the parameter `colour` of the list's address and is
-  stated above the table; a marked row shows a swatch in one of the chart colours with a text
-  beside it, so nothing is told by colour alone.
+- Colour rule of the booking list (step 11): the three series colours of phase P2 were replaced in
+  phase P3 by the colour rule of the result view, which the reader chooses in the address
+  (ADR-0081).
 
 - Response times (NFR-PERF-004, NFR-PERF-006, with the default assumptions of OQ-146): two tests
   measure the 95th percentile against 40 rooms, 15 pieces of equipment and 220 bookings while other
@@ -481,5 +477,12 @@ resources above were finished after the tag.
   room and the equipment conflicts, the document types and the place in a series are columns: a
   conflict is shown as labelled badges, the gravest first, and a booking counts in the statistic
   for each state it has open conflicts of. The document type can be ordered by; the other three
-  cannot. Export and calendar subscription are named as not yet available. Personal columns and
-  `/bookings` as the main list are the fourth part.
+  cannot. Export and calendar subscription are named as not yet available.
+- Result view, fourth part (step 5, ADR-0081): `/bookings` shows the result view of the reader's
+  main list, or of "everything current" for a reader who chose none, says which list it shows and
+  links to it. Its address holds the view and nothing else. The filter and the three series
+  colours of phase P2 are removed with their code. Every result offers **Colour by**: the reader's
+  rule is in the address (`colour`) and replaces the one of the list; `series_member` gives each
+  series its own colour. A row offers to duplicate its booking to who may create one of its kind.
+  The conflict criteria take the value "resolved", which finds a booking with a conflict resolved
+  within the tenant's period. Personal columns are the fifth part.

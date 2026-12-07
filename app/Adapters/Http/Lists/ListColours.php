@@ -29,6 +29,9 @@ final readonly class ListColours
     private const array VALUES = ['series' => 'occurrence_position'];
 
     /** The attributes whose values are read with the gravest first, which colours the booking. */
+    /** The rule a reader may choose beside the attributes: every series in its own colour (ADR-0081 item 4). */
+    public const string SERIES_MEMBER = 'series_member';
+
     private const array GRAVEST_FIRST = ['room_conflict', 'equipment_conflict'];
 
     public function __construct(private ListEvaluation $evaluation, private ListValues $values, private CriterionLabels $labels) {}
@@ -37,13 +40,16 @@ final readonly class ListColours
      * @param  array<string, Criterion>  $entries  the criteria catalog by name
      * @param  list<int>  $bookings  the bookings of the page
      * @param  callable(): list<int>  $durations  the lengths in the whole result, in minutes
+     * @param  string  $chosen  the rule the reader chose in place of the one of the list; empty for none
      * @return ?array{attribute: string, label: string, rows: array<int, Colour>, legend: list<Colour>} null when the tenant no longer offers the attribute
      */
-    public function of(ListDefinition $definition, array $entries, array $bookings, callable $durations): ?array
+    public function of(ListDefinition $definition, array $entries, array $bookings, callable $durations, string $chosen = ''): ?array
     {
-        $rule = $definition->colour === ListDefinition::DEFAULT_COLOUR ? self::DEFAULT : $definition->colour;
-        $entry = $entries[$rule] ?? null;
-        $valued = $entries[self::VALUES[$rule] ?? $rule] ?? null;
+        $named = $chosen === '' ? $definition->colour : $chosen;
+        $rule = $named === ListDefinition::DEFAULT_COLOUR ? self::DEFAULT : $named;
+        // Every series in its own colour is the attribute Series coloured by its own values.
+        $entry = $entries[$rule === self::SERIES_MEMBER ? 'series' : $rule] ?? null;
+        $valued = $rule === self::SERIES_MEMBER ? $entry : $entries[self::VALUES[$rule] ?? $rule] ?? null;
         if ($entry === null || $valued === null || ! $entry->active) {
             return null;
         }
@@ -75,7 +81,7 @@ final readonly class ListColours
 
         return [
             'attribute' => $rule,
-            'label' => $this->labels->of($entry),
+            'label' => $rule === self::SERIES_MEMBER ? self::word('lists.colour.series_member') : $this->labels->of($entry),
             'rows' => $rows,
             'legend' => [...array_values($legend), ...in_array($none, $rows, true) ? [$none] : []],
         ];

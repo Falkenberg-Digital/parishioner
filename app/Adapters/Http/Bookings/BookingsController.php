@@ -55,7 +55,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The booking record's pages for every signed-in account (FR-EVT-001 to FR-EVT-039, ADR-0050 to
- * ADR-0052): the list, the form to create and to edit, the detail view and deleting an erroneous
+ * ADR-0052): the form to create and to edit, the detail view and deleting an erroneous
  * entry. The Scheduling module checks every right again.
  */
 final readonly class BookingsController
@@ -75,82 +75,8 @@ final readonly class BookingsController
         private Series $series,
         private SeriesController $seriesPages,
         private CatalogNames $catalogNames,
-        private BookingFilter $filter,
         private BookingConflicts $conflicts,
     ) {}
-
-    public function index(Request $request): Response
-    {
-        $all = $this->bookings->all();
-        $rooms = $this->roomCodes();
-        $positions = self::positions($all);
-        $criteria = $this->criteria();
-        $filter = $this->filter->read($request->query(), $criteria, [BookingFilter::COLOUR]);
-        $colour = $this->filter->colour($request->query());
-        // The conflict states are read only when a criterion asks for them (ADR-0069 item 6).
-        $states = array_intersect_key($filter, ['room_conflicts' => true, 'equipment_conflicts' => true]) === [] ? [] : $this->conflicts->states();
-        $bookings = $this->filter->apply($filter, $all, $positions, $states);
-        $marks = $this->filter->marks($colour, $bookings, $positions);
-
-        return Inertia::render('bookings/Bookings', [
-            'bookings' => array_map(fn (Booking $booking): array => [
-                'id' => $booking->id,
-                'kind' => $booking->kind->value,
-                'title' => $booking->title,
-                'start' => $booking->startsAt->getTimestamp(),
-                'end' => $booking->endsAt->getTimestamp(),
-                'status' => $booking->status?->value,
-                'rentalStatus' => $this->rentalStatus($booking->rentalStatus),
-                'parishes' => array_map(fn (int $id): string => $this->parishCodes()[$id] ?? '', $booking->parishes),
-                'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $booking->rooms),
-                'roomApproval' => $booking->roomApproval->value,
-                'equipmentApproval' => $booking->equipmentApproval->value,
-                'series' => $positions[$booking->id] ?? 'none',
-                'mark' => $marks[$booking->id] ?? null,
-            ], $bookings),
-            'total' => count($all),
-            'criteria' => $criteria,
-            'filter' => (object) $filter,
-            'refusal' => $this->filter->refusal($filter),
-            'colour' => $colour,
-            'colourRules' => $this->filter->colourRules(),
-            'mayCreate' => $this->bookings->mayCreate(self::account($request)),
-            'creatable' => array_map(static fn (BookingKind $kind): string => $kind->value, $this->bookings->creatableKinds(self::account($request))),
-        ]);
-    }
-
-    /**
-     * The criteria of the list filter with their applicable kinds and the values on offer
-     * (ADR-0064 items 1 and 4); deactivated entries stay on offer because bookings still carry them.
-     *
-     * @return list<array{name: string, kinds: list<string>, options: list<array{value: string, label: string}>}>
-     */
-    private function criteria(): array
-    {
-        $text = static fn (string $key): string => is_string($shown = __($key)) ? $shown : $key;
-        $entries = fn (CatalogKind $kind): array => array_map(fn (CatalogEntry $entry): array => ['value' => (string) $entry->id, 'label' => $this->entryName($entry)], array_values($this->entries($kind)));
-        $options = [
-            'booking_kind' => array_map(static fn (BookingKind $kind): array => ['value' => $kind->value, 'label' => $text('bookings.kind.'.$kind->value)], BookingKind::cases()),
-            'parishes' => array_map(static fn (ParishSummary $parish): array => ['value' => (string) $parish->id, 'label' => $parish->name], $this->parishes->all()),
-            'rooms' => array_map(static fn (RoomSummary $room): array => ['value' => (string) $room->id, 'label' => $room->shortCode.' '.$room->name], $this->resources->rooms()),
-            'equipment' => array_map(static fn (EquipmentSummary $piece): array => ['value' => (string) $piece->id, 'label' => $piece->name], $this->resources->equipment()),
-            'status' => array_map(static fn (EventStatus $status): array => ['value' => $status->value, 'label' => $text('bookings.status.'.$status->value)], EventStatus::cases()),
-            'publication_areas' => [
-                ['value' => 'none', 'label' => $text('bookings.filter.no_area')],
-                ...array_map(static fn (array $area): array => ['value' => (string) $area['id'], 'label' => $area['name']], $this->areas()),
-            ],
-            'occurrence_position' => array_map(static fn (string $position): array => ['value' => $position, 'label' => $text('series.position.'.$position)], ['none', 'member', 'first']),
-            'rental_status' => $entries(CatalogKind::RentalStatus),
-            'blocked_reason' => $entries(CatalogKind::BlockReason),
-        ];
-        $options['room_conflicts'] = $options['equipment_conflicts'] = array_map(static fn (string $state): array => ['value' => $state, 'label' => $text('bookings.filter.conflicts.'.$state)], ['open', 'resolved']);
-
-        return array_map(fn (string $name): array => [
-            'name' => $name,
-            'kinds' => $this->filter->kinds($name),
-            'options' => $options[$name] ?? [],
-        ], $this->filter->names());
-    }
 
     public function create(Request $request): Response
     {
@@ -859,17 +785,6 @@ final readonly class BookingsController
         }
 
         return $names;
-    }
-
-    /** @return array<int, string> */
-    private function parishCodes(): array
-    {
-        $codes = [];
-        foreach ($this->parishes->all() as $parish) {
-            $codes[$parish->id] = $parish->shortCode;
-        }
-
-        return $codes;
     }
 
     /** @return array<int, string> */

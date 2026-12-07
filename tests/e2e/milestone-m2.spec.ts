@@ -98,9 +98,10 @@ test('no double booking @M2 @FR-BKG-014 @FR-BKG-015 @FR-BKG-038', async ({
     await fill(page, `M2 Rehearsal ${run}`, '09:00', '11:00', 'confirmed');
     expect(await save(page)).toBe(true);
     const rehearsal = page.url();
-    await page.goto('/bookings');
+    const list = `/bookings?q=${encodeURIComponent(`M2 Rehearsal ${run}`)}`;
+    await page.goto(list);
     const row = page
-        .locator('[data-test="booking"]')
+        .locator('[data-test="found-booking"]')
         .filter({ hasText: `M2 Rehearsal ${run}` });
     await expect(row).toContainText('FOYER');
     await expect(row).toContainText(messages['bookings.status.confirmed']);
@@ -141,7 +142,7 @@ test('no double booking @M2 @FR-BKG-014 @FR-BKG-015 @FR-BKG-038', async ({
     // Cancelled, not deleted: the booking stays in the list and its room is free again.
     await page.goto(rehearsal);
     expect(await setStatus(page, 'cancelled')).toBe(true);
-    await page.goto('/bookings');
+    await page.goto(list);
     await expect(row).toContainText(messages['bookings.status.cancelled']);
     await fill(page, `M2 Meeting ${run}`, '10:00', '12:00', 'confirmed');
     expect(await save(page)).toBe(true);

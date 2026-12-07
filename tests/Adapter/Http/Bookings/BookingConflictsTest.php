@@ -6,7 +6,6 @@ namespace Tests\Adapter\Http\Bookings;
 
 use App\Adapters\Http\Administration\ConflictSettingsController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
-use App\Adapters\Http\Bookings\BookingFilter;
 use App\Adapters\Http\Bookings\BookingsController;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
@@ -33,9 +32,8 @@ use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
-/** The conflicts of a booking on its page, in the list filter and in the tenant's settings (ADR-0069). */
+/** The conflicts of a booking on its page, in the search and in the tenant's settings (ADR-0069). */
 #[CoversClass(BookingsController::class)]
-#[CoversClass(BookingFilter::class)]
 #[CoversClass(ConflictSettingsController::class)]
 #[CoversClass(RegionalSettingsController::class)]
 final class BookingConflictsTest extends TestCase
@@ -129,15 +127,18 @@ final class BookingConflictsTest extends TestCase
     }
 
     /**
-     * @param  array<string, mixed>  $filter
-     * @return list<string> the titles the filtered list shows
+     * @param  array<string, list<string>>  $criteria  the values of each criterion, all of which must hold
+     * @return list<string> the titles the search finds
      */
-    private function titles(array $filter): array
+    private function titles(array $criteria): array
     {
+        $rows = [];
+        foreach ($criteria as $attribute => $values) {
+            $rows[] = ['a' => $attribute, 'o' => 'is_one_of', 'v' => $values];
+        }
         $titles = [];
-        $this->actingAs($this->editor)->get(route('bookings.index', $filter))->assertOk()->assertInertia(function (Assert $page) use (&$titles): void {
-            $props = $page->toArray()['props'];
-            $titles = array_column(is_array($props['bookings'] ?? null) ? $props['bookings'] : [], 'title');
+        $this->actingAs($this->editor)->get(route('search.index', ['c' => $rows]))->assertOk()->assertInertia(function (Assert $page) use (&$titles): void {
+            $titles = array_column($page->toArray()['props']['result']['bookings'] ?? [], 'title');
         });
         sort($titles);
 
@@ -195,24 +196,22 @@ final class BookingConflictsTest extends TestCase
         $this->probe(['title' => 'Filmabend', 'start' => '2026-12-22 19:30', 'end' => '2026-12-22 21:00', 'rooms' => [], 'equipment' => [$this->beamer]]);
         $this->booking(['title' => 'Krippenspiel', 'start' => '2027-01-10 10:00', 'end' => '2027-01-10 11:00']);
 
-        $this->actingAs($this->editor)->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page
-            ->has('criteria', 11)
-            ->where('criteria.9.name', 'room_conflicts')
-            ->where('criteria.9.kinds', ['event', 'rental', 'blocked_period'])
-            ->where('criteria.9.options', [['value' => 'open', 'label' => __('bookings.filter.conflicts.open')], ['value' => 'resolved', 'label' => __('bookings.filter.conflicts.resolved')]])
-            ->where('criteria.10.name', 'equipment_conflicts')
-            ->where('criteria.10.options.1.value', 'resolved'));
-        self::assertSame(['Adventskonzert', 'Probe'], $this->titles(['room_conflicts' => ['open']]));
-        self::assertSame(['Filmabend', 'Vortrag'], $this->titles(['equipment_conflicts' => ['open']]));
-        self::assertSame([], $this->titles(['room_conflicts' => ['resolved']]));
-        self::assertSame([], $this->titles(['room_conflicts' => ['open'], 'equipment_conflicts' => ['open']]));
-        $this->get(route('bookings.index', ['room_conflicts' => ['gone']]))->assertBadRequest();
+        $open = ['soft', 'hard', 'tight_turnaround'];
+        $this->actingAs($this->editor)->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('choices.room_conflict.4', ['value' => 'resolved', 'label' => __('search.conflict.resolved')])
+            ->where('choices.equipment_conflict.4.value', 'resolved'));
+        self::assertSame(['Adventskonzert', 'Probe'], $this->titles(['room_conflict' => $open]));
+        self::assertSame(['Filmabend', 'Vortrag'], $this->titles(['equipment_conflict' => $open]));
+        self::assertSame([], $this->titles(['room_conflict' => ['resolved']]));
+        self::assertSame([], $this->titles(['room_conflict' => $open, 'equipment_conflict' => $open]));
+        $this->get(route('search.index', ['c' => [['a' => 'room_conflict', 'o' => 'is_one_of', 'v' => ['gone']]]]))->assertInertia(fn (Assert $page) => $page->where('result', null));
 
         $this->delete(route('bookings.destroy', $probe), ['confirm' => '1'])->assertSessionHasNoErrors();
 
-        self::assertSame([], $this->titles(['room_conflicts' => ['open']]));
-        self::assertSame(['Adventskonzert'], $this->titles(['room_conflicts' => ['resolved']]), 'A deleted booking is not in the list.');
-        self::assertSame(['Adventskonzert'], $this->titles(['room_conflicts' => ['open', 'resolved'], 'booking_kind' => ['event']]));
+        self::assertSame([], $this->titles(['room_conflict' => $open]));
+        self::assertSame(['Adventskonzert'], $this->titles(['room_conflict' => ['resolved']]), 'A deleted booking is not in the result.');
+        self::assertSame([], $this->titles(['equipment_conflict' => ['resolved']]), 'A resolved conflict of a room is none of the equipment.');
+        self::assertSame(['Adventskonzert'], $this->titles(['room_conflict' => [...$open, 'resolved'], 'booking_kind' => ['event']]));
     }
 
     #[Requirement('FR-BKG-035')]
@@ -234,9 +233,9 @@ final class BookingConflictsTest extends TestCase
         $this->put(route('admin.settings.conflicts'), ['period_days' => '14'])->assertSessionHasNoErrors()->assertRedirect(route('admin.settings.edit'));
 
         $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('conflicts.periodDays', 14));
-        self::assertSame(['Adventskonzert'], $this->titles(['room_conflicts' => ['resolved']]));
+        self::assertSame(['Adventskonzert'], $this->titles(['room_conflict' => ['resolved']]));
         $this->at('2026-12-21 09:00:00');
-        self::assertSame([], $this->titles(['room_conflicts' => ['resolved']]));
+        self::assertSame([], $this->titles(['room_conflict' => ['resolved']]));
 
         $this->actingAs($this->editor)->put(route('admin.settings.conflicts'), ['period_days' => 30])->assertForbidden();
     }

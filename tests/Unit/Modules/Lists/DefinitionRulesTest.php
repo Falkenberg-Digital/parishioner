@@ -215,7 +215,8 @@ final class DefinitionRulesTest extends TestCase
         self::assertSame(['first', 'member', 'none'], CriteriaValues::of('occurrence_position'));
         self::assertSame(CriteriaValues::CONFLICT, CriteriaValues::of('room_conflict'));
         self::assertSame(CriteriaValues::CONFLICT, CriteriaValues::of('equipment_conflict'));
-        self::assertSame(['none', 'soft', 'hard', 'tight_turnaround'], CriteriaValues::CONFLICT);
+        // The enumeration Conflict state, and the value that finds a resolved conflict (ADR-0080 item 15).
+        self::assertSame(['none', 'soft', 'hard', 'tight_turnaround', 'resolved'], CriteriaValues::CONFLICT);
         self::assertSame(CriteriaValues::HOLIDAY, CriteriaValues::of('start_date_holiday'));
         self::assertSame([CalendarDayKind::PublicHoliday->value, CalendarDayKind::SchoolHoliday->value, 'both', 'neither'], CriteriaValues::HOLIDAY);
         self::assertNull(CriteriaValues::of('rental_status'));
