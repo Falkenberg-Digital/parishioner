@@ -1,6 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { signInAsAdministrator } from './administrator';
+
+// The settings that change how a result looks sit in a panel that opens on request.
+async function openView(page: Page): Promise<void> {
+    const panel = page.locator('[data-test="view-options"]');
+
+    if (
+        !(await panel.evaluate((element: HTMLDetailsElement) => element.open))
+    ) {
+        await panel.locator('summary').click();
+    }
+}
 
 const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string,
@@ -257,6 +269,7 @@ test('areas and equipment are added with a name in another language in one dialo
     // The list shows its definition in words, the group framed, and its result.
     await expect(page).toHaveURL(/\/lists\/\d+$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(listName);
+    await page.locator('[data-test="list-definition"] summary').click();
     await expect(
         page.locator(
             '[data-test="priority-group"] [data-test="definition-row"]',
@@ -265,6 +278,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page.locator('[data-test="search-count"]')).toBeVisible();
 
     // The result view: past bookings on request, the columns and the order of the list.
+    await openView(page);
     await page.locator('[data-test="filter-past"]').click();
     await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/past=1/);
@@ -283,6 +297,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(headings.first()).toHaveAttribute('aria-sort', 'ascending');
 
     // Ordered by start, months can be named; the address keeps the choice.
+    await openView(page);
     await page.locator('[data-test="separate-months"]').click();
     await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/sep=month/);
@@ -304,6 +319,7 @@ test('areas and equipment are added with a name in another language in one dialo
     ).toBeVisible();
     await page.locator('[data-test="close-statistic"]').click();
     await expect(page).not.toHaveURL(/stat=/);
+    await openView(page);
     await page.locator('[data-test="separate-months"]').click();
     await page.locator('[data-test="apply-filter"]').click();
     await expect(page).not.toHaveURL(/sep=/);
@@ -375,6 +391,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page.locator('[data-test="shown-list"]')).toContainText(
         messages['lists.builtin.everything_current'],
     );
+    await openView(page);
     await page
         .locator('[data-test="colour-rule"]')
         .selectOption('series_member');

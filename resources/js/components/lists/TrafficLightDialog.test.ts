@@ -23,7 +23,9 @@ const one = (test: string) => all(test)[0];
 const drafted = () =>
     all<HTMLInputElement>('light-from').map((field, position) => [
         field.value,
-        all<HTMLSelectElement>('light-colour')[position].value,
+        all('light-colour')[position].querySelector<HTMLInputElement>(
+            'input:checked',
+        )?.dataset.colour,
         all<HTMLInputElement>('light-label')[position].value,
     ]);
 
@@ -77,9 +79,9 @@ describe('TrafficLightDialog', () => {
         await fireEvent.input(all('light-label')[0], {
             target: { value: 'Calm' },
         });
-        await fireEvent.change(all('light-colour')[1], {
-            target: { value: 'hidden' },
-        });
+        await fireEvent.click(
+            all('light-colour')[1].querySelector('[data-colour="hidden"]')!,
+        );
         await fireEvent.click(one('light-add-condition'));
         // The new condition starts at the lowest boundary that is free and still needs its label.
         expect(drafted()).toEqual([
@@ -157,5 +159,21 @@ describe('TrafficLightDialog', () => {
             )!,
         );
         expect(changes).toHaveBeenCalledWith(false);
+    });
+
+    it('@FR-LST-038 previews the light of the draft for a number of bookings, following the draft as it is edited', async () => {
+        open();
+
+        const preview = () => one('light-preview').textContent ?? '';
+        // The preview starts at one booking, which the second default condition covers.
+        expect(preview()).toContain('A few');
+        await fireEvent.input(one('light-preview-count'), {
+            target: { value: '7' },
+        });
+        expect(preview()).toContain('Many');
+        await fireEvent.input(all('light-label')[2], {
+            target: { value: 'Plenty' },
+        });
+        expect(preview()).toContain('Plenty');
     });
 });

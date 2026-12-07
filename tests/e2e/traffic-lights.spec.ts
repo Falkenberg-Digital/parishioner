@@ -66,11 +66,12 @@ test('a traffic light is made from the catalogue, stands in the bar of every pag
     await expect(page.locator('[data-test="own-light"]')).toBeVisible();
 
     // The page of the list opens the same dialog; a condition without a colour leaves the bar.
+    await page.locator('[data-test="more-actions"]').click();
     await page.locator('[data-test="edit-light"]').click();
     for (const colour of await dialog
-        .locator('[data-test="light-colour"]')
+        .locator('[data-test="light-colour"] [data-colour="hidden"]')
         .all()) {
-        await colour.selectOption('hidden');
+        await colour.check();
     }
     await dialog.locator('[data-test="light-save"]').click();
     await expect(dialog).toHaveCount(0);
@@ -80,6 +81,7 @@ test('a traffic light is made from the catalogue, stands in the bar of every pag
     ).toHaveAttribute('data-colour', 'hidden');
 
     // Removed, the light is gone.
+    await page.locator('[data-test="more-actions"]').click();
     await page.locator('[data-test="edit-light"]').click();
     await dialog.locator('[data-test="light-delete"]').click();
     await expect(dialog).toHaveCount(0);
