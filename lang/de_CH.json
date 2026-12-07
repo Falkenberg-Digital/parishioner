@@ -206,6 +206,7 @@
     "areas.no_parent": "Kein übergeordneter Bereich",
     "areas.none": "Es gibt noch keine Publikationsbereiche.",
     "areas.parent": "Unterhalb von",
+    "areas.sub": "{1} 1 Unterbereich|[2,*] :count Unterbereiche",
     "areas.title": "Publikationsbereiche",
     "audit.action.access.refused": "Zugriff verweigert",
     "audit.action.accounts.deactivated": "Konto deaktiviert",

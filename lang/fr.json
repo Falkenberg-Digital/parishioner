@@ -206,6 +206,7 @@
     "areas.no_parent": "Aucune zone supérieure",
     "areas.none": "Il n'y a pas encore de zones de publication.",
     "areas.parent": "Sous",
+    "areas.sub": "{1} 1 sous-zone|[2,*] :count sous-zones",
     "areas.title": "Zones de publication",
     "audit.action.access.refused": "Accès refusé",
     "audit.action.accounts.deactivated": "Compte désactivé",

@@ -206,6 +206,7 @@
     "areas.no_parent": "Publication areas page: choice for an area at the top level.",
     "areas.none": "Publication areas page: shown while the list is empty.",
     "areas.parent": "Publication areas page: label of the choice of the area a new area sits under.",
+    "areas.sub": "Publication areas page: tag on an area that has areas below it; :count is how many.",
     "areas.title": "Title of the administration page of the publication areas.",
     "audit.action.access.refused": "Audit trail: an account tried something its permissions do not allow.",
     "audit.action.accounts.deactivated": "Audited action.",

@@ -206,6 +206,7 @@
     "areas.no_parent": "⟦Nó áréá ábóvé~~~~~~⟧",
     "areas.none": "⟦Théré áré ñó públíçátíóñ áréás ýét.~~~~~~~~~~~~~~⟧",
     "areas.parent": "⟦Bélów~~⟧",
+    "areas.sub": "⟦{1} 1 súb-áréá~~~~~~~~⟧|⟦[2,*] :count súb-áréás~~~~~~~~⟧",
     "areas.title": "⟦Públíçátíóñ áréás~~~~~~~⟧",
     "audit.action.access.refused": "⟦Áççéss réfúséd~~~~~~⟧",
     "audit.action.accounts.deactivated": "⟦Áççóúñt déáçtívátéd~~~~~~~~⟧",

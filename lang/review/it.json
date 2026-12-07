@@ -1241,6 +1241,12 @@
         "date": "2026-12-06",
         "source": "a53dffffb7e57bb6"
     },
+    "areas.sub": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e0d91c940ef7dbfe"
+    },
     "areas.title": {
         "state": "machine",
         "by": "Claude (AI draft)",

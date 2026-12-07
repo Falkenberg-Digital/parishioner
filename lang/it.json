@@ -206,6 +206,7 @@
     "areas.no_parent": "Nessuna area superiore",
     "areas.none": "Non ci sono ancora aree di pubblicazione.",
     "areas.parent": "Sotto",
+    "areas.sub": "{1} 1 sottoarea|[2,*] :count sottoaree",
     "areas.title": "Aree di pubblicazione",
     "audit.action.access.refused": "Accesso negato",
     "audit.action.accounts.deactivated": "Account disattivato",
