@@ -7,6 +7,7 @@ namespace App\Adapters\Http\Lists;
 use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Lists\Contracts\Criterion;
+use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingKind;
@@ -19,16 +20,24 @@ use IntlDateFormatter;
  * each column a text, an instant, a state or the title. Names are the ones the criteria offer; a
  * cell shows what the booking page shows the reader and nothing more.
  *
- * @phpstan-type Cell array{t: string, v: int|string}
+ * @phpstan-type Cell array{t: string, v: int|string, badges?: list<array{label: string, tone: string}>}
  */
 final readonly class ListCells
 {
+    /** The attributes whose values the evaluation reads, because a booking does not carry them. */
+    private const array READ = ['room_conflict', 'equipment_conflict', 'document_type', 'occurrence_position'];
+
+    /** The tone of each state of a conflict; the label always goes with it (guardrail U3). */
+    private const array TONES = ['hard' => 'danger', 'tight_turnaround' => 'warning', 'soft' => 'warning', 'none' => 'neutral'];
+
     public function __construct(
         private SearchChoices $choices,
         private ResourceNames $resources,
         private Accounts $accounts,
         private Bookings $bookings,
         private Regional $regional,
+        private ListEvaluation $evaluation,
+        private ListValues $values,
     ) {}
 
     /**
@@ -55,6 +64,15 @@ final readonly class ListCells
         foreach (array_intersect($attributes, ['created_by', 'last_changed_by']) === [] ? [] : $this->accounts->all() as $known) {
             $persons[$known->id] = $known->personId;
         }
+        $read = [];
+        $labels = [];
+        $ids = array_map(static fn (Booking $booking): int => $booking->id, $bookings);
+        foreach ($columns as $entry) {
+            if (in_array($entry->name, self::READ, true) && ! isset($read[$entry->name])) {
+                $read[$entry->name] = $this->evaluation->values($entry->name, $ids);
+                $labels[$entry->name] = $this->values->ordered($entry);
+            }
+        }
         $weekday = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $this->regional->current()->timeZone, null, 'EEEE');
         $cells = [];
         foreach ($bookings as $booking) {
@@ -63,6 +81,12 @@ final readonly class ListCells
                 : false;
             $organizer = $booking->organizer !== null && (! $booking->contactInternalOnly || $internal) ? [$booking->organizer] : [];
             $named = static fn (string $set, array $ids): array => self::named($names[$set] ?? [], $ids);
+            // The labels of the values the evaluation read for this booking, in the order it names them.
+            $valued = static fn (string $attribute): array => array_values(array_intersect_key($labels[$attribute] ?? [], array_flip($read[$attribute][$booking->id] ?? [])));
+            $states = static fn (string $attribute): array => ['t' => 'badges', 'v' => '', 'badges' => array_map(
+                static fn (int|string $state): array => ['label' => $labels[$attribute][$state] ?? (string) $state, 'tone' => self::TONES[$state] ?? 'neutral'],
+                $read[$attribute][$booking->id] ?? [],
+            )];
             $text = static fn (?string $value): array => ['t' => 'text', 'v' => $value ?? ''];
             $flag = static fn (bool $value): array => ['t' => 'text', 'v' => self::word($value ? 'common.yes' : 'common.no')];
             $event = $booking->kind === BookingKind::Event;
@@ -77,6 +101,9 @@ final readonly class ListCells
                     'title' => ['t' => 'title', 'v' => $booking->title],
                     'status' => $event ? ['t' => 'state', 'v' => ''] : $text(null),
                     'rental_status' => $booking->kind === BookingKind::Rental ? ['t' => 'state', 'v' => ''] : $text(null),
+                    'room_conflict', 'equipment_conflict' => $states($attribute),
+                    'document_type' => $text(implode(', ', $valued('document_type'))),
+                    'occurrence_position' => $text(implode(', ', $valued('occurrence_position'))),
                     'room_approval_state' => $event || $booking->kind === BookingKind::Rental ? ['t' => 'approval', 'v' => $booking->roomApproval->value] : $text(null),
                     'equipment_approval_state' => $event || $booking->kind === BookingKind::Rental ? ['t' => 'approval', 'v' => $booking->equipmentApproval->value] : $text(null),
                     'duration' => $event ? $text(sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60)) : $text(null),

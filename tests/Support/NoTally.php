@@ -9,7 +9,7 @@ use App\Modules\Scheduling\Contracts\BookingQuery;
 /** For a stand-in of the booking search that is asked for counts and pages only. */
 trait NoTally
 {
-    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null): array
+    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null, array $merged = []): array
     {
         return [];
     }

@@ -473,5 +473,13 @@ resources above were finished after the tag.
   says that scope. Starts and ends are counted by day; an organizer who is an internal contact
   only counts as no value, and internal remarks are not counted. While the result is ordered by
   start, a reader separates weeks, months or both; a row names each before its first booking.
-  The open statistic and the separators are in the address. Row actions, the conflict, document
-  and personal columns, and `/bookings` as the main list are the third part.
+  The open statistic and the separators are in the address.
+- Result view, third part (step 5, ADR-0080): the title of a row opens the booking with the
+  address of the result, and the booking page offers **Back to the result**; only a list, the
+  search and the booking list of this application are accepted as that address. A row with rooms
+  or equipment leads to their availability, a row of a series to the series. The states of the
+  room and the equipment conflicts, the document types and the place in a series are columns: a
+  conflict is shown as labelled badges, the gravest first, and a booking counts in the statistic
+  for each state it has open conflicts of. The document type can be ordered by; the other three
+  cannot. Export and calendar subscription are named as not yet available. Personal columns and
+  `/bookings` as the main list are the fourth part.

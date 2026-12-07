@@ -45,6 +45,9 @@ const booking = (
     more: Record<string, unknown> = {},
 ) => ({
     id,
+    title: `Booking ${id}`,
+    resources: false,
+    series: null,
     kind: 'event',
     status: 'planned',
     rentalStatus: null,
@@ -161,9 +164,17 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         expect(rows[0].textContent).toContain('Planned');
         expect(rows[0].textContent).toContain('Approved');
         expect(rows[0].textContent).toContain('Anna Muster, Beat Beispiel');
-        expect(rows[0].querySelector('a')?.getAttribute('href')).toMatch(
-            /\/bookings\/1$/,
+        // The booking is opened with the address of the result as the way back (FR-LST-057).
+        expect(href(container, 'open-booking')).toBe(
+            `/bookings/1?from=${encodeURIComponent('/lists/3?page=2')}`,
         );
+        expect(
+            container.querySelector('[data-test="actions-column"]'),
+        ).toBeNull();
+        expect(
+            container.querySelector('[data-test="export-unavailable"]')
+                ?.textContent,
+        ).toContain('not yet available');
         expect(rows[0].querySelector('[data-test="label-past"]')).toBeNull();
         expect(rows[1].querySelector('[data-slot="status-badge"]')).toBeNull();
         // A booking that ended or was cancelled says so as text (FR-LST-057).
@@ -184,6 +195,104 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         expect(
             container.querySelector('[data-test="omitted-columns"]'),
         ).toBeNull();
+        await expectNoAxeViolations(container);
+    });
+
+    it('leads from a row to the availability of its resources and to its series, and shows states as labelled badges @FR-LST-056 @FR-LST-058 @FR-LST-059 @FR-LST-061 @FR-LST-064', async () => {
+        const { container } = render(ResultTable, {
+            props: {
+                result: result({
+                    columns: [
+                        column('title', 'Title'),
+                        column('room_conflict', 'Room conflicts', false),
+                    ],
+                    bookings: [
+                        booking(
+                            1,
+                            [
+                                { t: 'title', v: 'Adventskonzert' },
+                                {
+                                    t: 'badges',
+                                    v: '',
+                                    badges: [
+                                        {
+                                            label: 'Hard conflict',
+                                            tone: 'danger',
+                                        },
+                                        {
+                                            label: 'Soft conflict',
+                                            tone: 'warning',
+                                        },
+                                    ],
+                                },
+                            ],
+                            {
+                                title: 'Adventskonzert',
+                                resources: true,
+                                series: 7,
+                            },
+                        ),
+                        booking(
+                            2,
+                            [
+                                { t: 'title', v: 'Sitzung' },
+                                {
+                                    t: 'badges',
+                                    v: '',
+                                    badges: [
+                                        {
+                                            label: 'No conflict',
+                                            tone: 'neutral',
+                                        },
+                                    ],
+                                },
+                            ],
+                            { before: ['December 2026'] },
+                        ),
+                    ],
+                }),
+                view,
+                address,
+            },
+        });
+        const rows = container.querySelectorAll('[data-test="found-booking"]');
+        const badges = (row: Element) =>
+            [...row.querySelectorAll('[data-slot="status-badge"]')].map(
+                (badge) => badge.textContent?.trim(),
+            );
+
+        expect(
+            container.querySelector('[data-test="actions-column"]')
+                ?.textContent,
+        ).toBe('More');
+        expect(badges(rows[0])).toEqual(['Hard conflict', 'Soft conflict']);
+        expect(badges(rows[1])).toEqual(['No conflict']);
+        expect(href(container, 'row-availability')).toBe(
+            '/bookings/1/availability',
+        );
+        expect(
+            container
+                .querySelector('[data-test="row-availability"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Availability of the rooms and equipment of Adventskonzert');
+        expect(href(container, 'row-series')).toBe('/series/7');
+        expect(
+            container
+                .querySelector('[data-test="row-series"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Series of Adventskonzert');
+        // A booking without resources and without a series offers neither.
+        expect(
+            rows[1]
+                .querySelector('[data-test="row-actions"]')
+                ?.textContent?.trim(),
+        ).toBe('');
+        // A separator row spans the column of the actions as well.
+        expect(
+            container
+                .querySelector('[data-test="separator"] td')
+                ?.getAttribute('colspan'),
+        ).toBe('3');
         await expectNoAxeViolations(container);
     });
 

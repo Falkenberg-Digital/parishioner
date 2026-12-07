@@ -685,4 +685,74 @@ final class ResultViewTest extends TestCase
         self::assertSame('status', $this->search(['stat' => 'status'])['view']['stat'] ?? null);
         $this->get(route('search.index', ['c' => [self::ANY], 'stat' => 'Status!']))->assertStatus(400);
     }
+
+    #[Requirement('FR-LST-052')]
+    #[Requirement('FR-LST-058')]
+    #[Requirement('FR-LST-059')]
+    #[Requirement('FR-LST-064')]
+    public function test_a_row_leads_on_and_shows_its_conflicts_its_documents_and_its_place_in_a_series(): void
+    {
+        $id = static fn (string $title): int => (int) DB::table('bookings')->where('title', $title)->value('id');
+        [$concert, $vesper, $birthday] = [$id('Adventskonzert'), $id('Vesper'), $id('Geburtstag')];
+        $me = $this->id($this->reader);
+        $saal = DB::table('booking_rooms')->where('booking_id', $concert)->value('room_id');
+        $series = (int) DB::table('booking_series')->insertGetId(['origin_booking_id' => $concert, 'interval_days' => 1, 'last_date' => '2026-12-21', 'created_by' => $me, 'created_at' => '2026-12-01 08:00:00', 'generated_at' => '2026-12-01 08:00:00']);
+        DB::table('bookings')->whereIn('id', [$concert, $vesper])->update(['series_id' => $series]);
+        $conflict = ['booking_id' => $concert, 'other_booking_id' => $birthday, 'resource_kind' => 'room', 'resource_id' => $saal, 'other_resource_id' => $saal, 'starts_at' => '2026-12-20 17:00:00', 'ends_at' => '2026-12-20 19:00:00', 'detected_at' => '2026-12-01 08:00:00', 'detected_by' => $me, 'resolved_at' => null];
+        DB::table('booking_conflicts')->insert([['open_key' => 'a', 'type' => 'soft'] + $conflict, ['open_key' => 'b', 'type' => 'taken'] + $conflict, ['open_key' => 'c', 'type' => 'coupled'] + $conflict]);
+        DB::table('booking_documents')->insert(['booking_id' => $concert, 'audience' => 'internal', 'file_name' => 'programm.pdf', 'stored_name' => 'a', 'type' => 'pdf', 'bytes' => 1, 'checksum' => str_repeat('0', 64), 'checked_by' => 'test', 'checked_at' => '2026-12-01 08:00:00', 'uploaded_by' => $me, 'uploaded_at' => '2026-12-01 08:00:00']);
+
+        $result = $this->found(['cols' => 'title,room_conflict,equipment_conflict,document_type,occurrence_position']);
+        self::assertIsArray($result['bookings']);
+        $rows = array_column($result['bookings'], null, 'title');
+        // A conflict is shown through the status badge with its label, the gravest first (guardrail U3).
+        $hard = ['label' => __('search.conflict.hard'), 'tone' => 'danger'];
+        $soft = ['label' => __('search.conflict.soft'), 'tone' => 'warning'];
+        $none = ['label' => __('search.conflict.none'), 'tone' => 'neutral'];
+        self::assertSame(['t' => 'badges', 'v' => '', 'badges' => [$hard, $soft]], $rows['Adventskonzert']['cells'][1]);
+        self::assertSame(['t' => 'badges', 'v' => '', 'badges' => [$none]], $rows['Adventskonzert']['cells'][2]);
+        self::assertSame([$hard, $soft], $rows['Geburtstag']['cells'][1]['badges']);
+        self::assertSame([$none], $rows['Vesper']['cells'][1]['badges']);
+        self::assertSame(['PDF', '', ''], [$rows['Adventskonzert']['cells'][3]['v'], $rows['Vesper']['cells'][3]['v'], $rows['Umbau']['cells'][3]['v']]);
+        self::assertSame(
+            [__('series.position.first'), __('series.position.member'), __('series.position.none')],
+            [$rows['Adventskonzert']['cells'][4]['v'], $rows['Vesper']['cells'][4]['v'], $rows['Geburtstag']['cells'][4]['v']],
+        );
+        // Of these columns the document type alone has one value to order by.
+        self::assertSame([true, false, false, true, false], array_column($result['columns'], 'sortable'));
+        // The booking with a document stands first, the others follow by their start.
+        self::assertSame(['Adventskonzert', 'Erntedank'], array_slice(self::titlesOf($this->found(['cols' => 'title,document_type', 'sort' => 'document_type'])), 0, 2));
+
+        // A row leads to the availability of its rooms and equipment and to its series, where it has them.
+        self::assertSame(
+            ['Erntedank' => [false, null], 'Adventskonzert' => [true, $series], 'Vesper' => [false, $series], 'Geburtstag' => [true, null], 'Umbau' => [true, null]],
+            array_map(static fn (array $row): array => [$row['resources'], $row['series']], $rows),
+        );
+
+        // A booking counts for each state it has open conflicts of, once; the blocked period occupies six days.
+        $text = static fn (string $label): array => ['t' => 'text', 'v' => $label];
+        self::assertSame([
+            ['cell' => $text(__('search.conflict.none')), 'bookings' => 3, 'days' => 8],
+            ['cell' => $text(__('search.conflict.hard')), 'bookings' => 2, 'days' => 2],
+            ['cell' => $text(__('search.conflict.soft')), 'bookings' => 2, 'days' => 2],
+        ], $this->found(['cols' => 'title,room_conflict', 'stat' => 'room_conflict'])['statistic']['rows'] ?? null);
+        self::assertSame(
+            [['cell' => $text(__('lists.statistic.none')), 'bookings' => 4, 'days' => 9], ['cell' => $text('PDF'), 'bookings' => 1, 'days' => 1]],
+            $this->found(['cols' => 'title,document_type', 'stat' => 'document_type'])['statistic']['rows'] ?? null,
+        );
+        self::assertSame(
+            [['cell' => $text(__('series.position.none')), 'bookings' => 3, 'days' => 8], ['cell' => $text(__('series.position.first')), 'bookings' => 1, 'days' => 1], ['cell' => $text(__('series.position.member')), 'bookings' => 1, 'days' => 1]],
+            $this->found(['cols' => 'title,occurrence_position', 'stat' => 'occurrence_position'])['statistic']['rows'] ?? null,
+        );
+
+        // The gravest of the open conflicts colours a booking (CONFLICT is declared none, soft, hard, tight).
+        self::assertSame(
+            ['Adventskonzert' => ['token' => 3, 'label' => __('search.conflict.hard')], 'Vesper' => ['token' => 1, 'label' => __('search.conflict.none')]],
+            array_intersect_key(self::coloursOf($this->coloured('room_conflict')), ['Adventskonzert' => true, 'Vesper' => true]),
+        );
+
+        // A list is saved with these columns.
+        $list = $this->saved('Konflikte', ['columns' => [['a' => 'title'], ['a' => 'room_conflict'], ['a' => 'occurrence_position']], 'sort' => [['a' => 'start', 'd' => 'asc']]]);
+        self::assertSame(['title', 'room_conflict', 'occurrence_position'], array_column($this->props(route('lists.show', $list))['result']['columns'] ?? [], 'attribute'));
+    }
 }

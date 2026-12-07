@@ -117,6 +117,7 @@
         approvals,
         conflicts,
         links,
+        back,
     }: {
         booking: Detail;
         documents: Document[];
@@ -130,6 +131,8 @@
             maintain: boolean;
             organizerEmail: string | null;
         };
+        /** The address of the result the booking was opened from. */
+        back: string | null;
     } = $props();
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -141,6 +144,13 @@
 
 <div class="max-w-3xl space-y-8 p-4">
     <div class="space-y-3">
+        {#if back !== null}
+            <p class="text-sm">
+                <Link href={back} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="back-to-result">
+                    {t('bookings.back_to_result')}
+                </Link>
+            </p>
+        {/if}
         <Heading
             level={1}
             title={booking.title}

@@ -2189,6 +2189,12 @@
         "date": "2026-12-06",
         "source": "3dc5e2eadb7c414d"
     },
+    "bookings.back_to_result": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "6d95551e7b240194"
+    },
     "bookings.block_target_hint": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -5543,11 +5549,35 @@
         "date": "2026-12-07",
         "source": "a76e13b9839270eb"
     },
+    "lists.result.actions": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d47d7cb0e4f8fd2b"
+    },
+    "lists.result.availability": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "12f67f8539c46701"
+    },
+    "lists.result.availability_of": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e590ddd69379ba5d"
+    },
     "lists.result.cancelled": {
         "state": "machine",
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "8b47045eb7b8ca42"
+    },
+    "lists.result.export_unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "0aa181f28db35e42"
     },
     "lists.result.fallback": {
         "state": "machine",
@@ -5584,6 +5614,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "ccdc7eb040702087"
+    },
+    "lists.result.series": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a8295e08ff7a961c"
+    },
+    "lists.result.series_of": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b4795d8f57210fef"
     },
     "lists.result.sort_by": {
         "state": "machine",

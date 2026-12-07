@@ -137,6 +137,7 @@ final readonly class ListResults
             'parishes' => $this->choices->of(isset($entries['parishes']) ? [$entries['parishes']] : [])['parish'] ?? [],
             'bookings' => array_map(fn (Booking $booking): array => [
                 'id' => $booking->id,
+                'title' => $booking->title,
                 'kind' => $booking->kind->value,
                 'status' => $booking->status?->value,
                 'rentalStatus' => isset($statuses[$booking->rentalStatus ?? 0])
@@ -144,6 +145,9 @@ final readonly class ListResults
                     : null,
                 'past' => $booking->endsAt->getTimestamp() < $now,
                 'cancelled' => $booking->status === EventStatus::Cancelled,
+                // What a row leads to beside the booking: the availability of its resources and its series (FR-LST-058, FR-LST-059).
+                'resources' => $booking->rooms !== [] || $booking->equipment !== [],
+                'series' => $booking->series,
                 'cells' => $cells[$booking->id] ?? [],
                 'colour' => $colour['rows'][$booking->id] ?? null,
                 'before' => $before[$booking->id] ?? [],

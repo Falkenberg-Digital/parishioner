@@ -29,9 +29,10 @@ interface BookingSearch
      *
      * @param  list<BookingFact>  $facts  at least one
      * @param  ?int  $qualifier  for the role holders: the role they hold
+     * @param  array<string, string>  $merged  stored values that count as one value, each with the value it counts as; a booking with several of them counts once for it
      * @return list<BookingTally> highest number of bookings first
      */
-    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null): array;
+    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null, array $merged = []): array;
 
     /**
      * The values of facts for some bookings, as the tally reads them, each value once.

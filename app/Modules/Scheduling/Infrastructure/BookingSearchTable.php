@@ -138,7 +138,7 @@ final readonly class BookingSearchTable implements BookingSearch
         return $ids;
     }
 
-    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null): array
+    public function tally(BookingQuery $query, array $facts, ?int $qualifier = null, array $merged = []): array
     {
         if ($query->kinds === [] || $facts === []) {
             return [];
@@ -149,6 +149,15 @@ final readonly class BookingSearchTable implements BookingSearch
         [$end, $ended] = $this->local('DATE_SUB(b.ends_at, INTERVAL 1 SECOND)');
         $inline = count($facts) === 1 ? $this->inline($facts[0]) : null;
         [$value, $valued] = $inline ?? ['t.v', []];
+        if ($merged !== []) {
+            // Stored values that count as one are named by it before the bookings are counted.
+            $value = "CASE {$value}".str_repeat(' WHEN ? THEN ?', count($merged))." ELSE {$value} END";
+            $pairs = [];
+            foreach ($merged as $stored => $counted) {
+                $pairs = [...$pairs, $stored, $counted];
+            }
+            $valued = [...$valued, ...$pairs, ...$valued];
+        }
         $join = '';
         $joined = [];
         if ($inline === null) {
