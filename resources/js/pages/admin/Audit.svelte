@@ -11,6 +11,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
+    import { ChevronRight } from '@/components/ui/icon';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { auditChanges, dayOf, daySpan } from '@/lib/audit';
@@ -54,6 +55,7 @@
         actions: string[];
     } = $props();
 
+    let opened = $state<Record<number, boolean>>({});
     let account = $state('');
     let action = $state('');
     let from = $state('');
@@ -155,68 +157,82 @@
         <Button type="submit">{t('admin.audit.filter')}</Button>
     </form>
 
-    <p class="text-sm text-muted-foreground" aria-live="polite">
-        {tc('admin.audit.count', total)}
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-muted-foreground" aria-live="polite">
+            {tc('admin.audit.count', total)}
+        </p>
+        {#if records.length > 0}
+            <div class="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onclick={() => (opened = Object.fromEntries(records.map((record) => [record.id, true])))} data-test="audit-expand-all">{t('admin.audit.expand_all')}</Button>
+                <Button type="button" variant="outline" size="sm" onclick={() => (opened = {})} data-test="audit-collapse-all">{t('admin.audit.collapse_all')}</Button>
+            </div>
+        {/if}
+    </div>
 
     {#if records.length > 0}
         <div class="overflow-x-auto rounded-lg border border-border">
             <table class="w-full text-left text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
                     <tr>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.time')}
-                        </th>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.actor')}
-                        </th>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.action')}
-                        </th>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.subject')}
-                        </th>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.changes')}
-                        </th>
-                        <th scope="col" class="px-4 py-2 font-medium">
-                            {t('admin.audit.source')}
-                        </th>
+                        <th scope="col" class="px-4 py-2 font-medium">{t('admin.audit.time')}</th>
+                        <th scope="col" class="px-4 py-2 font-medium">{t('admin.audit.actor')}</th>
+                        <th scope="col" class="px-4 py-2 font-medium">{t('admin.audit.action')}</th>
+                        <th scope="col" class="px-4 py-2 font-medium">{t('admin.audit.subject')}</th>
+                        <th scope="col" class="px-4 py-2 font-medium">{t('admin.audit.changes')}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-border">
-                    {#each records as record (record.id)}
-                        <tr data-test="audit-record" class="align-top">
+                {#each records as record (record.id)}
+                    {@const changes = auditChanges(record.before, record.after)}
+                    {@const isOpen = opened[record.id] === true}
+                    <tbody class="border-t border-border" data-test="audit-record">
+                        <tr class="hover:bg-muted/30">
                             <td class="px-4 py-2 whitespace-nowrap">
-                                {formatDateTime(record.occurredAt, formatting())}
+                                <button
+                                    type="button"
+                                    class="inline-flex min-h-6 items-center gap-1.5"
+                                    aria-expanded={isOpen}
+                                    aria-controls={`audit-detail-${record.id}`}
+                                    onclick={() => (opened[record.id] = !isOpen)}
+                                    data-test="audit-toggle"
+                                >
+                                    <ChevronRight class={isOpen ? 'size-4 rotate-90 text-muted-foreground transition-transform' : 'size-4 text-muted-foreground transition-transform'} aria-hidden="true" />
+                                    {formatDateTime(record.occurredAt, formatting())}
+                                </button>
                             </td>
-                            <td class="px-4 py-2">
-                                {record.actor ?? t('admin.audit.nobody')}
-                            </td>
-                            <td class="px-4 py-2">{actionLabel(record.action)}</td>
-                            <td class="px-4 py-2">{record.subject ?? ''}</td>
-                            <td class="px-4 py-2">
-                                <ul class="space-y-1 font-mono text-xs break-all">
-                                    {#each auditChanges(record.before, record.after) as change (change.key)}
-                                        <li>
-                                            {t('admin.audit.change', {
-                                                key: change.key,
-                                                before: change.before ?? '–',
-                                                after: change.after ?? '–',
-                                            })}
-                                        </li>
-                                    {/each}
-                                </ul>
-                            </td>
-                            <td class="px-4 py-2 text-muted-foreground">
-                                {t(`admin.audit.channel.${record.channel}`)}
-                                {#if record.address !== null}
-                                    <span class="block">{record.address}</span>
+                            <td class="px-4 py-2 whitespace-nowrap">{record.actor ?? t('admin.audit.nobody')}</td>
+                            <td class="px-4 py-2 whitespace-nowrap">{actionLabel(record.action)}</td>
+                            <td class="px-4 py-2 whitespace-nowrap">{record.subject ?? ''}</td>
+                            <td class="px-4 py-2 whitespace-nowrap">
+                                {#if changes.length === 0}
+                                    <span class="text-muted-foreground">–</span>
+                                {:else}
+                                    <span class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{tc('admin.audit.change_count', changes.length)}</span>
                                 {/if}
                             </td>
                         </tr>
-                    {/each}
-                </tbody>
+                        <tr id={`audit-detail-${record.id}`} hidden={!isOpen} class="bg-muted/30">
+                            <td colspan="5" class="px-4 pt-0 pb-3 pl-11">
+                                {#if changes.length > 0}
+                                    <ul class="space-y-0.5 font-mono text-xs break-all">
+                                        {#each changes as change (change.key)}
+                                            <li>
+                                                {t('admin.audit.change', {
+                                                    key: change.key,
+                                                    before: change.before ?? '–',
+                                                    after: change.after ?? '–',
+                                                })}
+                                            </li>
+                                        {/each}
+                                    </ul>
+                                {/if}
+                                <p class="mt-2 text-xs text-muted-foreground">
+                                    {t('admin.audit.source')}: {t(`admin.audit.channel.${record.channel}`)}{#if record.address !== null}
+                                        · {record.address}{/if}
+                                </p>
+                            </td>
+                        </tr>
+                    </tbody>
+                {/each}
             </table>
         </div>
     {:else}

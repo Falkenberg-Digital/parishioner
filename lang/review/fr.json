@@ -347,6 +347,12 @@
         "date": "2026-12-06",
         "source": "6b4bb6103a6bc478"
     },
+    "admin.audit.change_count": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9a2124df16cd4e54"
+    },
     "admin.audit.changes": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -370,6 +376,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "2975104784a401e3"
+    },
+    "admin.audit.collapse_all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "25f7b3721119f1ec"
     },
     "admin.audit.count": {
         "state": "machine",
@@ -406,6 +418,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "da2e5dc515b188dc"
+    },
+    "admin.audit.expand_all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a3e586be3eff5fb9"
     },
     "admin.audit.filter": {
         "state": "machine",

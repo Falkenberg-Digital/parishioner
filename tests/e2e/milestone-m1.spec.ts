@@ -72,6 +72,7 @@ test('two tenants, one boundary @M1 @NFR-TEN-001', async ({
         .locator('[data-test="audit-record"]')
         .filter({ hasText: de['audit.action.accounts.permissions-changed'] })
         .first();
+    await record.locator('[data-test="audit-toggle"]').click();
     await expect(record).toContainText('e2e-admin');
     await expect(record).toContainText('e2e-m1');
     await expect(record).toContainText('news.manage');
