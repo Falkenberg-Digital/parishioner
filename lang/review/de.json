@@ -8027,6 +8027,120 @@
         "date": "2026-12-06",
         "source": "1a61bf7afc453720"
     },
+    "resources.coupling.add_room": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f801abb224334ee6"
+    },
+    "resources.coupling.all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "5ef5ef0364b6939c"
+    },
+    "resources.coupling.all_coupled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8cf817703597584c"
+    },
+    "resources.coupling.all_parishes": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "aa4ec63bed9570b9"
+    },
+    "resources.coupling.both_ways": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "952f13e85e453b6a"
+    },
+    "resources.coupling.choose_room": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b98960fecafea2ac"
+    },
+    "resources.coupling.collapse_all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "25f7b3721119f1ec"
+    },
+    "resources.coupling.count": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b5f218e92956a428"
+    },
+    "resources.coupling.expand_all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a3e586be3eff5fb9"
+    },
+    "resources.coupling.mutual": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "843f1d33ff4b787f"
+    },
+    "resources.coupling.none_found": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c5da6fceafd74c09"
+    },
+    "resources.coupling.parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "45ab6979040cfe7f"
+    },
+    "resources.coupling.pick_one": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "bd7051d5b97ba983"
+    },
+    "resources.coupling.remove": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "53188a3a1400145c"
+    },
+    "resources.coupling.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "71f43c1ea9f89a96"
+    },
+    "resources.coupling.search": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a5a8c5c3c5272ab2"
+    },
+    "resources.coupling.then_unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "48a822e11c17bd9c"
+    },
+    "resources.coupling.undo": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a8283ade31856f71"
+    },
+    "resources.coupling.when_in_use": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9c23bc95beaff451"
+    },
     "resources.coupling_added": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -8054,8 +8168,8 @@
     "resources.couplings_description": {
         "state": "machine",
         "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "d0d95532f256c977"
+        "date": "2026-12-07",
+        "source": "89bfeb4f428b2dad"
     },
     "resources.deactivate": {
         "state": "machine",

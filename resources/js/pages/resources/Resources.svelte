@@ -26,6 +26,8 @@
         DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
+    import CouplingForm from '@/components/resources/CouplingForm.svelte';
+    import CouplingTree from '@/components/resources/CouplingTree.svelte';
     import { ColourPalette } from '@/components/ui/colour-palette';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
@@ -217,13 +219,6 @@
             { active: entry.active ? '0' : '1' },
             { preserveScroll: true, onSuccess: () => (editing = null) },
         );
-    }
-
-    function removeCoupling(coupling: Coupling): void {
-        router.delete(ResourcesController.destroyCoupling.form(coupling.id).action, {
-            preserveScroll: true,
-            onSuccess: () => (editing = null),
-        });
     }
 
     function groupName(group: Group): string {
@@ -490,26 +485,7 @@
                 {/snippet}
             </ReorderList>
         {:else if couplings.length > 0}
-            <ul class="divide-y divide-border rounded-lg border border-border">
-                {#each couplings as coupling (coupling.id)}
-                    <li class="flex flex-wrap items-center justify-between gap-3 p-3" data-test="coupling">
-                        <div class="text-sm">
-                            <p>
-                                {t('resources.coupling_rule', {
-                                    blocking: roomLabel(coupling.blocking),
-                                    blocked: roomLabel(coupling.blocked),
-                                })}
-                            </p>
-                            {#if coupling.reason !== null}
-                                <p class="text-muted-foreground">
-                                    {t('resources.reason')}: {coupling.reason}
-                                </p>
-                            {/if}
-                        </div>
-                        {@render editButton(roomLabel(coupling.blocking), () => (editing = { kind: 'couplings', entry: coupling }))}
-                    </li>
-                {/each}
-            </ul>
+            <CouplingTree {rooms} {buildings} {parishes} {couplings} />
         {/if}
     </section>
     <InputError message={(page.props.errors as Record<string, string> | undefined)?.active} />
@@ -726,75 +702,7 @@
                     {/snippet}
                 </Form>
             {:else}
-                {@const coupling = current.entry}
-                <Form
-                    {...coupling
-                        ? ResourcesController.updateCoupling.form(coupling.id)
-                        : ResourcesController.storeCoupling.form()}
-                    class="grid gap-4"
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => (editing = null)}
-                >
-                    {#snippet children({ errors, processing })}
-                        {#if coupling === null}
-                            <div class="grid gap-1">
-                                <Label for="entry-blocking">{t('resources.blocking_room')}</Label>
-                                <select id="entry-blocking" name="blocking" required class={select}>
-                                    {#each roomsFor(null) as room (room.id)}
-                                        <option value={String(room.id)}>{roomLabel(room.id)}</option>
-                                    {/each}
-                                </select>
-                                <InputError message={errors.blocking ?? errors.room} />
-                            </div>
-                            <div class="grid gap-1">
-                                <Label for="entry-blocked">{t('resources.blocked_room')}</Label>
-                                <select id="entry-blocked" name="blocked" required class={select}>
-                                    {#each roomsFor(null) as room (room.id)}
-                                        <option value={String(room.id)}>{roomLabel(room.id)}</option>
-                                    {/each}
-                                </select>
-                                <InputError message={errors.blocked} />
-                            </div>
-                        {:else}
-                            <p class="text-sm">
-                                {t('resources.coupling_rule', {
-                                    blocking: roomLabel(coupling.blocking),
-                                    blocked: roomLabel(coupling.blocked),
-                                })}
-                            </p>
-                        {/if}
-                        <div class="grid gap-1">
-                            <Label for="entry-reason">{t('resources.reason')}</Label>
-                            <Input
-                                id="entry-reason"
-                                name="reason"
-                                defaultValue={coupling?.reason ?? ''}
-                                maxlength={limits.reason}
-                                autocomplete="off"
-                            />
-                            <InputError message={errors.reason} />
-                        </div>
-                        <DialogFooter>
-                            {#if coupling}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    class="text-destructive-foreground sm:mr-auto"
-                                    onclick={() => removeCoupling(coupling)}
-                                    data-test="remove-coupling"
-                                >
-                                    {t('resources.remove_coupling')}
-                                </Button>
-                            {/if}
-                            <Button type="button" variant="outline" onclick={() => (editing = null)}>
-                                {t('common.cancel')}
-                            </Button>
-                            <Button type="submit" disabled={processing} data-test="save-entry">
-                                {t('common.save')}
-                            </Button>
-                        </DialogFooter>
-                    {/snippet}
-                </Form>
+                <CouplingForm {rooms} {buildings} reasonLimit={limits.reason} ondone={() => (editing = null)} />
             {/if}
         {/if}
     </DialogContent>

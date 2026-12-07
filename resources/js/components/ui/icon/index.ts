@@ -2,6 +2,7 @@
 export { default as ArrowDown } from '@lucide/svelte/icons/arrow-down';
 export { default as ArrowUp } from '@lucide/svelte/icons/arrow-up';
 export { default as Check } from '@lucide/svelte/icons/check';
+export { default as ChevronRight } from '@lucide/svelte/icons/chevron-right';
 export { default as Church } from '@lucide/svelte/icons/church';
 export { default as ChevronsUpDown } from '@lucide/svelte/icons/chevrons-up-down';
 export { default as CircleAlert } from '@lucide/svelte/icons/circle-alert';
