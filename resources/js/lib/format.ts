@@ -48,6 +48,42 @@ export function formatDate(seconds: number, format: Formatting): string {
     return orders[format.dateOrder].map(value).join(separator);
 }
 
+/**
+ * A period of local days `YYYY-MM-DD`, written once: the month and the year that both ends share
+ * are written at the end only, as in 07.–13.12.2026.
+ */
+export function formatDayRange(
+    first: string,
+    last: string,
+    format: Formatting,
+): string {
+    const noon = (day: string) => new Date(`${day}T12:00:00Z`);
+    if (format.dateOrder === 'locale') {
+        return new Intl.DateTimeFormat(format.locale, {
+            dateStyle: 'medium',
+            timeZone: 'UTC',
+        }).formatRange(noon(first), noon(last));
+    }
+    const utc = { ...format, timeZone: 'UTC' };
+    const whole = (day: string) => formatDate(noon(day).getTime() / 1000, utc);
+    if (first === last) {
+        return whole(first);
+    }
+    if (format.dateOrder !== 'dmy') {
+        return `${whole(first)} – ${whole(last)}`;
+    }
+    const separator = whole(first).slice(2, 3);
+    const day = first.slice(8, 10);
+    if (first.slice(0, 7) === last.slice(0, 7)) {
+        return `${day}${separator}–${whole(last)}`;
+    }
+    if (first.slice(0, 4) === last.slice(0, 4)) {
+        return `${day}${separator}${first.slice(5, 7)}${separator}–${whole(last)}`;
+    }
+
+    return `${whole(first)}–${whole(last)}`;
+}
+
 /** The time of day of an instant in Unix seconds, in the tenant's zone. */
 export function formatTime(seconds: number, format: Formatting): string {
     return new Intl.DateTimeFormat(format.locale, {

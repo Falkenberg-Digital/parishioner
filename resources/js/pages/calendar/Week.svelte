@@ -12,18 +12,15 @@
     // as it was asked, the legend, the grid and the absence layer. The address holds the whole state.
     import { router } from '@inertiajs/svelte';
     import AbsenceLayer from '@/components/calendar/AbsenceLayer.svelte';
-    import CalendarControls from '@/components/calendar/CalendarControls.svelte';
+    import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import WeekGrid from '@/components/calendar/WeekGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import Heading from '@/components/Heading.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
     import { calendarAddress, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
-    import { formatDate, formatting } from '@/lib/format';
+    import { formatDate, formatDayRange, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import type { Colour } from '@/lib/results';
 
@@ -82,12 +79,6 @@
     } = $props();
 
     const format = formatting();
-    let target = $state('');
-
-    $effect.pre(() => {
-        target = date;
-    });
-
     function at(query: CalendarQuery): string {
         return calendarAddress(view, query);
     }
@@ -100,13 +91,6 @@
         return at(withChanges(query, { date: day }));
     }
 
-    function go(event: SubmitEvent) {
-        event.preventDefault();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(target)) {
-            router.visit(moveTo(target));
-        }
-    }
-
     function toggle(key: 'split' | 'own' | 'approvals' | 'dedupe') {
         router.visit(at(withChanges(query, { [key]: toggles[key] ? '0' : '1' })), { preserveScroll: true });
     }
@@ -114,13 +98,9 @@
     const heading = $derived(
         String(week.year) === date.slice(0, 4) ? t('calendar.week.title', { week: week.week }) : t('calendar.week.title_year', { week: week.week, year: week.year }),
     );
-    const navigation: [keyof Steps, string][] = [
+    const jumps: [keyof Steps, string][] = [
         ['previousYear', 'calendar.step.previous_year'],
         ['previousMonth', 'calendar.step.previous_month'],
-        ['previous', 'calendar.step.previous'],
-    ];
-    const forward: [keyof Steps, string][] = [
-        ['next', 'calendar.step.next'],
         ['nextMonth', 'calendar.step.next_month'],
         ['nextYear', 'calendar.step.next_year'],
     ];
@@ -129,10 +109,33 @@
 
 <AppHead title={t('calendar.title')} />
 
-<div class="space-y-4 p-4">
-    <Heading level={1} title={heading} description={t('calendar.week.period', { first: dateOf(days[0]), last: dateOf(days[6]) })} />
+<div class="flex flex-col gap-3 p-4">
+    <CalendarBar
+        title={heading}
+        navigation={t('calendar.navigation')}
+        period={formatDayRange(days[0], days[6], format)}
+        previous={{ href: moveTo(steps.previous), label: t('calendar.step.previous') }}
+        present={{ href: moveTo(null), label: t('calendar.today') }}
+        next={{ href: moveTo(steps.next), label: t('calendar.step.next') }}
+        jumps={jumps.map(([key, label]) => ({ key, label: t(label), href: moveTo(steps[key]) }))}
+        {date}
+        address={(day) => moveTo(day)}
+    >
+        {#snippet aside()}
+            {#if result !== null && result.colour !== null && result.colour.legend.length > 0}
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1" data-test="calendar-legend">
+                    <span id="calendar-legend-title" class="sr-only">{t('lists.colour.legend', { attribute: result.colour.label })}</span>
+                    <ul class="flex flex-wrap gap-x-3 gap-y-1" aria-labelledby="calendar-legend-title">
+                        {#each result.colour.legend as entry (entry.token + entry.label)}
+                            <li><ValueMarker label={entry.label} token={entry.token} /></li>
+                        {/each}
+                    </ul>
+                </div>
+            {/if}
+        {/snippet}
+    </CalendarBar>
 
-    <CalendarControls
+    <CalendarToolbar
         {view}
         {views}
         {query}
@@ -146,73 +149,45 @@
         cancelled={toggles.cancelled}
         {dayKinds}
         days={toggles.days}
-    />
-
-    <div class="flex flex-wrap items-end gap-3 print:hidden">
-        <nav aria-label={t('calendar.navigation')} class="flex flex-wrap gap-1" data-test="week-navigation">
-            {#each navigation as [step, key] (step)}
-                <a href={moveTo(steps[step])} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test={`step-${step}`}>{t(key)}</a>
+    >
+        {#snippet options()}
+            {#each weekToggles as key (key)}
+                <label class="flex items-center justify-between gap-3">
+                    {t(`calendar.toggle.${key}`)}
+                    <Switch checked={toggles[key]} onclick={() => toggle(key)} data-test={`toggle-${key}`} />
+                </label>
             {/each}
-            <a href={moveTo(null)} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test="step-today">{t('calendar.step.today')}</a>
-            {#each forward as [step, key] (step)}
-                <a href={moveTo(steps[step])} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test={`step-${step}`}>{t(key)}</a>
-            {/each}
-        </nav>
-        <form class="flex items-end gap-2" onsubmit={go} data-test="calendar-go">
-            <div class="grid gap-1">
-                <Label for="calendar-date">{t('calendar.date')}</Label>
-                <Input id="calendar-date" type="date" min="2000-01-01" max="2099-12-31" bind:value={target} class="w-40" data-test="calendar-date" />
-            </div>
-            <Button type="submit" variant="outline">{t('calendar.go')}</Button>
-        </form>
-        {#each weekToggles as key (key)}
-            <label class="flex h-9 items-center gap-2 text-sm">
-                {t(`calendar.toggle.${key}`)}
-                <Switch checked={toggles[key]} onclick={() => toggle(key)} data-test={`toggle-${key}`} />
-            </label>
-        {/each}
-        {#if absences.offered.length > 0}
-            <label class="flex h-9 items-center gap-2 text-sm">
-                {t('calendar.toggle.dedupe')}
-                <Switch checked={toggles.dedupe} onclick={() => toggle('dedupe')} data-test="toggle-dedupe" />
-            </label>
-        {/if}
-        <Button type="button" variant="outline" onclick={() => window.print()} data-test="calendar-print">{t('calendar.print')}</Button>
-    </div>
-
-    <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
-        {#if moved}
-            <p data-test="calendar-moved">{t('calendar.moved', { date: dateOf(date) })}</p>
-        {/if}
-        {#if !list.available}
-            <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
-        {:else}
-            <p data-test="calendar-list-shown">{t(`calendar.list.reason.${list.reason}`, { name: list.name ?? '' })}</p>
-            {#if !list.shown}
-                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
+            {#if absences.offered.length > 0}
+                <label class="flex items-center justify-between gap-3">
+                    {t('calendar.toggle.dedupe')}
+                    <Switch checked={toggles.dedupe} onclick={() => toggle('dedupe')} data-test="toggle-dedupe" />
+                </label>
             {/if}
-        {/if}
-        {#if result !== null && result.complete !== null}
-            <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateOf(result.complete) })}</p>
-        {/if}
-        {#if result !== null && result.uncoloured}
-            <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
-        {/if}
-        <p class="text-muted-foreground print:hidden">{t('calendar.export.later')}</p>
-    </div>
+        {/snippet}
+    </CalendarToolbar>
 
-    {#if result !== null && result.colour !== null && result.colour.legend.length > 0}
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-test="calendar-legend">
-            <span id="calendar-legend-title" class="text-muted-foreground">{t('lists.colour.legend', { attribute: result.colour.label })}</span>
-            <ul class="flex flex-wrap gap-x-4 gap-y-1" aria-labelledby="calendar-legend-title">
-                {#each result.colour.legend as entry (entry.token + entry.label)}
-                    <li><ValueMarker label={entry.label} token={entry.token} /></li>
-                {/each}
-            </ul>
+    {#if moved || !list.available || !list.shown || list.reason === 'fallback' || (result !== null && (result.complete !== null || result.uncoloured))}
+        <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
+            {#if moved}
+                <p data-test="calendar-moved">{t('calendar.moved', { date: dateOf(date) })}</p>
+            {/if}
+            {#if !list.available}
+                <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
+            {:else if !list.shown}
+                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
+            {:else if list.reason === 'fallback'}
+                <p data-test="calendar-list-shown">{t('calendar.list.reason.fallback', { name: list.name ?? '' })}</p>
+            {/if}
+            {#if result !== null && result.complete !== null}
+                <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateOf(result.complete) })}</p>
+            {/if}
+            {#if result !== null && result.uncoloured}
+                <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
+            {/if}
         </div>
     {/if}
 
-    <section aria-labelledby="calendar-week" class="space-y-2">
+    <section aria-labelledby="calendar-week">
         <h2 id="calendar-week" class="sr-only">{t('calendar.week.days')}</h2>
         <WeekGrid
             {days}
