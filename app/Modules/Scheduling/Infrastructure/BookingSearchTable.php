@@ -7,6 +7,7 @@ namespace App\Modules\Scheduling\Infrastructure;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
 use App\Modules\Scheduling\Contracts\FactShape;
@@ -30,6 +31,9 @@ use LogicException;
 final readonly class BookingSearchTable implements BookingSearch
 {
     private const string FORMAT = 'Y-m-d H:i:s';
+
+    /** The position of a booking without a value in an ascending order by a ranking. */
+    private const int LAST = 2147483647;
 
     /**
      * The facts kept in a column of the booking.
@@ -108,7 +112,9 @@ final readonly class BookingSearchTable implements BookingSearch
         [$where, $bindings] = $this->where($query);
         $order = '';
         foreach ($query->order as $level) {
-            $order .= self::column($level->fact).($level->descending ? ' DESC, ' : ', ');
+            [$sql, $values] = self::order($level);
+            $order .= $sql;
+            $bindings = [...$bindings, ...$values];
         }
         $rows = $this->db()->select(
             "SELECT b.id FROM bookings b WHERE {$where} ORDER BY {$order}b.starts_at, b.id LIMIT ? OFFSET ?",
@@ -123,6 +129,38 @@ final readonly class BookingSearchTable implements BookingSearch
         }
 
         return $ids;
+    }
+
+    /**
+     * One level of the order, ending with a comma (ADR-0080 items 3 and 4). A booking without a
+     * value comes last in both directions: ascending by a flag or a large position in front,
+     * descending because nothing and the position 0 are the smallest.
+     *
+     * @return Sql
+     */
+    private static function order(BookingOrder $level): array
+    {
+        $ranking = $level->ranking === null ? null : self::bindable($level->ranking);
+        if ($ranking === []) {
+            return ['', []];
+        }
+        if ($ranking === null) {
+            $column = self::column($level->fact);
+
+            return [$level->descending ? "{$column} DESC, " : "{$column} IS NULL, {$column}, ", []];
+        }
+        $marks = self::marks($ranking);
+        if ($level->fact->shape() !== FactShape::Set) {
+            $position = 'FIELD('.self::column($level->fact).", {$marks})";
+
+            return [$level->descending ? "{$position} DESC, " : "COALESCE(NULLIF({$position}, 0), ".self::LAST.'), ', $ranking];
+        }
+        [$rows, $column] = self::rows($level->fact);
+        $position = "NULLIF(FIELD({$column}, {$marks}), 0)";
+
+        return [$level->descending
+            ? "COALESCE((SELECT MIN({$position}) FROM {$rows}), 0) DESC, "
+            : "COALESCE((SELECT MIN({$position}) FROM {$rows}), ".self::LAST.'), ', $ranking];
     }
 
     /** @return Sql */

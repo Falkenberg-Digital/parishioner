@@ -9,15 +9,20 @@ use App\Modules\Accounts\Contracts\CalendarDay;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\Operator;
+use App\Modules\Lists\Domain\CriteriaValues;
 use App\Modules\Lists\Domain\DateValue;
 use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Lists\Domain\LinkageGroups;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\FactTest;
 use App\Platform\Localisation\RegionalPreferences;
@@ -36,6 +41,11 @@ use Tests\Support\Requirement;
 #[CoversClass(LocalTime::class)]
 #[CoversClass(ListDefinition::class)]
 #[CoversClass(ListCriterion::class)]
+#[CoversClass(ListSort::class)]
+#[UsesClass(ListColumn::class)]
+#[UsesClass(CriteriaValues::class)]
+#[UsesClass(PresentationRules::class)]
+#[UsesClass(BookingOrder::class)]
 #[UsesClass(DateValue::class)]
 #[UsesClass(DefinitionRules::class)]
 #[UsesClass(LinkageGroups::class)]
@@ -235,6 +245,42 @@ final class DefinitionCompilerTest extends TestCase
         $this->expectExceptionMessage($attribute);
 
         $this->compiled($attribute, $operator, $values);
+    }
+
+    #[Requirement('FR-LST-014')]
+    #[Requirement('FR-LST-043')]
+    public function test_a_sort_criterion_becomes_an_order_by_value_by_declaration_or_by_the_ranking_of_names(): void
+    {
+        $compiler = $this->compiler();
+        $rankings = ['rooms' => [3, 1], 'organizer' => [22, 21], 'created_by' => [22, 99, 21], 'last_changed_by' => [21]];
+
+        self::assertEquals(new BookingOrder(BookingFact::Start, true), $compiler->order(new ListSort('start', true), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Title), $compiler->order(new ListSort('title'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Duration), $compiler->order(new ListSort('duration'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::NoticeBoard, true), $compiler->order(new ListSort('notice_board', true), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::CreatedAt), $compiler->order(new ListSort('created_at'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Status, false, ['planned', 'confirmed', 'cancelled']), $compiler->order(new ListSort('status'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Kind, true, ['event', 'rental', 'blocked_period']), $compiler->order(new ListSort('booking_kind', true), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Rooms, true, [3, 1]), $compiler->order(new ListSort('rooms', true), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::Organizer, false, [22, 21]), $compiler->order(new ListSort('organizer'), $rankings));
+        // Without a ranking the level orders nothing.
+        self::assertEquals(new BookingOrder(BookingFact::Parishes, false, []), $compiler->order(new ListSort('parishes'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::CreatedBy, false, []), $compiler->order(new ListSort('created_by'), []));
+        // Person 21 holds account 5 and person 22 account 6; person 99 holds none.
+        self::assertEquals(new BookingOrder(BookingFact::CreatedBy, false, [6, 5]), $compiler->order(new ListSort('created_by'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::LastChangedBy, true, [5]), $compiler->order(new ListSort('last_changed_by', true), $rankings));
+    }
+
+    public function test_bookings_are_not_ordered_by_what_has_no_single_value(): void
+    {
+        foreach (['involved_persons', 'role_assignment', 'weekday_of_start', 'full_text', 'nothing'] as $attribute) {
+            try {
+                $this->compiler()->order(new ListSort($attribute), []);
+                self::fail($attribute);
+            } catch (InvalidArgumentException $refusal) {
+                self::assertSame("Bookings cannot be ordered by {$attribute}.", $refusal->getMessage());
+            }
+        }
     }
 
     #[Requirement('FR-LST-011')]

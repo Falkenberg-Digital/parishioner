@@ -18,6 +18,7 @@ use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
 use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\ListVisibility;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Contracts\SavedList;
@@ -179,7 +180,7 @@ final class SavedListsTest extends TestCase
             $definition = $this->builtIn($which)->definition;
             self::assertNotNull($definition);
 
-            return $evaluation->page($definition, 0, 50, $reader->person);
+            return $evaluation->page($definition, 0, 50, new ListView($reader->person));
         };
 
         self::assertSame([$block, $today, $rental], $found(BuiltInList::EverythingCurrent, $this->anna), 'What ended yesterday is not current; what ended today is.');

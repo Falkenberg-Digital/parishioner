@@ -445,5 +445,21 @@ resources above were finished after the tag.
   rows of the search and all four linkages; the rows of a priority group stand in a numbered frame
   "evaluated first". **Save as list** on the search page opens the editor with the search, and a
   list saved that way or made by duplicating starts private. Opening a list shows its definition
-  in words and its result as the search shows one. Feeds, traffic lights, the weekly agenda and
-  the columns of a list come with later steps. ADR-0079 is proposed to the owner.
+  in words and its result. Feeds, traffic lights and the weekly agenda come with later steps.
+  ADR-0079 is proposed to the owner.
+- Result view, first part (step 5, ADR-0080): a list is saved with its columns (one to twenty, each
+  with an optional heading and width) and one to three sort criteria; a list stored before has the
+  default columns, by start. The result of a list and of a search is one view: the count with the
+  range of rows shown, the columns of the list, and a heading that sorts by its column, ascending
+  and then descending, with a way back to the stored order. Texts, instants and yes/no sort by
+  value, a fixed set in its declared order, and records such as rooms, parishes or persons by
+  their names in the reader's language; a booking without a value comes last. The persons
+  involved, the role assignments and the weekday offer no sorting, and the view says so. Above
+  the result a reader narrows it by text, parish and a period of start days, and includes past
+  bookings: a saved list leaves out what ended before today, a search does not. Page, page size,
+  order and narrowing are in the address, so a link reproduces the result; a page beyond the last
+  shows the last, and a field goes to a page. A booking that ended is labelled "past", a
+  cancelled one "cancelled". A column whose attribute an administrator deactivated is left out
+  and named. A cell shows internal remarks and an internal contact only to who reads them on the
+  booking page. Colours, statistics, separators, the row actions and `/bookings` as the main list
+  are the second part. ADR-0080 is proposed to the owner.

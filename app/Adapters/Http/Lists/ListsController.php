@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Lists\Contracts\DefinitionFault;
 use App\Modules\Lists\Contracts\DefinitionProblem;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
@@ -16,6 +17,8 @@ use App\Modules\Lists\Contracts\ListDetails;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\ListVisibility;
 use App\Modules\Lists\Contracts\SavedList;
 use App\Modules\Lists\Contracts\SavedListProblem;
@@ -33,6 +36,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -54,6 +58,7 @@ final readonly class ListsController
         private ListDefinitions $definitions,
         private ListEvaluation $evaluation,
         private ListResults $results,
+        private ListPresentation $presentation,
         private Accounts $accounts,
         private People $people,
         private Regional $regional,
@@ -107,7 +112,11 @@ final readonly class ListsController
         if ($found === null) {
             return $this->unavailable($request);
         }
-        $state = SearchState::read($request->query());
+        if (array_diff(array_map(strval(...), array_keys($request->query())), array_diff(ViewState::KEYS, ['cols'])) !== []) {
+            throw new BadRequestHttpException;
+        }
+        // A saved list leaves out what has ended until its reader asks for it (ADR-0080 item 6).
+        $state = ViewState::read($request->query(), false);
         $definition = $found->definition;
         // A stored definition that no longer holds is reported and returns nothing (FR-LST-010 criterion 3).
         $problems = $definition === null ? [new DefinitionProblem(null, DefinitionFault::NoKind)] : $this->definitions->problems($definition);
@@ -124,9 +133,8 @@ final readonly class ListsController
                 'main' => $this->marks->mainList($reader) === $found->id,
             ],
             'problems' => $definition === null ? [] : $this->faults($problems, $definition),
-            'paging' => ['page' => $state->page, 'size' => $state->size],
-            'sizes' => SearchState::SIZES,
-            'result' => $definition === null || $problems !== [] ? null : $this->results->page($definition, $reader, $state->page, $state->size),
+            'view' => $state->props(false),
+            'result' => $definition === null || $problems !== [] ? null : $this->results->page($definition, $reader, $state),
             'administers' => $reader->administers,
         ]);
     }
@@ -136,6 +144,13 @@ final readonly class ListsController
         $reader = $this->readers->of($request);
         // "Save as list" hands the search of an address over (FR-SRC-009); the editor alone starts empty.
         $state = SearchState::read($request->query());
+        // A search hands its columns and its order over with its rows.
+        $view = ViewState::read($request->query(), true);
+        $shown = new ListDefinition([], [], ListResults::columns($view->columns), $view->sort === [] ? null : array_map(static fn (array $sort): ListSort => new ListSort($sort['attribute'], $sort['descending']), $view->sort));
+        // A new list starts with the columns the tenant offers.
+        $offered = array_column($this->presentation->offered($this->form->entries()), 'name');
+        $presented = ListPresentation::rows($shown);
+        $presented['columns'] = array_values(array_filter($presented['columns'], static fn (array $column): bool => in_array($column['a'], $offered, true) || $view->columns !== []));
         $proposal = __($state->rows === [] ? 'lists.new.name' : 'lists.new.from_search');
 
         return $this->editor($reader, null, [
@@ -148,6 +163,7 @@ final readonly class ListsController
             'owner' => $reader->account,
             'kinds' => $state->kinds,
             'rows' => $state->rows,
+            ...$presented,
             'translations' => (object) [],
             'original' => '',
         ]);
@@ -169,6 +185,7 @@ final readonly class ListsController
             'visibility' => $found->visibility->value,
             'owner' => $found->owner,
             ...CriteriaForm::rows($found->definition),
+            ...ListPresentation::rows($found->definition),
             'translations' => $this->translations->shown(ListNames::TYPE, [$found->id => $found->name])[$found->id],
             'original' => $found->name ?? '',
         ]);
@@ -178,9 +195,9 @@ final readonly class ListsController
     {
         $reader = $this->readers->of($request);
         $input = $this->input($request);
-        $added = $this->lists->add($reader, new ListDetails($input['name'], $input['description'], $input['group'], $input['visibility'], $this->entered($request, [])));
+        $added = $this->lists->add($reader, new ListDetails($input['name'], $input['description'], $input['group'], $input['visibility'], $this->entered($request, null)));
         if ($added instanceof SavedListRefusal) {
-            $this->refuse($added, $this->entered($request, []));
+            $this->refuse($added, $this->entered($request, null));
 
             return back();
         }
@@ -196,7 +213,7 @@ final readonly class ListsController
         $reader = $this->readers->of($request);
         $found = $this->lists->find($reader, $list) ?? throw new NotFoundHttpException;
         $input = $this->input($request);
-        $definition = $this->entered($request, $found->definition === null ? [] : array_column(CriteriaForm::rows($found->definition)['rows'], 'a'));
+        $definition = $this->entered($request, $found->definition);
         $before = $this->translations->stored(ListNames::TYPE, $list, $found->name);
         // The Name field holds the name as the editor reads it (ADR-0062).
         $name = $this->translations->entered($request, ListNames::TYPE, $list, $found->name, '', $input['name']) ?? ($found->name ?? $input['name']);
@@ -325,7 +342,7 @@ final readonly class ListsController
             return null;
         }
         try {
-            return $this->evaluation->count($list->definition, $reader->person);
+            return $this->evaluation->count($list->definition, new ListView($reader->person, past: false));
         } catch (InvalidArgumentException) {
             return null;
         }
@@ -367,6 +384,7 @@ final readonly class ListsController
 
         return Inertia::render('lists/ListForm', [
             ...$this->form->props($this->form->entries(array_values(array_filter(array_column($rows, 'a'), is_string(...))))),
+            'columns' => $this->presentation->offered($this->form->entries()),
             'list' => $list,
             // A deactivated group takes no new list; the one a list is filed under stays on offer.
             'groups' => array_values(array_filter($this->names->groups(), static fn (array $group): bool => ! $group['other'] && ($group['active'] || $group['id'] === $stored?->group))),
@@ -376,7 +394,7 @@ final readonly class ListsController
                 $reader->administers ? ListVisibility::AdministratorsOnly->value : null,
             ])),
             'accounts' => $accounts,
-            'limits' => ['name' => SavedLists::NAME_LENGTH, 'description' => SavedLists::DESCRIPTION_LENGTH],
+            'limits' => ['name' => SavedLists::NAME_LENGTH, 'description' => SavedLists::DESCRIPTION_LENGTH, 'columns' => ListColumn::MAX, 'label' => ListColumn::LABEL_LENGTH, 'sorts' => ListSort::MAX],
             'locales' => $this->regional->current()->enabled,
         ]);
     }
@@ -405,17 +423,19 @@ final readonly class ListsController
      * The definition the form sent, with all four linkages; a row that cannot be read is refused
      * on its position.
      *
-     * @param  list<string>  $used  the attributes the stored definition names, which stay known
+     * @param  ?ListDefinition  $stored  the stored definition, whose attributes stay known and whose colour rule is kept
      */
-    private function entered(Request $request, array $used): ListDefinition
+    private function entered(Request $request, ?ListDefinition $stored): ListDefinition
     {
+        $used = $stored === null ? [] : array_column(CriteriaForm::rows($stored)['rows'], 'a');
         [$kinds, $rows] = SearchState::parts($request->input('kinds', []), $request->input('rows'));
         [$definition, $problems] = CriteriaForm::definition($kinds, $rows, $this->form->entries($used), Linkage::cases());
         if ($definition === null) {
             $this->refuse(new SavedListRefusal(SavedListProblem::Definition, $problems), new ListDefinition([], []));
         }
+        [$columns, $sort] = ListPresentation::entered($request);
 
-        return $definition ?? new ListDefinition([], []);
+        return new ListDefinition($definition->kinds ?? [], $definition->criteria ?? [], $columns, $sort, $stored->colour ?? ListDefinition::DEFAULT_COLOUR);
     }
 
     /** Turns a refusal into validation errors on the fields and rows it concerns. */
@@ -436,7 +456,7 @@ final readonly class ListsController
         };
         $messages = [$field => __($refusal->problem->message())];
         foreach ($this->faults($refusal->rows, $definition) as $fault) {
-            $messages[$fault['row'] === null ? 'kinds' : 'rows.'.$fault['row']] = $fault['message'];
+            $messages[$fault['row'] === null ? (ListPresentation::field(DefinitionFault::from($fault['fault'])) ?? 'kinds') : 'rows.'.$fault['row']] = $fault['message'];
         }
 
         throw ValidationException::withMessages($messages);

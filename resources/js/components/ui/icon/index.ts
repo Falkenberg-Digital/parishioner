@@ -1,4 +1,6 @@
 // The icons the application uses (U2): only components/ui imports the icon library.
+export { default as ArrowDown } from '@lucide/svelte/icons/arrow-down';
+export { default as ArrowUp } from '@lucide/svelte/icons/arrow-up';
 export { default as Check } from '@lucide/svelte/icons/check';
 export { default as Church } from '@lucide/svelte/icons/church';
 export { default as ChevronsUpDown } from '@lucide/svelte/icons/chevrons-up-down';

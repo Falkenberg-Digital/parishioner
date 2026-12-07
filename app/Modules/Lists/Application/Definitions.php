@@ -10,13 +10,16 @@ use App\Modules\Lists\Contracts\CriterionType;
 use App\Modules\Lists\Contracts\DefinitionFault;
 use App\Modules\Lists\Contracts\DefinitionProblem;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
+use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\CriteriaDefaults;
 use App\Modules\Lists\Domain\DefinitionDocument;
 use App\Modules\Lists\Domain\DefinitionRules;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Scheduling\Contracts\BookingKind;
 
 /**
@@ -25,6 +28,7 @@ use App\Modules\Scheduling\Contracts\BookingKind;
  *
  * @phpstan-import-type Definition from DefinitionDocument
  * @phpstan-import-type Attribute from DefinitionRules
+ * @phpstan-import-type Presentation from PresentationRules
  */
 final readonly class Definitions implements ListDefinitions
 {
@@ -32,7 +36,7 @@ final readonly class Definitions implements ListDefinitions
 
     public function write(ListDefinition $definition): string
     {
-        return DefinitionDocument::encode(self::plain($definition));
+        return DefinitionDocument::encode(self::plain($definition), self::shown($definition));
     }
 
     public function read(string $document): ?ListDefinition
@@ -59,7 +63,19 @@ final readonly class Definitions implements ListDefinitions
             $criteria[] = new ListCriterion($row['attribute'], $operator, $row['values'], $linkage, $row['role']);
         }
 
-        return new ListDefinition($kinds, $criteria);
+        $shown = $definition['presentation'];
+        if ($shown === null) {
+            return new ListDefinition($kinds, $criteria);
+        }
+
+        return new ListDefinition(
+            $kinds,
+            $criteria,
+            array_map(static fn (array $column): ListColumn => new ListColumn($column['attribute'], $column['label'], $column['width']), $shown['columns']),
+            // A direction the platform does not know reads as ascending; the rules name it when the document is judged.
+            array_map(static fn (array $sort): ListSort => new ListSort($sort['attribute'], $sort['direction'] === 'desc'), $shown['sort']),
+            $shown['colour'],
+        );
     }
 
     public function problems(ListDefinition $definition): array
@@ -73,17 +89,29 @@ final readonly class Definitions implements ListDefinitions
             ];
         }
 
-        return $this->judged($definition, $attributes, DefinitionRules::ANY_KIND);
+        return $this->judged($definition, $attributes, DefinitionRules::ANY_KIND, null);
     }
 
     public function problemsOfSearching(ListDefinition $definition): array
     {
-        return $this->judged($definition, $this->offered(), DefinitionRules::ONE_KIND);
+        return $this->judged($definition, $this->offered(), DefinitionRules::ONE_KIND, null);
     }
 
     public function problemsOfSaving(ListDefinition $definition): array
     {
-        return $this->judged($definition, $this->offered(), DefinitionRules::EVERY_KIND);
+        $offered = $this->offered();
+
+        return $this->judged($definition, $offered, DefinitionRules::EVERY_KIND, array_keys($offered));
+    }
+
+    public function columns(): array
+    {
+        $columns = [];
+        foreach (PresentationRules::columns() as $attribute) {
+            $columns[$attribute] = PresentationRules::order($attribute) !== null;
+        }
+
+        return $columns;
     }
 
     /**
@@ -105,11 +133,15 @@ final readonly class Definitions implements ListDefinitions
 
     /**
      * @param  array<string, Attribute>  $attributes
+     * @param  ?list<string>  $columns  the attributes a column may name; null for a stored definition, whose columns are judged when it is shown (ADR-0080 item 2)
      * @return list<DefinitionProblem>
      */
-    private function judged(ListDefinition $definition, array $attributes, string $applies): array
+    private function judged(ListDefinition $definition, array $attributes, string $applies, ?array $columns): array
     {
         $problems = [];
+        foreach (PresentationRules::problems(self::shown($definition), $columns) as $fault) {
+            $problems[] = new DefinitionProblem(null, DefinitionFault::from($fault));
+        }
         foreach (DefinitionRules::problems(self::plain($definition), $attributes, $applies, $this->time->today()) as [$row, $fault]) {
             $problems[] = new DefinitionProblem($row, DefinitionFault::from($fault));
         }
@@ -126,6 +158,16 @@ final readonly class Definitions implements ListDefinitions
         }
 
         return ['kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, $definition->kinds), 'criteria' => $criteria];
+    }
+
+    /** @return Presentation */
+    private static function shown(ListDefinition $definition): array
+    {
+        return [
+            'columns' => array_map(static fn (ListColumn $column): array => ['attribute' => $column->attribute, 'label' => $column->label, 'width' => $column->width], $definition->columns),
+            'sort' => array_map(static fn (ListSort $sort): array => ['attribute' => $sort->attribute, 'direction' => $sort->descending ? 'desc' : 'asc'], $definition->sort),
+            'colour' => $definition->colour,
+        ];
     }
 
     /**

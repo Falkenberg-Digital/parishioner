@@ -7,8 +7,8 @@
 </script>
 
 <script lang="ts">
-    // A saved list (ADR-0079 item 9): what it is, its definition in words and its result as the
-    // ad-hoc search shows one, with what the reader may do with it.
+    // A saved list (ADR-0079 item 9): what it is, its definition in words and its result in the
+    // result view (ADR-0080), with what the reader may do with it.
     import { router } from '@inertiajs/svelte';
     import type { ComponentProps } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
@@ -20,7 +20,8 @@
     import { StatusBadge } from '@/components/ui/status-badge';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { DEFAULT_SIZE } from '@/lib/search';
+    import { joined, viewQuery } from '@/lib/results';
+    import type { ViewState } from '@/lib/results';
     import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
     import { destroy, duplicate, edit, mark, show, state as setState,
     } from '@/routes/lists';
@@ -30,8 +31,7 @@
         choices,
         list,
         problems,
-        paging,
-        sizes,
+        view,
         result,
         administers,
     }: {
@@ -57,18 +57,15 @@
             main: boolean;
         };
         problems: { row: number | null; fault: string; message: string }[];
-        paging: { page: number; size: number };
-        sizes: number[];
+        view: ViewState;
         result: ComponentProps<typeof ResultTable>['result'];
         administers: boolean;
     } = $props();
 
     let confirming = $state(false);
 
-    function address(page: number, size: number): string {
-        const query = [page > 1 ? `page=${page}` : '', size === DEFAULT_SIZE ? '' : `size=${size}`].filter((part) => part !== '');
-
-        return query.length === 0 ? show(list.id).url : `${show(list.id).url}?${query.join('&')}`;
+    function address(next: ViewState): string {
+        return joined(show(list.id).url, viewQuery(next));
     }
 
     function post(url: string, data: Record<string, boolean> = {}) {
@@ -78,7 +75,7 @@
 
 <AppHead title={list.name} />
 
-<div class="max-w-5xl space-y-6 p-4">
+<div class="max-w-7xl space-y-6 p-4">
     <Heading level={1} title={list.name} description={list.description ?? ''} />
 
     <div class="flex flex-wrap gap-1" data-test="list-badges">
@@ -155,7 +152,7 @@
     {#if result !== null}
         <section class="space-y-4" aria-labelledby="list-result">
             <h2 id="list-result" class="text-base font-medium">{t('search.result.title')}</h2>
-            <ResultTable {result} page={paging.page} size={paging.size} {sizes} {address} />
+            <ResultTable {result} {view} {address} />
         </section>
     {/if}
 </div>

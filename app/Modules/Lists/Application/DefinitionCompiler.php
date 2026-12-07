@@ -9,12 +9,16 @@ use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\Operator;
+use App\Modules\Lists\Domain\CriteriaValues;
 use App\Modules\Lists\Domain\DateValue;
 use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Lists\Domain\LinkageGroups;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
+use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\FactTest;
 use DateTimeImmutable;
@@ -100,6 +104,48 @@ final readonly class DefinitionCompiler
         }
 
         return new BookingQuery($definition->kinds, self::combined(LinkageGroups::tree($linkages), $rows));
+    }
+
+    /**
+     * One level of the order of a query (ADR-0080 items 3 and 4): by the stored value, by the
+     * position in the set the platform declares, or by the ranking of names the caller hands in. A
+     * booking records the account that created or changed it, so a ranking of persons becomes one
+     * of their accounts.
+     *
+     * @param  array<string, list<int>>  $rankings  by attribute
+     *
+     * @throws InvalidArgumentException for an attribute bookings cannot be ordered by
+     */
+    public function order(ListSort $sort, array $rankings): BookingOrder
+    {
+        $attribute = $sort->attribute;
+        $fact = self::MEMBERS[$attribute][0] ?? self::TEXTS[$attribute][0] ?? self::INSTANTS[$attribute] ?? self::FLAGS[$attribute] ?? BookingFact::Duration;
+        $ranking = match (PresentationRules::order($attribute)) {
+            PresentationRules::BY_VALUE => null,
+            PresentationRules::BY_DECLARATION => CriteriaValues::of($attribute) ?? [],
+            PresentationRules::BY_NAME => $fact === BookingFact::CreatedBy || $fact === BookingFact::LastChangedBy ? $this->accountsInOrder($rankings[$attribute] ?? []) : $rankings[$attribute] ?? [],
+            default => throw new InvalidArgumentException("Bookings cannot be ordered by {$attribute}."),
+        };
+
+        return new BookingOrder($fact, $sort->descending, $ranking);
+    }
+
+    /**
+     * @param  list<int>  $persons
+     * @return list<int>
+     */
+    private function accountsInOrder(array $persons): array
+    {
+        $accounts = [];
+        foreach ($this->accounts->all() as $account) {
+            $accounts[$account->personId][] = $account->id;
+        }
+        $ranked = [];
+        foreach ($persons as $person) {
+            $ranked = [...$ranked, ...$accounts[$person] ?? []];
+        }
+
+        return $ranked;
     }
 
     /** @param list<BookingCondition> $rows */

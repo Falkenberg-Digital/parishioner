@@ -14,19 +14,19 @@ use InvalidArgumentException;
 interface ListEvaluation
 {
     /**
-     * @param  ?int  $reader  the person who reads the list, for a definition that names "me"; without one that value matches no booking
+     * @param  ?ListView  $view  who reads the list and what they narrowed it to; without one nobody reads it and nothing is narrowed
      *
-     * @throws InvalidArgumentException for a definition with problems
+     * @throws InvalidArgumentException for a definition with problems, or a view that orders by what cannot be ordered by
      */
-    public function count(ListDefinition $definition, ?int $reader = null): int;
+    public function count(ListDefinition $definition, ?ListView $view = null): int;
 
     /**
-     * The identifiers of one page of the bookings a definition finds, by start and identifier.
+     * The identifiers of one page of the bookings a definition finds, in the order of the view or,
+     * without one, of the definition; every order ends with the start and the identifier.
      *
-     * @param  ?int  $reader  the person who reads the list
      * @return list<int>
      *
-     * @throws InvalidArgumentException for a definition with problems
+     * @throws InvalidArgumentException for a definition with problems, or a view that orders by what cannot be ordered by
      */
-    public function page(ListDefinition $definition, int $offset, int $limit, ?int $reader = null): array;
+    public function page(ListDefinition $definition, int $offset, int $limit, ?ListView $view = null): array;
 }

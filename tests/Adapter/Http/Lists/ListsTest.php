@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
+use Tests\Support\ResultCells;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
@@ -43,6 +44,7 @@ use Tests\TestCase;
 #[CoversClass(HandleInertiaRequests::class)]
 final class ListsTest extends TestCase
 {
+    use ResultCells;
     use TenantDatabases;
 
     private const array ADVENT = ['a' => 'title', 'o' => 'contains', 'l' => 'and', 'v' => ['Advent'], 'r' => null];
@@ -200,7 +202,10 @@ final class ListsTest extends TestCase
             ->where('list.rows', [])
             ->where('visibilities', ['all_users', 'private'])
             ->where('accounts', [])
-            ->where('limits', ['name' => 100, 'description' => 200])
+            ->where('limits', ['name' => 100, 'description' => 200, 'columns' => 20, 'label' => 60, 'sorts' => 3])
+            ->where('list.columns.0', ['a' => 'start', 'label' => '', 'width' => ''])
+            ->where('list.sort', [['a' => 'start', 'd' => 'asc']])
+            ->where('columns.0', ['name' => 'start', 'label' => __('criteria.attribute.start'), 'sortable' => true])
             ->has('criteria')
             ->has('choices.person'));
         $group = $this->app->make(ListGroups::class)->groups()[0];
@@ -220,13 +225,19 @@ final class ListsTest extends TestCase
             ->where('list.favourite', false)
             ->where('list.main', false)
             ->where('problems', [])
-            ->where('paging', ['page' => 1, 'size' => 50])
-            ->where('result.total', 2)
-            ->where('result.bookings.0.title', 'Adventskonzert')
-            ->where('result.bookings.1.title', 'Adventsfenster'));
+            ->where('view.page', 1)
+            ->where('view.size', 50)
+            // A saved list leaves out what has ended until it is asked for (ADR-0080 item 6).
+            ->where('view.past', false)
+            ->where('view.pastDefault', false)
+            ->where('result.total', 2));
+        self::assertSame(['Adventskonzert', 'Adventsfenster'], self::titlesOf($this->props('lists.show', ['list' => $id])['result']));
         // The result comes in pages, as that of a search.
         $second = $this->props('lists.show', ['list' => $id, 'page' => 2, 'size' => 25]);
-        self::assertSame(['page' => 2, 'size' => 25], $second['paging']);
+        self::assertIsArray($second['view']);
+        self::assertSame([2, 25], [$second['view']['page'], $second['view']['size']]);
+        self::assertIsArray($second['result']);
+        self::assertSame(1, $second['result']['page']);
 
         $advent = $this->catalogue()['Advent'];
         self::assertSame(2, $advent['count']);

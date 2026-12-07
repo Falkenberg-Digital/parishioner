@@ -12,8 +12,10 @@ use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\CriterionType;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\CriteriaDefaults;
 use App\Modules\Lists\Domain\CriteriaValues;
@@ -21,6 +23,7 @@ use App\Modules\Lists\Domain\DateValue;
 use App\Modules\Lists\Domain\DefinitionDocument;
 use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Lists\Domain\LinkageGroups;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
@@ -52,6 +55,9 @@ use Tests\Support\Requirement;
 #[CoversClass(LocalTime::class)]
 #[CoversClass(ListDefinition::class)]
 #[CoversClass(ListCriterion::class)]
+#[CoversClass(ListColumn::class)]
+#[CoversClass(ListSort::class)]
+#[CoversClass(PresentationRules::class)]
 #[CoversClass(CriterionType::class)]
 #[CoversClass(BookingCondition::class)]
 #[CoversClass(BookingFact::class)]

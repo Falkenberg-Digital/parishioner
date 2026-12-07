@@ -8,19 +8,21 @@
 
 <script lang="ts">
     // The editor of a saved list (ADR-0079 item 10): its name and where it stands, and its
-    // definition with the rows of the ad-hoc search and all four linkages. A new list and an
-    // existing one are edited by the same page.
+    // definition with the rows of the ad-hoc search and all four linkages, and its columns and
+    // sort order (ADR-0080). A new list and an existing one are edited by the same page.
     import { page, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
     import CriteriaEditor from '@/components/lists/CriteriaEditor.svelte';
+    import PresentationEditor from '@/components/lists/PresentationEditor.svelte';
     import TranslationFields from '@/components/translations/TranslationFields.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { t } from '@/lib/i18n';
     import { listPayload } from '@/lib/lists';
+    import type { OfferedColumn, ShownColumn, SortRow } from '@/lib/lists';
     import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
     import type { Translations } from '@/lib/translations';
     import { show, store, update } from '@/routes/lists';
@@ -30,6 +32,7 @@
         sections,
         common,
         choices,
+        columns,
         list,
         groups,
         visibilities,
@@ -41,6 +44,8 @@
         sections: string[];
         common: string[];
         choices: Record<string, Choice[]>;
+        /** The attributes a column or a sort criterion may name. */
+        columns: OfferedColumn[];
         list: {
             id: number | null;
             name: string;
@@ -50,6 +55,8 @@
             owner: number | null;
             kinds: string[];
             rows: SearchRow[];
+            columns: ShownColumn[];
+            sort: SortRow[];
             translations: Translations;
             original: string;
         };
@@ -57,7 +64,7 @@
         visibilities: string[];
         /** The accounts an administrator may move the list to; empty for everybody else. */
         accounts: { id: number; name: string }[];
-        limits: { name: number; description: number };
+        limits: { name: number; description: number; columns: number; label: number; sorts: number };
         locales: string[];
     } = $props();
 
@@ -66,18 +73,22 @@
 
     let kinds = $state<string[]>([]);
     let rows = $state<SearchRow[]>([]);
+    let shown = $state<ShownColumn[]>([]);
+    let sort = $state<SortRow[]>([]);
     let saving = $state(false);
     // The editor shows the list the server sent, again after every visit.
     $effect.pre(() => {
         kinds = [...list.kinds];
         rows = list.rows.map((row) => ({ ...row, v: [...row.v] }));
+        shown = list.columns.map((column) => ({ ...column }));
+        sort = list.sort.map((level) => ({ ...level }));
     });
 
     const errors = $derived((page.props.errors ?? {}) as Record<string, string | undefined>);
 
     function save(event: SubmitEvent) {
         event.preventDefault();
-        const data = listPayload(new FormData(event.currentTarget as HTMLFormElement), kinds, rows);
+        const data = listPayload(new FormData(event.currentTarget as HTMLFormElement), kinds, rows, shown, sort);
         const options = { preserveScroll: true, onStart: () => (saving = true), onFinish: () => (saving = false) };
 
         if (list.id === null) {
@@ -146,6 +157,8 @@
 
         <InputError message={errors.definition} />
         <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
+
+        <PresentationEditor offered={columns} bind:columns={shown} bind:sort {limits} {errors} />
 
         <div class="flex flex-wrap gap-2">
             <Button type="submit" disabled={saving} data-test="save-list">{t('common.save')}</Button>

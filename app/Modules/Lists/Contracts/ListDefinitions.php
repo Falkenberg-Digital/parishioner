@@ -40,4 +40,12 @@ interface ListDefinitions
      * @return list<DefinitionProblem>
      */
     public function problemsOfSaving(ListDefinition $definition): array;
+
+    /**
+     * The attributes that can be a column of a list, in the order of the catalog, each with whether
+     * bookings can be ordered by it (ADR-0080 items 2 and 3).
+     *
+     * @return array<string, bool>
+     */
+    public function columns(): array;
 }

@@ -1,0 +1,156 @@
+<script lang="ts">
+    // The columns and the sort order of a list (FR-LST-012 to FR-LST-016, ADR-0080 items 1 to 3):
+    // columns in their order, each with an optional heading and width, and one to three sort
+    // criteria. An attribute the tenant no longer offers stays visible until it is replaced.
+    import InputError from '@/components/InputError.svelte';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import { t } from '@/lib/i18n';
+    import { moved, nextUnused } from '@/lib/lists';
+    import type { OfferedColumn, ShownColumn, SortRow } from '@/lib/lists';
+
+    let {
+        offered,
+        columns = $bindable(),
+        sort = $bindable(),
+        limits,
+        errors = {},
+    }: {
+        offered: OfferedColumn[];
+        columns: ShownColumn[];
+        sort: SortRow[];
+        limits: { columns: number; label: number; sorts: number };
+        errors?: Record<string, string | undefined>;
+    } = $props();
+
+    const WIDTHS = ['narrow', 'medium', 'wide'];
+    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
+
+    const sortable = $derived(offered.filter((column) => column.sortable));
+
+    function known(list: OfferedColumn[], name: string): boolean {
+        return list.some((column) => column.name === name);
+    }
+
+    function addColumn() {
+        columns = [...columns, { a: nextUnused(offered, columns.map((column) => column.a)), label: '', width: '' }];
+    }
+
+    function addSort() {
+        sort = [...sort, { a: nextUnused(sortable, sort.map((level) => level.a)), d: 'asc' }];
+    }
+</script>
+
+<fieldset class="space-y-3" data-test="columns-editor">
+    <legend class="text-base font-medium">{t('lists.columns.title')}</legend>
+    <p class="text-sm text-muted-foreground">{t('lists.columns.description', { max: limits.columns })}</p>
+    <InputError message={errors.columns} />
+    <ol class="space-y-2">
+        {#each columns as column, position (position)}
+            <li class="flex flex-wrap items-end gap-2" data-test="column-row">
+                <label class="grid gap-1 text-sm">
+                    <span>{t('lists.columns.attribute', { number: position + 1 })}</span>
+                    <select class={field} bind:value={column.a} data-test="column-attribute">
+                        {#if !known(offered, column.a)}
+                            <option value={column.a}>{t('lists.columns.not_offered', { name: column.a })}</option>
+                        {/if}
+                        {#each offered as entry (entry.name)}
+                            <option value={entry.name}>{entry.label}</option>
+                        {/each}
+                    </select>
+                </label>
+                <label class="grid gap-1 text-sm">
+                    <span>{t('lists.columns.label')}</span>
+                    <Input bind:value={column.label} maxlength={limits.label} autocomplete="off" class="w-48 max-w-full" data-test="column-label" />
+                </label>
+                <label class="grid gap-1 text-sm">
+                    <span>{t('lists.columns.width')}</span>
+                    <select class={field} bind:value={column.width} data-test="column-width">
+                        <option value="">{t('lists.columns.width.auto')}</option>
+                        {#each WIDTHS as width (width)}
+                            <option value={width}>{t(`lists.columns.width.${width}`)}</option>
+                        {/each}
+                    </select>
+                </label>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={position === 0}
+                    aria-label={t('lists.columns.up', { number: position + 1 })}
+                    onclick={() => (columns = moved(columns, position, position - 1))}
+                    data-test="column-up"
+                >
+                    {t('lists.columns.up.short')}
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={position === columns.length - 1}
+                    aria-label={t('lists.columns.down', { number: position + 1 })}
+                    onclick={() => (columns = moved(columns, position, position + 1))}
+                    data-test="column-down"
+                >
+                    {t('lists.columns.down.short')}
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('lists.columns.remove', { number: position + 1 })}
+                    onclick={() => (columns = columns.filter((_, index) => index !== position))}
+                    data-test="column-remove"
+                >
+                    {t('search.row.remove')}
+                </Button>
+            </li>
+        {/each}
+    </ol>
+    <Button type="button" variant="outline" size="sm" disabled={columns.length >= limits.columns || offered.length === 0} onclick={addColumn} data-test="add-column">
+        {t('lists.columns.add')}
+    </Button>
+</fieldset>
+
+<fieldset class="space-y-3" data-test="sort-editor">
+    <legend class="text-base font-medium">{t('lists.sort.title')}</legend>
+    <p class="text-sm text-muted-foreground">{t('lists.sort.description', { max: limits.sorts })}</p>
+    <InputError message={errors.sort} />
+    <ol class="space-y-2">
+        {#each sort as level, position (position)}
+            <li class="flex flex-wrap items-end gap-2" data-test="sort-row">
+                <label class="grid gap-1 text-sm">
+                    <span>{t('lists.sort.attribute', { number: position + 1 })}</span>
+                    <select class={field} bind:value={level.a} data-test="sort-attribute">
+                        {#if !known(sortable, level.a)}
+                            <option value={level.a}>{t('lists.columns.not_offered', { name: level.a })}</option>
+                        {/if}
+                        {#each sortable as entry (entry.name)}
+                            <option value={entry.name}>{entry.label}</option>
+                        {/each}
+                    </select>
+                </label>
+                <label class="grid gap-1 text-sm">
+                    <span>{t('lists.sort.direction')}</span>
+                    <select class={field} bind:value={level.d} data-test="sort-direction">
+                        <option value="asc">{t('lists.sort.asc')}</option>
+                        <option value="desc">{t('lists.sort.desc')}</option>
+                    </select>
+                </label>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('lists.sort.remove', { number: position + 1 })}
+                    onclick={() => (sort = sort.filter((_, index) => index !== position))}
+                    data-test="sort-remove"
+                >
+                    {t('search.row.remove')}
+                </Button>
+            </li>
+        {/each}
+    </ol>
+    <Button type="button" variant="outline" size="sm" disabled={sort.length >= limits.sorts || sortable.length === 0} onclick={addSort} data-test="add-sort">
+        {t('lists.sort.add')}
+    </Button>
+</fieldset>
