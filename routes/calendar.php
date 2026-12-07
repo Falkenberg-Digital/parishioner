@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Adapters\Http\Calendar\CalendarController;
+use App\Adapters\Http\Settings\WeeklyAgendaController;
+use Illuminate\Support\Facades\Route;
+
+// The calendar: one page per view, its whole state in the address (ADR-0085 items 1 and 2), for every signed-in account.
+Route::middleware(['auth'])->group(function (): void {
+    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('calendar/week', [CalendarController::class, 'week'])->name('calendar.week');
+    // What the week view shows when its address names no list (FR-LST-023).
+    Route::get('settings/weekly-agenda', [WeeklyAgendaController::class, 'edit'])->name('weekly-agenda.edit');
+    Route::put('settings/weekly-agenda', [WeeklyAgendaController::class, 'update'])->name('weekly-agenda.update');
+});

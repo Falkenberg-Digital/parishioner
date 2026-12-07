@@ -527,3 +527,22 @@ resources above were finished after the tag.
   number of days, 90 until an administrator sets 1 to 365. An unknown, revoked or expired address,
   and one whose issuer is no longer active, answers 404 without saying why. The page is not
   cached and not indexed, and the address is throttled.
+- Week view (step 7, first part, ADR-0085): **Calendar** in the navigation opens
+  `/calendar/week`: seven day columns over 48 half-hour rows of the tenant's wall time, from the
+  tenant's first day of the week, opened at 07:00 or at the first booking before it. The address
+  holds the whole state: the date, the list, the parish, the colour rule, cancelled bookings, the
+  kinds of day entry, the staff groups and the toggles of the week; a parameter the calendar does
+  not know, or a malformed value, is refused with 400, and a date outside 2000 to 2099 is moved to
+  the nearest day and the view says so. Without a list in the address the week shows the reader's
+  weekly agenda, chosen under **Settings → Weekly agenda** (all bookings, the main list or one
+  list), then the main list, then "everything current"; the view says which. It shows the
+  bookings of that list that occupy its days, at most 1,000, and says up to which day it is
+  complete when there are more. A block names its title, times, rooms, kind and status as text,
+  its colour with the value's label and the legend, and links to the booking; with **One block per
+  day** off a booking over several days is one bar above the grid. **Mark mine** and **Show
+  approvals** add those as text. Each day is a labelled region with its bookings as a list of
+  links. Public and school holidays stand in the head of their day. The hour the clocks skip is
+  marked as not existing, a time in the repeated hour states its offset. The heading names the
+  ISO week. The absence layer reads staff groups through a contract of People, which knows none
+  until phase P4, and says so. The view prints without the application frame; export follows in
+  phase P5.

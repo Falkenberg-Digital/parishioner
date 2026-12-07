@@ -15,6 +15,7 @@ use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\EventStatus;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -102,6 +103,16 @@ final readonly class Evaluation implements ListEvaluation
             $rows[] = new ListCriterion('start', Operator::After, [self::moved($view->from, '-1 day')]);
         } elseif ($view->until !== null) {
             $rows[] = new ListCriterion('start', Operator::Before, [self::moved($view->until, '+1 day')]);
+        }
+
+        if ($view->occupied !== null) {
+            // The minute after the start of the first day, and the start of the day after the last.
+            [$first, $last] = $view->occupied;
+            $rows[] = new ListCriterion('start', Operator::Before, [self::moved($last, '+1 day').'T00:00']);
+            $rows[] = new ListCriterion('end', Operator::After, ["{$first}T00:00"]);
+        }
+        if (! $view->cancelled) {
+            $rows[] = new ListCriterion('status', Operator::IsNoneOf, [EventStatus::Cancelled->value]);
         }
 
         return $rows;

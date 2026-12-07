@@ -126,3 +126,10 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* A page prints without the application frame (NFR-A11Y-012, ADR-0085 item 16). */
+@media print {
+    [data-slot='sidebar'] {
+        display: none !important;
+    }
+}
