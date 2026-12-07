@@ -14,6 +14,8 @@
     import { onMount } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
+    import TrafficLightDialog from '@/components/lists/TrafficLightDialog.svelte';
+    import TrafficLightMarker from '@/components/lists/TrafficLightMarker.svelte';
     import { Button } from '@/components/ui/button';
     import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
@@ -24,15 +26,21 @@
     import { t, tc } from '@/lib/i18n';
     import { archivedCount, collapsedGroups, rememberCollapsed, shownGroups, toggled } from '@/lib/lists';
     import type { CatalogueGroup, CatalogueList } from '@/lib/lists';
+    import type { LightCondition, LightLimits } from '@/lib/lights';
     import { bulk, create, mark, show } from '@/routes/lists';
+    import { destroy as removeLight, update as keepLight } from '@/routes/lists/light';
 
     let {
         groups,
         fallback,
+        lightDefaults,
+        lightLimits,
     }: {
         groups: CatalogueGroup[];
         /** The list the reader's views use while they have no main list, by name. */
         fallback: string | null;
+        lightDefaults: LightCondition[];
+        lightLimits: LightLimits;
     } = $props();
 
     let term = $state('');
@@ -40,6 +48,9 @@
     let collapsed = $state<number[]>([]);
     let selected = $state<number[]>([]);
     let confirming = $state(false);
+    // The list whose traffic light is in the dialog, read from the page so that it follows a reload.
+    let lit = $state<number | null>(null);
+    let lightErrors = $state<Record<string, string>>({});
 
     const archived = $derived(archivedCount(groups));
     const shown = $derived(shownGroups(groups, term, showArchived));
@@ -47,6 +58,8 @@
     const chosen = $derived(
         shown.flatMap((group) => group.lists.filter((list) => selected.includes(list.id)).map((list) => list.id)),
     );
+
+    const litList = $derived(groups.flatMap((group) => group.lists).find((list) => list.id === lit) ?? null);
 
     onMount(() => {
         collapsed = collapsedGroups(window.sessionStorage);
@@ -73,6 +86,11 @@
                 },
             },
         );
+    }
+
+    function light(list: CatalogueList) {
+        lightErrors = {};
+        lit = list.id;
     }
 </script>
 
@@ -152,6 +170,7 @@
                             <th scope="col" class="py-2 pr-4 font-medium">{t('lists.column.list')}</th>
                             <th scope="col" class="py-2 pr-4 font-medium">{t('search.kinds')}</th>
                             <th scope="col" class="py-2 pr-4 text-right font-medium">{t('lists.column.hits')}</th>
+                            <th scope="col" class="py-2 pr-4 font-medium">{t('lists.light.action')}</th>
                             <th scope="col" class="py-2 pr-4 font-medium">{t('lists.column.changed')}</th>
                             <th scope="col" class="py-2 pr-4 font-medium">{t('lists.field.owner')}</th>
                             <th scope="col" class="py-2 font-medium">{t('lists.column.marks')}</th>
@@ -201,6 +220,11 @@
                                         {list.count}
                                     {/if}
                                 </td>
+                                <td class="py-2 pr-4 align-top" data-test="list-light">
+                                    {#if list.light?.state?.shown}
+                                        <TrafficLightMarker state={list.light.state} />
+                                    {/if}
+                                </td>
                                 <td class="py-2 pr-4 align-top whitespace-nowrap">{list.changed === null ? '' : formatDateTime(list.changed, formatting())}</td>
                                 <td class="py-2 pr-4 align-top">{list.owner ?? ''}</td>
                                 <td class="py-2 align-top">
@@ -217,6 +241,10 @@
                                             data-test="toggle-favourite"
                                         >
                                             {list.favourite ? t('lists.favourite.remove') : t('lists.favourite.add')}
+                                            <span class="sr-only">: {list.name}</span>
+                                        </Button>
+                                        <Button type="button" variant="outline" size="sm" onclick={() => light(list)} data-test="edit-light">
+                                            {t('lists.light.action')}
                                             <span class="sr-only">: {list.name}</span>
                                         </Button>
                                     </div>
@@ -240,3 +268,21 @@
         </DialogFooter>
     </DialogContent>
 </Dialog>
+
+<TrafficLightDialog
+    open={litList !== null}
+    onOpenChange={(value: boolean) => (lit = value ? lit : null)}
+    name={litList?.name ?? ''}
+    light={litList?.light ?? null}
+    defaults={lightDefaults}
+    limits={lightLimits}
+    errors={lightErrors}
+    onsave={(data) =>
+        lit !== null &&
+        router.put(keepLight(lit).url, data, {
+            preserveScroll: true,
+            onSuccess: () => (lit = null),
+            onError: (errors) => (lightErrors = errors),
+        })}
+    onremove={() => lit !== null && router.delete(removeLight(lit).url, { preserveScroll: true, onSuccess: () => (lit = null) })}
+/>

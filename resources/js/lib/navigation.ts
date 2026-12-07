@@ -5,6 +5,7 @@ import { index as criteria } from '@/routes/admin/criteria';
 import { index as holidays } from '@/routes/admin/holidays';
 import { index as listGroups } from '@/routes/admin/list-groups';
 import { index as parishes } from '@/routes/admin/parishes';
+import { index as personalPages } from '@/routes/admin/personal-pages';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
@@ -65,6 +66,7 @@ export function mainNavigationGroups(
     const access: NavItem[] = administers
         ? [
               { title: 'nav.accounts', href: accounts() },
+              { title: 'nav.personal_pages', href: personalPages() },
               { title: 'nav.audit', href: audit() },
               { title: 'nav.tenant_settings', href: tenantSettings() },
           ]

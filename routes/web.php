@@ -28,3 +28,5 @@ require __DIR__.'/administration.php';
 require __DIR__.'/resources.php';
 require __DIR__.'/bookings.php';
 require __DIR__.'/lists.php';
+require __DIR__.'/traffic-lights.php';
+require __DIR__.'/personal-pages.php';

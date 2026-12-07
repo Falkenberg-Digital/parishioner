@@ -503,3 +503,27 @@ resources above were finished after the tag.
   the criteria search, which moved to `/search/advanced`; its old addresses are redirected. The
   navigation entry "Search" is gone. Each kind is a `SearchSource` in the HTTP adapter, so a new
   kind of content joins the search with one class.
+- Traffic lights (step 6, first part, ADR-0083): the catalogue and the page of a list offer
+  **Traffic light**, one dialog with one to five conditions (a lower boundary on the number of
+  bookings, a colour or none, a label) and the setting to hide the light while the list finds
+  nothing. A new light is proposed with three conditions: from 0 green, from 1 amber, from 4 red.
+  A light is kept only when no boundary is used twice and one condition starts at 0; the refusal
+  names the conditions or the range. The light belongs to one account and one list, is counted
+  with the count of the catalogue when a page is built, and goes with its list or its account. It
+  stands in the row of its list and in a bar of the header on every page, where it links to its
+  list; a condition without a colour and a light hidden at zero stay out of the bar. A light on a
+  list its account may no longer see says so and can be removed there. An account has at most
+  twenty lights. The e-mail on a colour change follows with the notification package.
+- Personal pages (step 6, second part, ADR-0084): `/personal/{token}` shows one person their
+  assignments without a sign-in: the bookings of the current month and the three after it in which
+  the person is organizer, contributor, holder of a role or responsible for a service, each with
+  title, date, time, rooms and the person's own part, and nothing else. Cancelled events are left
+  out. The page states the period and the day up to which the address works, and offers nothing
+  to change or to follow. The address is a personal page token (ADR-0045) with the scope of the
+  person. A user issues, replaces and revokes the address of their own page under **Settings →
+  Personal page**; an administrator does so for any person under **Personal pages**, where the
+  addresses in use are listed. A person has one working address: a new one ends the previous one
+  at once, and the address is shown only when it is issued. An address works for the tenant's
+  number of days, 90 until an administrator sets 1 to 365. An unknown, revoked or expired address,
+  and one whose issuer is no longer active, answers 404 without saying why. The page is not
+  cached and not indexed, and the address is throttled.

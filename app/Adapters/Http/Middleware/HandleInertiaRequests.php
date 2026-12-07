@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Middleware;
 
 use App\Adapters\Http\Lists\FavouriteLists;
+use App\Adapters\Http\Lists\TrafficLightViews;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
@@ -30,7 +31,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites, private readonly TrafficLightViews $lights) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -50,6 +51,8 @@ final class HandleInertiaRequests extends Middleware
             'tenant' => $this->tenantIdentity($request),
             // The lists the account marked as favourites stand in its navigation (FR-LST-021).
             'favourites' => fn (): array => $this->tenant->find() === null ? [] : $this->favourites->of($request),
+            // The traffic lights of the account stand in a bar of the header (FR-LST-071).
+            'trafficLights' => fn (): array => $this->tenant->find() === null ? [] : $this->lights->bar($request),
             'formatting' => $this->formatting(),
             'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

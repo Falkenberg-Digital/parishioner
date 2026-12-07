@@ -33,15 +33,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * One sign-in account per end-to-end journey in every registered tenant, so parallel journeys do
- * not share the sign-in delays of one account; and an administrator, `e2e-admin`, whose second
- * factor is enrolled with a key the end-to-end suite knows (`tests/e2e/totp.ts`) and who holds one
- * access token and maintains the resource catalog, which holds one of each kind of resource.
+ * not share the sign-in delays of one account; and administrators, `e2e-admin` and one per journey
+ * that administers, whose second factor is enrolled with a key the end-to-end suite knows
+ * (`tests/e2e/totp.ts`); `e2e-admin` holds one access token and maintains the resource catalog, which holds one of each kind of resource.
  * Tenant B speaks German for milestone M1. Seeding twice changes nothing.
  */
 final class EndToEndSeeder extends Seeder
 {
     /** A development value in base32, shared with `tests/e2e/totp.ts`; never used outside the end-to-end suite. */
     public const string TOTP_KEY = 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5CQ';
+
+    /** The administrators of the journeys (`tests/e2e/administrator.ts`) by last name, all with this second factor. */
+    public const array ADMINISTRATORS = ['Administrator' => 'e2e-admin', 'Documents' => 'e2e-admin-documents', 'Lists' => 'e2e-admin-lists', 'Lights' => 'e2e-admin-lights', 'Personal' => 'e2e-admin-personal'];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
     {
@@ -58,13 +61,18 @@ final class EndToEndSeeder extends Seeder
                 if ($tenant->key === 'tenant-b') {
                     $settings->putMany([RegionalPreferences::ENABLED => 'de']);
                 }
-                $admin = DatabaseSeeder::account($people, $accounts, 'e2e-admin', 'E2E', 'Administrator');
-                $permissions->replace($admin, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
-                DB::table('accounts')->where('id', $admin)->whereNull('two_factor_confirmed_at')->update([
-                    'two_factor_secret' => encrypt(self::TOTP_KEY),
-                    'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),
-                    'two_factor_confirmed_at' => now(),
-                ]);
+                // Every journey that administers signs in with an account of its own: a code of the second
+                // factor is accepted once per account, and its attempts are limited per account.
+                foreach (self::ADMINISTRATORS as $journey => $username) {
+                    $administrator = DatabaseSeeder::account($people, $accounts, $username, 'E2E', $journey);
+                    $permissions->replace($administrator, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+                    DB::table('accounts')->where('id', $administrator)->whereNull('two_factor_confirmed_at')->update([
+                        'two_factor_secret' => encrypt(self::TOTP_KEY),
+                        'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),
+                        'two_factor_confirmed_at' => now(),
+                    ]);
+                }
+                $admin = (int) $accounts->findByUsername('e2e-admin')?->id;
                 // One token, so the access tokens page shows a list; its value is never needed.
                 if ($tokens->of($admin) === []) {
                     $tokens->issue($admin, TokenKind::Feed, 'list:e2e', 'E2E calendar');

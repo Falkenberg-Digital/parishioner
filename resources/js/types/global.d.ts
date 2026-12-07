@@ -34,6 +34,8 @@ declare module '@inertiajs/core' {
             tenant: TenantIdentity | null;
             /** The lists the account marked as favourites (FR-LST-021). */
             favourites?: { id: number; name: string }[];
+            /** The traffic lights of the account, for the bar of the header (FR-LST-071). */
+            trafficLights?: import('@/lib/lights').BarLight[];
             formatting: Formatting;
             session: SessionDeadlines | null;
             [key: string]: unknown;

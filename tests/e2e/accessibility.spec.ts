@@ -27,6 +27,8 @@ const PAGES = [
     '/search/advanced',
     '/search/advanced?c[0][a]=title&c[0][o]=is_not_empty&c[1][a]=start&c[1][o]=between&c[1][v][0]=today-9000&c[1][v][1]=today%2B9000',
     '/lists',
+    '/admin/personal-pages',
+    '/settings/personal-page',
     '/lists/1',
     '/lists/1?past=1&sort=-title&q=a',
     '/lists/1?past=1&sep=week,month&stat=start',

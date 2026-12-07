@@ -8,6 +8,7 @@ use App\Modules\Lists\Application\SavedListStore;
 use App\Modules\Lists\Application\StoredList;
 use App\Modules\Lists\Contracts\ListVisibility;
 use App\Modules\Lists\Contracts\WeeklyAgenda;
+use App\Modules\Lists\Domain\TrafficLightRules;
 use App\Platform\Time\Clock;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -22,6 +23,8 @@ final readonly class SavedListTable implements SavedListStore
     private const string FAVOURITES = 'list_favourites';
 
     private const string COLUMNS = 'list_columns';
+
+    private const string LIGHTS = 'list_traffic_lights';
 
     private const string PREFERENCES = 'list_preferences';
 
@@ -106,6 +109,7 @@ final readonly class SavedListTable implements SavedListStore
             ...$this->db()->table(self::FAVOURITES)->distinct()->pluck('account_id')->all(),
             ...$this->db()->table(self::PREFERENCES)->pluck('account_id')->all(),
             ...$this->db()->table(self::COLUMNS)->distinct()->pluck('account_id')->all(),
+            ...$this->db()->table(self::LIGHTS)->distinct()->pluck('account_id')->all(),
         ];
 
         return array_values(array_unique(array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $accounts)));
@@ -117,6 +121,7 @@ final readonly class SavedListTable implements SavedListStore
             $this->db()->table(self::FAVOURITES)->whereIn('account_id', $accounts)->delete();
             $this->db()->table(self::PREFERENCES)->whereIn('account_id', $accounts)->delete();
             $this->db()->table(self::COLUMNS)->whereIn('account_id', $accounts)->delete();
+            $this->db()->table(self::LIGHTS)->whereIn('account_id', $accounts)->delete();
             $this->db()->table(self::TABLE)->whereIn('owner_account_id', $accounts)->where('visibility', ListVisibility::Private->value)->delete();
             $this->db()->table(self::TABLE)->whereIn('owner_account_id', $accounts)->update(['owner_account_id' => null]);
         });
@@ -154,6 +159,34 @@ final readonly class SavedListTable implements SavedListStore
             $chosen->delete();
         } else {
             $this->db()->table(self::COLUMNS)->updateOrInsert(['account_id' => $account, 'list_id' => $list], ['columns' => json_encode($columns, JSON_THROW_ON_ERROR)]);
+        }
+    }
+
+    public function lights(int $account): array
+    {
+        $lights = [];
+        foreach ($this->db()->table(self::LIGHTS)->where('account_id', $account)->orderBy('list_id')->get() as $row) {
+            $values = get_object_vars($row);
+            $list = self::id($values['list_id'] ?? null);
+            $stored = is_string($values['conditions'] ?? null) ? json_decode($values['conditions'], true) : null;
+            $conditions = TrafficLightRules::read(is_array($stored) ? $stored : []);
+            if ($list !== null && $conditions !== null && $conditions !== []) {
+                $lights[$list] = ['conditions' => $conditions, 'hideAtZero' => (bool) ($values['hide_at_zero'] ?? false)];
+            }
+        }
+
+        return $lights;
+    }
+
+    public function setLight(int $account, int $list, ?array $light): void
+    {
+        if ($light === null) {
+            $this->db()->table(self::LIGHTS)->where('account_id', $account)->where('list_id', $list)->delete();
+        } else {
+            $this->db()->table(self::LIGHTS)->updateOrInsert(
+                ['account_id' => $account, 'list_id' => $list],
+                ['conditions' => json_encode($light['conditions'], JSON_THROW_ON_ERROR), 'hide_at_zero' => $light['hideAtZero']],
+            );
         }
     }
 

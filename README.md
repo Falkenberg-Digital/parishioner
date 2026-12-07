@@ -84,7 +84,7 @@ only the owner runs against a real environment. [docs/deploy.md](docs/deploy.md)
 Read [AGENTS.md](AGENTS.md) first; it applies to people and AI agents alike. Every change names the
 decisions it implements (`Decision: ADR-0016` in the commit message), and `make check` passes
 before a change is done. Run `make hooks` once per clone, so that the static gates run before every
-push and the cheap failures never reach ci (ADR-0085).
+push and the cheap failures never reach ci (ADR-0086).
 
 ## Licence
 

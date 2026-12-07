@@ -11,7 +11,7 @@ test('areas and equipment are added with a name in another language in one dialo
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
-    await signInAsAdministrator(page, messages);
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-lists');
     await page.goto('/admin/publication-areas');
 
     // Adding offers the names per language at once.
