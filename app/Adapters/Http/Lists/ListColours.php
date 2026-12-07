@@ -28,6 +28,9 @@ final readonly class ListColours
     /** The attribute whose values colour, where the rule is not about its own: a series colours by the position in it. */
     private const array VALUES = ['series' => 'occurrence_position'];
 
+    /** The attributes whose values are read with the gravest first, which colours the booking. */
+    private const array GRAVEST_FIRST = ['room_conflict', 'equipment_conflict'];
+
     public function __construct(private ListEvaluation $evaluation, private ListValues $values, private CriterionLabels $labels) {}
 
     /**
@@ -58,7 +61,8 @@ final readonly class ListColours
         $legend = [];
         foreach ($bookings as $booking) {
             // Of several values the first in the order colours the booking.
-            $known = array_intersect_key($positions, array_flip($found[$booking] ?? []));
+            $values = in_array($valued->name, self::GRAVEST_FIRST, true) ? array_slice($found[$booking] ?? [], 0, 1) : $found[$booking] ?? [];
+            $known = array_intersect_key($positions, array_flip($values));
             if ($known === []) {
                 $rows[$booking] = $none;
 

@@ -541,6 +541,20 @@ final class BookingSearchTableTest extends TestCase
         self::assertSame([], $this->search->tally(new BookingQuery([], BookingCondition::all()), [BookingFact::Kind]));
     }
 
+    #[Requirement('FR-LST-052')]
+    public function test_a_tally_counts_stored_values_that_are_merged_as_one(): void
+    {
+        $saal = DB::table('booking_rooms')->where('booking_id', $this->concert)->value('room_id');
+        $conflict = ['booking_id' => $this->repeat, 'other_booking_id' => $this->concert, 'resource_kind' => 'room', 'resource_id' => $saal, 'other_resource_id' => $saal, 'starts_at' => '2026-12-20 17:00:00', 'ends_at' => '2026-12-20 19:00:00', 'detected_at' => '2026-12-01 08:00:00', 'detected_by' => 5, 'resolved_at' => null];
+        DB::table('booking_conflicts')->insert([['open_key' => 'c', 'type' => 'taken'] + $conflict, ['open_key' => 'd', 'type' => 'coupled'] + $conflict]);
+        $all = new BookingQuery(BookingKind::cases(), BookingCondition::all());
+        $tally = static fn (array $lines): array => array_map(static fn (BookingTally $line): array => [$line->value, $line->bookings, $line->days], $lines);
+
+        // The concert and its repeat each have two conflicts that count as one grave one.
+        self::assertSame([['hard', 2, 2], ['soft', 2, 2], [null, 1, 1]], $tally($this->search->tally($all, [BookingFact::RoomConflicts], null, ['taken' => 'hard', 'coupled' => 'hard'])));
+        self::assertSame([['coupled', 2, 2], ['soft', 2, 2], ['taken', 2, 2], [null, 1, 1]], $tally($this->search->tally($all, [BookingFact::RoomConflicts])));
+    }
+
     #[Requirement('FR-LST-017')]
     public function test_the_values_of_facts_are_read_for_the_bookings_asked_for(): void
     {

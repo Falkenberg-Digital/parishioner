@@ -24,7 +24,15 @@ export type ViewState = {
     sizes: number[];
 };
 
-export type Cell = { t: string; v: number | string };
+export type Cell = {
+    t: string;
+    v: number | string;
+    /** The states of a cell that shows them, each with its label and its tone. */
+    badges?: {
+        label: string;
+        tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+    }[];
+};
 
 export type ResultColumn = {
     attribute: string;

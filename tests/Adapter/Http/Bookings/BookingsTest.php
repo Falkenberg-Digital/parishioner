@@ -299,6 +299,22 @@ final class BookingsTest extends TestCase
         $this->get(route('bookings.show', 999))->assertNotFound();
     }
 
+    #[Requirement('FR-LST-057')]
+    public function test_a_booking_opened_from_a_result_knows_the_way_back_and_no_other_address(): void
+    {
+        $id = $this->stored($this->organizer());
+        $back = fn (?string $from): mixed => $this->get(route('bookings.show', ['booking' => $id, 'from' => $from]))->assertOk()->viewData('page')['props']['back'];
+
+        self::assertNull($back(null));
+        foreach (['/lists/3?past=1&sort=-title&page=2', '/lists/3', '/search?c[0][a]=title&c[0][o]=is_not_empty', '/bookings'] as $result) {
+            self::assertSame($result, $back($result));
+        }
+        // Another site, another page of this one and what is no address at all lead nowhere.
+        foreach (['https://example.org/lists/3', '//example.org/lists/3', '/lists/3/edit', '/admin/accounts', '/listsX', '/search?q=a b', '/lists/3?'.str_repeat('a', 2000), 'javascript:alert(1)'] as $elsewhere) {
+            self::assertNull($back($elsewhere));
+        }
+    }
+
     #[Requirement('FR-EVT-025')]
     #[Requirement('FR-EVT-026')]
     #[Requirement('FR-EVT-032')]

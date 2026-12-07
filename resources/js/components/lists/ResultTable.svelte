@@ -17,10 +17,12 @@
     import { narrowed, nextSort, pageWithin, separators, sortedBy, unnarrowed } from '@/lib/results';
     import type { Cell, Colour, ResultColumn, Sort, ViewState } from '@/lib/results';
     import type { Choice } from '@/lib/search';
-    import { show } from '@/routes/bookings';
+    import { availability, show } from '@/routes/bookings';
+    import { show as showSeries } from '@/routes/series';
 
     type Found = {
         id: number;
+        title: string;
         kind: string;
         status: string | null;
         rentalStatus: RentalStatus | null;
@@ -31,6 +33,10 @@
         colour: Colour | null;
         /** The months and weeks named before the booking. */
         before: string[];
+        /** Whether the booking has rooms or equipment, whose availability a row leads to. */
+        resources: boolean;
+        /** The series the booking belongs to. */
+        series: number | null;
     };
 
     let {
@@ -89,6 +95,8 @@
         months = view.sep.split(',').includes('month');
     });
 
+    // A row leads to the availability of its resources and to its series, where it has them (FR-LST-058, FR-LST-059).
+    const leading = $derived((result?.bookings ?? []).some((booking) => booking.resources || booking.series !== null));
     const unsortable = $derived((result?.columns ?? []).filter((column) => !column.sortable).map((column) => column.label));
 
     function narrow(event: SubmitEvent) {
@@ -234,6 +242,9 @@
                                 {/if}
                             </th>
                         {/each}
+                        {#if leading}
+                            <th scope="col" class="py-2 align-bottom font-medium" data-test="actions-column">{t('lists.result.actions')}</th>
+                        {/if}
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -241,7 +252,7 @@
                         {@const state = bookingState(booking, t)}
                         {#each booking.before as named (named)}
                             <tr data-test="separator">
-                                <td colspan={result.columns.length + (result.colour === null ? 0 : 1)} class="bg-muted px-2 py-1 text-xs font-medium">
+                                <td colspan={result.columns.length + (result.colour === null ? 0 : 1) + (leading ? 1 : 0)} class="bg-muted px-2 py-1 text-xs font-medium">
                                     {named}
                                 </td>
                             </tr>
@@ -259,7 +270,11 @@
                                     {#if cell.t === 'instant'}
                                         <span class="whitespace-nowrap">{formatDateTime(Number(cell.v), formatting())}</span>
                                     {:else if cell.t === 'title'}
-                                        <Link href={show(booking.id)} class="inline-flex min-h-6 items-center font-medium underline underline-offset-4" data-test="open-booking">
+                                        <Link
+                                            href={show(booking.id, { query: { from: address(view) } })}
+                                            class="inline-flex min-h-6 items-center font-medium underline underline-offset-4"
+                                            data-test="open-booking"
+                                        >
                                             {cell.v}
                                         </Link>
                                         {#if booking.cancelled}
@@ -275,11 +290,41 @@
                                     {:else if cell.t === 'approval'}
                                         {@const approval = approvalState(String(cell.v))}
                                         <StatusBadge label={t(approval.label)} tone={approval.tone} />
+                                    {:else if cell.t === 'badges'}
+                                        <span class="flex flex-wrap gap-1">
+                                            {#each cell.badges ?? [] as badge (badge.label)}
+                                                <StatusBadge label={badge.label} tone={badge.tone} />
+                                            {/each}
+                                        </span>
                                     {:else}
                                         {cell.v}
                                     {/if}
                                 </td>
                             {/each}
+                            {#if leading}
+                                <td class="py-2 align-top whitespace-nowrap" data-test="row-actions">
+                                    {#if booking.resources}
+                                        <Link
+                                            href={availability(booking.id)}
+                                            class="mr-3 inline-flex min-h-6 items-center underline underline-offset-4"
+                                            aria-label={t('lists.result.availability_of', { title: booking.title })}
+                                            data-test="row-availability"
+                                        >
+                                            {t('lists.result.availability')}
+                                        </Link>
+                                    {/if}
+                                    {#if booking.series !== null}
+                                        <Link
+                                            href={showSeries(booking.series)}
+                                            class="inline-flex min-h-6 items-center underline underline-offset-4"
+                                            aria-label={t('lists.result.series_of', { title: booking.title })}
+                                            data-test="row-series"
+                                        >
+                                            {t('lists.result.series')}
+                                        </Link>
+                                    {/if}
+                                </td>
+                            {/if}
                         </tr>
                     {/each}
                 </tbody>
@@ -335,6 +380,8 @@
             </p>
         </section>
     {/if}
+    <!-- Export and feed arrive with their interfaces; until then they are named, not shown as dead controls (FR-LST-056, FR-LST-061). -->
+    <p class="text-sm text-muted-foreground" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
     <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
         <div class="flex items-center gap-2">
             <label for="page-size">{t('search.page_size')}</label>

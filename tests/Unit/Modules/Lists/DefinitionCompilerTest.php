@@ -263,6 +263,7 @@ final class DefinitionCompilerTest extends TestCase
         self::assertEquals(new BookingOrder(BookingFact::Kind, true, ['event', 'rental', 'blocked_period']), $compiler->order(new ListSort('booking_kind', true), $rankings));
         self::assertEquals(new BookingOrder(BookingFact::Rooms, true, [3, 1]), $compiler->order(new ListSort('rooms', true), $rankings));
         self::assertEquals(new BookingOrder(BookingFact::Organizer, false, [22, 21]), $compiler->order(new ListSort('organizer'), $rankings));
+        self::assertEquals(new BookingOrder(BookingFact::DocumentTypes, false, ['pdf', 'jpeg', 'png', 'webp', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']), $compiler->order(new ListSort('document_type'), $rankings));
         // Without a ranking the level orders nothing.
         self::assertEquals(new BookingOrder(BookingFact::Parishes, false, []), $compiler->order(new ListSort('parishes'), $rankings));
         self::assertEquals(new BookingOrder(BookingFact::CreatedBy, false, []), $compiler->order(new ListSort('created_by'), []));
@@ -273,7 +274,7 @@ final class DefinitionCompilerTest extends TestCase
 
     public function test_bookings_are_not_ordered_by_what_has_no_single_value(): void
     {
-        foreach (['involved_persons', 'role_assignment', 'weekday_of_start', 'full_text', 'nothing'] as $attribute) {
+        foreach (['involved_persons', 'role_assignment', 'weekday_of_start', 'room_conflict', 'equipment_conflict', 'occurrence_position', 'full_text', 'nothing'] as $attribute) {
             try {
                 $this->compiler()->order(new ListSort($attribute), []);
                 self::fail($attribute);

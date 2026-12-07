@@ -53,8 +53,8 @@ final class AttributeValuesTest extends TestCase
     {
         $search = self::createStub(BookingSearch::class);
         $names = static fn (array $facts): string => implode('+', array_map(static fn (BookingFact $fact): string => $fact->value, $facts));
-        $search->method('tally')->willReturnCallback(function (BookingQuery $query, array $facts, ?int $qualifier = null) use ($tally, $names): array {
-            $this->asked[] = 'tally '.$names($facts).($qualifier === null ? '' : " {$qualifier}");
+        $search->method('tally')->willReturnCallback(function (BookingQuery $query, array $facts, ?int $qualifier = null, array $merged = []) use ($tally, $names): array {
+            $this->asked[] = 'tally '.$names($facts).($qualifier === null ? '' : " {$qualifier}").($merged === [] ? '' : ' merged '.implode(',', array_unique($merged)));
 
             return $tally;
         });
@@ -106,12 +106,23 @@ final class AttributeValuesTest extends TestCase
         self::assertSame([[22, 3, 3], [21, 1, 1], [0, 1, 1], [null, 2, 1]], self::lines($values->tally(self::query(), 'last_changed_by')));
     }
 
+    #[Requirement('FR-LST-052')]
+    public function test_conflicts_are_counted_by_their_states_and_a_booking_without_one_as_none(): void
+    {
+        $values = $this->values($this->search([new BookingTally(null, 5, 4), new BookingTally('hard', 2, 2), new BookingTally('soft', 1, 1)]));
+
+        // The obstacles a booking stores count as the state a criterion names.
+        self::assertSame([['none', 5, 4], ['hard', 2, 2], ['soft', 1, 1]], self::lines($values->tally(self::query(), 'room_conflict')));
+        $values->tally(self::query(), 'equipment_conflict');
+        self::assertSame(['tally room_conflicts merged hard,tight_turnaround,soft', 'tally equipment_conflicts merged hard,tight_turnaround,soft'], $this->asked);
+    }
+
     #[Requirement('FR-LST-054')]
     #[Requirement('FR-LST-058')]
     public function test_what_is_no_column_or_shown_to_some_readers_only_is_not_counted(): void
     {
         $values = $this->values($this->search());
-        foreach (['internal_remarks', 'full_text', 'start_date_holiday', 'room_conflict', 'nothing'] as $attribute) {
+        foreach (['internal_remarks', 'full_text', 'start_date_holiday', 'nothing'] as $attribute) {
             try {
                 $values->tally(self::query(), $attribute);
                 self::fail("{$attribute} was counted.");
@@ -134,8 +145,8 @@ final class AttributeValuesTest extends TestCase
         self::assertSame([1 => [7, 8]], $values->of('rooms', [1, 2]));
         // An account becomes its person; one nobody holds is nobody.
         self::assertSame([1 => [22], 2 => []], $values->of('created_by', [1, 2]));
-        // The gravest open conflict names the state; a booking without one has the state "none".
-        self::assertSame([1 => ['hard'], 2 => ['tight_turnaround'], 3 => ['soft'], 4 => ['hard'], 5 => ['none']], $values->of('room_conflict', [1, 2, 3, 4, 5]));
+        // The open conflicts name their states, the gravest first; a booking without one has the state "none".
+        self::assertSame([1 => ['hard', 'soft'], 2 => ['tight_turnaround', 'soft'], 3 => ['soft'], 4 => ['hard'], 5 => ['none']], $values->of('room_conflict', [1, 2, 3, 4, 5]));
         self::assertSame([1 => ['none']], $values->of('equipment_conflict', [1]));
         self::assertSame(['values rooms of 1,2', 'values created_by of 1,2', 'values room_conflicts of 1,2,3,4,5', 'values equipment_conflicts of 1'], $this->asked);
     }

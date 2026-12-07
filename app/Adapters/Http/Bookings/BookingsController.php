@@ -270,7 +270,17 @@ final readonly class BookingsController
                 'maintain' => $this->permissions->allows($account, Permission::MaintainResources),
                 'organizerEmail' => $organizer === null ? null : $this->people->profile($organizer['id'], $account)?->contact?->email,
             ],
+            'back' => self::wayBack($request->query('from')),
         ]);
+    }
+
+    /**
+     * The result a booking was opened from, as its address (FR-LST-057 criterion 4, ADR-0080
+     * item 8): a list, the search or the booking list of this application, and nothing else.
+     */
+    private static function wayBack(mixed $from): ?string
+    {
+        return is_string($from) && strlen($from) <= 2000 && preg_match('#^/(lists/\d+|search|bookings)(\?[^\s\\\\]*)?$#', $from) === 1 ? $from : null;
     }
 
     /**

@@ -61,6 +61,9 @@ final class PresentationRulesTest extends TestCase
         self::assertNotContains('full_text', PresentationRules::columns());
         self::assertNotContains('start_date_holiday', PresentationRules::columns());
         self::assertSame('start', PresentationRules::columns()[0]);
+        // The states of the conflicts, the document types and the place in a series are columns (ADR-0080 item 2).
+        self::assertSame([], array_diff(['room_conflict', 'equipment_conflict', 'document_type', 'occurrence_position'], PresentationRules::columns()));
+        self::assertSame([null, null, PresentationRules::BY_DECLARATION, null], array_map(PresentationRules::order(...), ['room_conflict', 'equipment_conflict', 'document_type', 'occurrence_position']));
         self::assertSame([], array_diff(PresentationRules::COLOURS, array_keys(CriteriaDefaults::shipped())));
     }
 

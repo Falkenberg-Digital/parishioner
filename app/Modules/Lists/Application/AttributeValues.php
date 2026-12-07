@@ -20,7 +20,7 @@ use InvalidArgumentException;
  * The values bookings have for an attribute, as a criterion on it names them (ADR-0080 items 10
  * and 11): counted over a query for the micro statistic of a column, and read for some bookings for
  * the colour rule. Scheduling answers in what it stores; here an account becomes its person, the
- * obstacles of a conflict its state, and the day of a start its holiday.
+ * obstacles of a conflict their states, and the day of a start its holiday.
  */
 final readonly class AttributeValues
 {
@@ -28,7 +28,7 @@ final readonly class AttributeValues
 
     private const array CONFLICTS = ['room_conflict', 'equipment_conflict'];
 
-    /** The state of a conflict behind each obstacle type, and the states from the gravest on. */
+    /** The state of a conflict behind each obstacle type, from the gravest on. */
     private const array STATES = ['taken' => 'hard', 'coupled' => 'hard', 'tight' => 'tight_turnaround', 'soft' => 'soft'];
 
     public function __construct(private BookingSearch $search, private Accounts $accounts, private CalendarDays $days) {}
@@ -47,6 +47,14 @@ final readonly class AttributeValues
             throw new InvalidArgumentException("Bookings are not counted by {$attribute}.");
         }
         $persons = in_array($attribute, self::BY_ACCOUNT, true) ? $this->persons() : null;
+
+        if (in_array($attribute, self::CONFLICTS, true)) {
+            // A booking counts for each state it has open conflicts of, and without one for the state "none".
+            return array_map(
+                static fn (BookingTally $line): ListTally => new ListTally($line->value ?? 'none', $line->bookings, $line->days),
+                $this->search->tally($query, $facts, null, self::STATES),
+            );
+        }
 
         return array_map(
             static fn (BookingTally $line): ListTally => new ListTally($persons === null || $line->value === null ? $line->value : $persons[$line->value] ?? 0, $line->bookings, $line->days),
@@ -95,7 +103,7 @@ final readonly class AttributeValues
     }
 
     /**
-     * The state of the conflicts of each booking: the gravest of its open ones, or none.
+     * The states of the open conflicts of each booking, the gravest first, or none.
      *
      * @param  list<int>  $bookings
      * @param  array<int, list<int|string>>  $obstacles
@@ -106,7 +114,7 @@ final readonly class AttributeValues
         $states = [];
         foreach ($bookings as $booking) {
             $found = array_intersect_key(self::STATES, array_flip($obstacles[$booking] ?? []));
-            $states[$booking] = [$found === [] ? 'none' : reset($found)];
+            $states[$booking] = $found === [] ? ['none'] : array_values(array_unique($found));
         }
 
         return $states;

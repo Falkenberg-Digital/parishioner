@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062 @FR-LST-017 @FR-LST-050 @FR-LST-052 @FR-LST-054 @FR-LST-057 @FR-LST-058 @FR-LST-061', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -307,6 +307,21 @@ test('areas and equipment are added with a name in another language in one dialo
     await page.locator('[data-test="separate-months"]').click();
     await page.locator('[data-test="apply-filter"]').click();
     await expect(page).not.toHaveURL(/sep=/);
+
+    // A row opens its booking, and the booking leads back to the result as it was.
+    const shown = page.url();
+    await expect(
+        page.locator('[data-test="export-unavailable"]'),
+    ).toBeVisible();
+    await page.locator('[data-test="open-booking"]').first().click();
+    await expect(page).toHaveURL(/\/bookings\/\d+\?from=/);
+    await page.locator('[data-test="back-to-result"]').click();
+    await expect(page).toHaveURL(shown);
+    // From a row with rooms the availability of them is one step away, and it leads to the booking.
+    await page.locator('[data-test="row-availability"]').first().click();
+    await expect(page).toHaveURL(/\/bookings\/\d+\/availability$/);
+    await page.goBack();
+    await expect(page).toHaveURL(shown);
 
     // Narrowing keeps the order and is cleared in one step.
     await page.locator('[data-test="filter-text"]').fill('zzzznothing');

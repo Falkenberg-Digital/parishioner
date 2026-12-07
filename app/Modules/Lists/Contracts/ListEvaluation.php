@@ -44,7 +44,8 @@ interface ListEvaluation
 
     /**
      * The values some bookings have for an attribute, as a criterion on it names them (ADR-0080
-     * item 11): the colour rule of a result reads them for the bookings of a page.
+     * items 8 and 11): the cells and the colour rule of a result read them for the bookings of a
+     * page. The states of the open conflicts of a booking are named with the gravest first.
      *
      * @param  list<int>  $bookings
      * @return array<int, list<int|string>> by booking; a booking without a value is not named
