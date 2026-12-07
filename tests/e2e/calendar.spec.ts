@@ -2,11 +2,23 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { signInAsAdministrator } from './administrator';
 import { expectNoAxeViolations } from './axe';
+import type { Page } from '@playwright/test';
 
 const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string,
     string
 >;
+
+/** Opens the display options of a calendar view, unless they are open already. */
+async function openOptions(page: Page): Promise<void> {
+    const options = page.locator('[data-test="calendar-options"]');
+    if ((await options.getAttribute('open')) === null) {
+        await page.locator('[data-test="calendar-options-button"]').click();
+    }
+    await expect(
+        page.locator('[data-test="calendar-options-panel"]'),
+    ).toBeVisible();
+}
 
 test('the week view shows a week, keeps its state in the address and opens a booking @FR-CAL-003 @FR-CAL-036 @FR-CAL-057 @FR-LST-023 @NFR-A11Y-008', async ({
     page,
@@ -26,13 +38,12 @@ test('the week view shows a week, keeps its state in the address and opens a boo
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
         messages['calendar.week.title'].replace(':week', '51'),
     );
-    await expect(
-        page.locator('[data-test="calendar-list-shown"]'),
-    ).toContainText(
-        messages['calendar.list.reason.agenda'].replace(
-            ':name',
-            messages['calendar.list.all'],
-        ),
+    // The list selector names the weekly agenda's list; only a fallback is stated beside it.
+    await expect(page.locator('[data-test="calendar-list"]')).toHaveValue(
+        'all',
+    );
+    await expect(page.locator('[data-test="calendar-list-shown"]')).toHaveCount(
+        0,
     );
     // The Sunday is a labelled region whose bookings are links.
     const sunday = page.locator('section[data-day="2026-12-20"]');
@@ -41,11 +52,20 @@ test('the week view shows a week, keeps its state in the address and opens a boo
     await expectNoAxeViolations(page);
 
     // A change of the colour rule and a move to the next week are written into the address.
+    await openOptions(page);
+    await expectNoAxeViolations(page);
     await page.locator('[data-test="calendar-colour"]').selectOption('rooms');
     await expect(page).toHaveURL(/colour=rooms/);
     await expect(page.locator('[data-test="calendar-legend"]')).toBeVisible();
+    await openOptions(page);
     await page.locator('[data-test="toggle-own"]').click();
     await expect(page).toHaveURL(/own=1/);
+    // The larger jumps are in their menu.
+    await page.locator('[data-test="calendar-jump-button"]').click();
+    await expect(page.locator('[data-test="step-nextYear"]')).toHaveAttribute(
+        'href',
+        /date=2027-12-20/,
+    );
     await page.locator('[data-test="step-previous"]').click();
     await expect(page).toHaveURL(/date=2026-12-13/);
     await page.locator('[data-test="step-next"]').click();

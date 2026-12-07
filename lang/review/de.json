@@ -3425,6 +3425,12 @@
         "date": "2026-12-07",
         "source": "8a8aa20fca4413e9"
     },
+    "calendar.jump": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9ee0ca3e24d60ea0"
+    },
     "calendar.list": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3670,6 +3676,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "c5043bdae896473e"
+    },
+    "calendar.options": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "34e108c0896d0158"
     },
     "calendar.parish": {
         "state": "machine",

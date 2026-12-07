@@ -578,3 +578,8 @@ resources above were finished after the tag.
   shade. A date is a link that selects it for the summary below the grid, which lists its bookings
   with times, rooms and status. Mode, threshold and labels are in the address (`mode`,
   `threshold`, `labels`); the view moves by a year and to this year.
+- Compact calendar controls (ADR-0085 item 22), week view first: two narrow rows above the grid.
+  The first has the title with its period on one baseline, ‹ Today ›, a date field, **Jump** with
+  the larger steps and the legend on the right; the second has the view switcher, the list, the
+  parish, **Display** with every switch and the colour rule, and **Print**. Only what needs notice
+  stands below them. The day heads stay at the top of the scrolled grid, which fills the window.

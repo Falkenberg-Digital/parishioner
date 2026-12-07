@@ -6,6 +6,7 @@ import {
     formatTime,
     monthName,
     monthOnly,
+    formatDayRange,
     weekDayName,
     weekDays,
     weekDayShort,
@@ -135,6 +136,46 @@ describe('formatBytes @FR-EVT-022', () => {
     it('follows the locale', () => {
         expect(formatBytes(1536, { ...zurich, locale: 'de-DE' })).toBe(
             '1,5 kB',
+        );
+    });
+});
+
+describe('formatDayRange @NFR-I18N-004', () => {
+    it('writes a period of local days once, sharing the month and year where it can', () => {
+        expect(formatDayRange('2026-12-07', '2026-12-13', zurich)).toBe(
+            '07.–13.12.2026',
+        );
+        // The locale's own pattern spaces the dash between different months.
+        expect(
+            formatDayRange('2026-11-30', '2026-12-06', zurich).replace(
+                /\s/gu,
+                ' ',
+            ),
+        ).toBe('30.11. – 06.12.2026');
+        expect(
+            formatDayRange('2026-12-28', '2027-01-03', zurich).replace(
+                /\s/gu,
+                ' ',
+            ),
+        ).toBe('28.12.2026 – 03.01.2027');
+        const dmy: Formatting = { ...zurich, dateOrder: 'dmy' };
+        expect(formatDayRange('2026-12-07', '2026-12-13', dmy)).toBe(
+            '07.–13.12.2026',
+        );
+        expect(formatDayRange('2026-11-30', '2026-12-06', dmy)).toBe(
+            '30.11.–06.12.2026',
+        );
+        expect(formatDayRange('2026-12-28', '2027-01-03', dmy)).toBe(
+            '28.12.2026–03.01.2027',
+        );
+        expect(
+            formatDayRange('2026-12-07', '2026-12-13', {
+                ...dmy,
+                dateOrder: 'ymd',
+            }),
+        ).toBe('2026.12.07 – 2026.12.13');
+        expect(formatDayRange('2026-12-07', '2026-12-07', dmy)).toBe(
+            '07.12.2026',
         );
     });
 });

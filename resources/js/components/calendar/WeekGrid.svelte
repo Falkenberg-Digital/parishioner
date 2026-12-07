@@ -10,6 +10,7 @@
     import type { Bar, Block, CalendarBooking } from '@/lib/calendar';
     import { formatDate, formatTime, formatting, weekDayName } from '@/lib/format';
     import { t } from '@/lib/i18n';
+    import { fillViewport } from '@/lib/fill';
     import { show } from '@/routes/bookings';
 
     let {
@@ -124,56 +125,59 @@
     {/if}
 {/snippet}
 
-<div class="rounded-lg border border-border" data-test="week-grid">
-    <!-- The head row is for the eye; each day region below carries its own heading. -->
-    <div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border" aria-hidden="true">
-        <div></div>
-        {#each days as day (day)}
-            <div class="border-l border-border p-1.5 text-xs" data-test="day-head">
-                <div class="font-medium">{title(day)}</div>
-                {#if day === today}
-                    <div class="font-medium text-primary">{t('calendar.today')}</div>
-                {/if}
-                {#each entries[day] ?? [] as entry (entry.kind + entry.label)}
-                    <div class="text-muted-foreground">{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</div>
-                {/each}
-                {#if clock[day]?.skipped}
-                    <div class="text-muted-foreground">{t('calendar.clock.forward')}</div>
-                {/if}
-                {#if clock[day]?.repeated}
-                    <div class="text-muted-foreground">{t('calendar.clock.back')}</div>
-                {/if}
-            </div>
-        {/each}
-    </div>
-
-    {#if layout.bars.length > 0}
-        <section aria-labelledby="week-bars" class="border-b border-border">
-            <h3 id="week-bars" class="sr-only">{t('calendar.bars')}</h3>
-            <ul class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] gap-y-1 py-1" data-test="week-bars">
-                {#each [...layout.bars].sort((a: Bar, b: Bar) => a.lane - b.lane || a.first - b.first) as bar (bar.booking.id)}
-                    <li style:grid-column={`${bar.first + 2} / ${bar.last + 3}`} style:grid-row={bar.lane + 1} class="min-w-0 px-0.5">
-                        <a
-                            href={show(bar.booking.id).url}
-                            class="block rounded-md border border-border bg-card p-1 text-xs hover:bg-accent"
-                            data-test="booking-bar"
-                        >
-                            {@render details(bar.booking, bar.before, bar.after)}
-                        </a>
-                    </li>
-                {/each}
-            </ul>
-        </section>
-    {/if}
-
-    <!-- The scrolled hours take the keyboard focus, so that a keyboard alone scrolls them. -->
+<div class="overflow-hidden rounded-lg border border-border print:overflow-visible" data-test="week-grid">
+    <!-- One scrolled area holds the day heads and the hours, so that a scrollbar never shifts the
+         columns against their heads; it takes the keyboard focus, so that a keyboard alone scrolls it. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
         bind:this={scroller}
+        use:fillViewport
         role="region"
         aria-label={t('calendar.week.hours')}
         tabindex="0"
-        class="max-h-144 overflow-y-auto print:max-h-none print:overflow-visible" data-test="week-scroller">
+        class="overflow-y-auto print:max-h-none! print:overflow-visible" data-test="week-scroller">
+        <div class="sticky top-0 z-20 bg-background">
+            <!-- The head row is for the eye; each day region below carries its own heading. -->
+            <div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border" aria-hidden="true">
+                <div></div>
+                {#each days as day (day)}
+                    <div class="border-l border-border p-1.5 text-xs" data-test="day-head">
+                        <div class="font-medium">{title(day)}</div>
+                        {#if day === today}
+                            <div class="font-medium text-primary">{t('calendar.today')}</div>
+                        {/if}
+                        {#each entries[day] ?? [] as entry (entry.kind + entry.label)}
+                            <div class="text-muted-foreground">{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</div>
+                        {/each}
+                        {#if clock[day]?.skipped}
+                            <div class="text-muted-foreground">{t('calendar.clock.forward')}</div>
+                        {/if}
+                        {#if clock[day]?.repeated}
+                            <div class="text-muted-foreground">{t('calendar.clock.back')}</div>
+                        {/if}
+                    </div>
+                {/each}
+            </div>
+
+            {#if layout.bars.length > 0}
+                <section aria-labelledby="week-bars" class="border-b border-border">
+                    <h3 id="week-bars" class="sr-only">{t('calendar.bars')}</h3>
+                    <ul class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] gap-y-1 py-1" data-test="week-bars">
+                        {#each [...layout.bars].sort((a: Bar, b: Bar) => a.lane - b.lane || a.first - b.first) as bar (bar.booking.id)}
+                            <li style:grid-column={`${bar.first + 2} / ${bar.last + 3}`} style:grid-row={bar.lane + 1} class="min-w-0 px-0.5">
+                                <a
+                                    href={show(bar.booking.id).url}
+                                    class="block rounded-md border border-border bg-card p-1 text-xs hover:bg-accent"
+                                    data-test="booking-bar"
+                                >
+                                    {@render details(bar.booking, bar.before, bar.after)}
+                                </a>
+                            </li>
+                        {/each}
+                    </ul>
+                </section>
+            {/if}
+        </div>
         <div class="relative grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]" style:height={`${ROWS * ROW}rem`}>
             <div aria-hidden="true" class="relative">
                 {#each hours as hour (hour)}
