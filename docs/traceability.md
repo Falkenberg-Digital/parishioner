@@ -173,7 +173,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-060 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-061 | Must | Open | P3 | Lists | not implemented |
 | FR-CAL-062 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-063 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
 | FR-DIR-001 | Must | Agreed | P4 | People | not implemented |
 | FR-DIR-002 | Must | Agreed | P4 | People | not implemented |

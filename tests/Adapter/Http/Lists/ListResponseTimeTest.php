@@ -100,6 +100,7 @@ final class ListResponseTimeTest extends TestCase
     #[Requirement('NFR-PERF-002')]
     #[Requirement('NFR-PERF-003')]
     #[Requirement('NFR-PERF-005')]
+    #[Requirement('FR-CAL-063')]
     public function test_lists_calendars_and_searches_meet_their_targets_at_the_reference_scale(): void
     {
         self::assertSame(ReferenceTenant::BOOKINGS, DB::table('bookings')->count());
@@ -127,6 +128,9 @@ final class ListResponseTimeTest extends TestCase
         $month = self::found((array) ($props['rows'][0] ?? []));
         self::assertGreaterThanOrEqual(180, count((array) ($month['bookings'] ?? [])), 'The month holds about 200 bookings.');
         self::assertLessThan(2.0, $seconds, 'The 95th percentile of the month view.');
+        // A changed toggle and colour rule update the view within the same budget (FR-CAL-063).
+        [$seconds] = $this->timed(route('calendar.month', ['date' => '2027-01-15', 'list' => 'all', 'colour' => 'status', 'cancelled' => '1']));
+        self::assertLessThan(2.0, $seconds, 'The 95th percentile of the month view with changed toggles.');
         [$seconds, $props] = $this->timed(route('calendar.day', ['date' => '2027-01-15', 'list' => 'all']));
         self::assertGreaterThanOrEqual(40, count((array) ($props['columns'] ?? [])), 'The day view spans the 40 rooms.');
         self::assertLessThan(2.0, $seconds, 'The 95th percentile of the day view by resource.');
