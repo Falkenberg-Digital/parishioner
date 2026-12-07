@@ -15,7 +15,8 @@ export default defineConfig({
     ],
     use: {
         baseURL: process.env.E2E_BASE_URL ?? 'http://tenant-a.localhost:8080',
-        trace: 'off',
+        // A failed test keeps its trace in build/playwright; ci uploads it (ADR-0086).
+        trace: 'retain-on-failure',
     },
     projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 });

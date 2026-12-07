@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs the static gates (stage 1, about a minute) before a push, so that the cheap failures are
+# found here and not in ci (ADR-0086). Turned on by `make hooks`; `git push --no-verify` skips it.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! docker compose ps --status running --services 2>/dev/null | grep -qx app; then
+    echo "pre-push: the app container is not running (make up), so the static gates were skipped." >&2
+    exit 0
+fi
+exec make --no-print-directory static

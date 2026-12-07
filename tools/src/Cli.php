@@ -123,7 +123,10 @@ final class Cli
         ]);
     }
 
-    /** Stage 4: Infection on changed lines of Domain, Application and Platform; Stryker on lib. */
+    /**
+     * Stage 4: Infection on changed lines of Domain, Application and Platform; Stryker on lib,
+     * incremental from build/cache/stryker-incremental.json, in full without a base (ADR-0086).
+     */
     private function mutation(): bool
     {
         $this->prepareReports();
@@ -138,7 +141,7 @@ final class Cli
                 (int) ($diff === '' ? $t['msi.covered.Platform'] - 5 : $t['msi.changedLines']),
                 $diff,
             )),
-            'stryker (TypeScript lib)' => fn (): bool => $this->exec('npx stryker run'),
+            'stryker (TypeScript lib)' => fn (): bool => $this->exec('npx stryker run --incremental'.($diff === '' ? ' --force' : '')),
         ]);
     }
 
