@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Modules\Lists;
+
+use App\Modules\Accounts\Contracts\CalendarDayKind;
+use App\Modules\Accounts\Contracts\CalendarDays;
+use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Lists\Application\DefinitionCompiler;
+use App\Modules\Lists\Application\Definitions;
+use App\Modules\Lists\Application\Evaluation;
+use App\Modules\Lists\Application\LocalTime;
+use App\Modules\Lists\Contracts\CriteriaCatalog;
+use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListCriterion;
+use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListDefinitions;
+use App\Modules\Lists\Contracts\ListEvaluation;
+use App\Modules\Lists\Contracts\Operator;
+use App\Modules\Lists\Infrastructure\ListsServiceProvider;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Infrastructure\BookingSearchTable;
+use App\Platform\Time\Clock;
+use App\Platform\Time\FrozenClock;
+use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Requirement;
+use Tests\Support\TenantDatabases;
+use Tests\TestCase;
+
+/**
+ * A list definition evaluated against the bookings in the database (ADR-0077 items 8 to 10): the
+ * path every reader of a list takes. It is 22 December 2026, 09:00 UTC, in Europe/Zurich.
+ */
+#[CoversClass(Evaluation::class)]
+#[CoversClass(Definitions::class)]
+#[CoversClass(DefinitionCompiler::class)]
+#[CoversClass(LocalTime::class)]
+#[CoversClass(BookingSearchTable::class)]
+#[CoversClass(ListsServiceProvider::class)]
+final class EvaluationTest extends TestCase
+{
+    use TenantDatabases;
+
+    private ListEvaluation $evaluation;
+
+    private ListDefinitions $definitions;
+
+    private int $parish;
+
+    private int $creator;
+
+    private int $creatorPerson;
+
+    /** Christmas Eve service, Thursday 24 December 2026, 23:30 local time; of the parish. */
+    private int $service;
+
+    /** Rehearsal on Christmas Day, 00:30 local time, which is still the 24th in UTC. */
+    private int $rehearsal;
+
+    /** A rental on Monday 28 December. */
+    private int $rental;
+
+    /** A concert on 15 January 2027. */
+    private int $concert;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-12-22 09:00:00 UTC')));
+        $this->evaluation = $this->app->make(ListEvaluation::class);
+        $this->definitions = $this->app->make(ListDefinitions::class);
+        $parish = $this->app->make(Parishes::class)->add('St. Martin', 'STM');
+        self::assertIsInt($parish);
+        $this->parish = $parish;
+        $creator = AccountFactory::new()->create();
+        [$this->creator, $this->creatorPerson] = [$creator->id, $creator->person_id];
+
+        $this->service = $this->booking(['title' => 'Christnachtfeier', 'description' => 'Mit Chor und Orgel', 'starts_at' => '2026-12-24 22:30:00', 'ends_at' => '2026-12-24 23:30:00', 'status' => 'confirmed', 'created_by' => $this->creator]);
+        $this->rehearsal = $this->booking(['title' => 'Probe', 'topic' => 'Orgelchoräle', 'internal_remarks' => 'Chorleiter fragen', 'starts_at' => '2026-12-24 23:30:00', 'ends_at' => '2026-12-25 01:00:00', 'status' => 'planned']);
+        $this->rental = $this->booking(['kind' => 'rental', 'title' => 'Geburtstag im Saal', 'starts_at' => '2026-12-28 13:00:00', 'ends_at' => '2026-12-28 17:00:00']);
+        $this->concert = $this->booking(['title' => 'Neujahrskonzert', 'short_title' => 'Orgel', 'starts_at' => '2027-01-15 18:00:00', 'ends_at' => '2027-01-15 19:30:00', 'status' => 'planned']);
+        DB::table('booking_parishes')->insert(['booking_id' => $this->service, 'parish_id' => $parish]);
+
+        $days = $this->app->make(CalendarDays::class);
+        self::assertSame(2, $days->add(CalendarDayKind::PublicHoliday, '2026-12-25', '2026-12-26', 'Weihnachten', null, null, $this->creator));
+        self::assertSame(7, $days->add(CalendarDayKind::SchoolHoliday, '2026-12-24', '2026-12-30', 'Weihnachtsferien', null, $parish, $this->creator));
+    }
+
+    /** @param array<string, mixed> $values */
+    private function booking(array $values): int
+    {
+        return (int) DB::table('bookings')->insertGetId($values + ['kind' => 'event', 'created_by' => 999, 'created_at' => '2026-11-01 08:00:00', 'last_changed_by' => 999, 'last_changed_at' => '2026-11-01 08:00:00']);
+    }
+
+    /** @return list<int> */
+    private function found(ListCriterion ...$criteria): array
+    {
+        $definition = new ListDefinition(BookingKind::cases(), array_values($criteria));
+        $page = $this->evaluation->page($definition, 0, 50);
+        // A count and the list behind it are one question.
+        self::assertSame(count($page), $this->evaluation->count($definition));
+        // The stored document asks the same.
+        $read = $this->definitions->read($this->definitions->write($definition));
+        self::assertNotNull($read);
+        self::assertSame($page, $this->evaluation->page($read, 0, 50));
+
+        return $page;
+    }
+
+    #[Requirement('FR-LST-001')]
+    #[Requirement('FR-LST-002')]
+    #[Requirement('FR-SRC-010')]
+    public function test_a_definition_without_criteria_finds_every_booking_of_its_kinds(): void
+    {
+        self::assertSame([$this->service, $this->rehearsal, $this->rental, $this->concert], $this->found());
+        self::assertSame([$this->rental], $this->evaluation->page(new ListDefinition([BookingKind::Rental]), 0, 50));
+        self::assertSame(3, $this->evaluation->count(new ListDefinition([BookingKind::Event, BookingKind::BlockedPeriod])));
+        self::assertSame([$this->rehearsal, $this->rental], $this->evaluation->page(new ListDefinition(BookingKind::cases()), 1, 2));
+    }
+
+    #[Requirement('FR-SRC-005')]
+    public function test_the_full_text_finds_every_word_at_the_beginning_of_a_word_of_any_text(): void
+    {
+        $text = static fn (string $value, Operator $operator = Operator::Contains): ListCriterion => new ListCriterion('full_text', $operator, [$value]);
+
+        self::assertSame([$this->service, $this->rehearsal, $this->concert], $this->found($text('orgel')));
+        self::assertSame([$this->service, $this->rehearsal], $this->found($text('ORG chor')));
+        self::assertSame([$this->rehearsal], $this->found($text('Chorleiter, Probe')));
+        self::assertSame([], $this->found($text('leiter')));
+        self::assertSame([$this->rental, $this->concert], $this->found($text('chor', Operator::DoesNotContain)));
+    }
+
+    #[Requirement('FR-LST-011')]
+    public function test_days_are_the_local_days_of_the_tenant_and_relative_days_count_from_today(): void
+    {
+        $start = static fn (Operator $operator, string ...$values): ListCriterion => new ListCriterion('start', $operator, array_values($values));
+
+        self::assertSame([$this->service], $this->found($start(Operator::On, '2026-12-24')));
+        self::assertSame([$this->rehearsal], $this->found($start(Operator::On, '2026-12-25')));
+        self::assertSame([$this->rehearsal], $this->found($start(Operator::On, '2026-12-25T00:30')));
+        self::assertSame([$this->service], $this->found($start(Operator::Before, '2026-12-25')));
+        self::assertSame([$this->rental, $this->concert], $this->found($start(Operator::After, '2026-12-25')));
+        self::assertSame([$this->service, $this->rehearsal], $this->found($start(Operator::Between, 'today', 'today+3')));
+        self::assertSame([$this->service, $this->rehearsal, $this->rental], $this->found($start(Operator::Between, 'today', 'today+6')));
+        self::assertSame([$this->concert], $this->found($start(Operator::After, 'today+7')));
+        self::assertSame([], $this->found($start(Operator::Before, 'today')));
+    }
+
+    #[Requirement('FR-SRC-023')]
+    public function test_weekdays_and_holidays_are_those_of_the_local_start_day(): void
+    {
+        $weekday = static fn (int ...$days): ListCriterion => new ListCriterion('weekday_of_start', Operator::IsOneOf, array_values($days));
+        $holiday = static fn (Operator $operator, string ...$values): ListCriterion => new ListCriterion('start_date_holiday', $operator, array_values($values));
+
+        self::assertSame([$this->service], $this->found($weekday(4)));
+        self::assertSame([$this->rehearsal, $this->concert], $this->found($weekday(5)));
+        self::assertSame([$this->rental], $this->found($weekday(1, 2)));
+        // Christmas Day is a public holiday for everyone; the school holidays are those of the parish,
+        // and only the service belongs to it.
+        self::assertSame([$this->rehearsal], $this->found($holiday(Operator::IsOneOf, 'public_holiday')));
+        self::assertSame([$this->service], $this->found($holiday(Operator::IsOneOf, 'school_holiday')));
+        self::assertSame([], $this->found($holiday(Operator::IsOneOf, 'both')));
+        self::assertSame([$this->rental, $this->concert], $this->found($holiday(Operator::IsOneOf, 'neither')));
+        self::assertSame([$this->service, $this->rehearsal], $this->found($holiday(Operator::IsNoneOf, 'neither')));
+        DB::table('booking_parishes')->insert(['booking_id' => $this->rehearsal, 'parish_id' => $this->parish]);
+        self::assertSame([$this->rehearsal], $this->found($holiday(Operator::IsOneOf, 'both')));
+    }
+
+    #[Requirement('FR-SRC-023')]
+    public function test_who_created_a_booking_is_asked_by_person(): void
+    {
+        self::assertSame([$this->service], $this->found(new ListCriterion('created_by', Operator::IsOneOf, [$this->creatorPerson])));
+        self::assertSame([$this->rehearsal, $this->rental, $this->concert], $this->found(new ListCriterion('created_by', Operator::IsNoneOf, [$this->creatorPerson])));
+        self::assertSame([], $this->found(new ListCriterion('created_by', Operator::IsOneOf, [999_999])));
+    }
+
+    #[Requirement('FR-LST-005')]
+    #[Requirement('FR-LST-006')]
+    #[Requirement('FR-LST-008')]
+    public function test_linkages_combine_the_rows_and_a_booking_is_found_once(): void
+    {
+        $rental = new ListCriterion('booking_kind', Operator::IsOneOf, ['rental']);
+        $planned = new ListCriterion('status', Operator::IsOneOf, ['planned'], Linkage::Or);
+        $january = new ListCriterion('start', Operator::After, ['2026-12-31'], Linkage::PrioritisedAnd);
+        $noBirthday = new ListCriterion('full_text', Operator::DoesNotContain, ['geburtstag'], Linkage::And);
+
+        // (rental or (planned and in January)) and not a birthday.
+        self::assertSame([$this->concert], $this->found($rental, $planned, $january, $noBirthday));
+        self::assertSame([$this->rental, $this->concert], $this->found($rental, $planned, $january));
+        // Without the priority group: ((rental or planned) and in January).
+        self::assertSame([$this->concert], $this->found($rental, $planned, new ListCriterion('start', Operator::After, ['2026-12-31'])));
+        // A booking that meets both sides of an "or" is found once.
+        self::assertSame([$this->rehearsal, $this->concert], $this->found($planned, new ListCriterion('weekday_of_start', Operator::IsOneOf, [5], Linkage::Or)));
+    }
+
+    #[Requirement('FR-SRC-013')]
+    #[Requirement('FR-SRC-020')]
+    public function test_a_stored_definition_outlives_the_deactivation_of_its_entry_and_a_wrong_one_is_refused(): void
+    {
+        $catalog = $this->app->make(CriteriaCatalog::class);
+        $status = array_values(array_filter($catalog->entries(), static fn ($entry): bool => $entry->name === 'status'))[0];
+        $catalog->setActive($status->id, false);
+        $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('status', Operator::IsOneOf, ['confirmed'])]);
+
+        self::assertSame([$this->service], $this->evaluation->page($definition, 0, 50));
+        self::assertSame([], $this->definitions->problems($definition));
+        self::assertCount(1, $this->definitions->problemsOfSaving($definition));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->evaluation->count(new ListDefinition([BookingKind::Event], [new ListCriterion('has_image', Operator::IsTrue)]));
+    }
+}

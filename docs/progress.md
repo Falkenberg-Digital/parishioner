@@ -403,3 +403,14 @@ resources above were finished after the tag.
   group stays active. Both pages follow the list pattern of ADR-0066 and ADR-0068. Names with
   translations are resolved in one place for the catalogs, the resources and the list groups
   (`TranslatedNames`).
+- List definitions and the one evaluation (step 2, ADR-0077): a list definition is a JSON document
+  of version 1 with booking kinds and rows of criteria; a document of another version or shape is
+  refused, and a definition written and read back is equal (FR-LST-081). The four linkages combine
+  the rows into priority groups and then from left to right. Date values are local days, wall times
+  or days relative to today. `Lists` checks a definition (at most 50 rows, 200 values in a row and
+  200 characters in a text) and compiles it into the booking query that `Scheduling` publishes in
+  its contracts; `Scheduling` answers a count and a page with one statement each, so no list reads
+  the whole history. Results, hit counts, exports, feeds and traffic lights will all ask
+  `ListEvaluation`; nothing is cached. Twelve shipped attributes wait for the feature that stores
+  their values and are not offered yet; the full text takes "contains" and "does not contain" only.
+  No screen uses the evaluation yet: the search form is step 3.

@@ -1,0 +1,326 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Scheduling\Infrastructure;
+
+use App\Modules\Scheduling\Contracts\BookingCondition;
+use App\Modules\Scheduling\Contracts\BookingFact;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingQuery;
+use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\FactShape;
+use App\Modules\Scheduling\Contracts\FactTest;
+use App\Modules\Scheduling\Contracts\ResourceKind;
+use App\Platform\Localisation\Regional;
+use DateTimeImmutable;
+use DateTimeZone;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
+use LogicException;
+
+/**
+ * Answers a booking query with one statement on the bookings (ADR-0077 items 7, 9 and 11). The
+ * condition tree becomes one WHERE clause; every part of it answers true or false and never
+ * "unknown", so that "not" means what it says for a fact without a value. Values travel as bindings
+ * only.
+ *
+ * @phpstan-type Sql array{string, list<int|string>}
+ */
+final readonly class BookingSearchTable implements BookingSearch
+{
+    private const string FORMAT = 'Y-m-d H:i:s';
+
+    /**
+     * The facts kept in a column of the booking.
+     *
+     * @var array<string, string>
+     */
+    private const array COLUMNS = [
+        'title' => 'b.title',
+        'short_title' => 'b.short_title',
+        'topic' => 'b.topic',
+        'description' => 'b.description',
+        'internal_remarks' => 'b.internal_remarks',
+        'kind' => 'b.kind',
+        'status' => 'b.status',
+        'room_approval' => 'b.room_approval',
+        'equipment_approval' => 'b.equipment_approval',
+        'rental_status' => 'b.rental_status_id',
+        'block_reason' => 'b.block_reason_id',
+        'organizer' => 'b.organizer_person_id',
+        'renter' => 'b.renter_person_id',
+        'series' => 'b.series_id',
+        'created_by' => 'b.created_by',
+        'last_changed_by' => 'b.last_changed_by',
+        'start' => 'b.starts_at',
+        'end' => 'b.ends_at',
+        'created_at' => 'b.created_at',
+        'last_changed_at' => 'b.last_changed_at',
+        'duration' => 'TIMESTAMPDIFF(MINUTE, b.starts_at, b.ends_at)',
+        'contact_internal_only' => 'b.contact_internal_only',
+        'notice_board' => 'b.publish_notice_board',
+        'local_press' => 'b.publish_local_press',
+    ];
+
+    /**
+     * The facts kept in rows beside the booking: the rows of one booking, and the column of the value.
+     *
+     * @var array<string, array{string, string}>
+     */
+    private const array SETS = [
+        'contributors' => ['booking_contributors x WHERE x.booking_id = b.id', 'x.person_id'],
+        'role_holders' => ['booking_roles x WHERE x.booking_id = b.id AND x.person_id IS NOT NULL', 'x.person_id'],
+        'roles' => ['booking_roles x WHERE x.booking_id = b.id', 'x.role_id'],
+        'services' => ['booking_services x WHERE x.booking_id = b.id', 'x.service_id'],
+        'service_responsibles' => ['booking_services x WHERE x.booking_id = b.id AND x.person_id IS NOT NULL', 'x.person_id'],
+        'parishes' => ['booking_parishes x WHERE x.booking_id = b.id', 'x.parish_id'],
+        'rooms' => ['booking_rooms x WHERE x.booking_id = b.id', 'x.room_id'],
+        'buildings' => ['booking_rooms x JOIN rooms r ON r.id = x.room_id WHERE x.booking_id = b.id', 'r.building_id'],
+        'room_groups' => ['booking_rooms x JOIN rooms r ON r.id = x.room_id WHERE x.booking_id = b.id AND r.room_group_id IS NOT NULL', 'r.room_group_id'],
+        'equipment' => ['booking_equipment x WHERE x.booking_id = b.id', 'x.equipment_id'],
+        'publication_areas' => ['booking_publication_areas x WHERE x.booking_id = b.id', 'x.publication_area_id'],
+        'document_types' => ['booking_documents x WHERE x.booking_id = b.id', 'x.type'],
+    ];
+
+    /** An earlier booking of the same series that is not deleted: its absence makes a booking the first. */
+    private const string EARLIER = 'EXISTS (SELECT 1 FROM bookings e WHERE e.series_id = b.series_id AND e.deleted_at IS NULL AND (e.starts_at < b.starts_at OR (e.starts_at = b.starts_at AND e.id < b.id)))';
+
+    public function __construct(private DatabaseManager $databases, private Regional $regional) {}
+
+    public function count(BookingQuery $query): int
+    {
+        if ($query->kinds === []) {
+            return 0;
+        }
+        [$where, $bindings] = $this->where($query);
+        $row = $this->db()->selectOne("SELECT COUNT(*) AS found FROM bookings b WHERE {$where}", $bindings);
+        $found = is_object($row) ? ($row->found ?? null) : null;
+
+        return is_numeric($found) ? (int) $found : 0;
+    }
+
+    public function page(BookingQuery $query, int $offset, int $limit): array
+    {
+        if ($query->kinds === [] || $limit < 1) {
+            return [];
+        }
+        [$where, $bindings] = $this->where($query);
+        $order = '';
+        foreach ($query->order as $level) {
+            $order .= self::column($level->fact).($level->descending ? ' DESC, ' : ', ');
+        }
+        $rows = $this->db()->select(
+            "SELECT b.id FROM bookings b WHERE {$where} ORDER BY {$order}b.starts_at, b.id LIMIT ? OFFSET ?",
+            [...$bindings, $limit, max(0, $offset)],
+        );
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = is_object($row) ? ($row->id ?? null) : null;
+            if (is_numeric($id)) {
+                $ids[] = (int) $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @return Sql */
+    private function where(BookingQuery $query): array
+    {
+        $kinds = array_map(static fn (BookingKind $kind): string => $kind->value, $query->kinds);
+        [$condition, $bindings] = $this->sql($query->condition);
+
+        return ['b.deleted_at IS NULL AND b.kind IN ('.self::marks($kinds).") AND {$condition}", [...$kinds, ...$bindings]];
+    }
+
+    /** @return Sql */
+    private function sql(BookingCondition $condition): array
+    {
+        if ($condition->fact !== null && $condition->test !== null) {
+            return $this->test($condition->fact, $condition->test, self::bindable($condition->values), $condition->qualifier);
+        }
+        $parts = [];
+        $bindings = [];
+        foreach ($condition->parts as $part) {
+            [$sql, $values] = $this->sql($part);
+            $parts[] = $sql;
+            $bindings = [...$bindings, ...$values];
+        }
+
+        return match (true) {
+            $condition->type === BookingCondition::NOT => ['NOT '.$parts[0], $bindings],
+            $parts === [] => [$condition->type === BookingCondition::ALL ? '1 = 1' : '1 = 0', []],
+            default => ['('.implode($condition->type === BookingCondition::ALL ? ' AND ' : ' OR ', $parts).')', $bindings],
+        };
+    }
+
+    /**
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private function test(BookingFact $fact, FactTest $test, array $values, ?int $qualifier): array
+    {
+        return match (true) {
+            $fact === BookingFact::SeriesPosition => self::position($test, $values),
+            $fact === BookingFact::Weekday => $this->weekday($test, $values),
+            $fact === BookingFact::RoomConflicts => self::set($test, $values, ...self::conflicts(ResourceKind::Room)),
+            $fact === BookingFact::EquipmentConflicts => self::set($test, $values, ...self::conflicts(ResourceKind::Equipment)),
+            $fact->shape() === FactShape::Set => self::set($test, $values, ...[...self::rows($fact), $qualifier]),
+            $fact->shape() === FactShape::Text => self::text(self::column($fact), $test, $values),
+            default => self::scalar(self::column($fact), $test, $values),
+        };
+    }
+
+    private static function column(BookingFact $fact): string
+    {
+        return self::COLUMNS[$fact->value] ?? throw new LogicException("The fact {$fact->value} has no column.");
+    }
+
+    /** @return array{string, string} */
+    private static function rows(BookingFact $fact): array
+    {
+        return self::SETS[$fact->value] ?? throw new LogicException("The fact {$fact->value} has no rows.");
+    }
+
+    /**
+     * A fact in a column or an expression of the booking.
+     *
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private static function scalar(string $column, FactTest $test, array $values): array
+    {
+        return match ($test) {
+            FactTest::IsEmpty => ["{$column} IS NULL", []],
+            FactTest::Before => ["{$column} < ?", $values],
+            FactTest::After => ["{$column} > ?", $values],
+            FactTest::From => ["{$column} >= ?", $values],
+            default => ["({$column} IS NOT NULL AND {$column} IN (".self::marks($values).'))', $values],
+        };
+    }
+
+    /**
+     * A text of the booking, compared without regard to case by the collation of the column.
+     *
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private static function text(string $column, FactTest $test, array $values): array
+    {
+        $first = (string) ($values[0] ?? '');
+        $like = strtr($first, ['!' => '!!', '%' => '!%', '_' => '!_']);
+
+        return match ($test) {
+            FactTest::IsEmpty => ["({$column} IS NULL OR {$column} = '')", []],
+            FactTest::Contains => ["({$column} IS NOT NULL AND {$column} LIKE ? ESCAPE '!')", ["%{$like}%"]],
+            FactTest::StartsWith => ["({$column} IS NOT NULL AND {$column} LIKE ? ESCAPE '!')", ["{$like}%"]],
+            // A word begins where no letter and no digit stands before it.
+            FactTest::WordPrefix => ["({$column} IS NOT NULL AND {$column} REGEXP ?)", ['(?i)(?<![\p{L}\p{N}])'.preg_quote($first)]],
+            default => ["({$column} IS NOT NULL AND {$column} IN (".self::marks($values).'))', $values],
+        };
+    }
+
+    /**
+     * A fact kept in rows beside the booking.
+     *
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private static function set(FactTest $test, array $values, string $rows, string $column, ?int $qualifier = null): array
+    {
+        $bindings = [];
+        if ($qualifier !== null) {
+            $rows .= ' AND x.role_id = ?';
+            $bindings[] = $qualifier;
+        }
+        if ($test === FactTest::IsEmpty) {
+            return ["NOT EXISTS (SELECT 1 FROM {$rows})", $bindings];
+        }
+
+        return ["EXISTS (SELECT 1 FROM {$rows} AND {$column} IN (".self::marks($values).'))', [...$bindings, ...$values]];
+    }
+
+    /** @return array{string, string} the open recorded conflicts of a booking on one kind of resource */
+    private static function conflicts(ResourceKind $kind): array
+    {
+        return ["booking_conflicts x WHERE (x.booking_id = b.id OR x.other_booking_id = b.id) AND x.resolved_at IS NULL AND x.resource_kind = '{$kind->value}'", 'x.type'];
+    }
+
+    /**
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private static function position(FactTest $test, array $values): array
+    {
+        if ($test === FactTest::IsEmpty) {
+            return ['1 = 0', []];
+        }
+        $parts = [];
+        foreach (array_unique($values) as $value) {
+            $parts[] = match ($value) {
+                'none' => 'b.series_id IS NULL',
+                'first' => '(b.series_id IS NOT NULL AND NOT '.self::EARLIER.')',
+                'member' => '(b.series_id IS NOT NULL AND '.self::EARLIER.')',
+                default => '1 = 0',
+            };
+        }
+
+        return ['('.implode(' OR ', $parts).')', []];
+    }
+
+    /**
+     * The local weekday of the start (ADR-0077 item 9): the offset of the tenant's zone is chosen in
+     * the statement by the transitions that fall into the span of the stored bookings.
+     *
+     * @param  list<int|string>  $values
+     * @return Sql
+     */
+    private function weekday(FactTest $test, array $values): array
+    {
+        if ($test === FactTest::IsEmpty) {
+            return ['1 = 0', []];
+        }
+        $span = $this->db()->selectOne('SELECT MIN(starts_at) AS first, MAX(starts_at) AS last FROM bookings');
+        $first = is_object($span) && is_string($span->first ?? null) ? $span->first : '2000-01-01 00:00:00';
+        $last = is_object($span) && is_string($span->last ?? null) ? $span->last : $first;
+        $utc = new DateTimeZone('UTC');
+        $transitions = (new DateTimeZone($this->regional->current()->timeZone))->getTransitions(
+            (new DateTimeImmutable($first, $utc))->getTimestamp(),
+            (new DateTimeImmutable($last, $utc))->getTimestamp(),
+        );
+        $offset = 'CASE';
+        $bindings = [];
+        $before = $transitions[0]['offset'] ?? 0;
+        foreach (array_slice($transitions, 1) as $transition) {
+            $offset .= ' WHEN b.starts_at < ? THEN ?';
+            $bindings[] = (new DateTimeImmutable('@'.$transition['ts']))->format(self::FORMAT);
+            $bindings[] = $before;
+            $before = $transition['offset'];
+        }
+        $offset = $bindings === [] ? '?' : "{$offset} ELSE ? END";
+        $bindings[] = $before;
+
+        return ["WEEKDAY(DATE_ADD(b.starts_at, INTERVAL ({$offset}) SECOND)) + 1 IN (".self::marks($values).')', [...$bindings, ...$values]];
+    }
+
+    /**
+     * @param  list<int|string|bool>  $values
+     * @return list<int|string>
+     */
+    private static function bindable(array $values): array
+    {
+        return array_map(static fn (int|string|bool $value): int|string => is_bool($value) ? (int) $value : $value, $values);
+    }
+
+    /** @param list<int|string> $values */
+    private static function marks(array $values): string
+    {
+        return implode(', ', array_fill(0, count($values), '?'));
+    }
+
+    private function db(): ConnectionInterface
+    {
+        return $this->databases->connection();
+    }
+}

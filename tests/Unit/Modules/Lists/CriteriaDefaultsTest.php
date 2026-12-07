@@ -85,7 +85,7 @@ final class CriteriaDefaultsTest extends TestCase
     public function test_the_shipped_catalog_is_the_table_of_the_requirement(): void
     {
         $lines = [];
-        foreach (CriteriaDefaults::shipped(['registration', 'duty_rosters']) as $name => $attribute) {
+        foreach (CriteriaDefaults::table(['registration', 'duty_rosters']) as $name => $attribute) {
             $kinds = implode('', array_map(static fn (string $kind): string => $kind[0], $attribute['kinds']));
             $lines[] = "{$name} {$attribute['type']} {$kinds}";
             self::assertNotNull(CriterionType::tryFrom($attribute['type']), $name);
@@ -100,7 +100,7 @@ final class CriteriaDefaultsTest extends TestCase
     #[Requirement('FR-SRC-023')]
     public function test_an_attribute_of_an_optional_module_ships_only_with_it(): void
     {
-        $without = CriteriaDefaults::shipped();
+        $without = CriteriaDefaults::table();
         self::assertCount(55, $without);
         self::assertArrayNotHasKey('registration_entry_count', $without);
         self::assertArrayNotHasKey('duty_week', $without);
@@ -114,10 +114,33 @@ final class CriteriaDefaultsTest extends TestCase
         self::assertSame('duty_week', CriteriaDefaults::shipped(['duty_rosters'])['duty_week']['reference']);
     }
 
+    #[Requirement('FR-SRC-023')]
+    public function test_an_attribute_whose_values_nothing_stores_yet_waits(): void
+    {
+        $table = CriteriaDefaults::table();
+        $shipped = CriteriaDefaults::shipped();
+
+        self::assertCount(12, CriteriaDefaults::WAITING);
+        self::assertSame([], array_diff(CriteriaDefaults::WAITING, array_keys($table)));
+        self::assertSame(array_values(array_diff(array_keys($table), CriteriaDefaults::WAITING)), array_keys($shipped));
+        self::assertCount(43, $shipped);
+        self::assertArrayNotHasKey('has_image', $shipped);
+        self::assertSame($table['title'], $shipped['title']);
+    }
+
+    #[Requirement('FR-SRC-005')]
+    public function test_the_full_text_takes_two_operators_and_the_others_those_of_their_type(): void
+    {
+        $shipped = CriteriaDefaults::shipped();
+
+        self::assertSame(['contains', 'does_not_contain'], $shipped['full_text']['operators']);
+        self::assertNull($shipped['title']['operators']);
+    }
+
     #[Requirement('FR-SRC-015')]
     public function test_every_section_holds_an_attribute(): void
     {
-        $used = array_values(array_unique(array_column(CriteriaDefaults::shipped(), 'section')));
+        $used = array_values(array_unique(array_column(CriteriaDefaults::table(), 'section')));
         sort($used);
         $sections = CriteriaDefaults::SECTIONS;
         sort($sections);
@@ -152,7 +175,7 @@ final class CriteriaDefaultsTest extends TestCase
     #[Requirement('FR-SRC-007')]
     public function test_an_entry_applies_to_the_kinds_it_is_offered_for(): void
     {
-        $entry = new Criterion(1, 'room_approval_state', CriterionType::Enumeration, CriterionType::Enumeration->operators(), [BookingKind::Rental], [BookingKind::Event, BookingKind::Rental], 'places', null, true);
+        $entry = new Criterion(1, 'room_approval_state', CriterionType::Enumeration, CriterionType::Enumeration->operators(), CriterionType::Enumeration->operators(), [BookingKind::Rental], [BookingKind::Event, BookingKind::Rental], 'places', null, true);
 
         self::assertTrue($entry->appliesTo([BookingKind::Rental]));
         self::assertTrue($entry->appliesTo([BookingKind::BlockedPeriod, BookingKind::Rental]));

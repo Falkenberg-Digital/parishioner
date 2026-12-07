@@ -64,7 +64,7 @@ final readonly class CriteriaTable implements CriteriaCatalog
     {
         return $this->db()->transaction(function () use ($id, $operators, $kinds): ?CriteriaProblem {
             [$entry, $attribute] = $this->locked($id);
-            $whole = self::names($entry->type);
+            $whole = self::whole($attribute);
             $problem = CriteriaRules::check($whole, $attribute['kinds'], $operators, $kinds);
             if ($problem !== null) {
                 return CriteriaProblem::from($problem);
@@ -158,13 +158,14 @@ final readonly class CriteriaTable implements CriteriaCatalog
      */
     private static function entry(string $name, array $attribute, array $row): Criterion
     {
-        $type = CriterionType::from($attribute['type']);
+        $whole = self::whole($attribute);
 
         return new Criterion(
             is_numeric($row['id'] ?? null) ? (int) $row['id'] : 0,
             $name,
-            $type,
-            array_map(Operator::from(...), CriteriaRules::offered(self::names($type), self::list($row['operators'] ?? null))),
+            CriterionType::from($attribute['type']),
+            array_map(Operator::from(...), CriteriaRules::offered($whole, self::list($row['operators'] ?? null))),
+            array_map(Operator::from(...), $whole),
             array_map(BookingKind::from(...), CriteriaRules::offered($attribute['kinds'], self::list($row['kinds'] ?? null))),
             array_map(BookingKind::from(...), $attribute['kinds']),
             $attribute['section'],
@@ -173,10 +174,15 @@ final readonly class CriteriaTable implements CriteriaCatalog
         );
     }
 
-    /** @return list<string> the operator set of a type by name */
-    private static function names(CriterionType $type): array
+    /**
+     * The operators an attribute takes, by name: its type's set, or the fewer it ships with.
+     *
+     * @param  Shipped  $attribute
+     * @return list<string>
+     */
+    private static function whole(array $attribute): array
     {
-        return array_map(static fn (Operator $operator): string => $operator->value, $type->operators());
+        return $attribute['operators'] ?? array_map(static fn (Operator $operator): string => $operator->value, CriterionType::from($attribute['type'])->operators());
     }
 
     /** @return list<string> */

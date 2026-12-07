@@ -7,9 +7,11 @@ namespace App\Modules\Lists\Domain;
 /**
  * The criteria catalog every tenant starts with (FR-SRC-023, ADR-0076 items 2 and 6): each attribute
  * with its type, the booking kinds that have it, its section and, for a reference, the record it
- * points to. Two attributes belong to an optional module and are offered only with it.
+ * points to. Two attributes belong to an optional module and are offered only with it. An attribute
+ * whose values no feature stores yet waits: it stands in the table and is not shipped (ADR-0077
+ * item 6).
  *
- * @phpstan-type Shipped array{type: string, kinds: list<string>, section: string, reference: ?string, module: ?string}
+ * @phpstan-type Shipped array{type: string, kinds: list<string>, section: string, reference: ?string, module: ?string, operators: ?list<string>}
  */
 final class CriteriaDefaults
 {
@@ -83,23 +85,40 @@ final class CriteriaDefaults
         'last_changed_at' => ['datetime', self::ALL, 'record'],
     ];
 
+    /** The attributes that wait for the feature that stores their values (ADR-0077 item 6). */
+    public const array WAITING = ['print_channel_text', 'assigned_person_absent', 'registration_person', 'registration_deadline', 'service_team', 'collection', 'collection_purpose', 'baptism_possible', 'organist_settled', 'has_image', 'print_channel', 'web_publication'];
+
+    /** The attributes that take fewer operators than their type (ADR-0077 item 8). */
+    private const array OPERATORS = ['full_text' => ['contains', 'does_not_contain']];
+
     /**
-     * The shipped attributes by name, in the order of the table of FR-SRC-023, without those of an
-     * optional module that is not among the enabled ones.
+     * The whole table of FR-SRC-023 by name, in its order, without the attributes of an optional
+     * module that is not among the enabled ones.
+     *
+     * @param  list<string>  $modules  the optional modules enabled for the tenant
+     * @return array<string, Shipped>
+     */
+    public static function table(array $modules = []): array
+    {
+        $table = [];
+        foreach (self::ATTRIBUTES as $name => $attribute) {
+            $module = $attribute[4] ?? null;
+            if ($module === null || in_array($module, $modules, true)) {
+                $table[$name] = ['type' => $attribute[0], 'kinds' => $attribute[1], 'section' => $attribute[2], 'reference' => $attribute[3] ?? null, 'module' => $module, 'operators' => self::OPERATORS[$name] ?? null];
+            }
+        }
+
+        return $table;
+    }
+
+    /**
+     * The attributes a tenant has: the table without those that wait.
      *
      * @param  list<string>  $modules  the optional modules enabled for the tenant
      * @return array<string, Shipped>
      */
     public static function shipped(array $modules = []): array
     {
-        $shipped = [];
-        foreach (self::ATTRIBUTES as $name => $attribute) {
-            $module = $attribute[4] ?? null;
-            if ($module === null || in_array($module, $modules, true)) {
-                $shipped[$name] = ['type' => $attribute[0], 'kinds' => $attribute[1], 'section' => $attribute[2], 'reference' => $attribute[3] ?? null, 'module' => $module];
-            }
-        }
-
-        return $shipped;
+        return array_diff_key(self::table($modules), array_flip(self::WAITING));
     }
 }
