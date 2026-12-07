@@ -13,6 +13,7 @@
     // equipment for the bookings of the first row's list. The address holds the whole state.
     import { router } from '@inertiajs/svelte';
     import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import DayLegend from '@/components/calendar/DayLegend.svelte';
     import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import MonthGrid from '@/components/calendar/MonthGrid.svelte';
     import type { MonthRow } from '@/components/calendar/MonthGrid.svelte';
@@ -55,6 +56,7 @@
         parishes,
         toggles,
         dayKinds,
+        dayColours,
         entries,
         rows,
         maxRows,
@@ -74,7 +76,8 @@
         parishes: { value: number; label: string }[];
         toggles: { parish: number | null; colour: string; cancelled: boolean; days: string[]; titles: boolean; by: string };
         dayKinds: string[];
-        entries: Record<string, { kind: string; label: string }[]>;
+        dayColours: Record<string, number>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         rows: Row[];
         maxRows: number;
         resources: { key: string; kind: string; name: string; group: string | null; active: boolean }[];
@@ -201,6 +204,7 @@
                     </ul>
                 </div>
             {/if}
+            <DayLegend kinds={toggles.days} colours={dayColours} />
         {/snippet}
     </CalendarBar>
 

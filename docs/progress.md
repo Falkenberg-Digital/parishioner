@@ -586,3 +586,11 @@ resources above were finished after the tag.
   The month, day and year views follow with the same two rows: their own switches (rows by list or
   resource, titles on bars, labels in days) are in **Display**; the day view's group and the year
   view's mode and threshold stand in the second row.
+- Calendar and value colours (step 7, fifth part, ADR-0088, proposed): **Colours** under Set-up
+  (`/admin/colours`, administrators only) shows one attribute at a time, the booking kinds, the
+  calendar days or a colour rule, with each value in its colour; one dialog sets each value to
+  automatic or one of the eight colours. Two values of one attribute in one colour are refused, and
+  so is a calendar day in a booking kind's colour. Automatic values take the free colours in order,
+  so nothing changes without an assignment: booking kinds 1 to 3, public holidays 4, school
+  holidays 5. Lists, the traffic lights' rows and the four calendar views use the assignments; day
+  entries are drawn with their colour and name, with a legend of the calendar days in every view.

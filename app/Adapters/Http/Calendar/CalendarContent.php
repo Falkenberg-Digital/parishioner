@@ -172,20 +172,21 @@ final readonly class CalendarContent
 
     /**
      * The calendar day entries of the kinds asked for on the days, for the parish or for every
-     * parish (ADR-0067 item 3), by day.
+     * parish (ADR-0067 item 3), by day, each with the value colour of its kind (ADR-0088 item 4).
      *
      * @param  list<string>  $days
      * @param  list<CalendarDayKind>  $kinds
-     * @return array<string, list<array{kind: string, label: string}>>
+     * @return array<string, list<array{kind: string, label: string, token: int}>>
      */
     public function entries(array $days, array $kinds, ?int $parish): array
     {
         $parishes = $parish === null ? array_map(static fn ($summary): int => $summary->id, $this->parishes->all()) : [$parish];
+        $tokens = $this->dayColours();
         $entries = [];
         foreach ($kinds as $kind) {
             foreach ($this->calendarDays->labels($days, [$kind], $parishes) as $day => $labels) {
                 foreach ($labels as $label) {
-                    $entries[$day][] = ['kind' => $kind->value, 'label' => $label];
+                    $entries[$day][] = ['kind' => $kind->value, 'label' => $label, 'token' => $tokens[$kind->value] ?? 0];
                 }
             }
         }
@@ -299,6 +300,21 @@ final readonly class CalendarContent
     private function zone(): DateTimeZone
     {
         return new DateTimeZone($this->regional->current()->timeZone);
+    }
+
+    /**
+     * The value colour of each kind of calendar day entry the calendar offers (ADR-0088 item 3).
+     *
+     * @return array<int|string, int>
+     */
+    public function dayColours(): array
+    {
+        $entries = [];
+        foreach ($this->catalog->entries() as $entry) {
+            $entries[$entry->name] = $entry;
+        }
+
+        return $this->colours->dayKinds($entries, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()));
     }
 
     private static function word(string $key): string

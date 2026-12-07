@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\CatalogsController;
+use App\Adapters\Http\Administration\ColoursController;
 use App\Adapters\Http\Administration\ConflictSettingsController;
 use App\Adapters\Http\Administration\CriteriaController;
 use App\Adapters\Http\Administration\HolidaysController;
@@ -68,6 +69,9 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::get('criteria', [CriteriaController::class, 'index'])->name('criteria.index');
     Route::patch('criteria/{criterion}', [CriteriaController::class, 'update'])->whereNumber('criterion')->name('criteria.update');
     Route::put('criteria/{criterion}/active', [CriteriaController::class, 'activate'])->whereNumber('criterion')->name('criteria.activate');
+    // The value colours of booking kinds, calendar days and colour rules (ADR-0088 item 5).
+    Route::get('colours', [ColoursController::class, 'index'])->name('colours.index');
+    Route::put('colours', [ColoursController::class, 'update'])->name('colours.update');
     Route::get('list-groups', [ListGroupsController::class, 'index'])->name('list-groups.index');
     Route::post('list-groups', [ListGroupsController::class, 'store'])->name('list-groups.store');
     Route::patch('list-groups/{group}', [ListGroupsController::class, 'update'])->whereNumber('group')->name('list-groups.update');

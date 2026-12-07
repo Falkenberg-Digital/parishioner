@@ -18,6 +18,7 @@ use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\Lists\Contracts\ColourAssignments;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BlockReason;
@@ -666,6 +667,25 @@ final class ResultViewTest extends TestCase
         self::assertSame(['token' => 1, 'label' => __('search.conflict.none')], self::coloursOf($this->coloured('room_conflict'))['Vesper']);
         self::assertSame(['token' => 4, 'label' => __('search.holiday.neither')], self::coloursOf($this->coloured('start_date_holiday'))['Vesper']);
         self::assertSame(['token' => 7, 'label' => 'Sunday'], self::coloursOf($this->coloured('weekday_of_start'))['Adventskonzert']);
+    }
+
+    #[Requirement('FR-CAL-011')]
+    #[Requirement('FR-LST-017')]
+    public function test_a_value_takes_the_colour_the_tenant_assigned_and_the_others_the_free_ones_in_order(): void
+    {
+        $colours = $this->app->make(ColourAssignments::class);
+        self::assertNull($colours->assign('booking_kind', ['rental' => 5]));
+        self::assertNull($colours->assign('parishes', [$this->martin => 1]));
+
+        $event = ['token' => 1, 'label' => __('bookings.kind.event')];
+        $rental = ['token' => 5, 'label' => __('bookings.kind.rental')];
+        $blocked = ['token' => 2, 'label' => __('bookings.kind.blocked_period')];
+        self::assertSame([$event, $rental, $blocked], $this->found()['colour']['legend'] ?? null);
+        // Baden would take 1 by its place; the colour St. Martin holds moves it to the next free one.
+        self::assertSame(
+            ['Adventskonzert' => ['token' => 1, 'label' => 'St. Martin'], 'Vesper' => ['token' => 2, 'label' => 'Baden']],
+            array_intersect_key(self::coloursOf($this->coloured('parishes')), ['Adventskonzert' => 0, 'Vesper' => 0]),
+        );
     }
 
     #[Requirement('FR-LST-017')]

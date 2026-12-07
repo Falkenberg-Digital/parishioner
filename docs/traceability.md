@@ -118,10 +118,10 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-005 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-006 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-007 | Must | Agreed | P3 | Lists | complete |
-| FR-CAL-008 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-008 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-009 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-010 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-011 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-011 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-012 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-013 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-014 | Must | Open | P3 | Lists | complete |
