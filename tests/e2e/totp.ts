@@ -15,6 +15,7 @@ export const KEYS = {
     'e2e-admin-shell': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AG',
     'e2e-admin-calendar-month': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AH',
     'e2e-admin-calendar-day': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AI',
+    'e2e-admin-calendar-year': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AJ',
 } as const;
 
 function base32(text: string): Buffer {

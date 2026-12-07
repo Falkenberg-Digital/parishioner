@@ -27,7 +27,7 @@ use Inertia\Response;
 final readonly class CalendarController
 {
     /** The views built so far, in the order of the switcher (ADR-0085 item 18). */
-    public const array VIEWS = ['week', 'month', 'day'];
+    public const array VIEWS = ['week', 'month', 'day', 'year'];
 
     public function __construct(
         private ListReaders $readers,
@@ -168,6 +168,32 @@ final readonly class CalendarController
     }
 
     /**
+     * The year view (FR-CAL-012 to FR-CAL-023, ADR-0085 item 21): the bookings of the list over the
+     * twelve months of one year, with the absences of the chosen staff groups; the counts, the heat
+     * map and the summary of the selected day are worked out in the browser.
+     */
+    public function year(Request $request): Response
+    {
+        $state = CalendarState::read($request->query());
+        $reader = $this->readers->of($request);
+        $today = $this->today();
+        [$date, $moved] = CalendarWeeks::within($state->date ?? $today);
+        $days = CalendarMonths::year($date);
+        $last = $days[count($days) - 1];
+        $list = $this->lists->shown($reader, $state->list, false);
+        $move = static fn (int $months): string => CalendarWeeks::within(CalendarMonths::shifted($date, $months))[0];
+
+        return Inertia::render('calendar/Year', [
+            ...$this->shared($state, $reader, $date, $moved, $today, $days, $list),
+            'view' => 'year',
+            'year' => (int) substr($date, 0, 4),
+            'steps' => ['previous' => $move(-12), 'next' => $move(12)],
+            'result' => $list->definition === null ? null : $this->content->bookings($list->definition, $reader, $state, $days[0], $last),
+            'absences' => $this->content->absences($state->groups, $reader->person, $state->dedupe, $days[0], $last),
+        ]);
+    }
+
+    /**
      * What every view shows: the state, the period and its days, the list and the selectors.
      *
      * @param  list<string>  $days
@@ -185,7 +211,7 @@ final readonly class CalendarController
             'list' => self::listOf($list),
             'lists' => $this->lists->offered($reader),
             'parishes' => array_map(static fn ($parish): array => ['value' => $parish->id, 'label' => $parish->name], array_values(array_filter($this->parishes->all(), static fn ($parish): bool => $parish->active || $parish->id === $state->parish))),
-            'toggles' => ['parish' => $state->parish, 'colour' => $state->colour, 'cancelled' => $state->cancelled, 'days' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, $state->days), 'split' => $state->split, 'own' => $state->own, 'approvals' => $state->approvals, 'dedupe' => $state->dedupe, 'titles' => $state->titles, 'by' => $state->by],
+            'toggles' => ['parish' => $state->parish, 'colour' => $state->colour, 'cancelled' => $state->cancelled, 'days' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, $state->days), 'split' => $state->split, 'own' => $state->own, 'approvals' => $state->approvals, 'dedupe' => $state->dedupe, 'titles' => $state->titles, 'by' => $state->by, 'mode' => $state->mode, 'threshold' => $state->threshold, 'labels' => $state->labels],
             'dayKinds' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()),
             'entries' => $this->content->entries($days, $state->days, $state->parish),
         ];

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    absenceDays,
     calendarAddress,
     freeRuns,
+    heatOf,
     hiddenRows,
     lastDay,
     layoutBars,
@@ -13,12 +15,14 @@ import {
     rowLists,
     rowsOf,
     slotTimes,
+    tallyYear,
     wallTime,
     withChanges,
     withRowAdded,
     withRowHidden,
     withRowList,
     withRowRemoved,
+    yearMonths,
 } from './calendar';
 import type { CalendarBooking } from './calendar';
 
@@ -343,5 +347,132 @@ describe('calendar geometry', () => {
             end: '2027-01-01T00:00',
         });
         expect(nextDay('2028-02-28')).toBe('2028-02-29');
+    });
+
+    it('lays out a year as twelve months of thirty-one positions @FR-CAL-012', () => {
+        const months = yearMonths(2028);
+        expect(months).toHaveLength(12);
+        expect(months.every((month) => month.positions.length === 31)).toBe(
+            true,
+        );
+        const dates = months.flatMap((month) =>
+            month.positions.filter((day) => day !== null),
+        );
+        expect(dates).toHaveLength(366);
+        expect(new Set(dates).size).toBe(366);
+        expect(months[1].positions.slice(27)).toEqual([
+            '2028-02-28',
+            '2028-02-29',
+            null,
+            null,
+        ]);
+        expect(months[3].positions[30]).toBeNull();
+        expect(months[11]).toEqual(expect.objectContaining({ month: 12 }));
+        expect(months[11].positions[30]).toBe('2028-12-31');
+        expect(yearMonths(2027)[1].positions[28]).toBeNull();
+    });
+
+    it('counts the bookings that occupy and that start on each day of the year @FR-CAL-015 @FR-CAL-014', () => {
+        const before = booking(
+            1,
+            ['2025-12-31', '20:00'],
+            ['2026-01-01', '02:00'],
+        );
+        const camp = booking(
+            2,
+            ['2026-07-03', '15:00'],
+            ['2026-07-06', '00:00'],
+        );
+        const morning = {
+            ...booking(3, ['2026-07-03', '08:00'], ['2026-07-03', '09:00']),
+            start: { day: '2026-07-03', minute: 480, at: 10, offset: null },
+        };
+        const year = [
+            '2026-01-01',
+            '2026-07-03',
+            '2026-07-04',
+            '2026-07-05',
+            '2026-07-06',
+        ];
+        const tally = tallyYear([camp, before, morning], year);
+
+        // A booking over several days counts on each day it occupies, but starts on one.
+        expect(tally['2026-01-01']).toEqual({
+            occupy: 1,
+            start: 0,
+            bookings: [before],
+        });
+        expect(tally['2026-07-03']).toEqual({
+            occupy: 2,
+            start: 2,
+            bookings: [camp, morning],
+        });
+        expect(tally['2026-07-05']).toEqual({
+            occupy: 1,
+            start: 0,
+            bookings: [camp],
+        });
+        // It ends at midnight, so it does not occupy the day it ends on; a day without bookings has no tally.
+        expect(tally['2026-07-06']).toBeUndefined();
+        expect(Object.keys(tally)).toHaveLength(4);
+    });
+
+    it('shades a day as empty, normal or highlighted against an inclusive threshold @FR-CAL-014', () => {
+        expect(heatOf(undefined, 3)).toBe('empty');
+        expect(heatOf({ occupy: 2, start: 0, bookings: [] }, 1)).toBe('normal');
+        expect(heatOf({ occupy: 3, start: 2, bookings: [] }, 3)).toBe('normal');
+        expect(heatOf({ occupy: 3, start: 3, bookings: [] }, 3)).toBe('high');
+        expect(heatOf({ occupy: 5, start: 4, bookings: [] }, 3)).toBe('high');
+    });
+
+    it('leaves the defaults of the year view out of its address @FR-CAL-013', () => {
+        expect(
+            withChanges(
+                { mode: 'heat', threshold: '5', labels: '1' },
+                { mode: 'calendar', threshold: '3', labels: '0' },
+            ),
+        ).toEqual({});
+        expect(calendarAddress('year', { mode: 'heat' })).toBe(
+            '/calendar/year?mode=heat',
+        );
+    });
+
+    it('marks each day of an absence of a shown group once per type @FR-CAL-018', () => {
+        const year = ['2026-12-29', '2026-12-30', '2026-12-31'];
+        expect(
+            absenceDays(
+                [
+                    {
+                        entries: [
+                            {
+                                type: 'Holiday',
+                                first: '2026-12-20',
+                                last: '2026-12-30',
+                            },
+                        ],
+                    },
+                    {
+                        entries: [
+                            {
+                                type: 'Holiday',
+                                first: '2026-12-30',
+                                last: '2027-01-03',
+                            },
+                            {
+                                type: 'Course',
+                                first: '2026-12-30',
+                                last: '2026-12-30',
+                            },
+                        ],
+                    },
+                ],
+                year,
+            ),
+        ).toEqual({
+            '2026-12-29': ['Holiday'],
+            '2026-12-30': ['Holiday', 'Course'],
+            '2026-12-31': ['Holiday'],
+        });
+        expect(absenceDays([], year)).toEqual({});
     });
 });

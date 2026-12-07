@@ -59,6 +59,7 @@ final class EndToEndSeeder extends Seeder
         'Shell' => ['e2e-admin-shell', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AG'],
         'Calendar month' => ['e2e-admin-calendar-month', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AH'],
         'Calendar day' => ['e2e-admin-calendar-day', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AI'],
+        'Calendar year' => ['e2e-admin-calendar-year', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AJ'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void

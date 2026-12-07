@@ -570,3 +570,11 @@ resources above were finished after the tag.
   time of each column is listed below it and, for readers who may create bookings, each run and
   each free half hour opens the new-booking form with the resource, start and end filled in. The
   view moves by a day, a week, a month and a year, and to today.
+- Year view (step 7, fourth part, ADR-0085 item 21): `/calendar/year` shows twelve months of
+  thirty-one positions; each date names its day number and weekday, the number of bookings of the
+  list that occupy it, its calendar day entries and absences, and with **Labels in days** its first
+  two bookings. The **Heat map** mode shades a day by the bookings that start on it, highlighted
+  from the threshold on (default 3, inclusive), with a heavy border and a bold count besides the
+  shade. A date is a link that selects it for the summary below the grid, which lists its bookings
+  with times, rooms and status. Mode, threshold and labels are in the address (`mode`,
+  `threshold`, `labels`); the view moves by a year and to this year.
