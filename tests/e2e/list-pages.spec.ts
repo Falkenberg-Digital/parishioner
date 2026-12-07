@@ -154,13 +154,14 @@ test('areas and equipment are added with a name in another language in one dialo
     // The ad-hoc search: rows are built, the address names the search, and a chip removes a row.
     await page.goto('/search/advanced');
     await expect(page.locator('[data-test="no-criterion"]')).toBeVisible();
+    await page.locator('[data-test="add-criterion"]').click();
     await page.locator('[data-test="common-full_text"]').click();
     const rows = page.locator('[data-test="search-row"]');
     await rows.nth(0).locator('[data-test="row-value"]').fill(`zz${name}`);
     await expect(
         rows.nth(0).locator('[data-test="full-text-covers"]'),
     ).toBeVisible();
-    await page.locator('[data-test="section-texts"] summary').click();
+    await page.locator('[data-test="add-criterion"]').click();
     await page.locator('[data-test="add-title"]').click();
     await rows
         .nth(1)
@@ -182,10 +183,12 @@ test('areas and equipment are added with a name in another language in one dialo
     );
 
     // Only what applies to a selected kind is offered.
+    await page.locator('[data-test="add-criterion"]').click();
     await expect(page.locator('[data-test="common-status"]')).toBeVisible();
     await page.locator('[data-test="kind-event"]').uncheck();
     await expect(page.locator('[data-test="common-status"]')).toHaveCount(0);
     await page.locator('[data-test="kind-event"]').check();
+    await page.locator('[data-test="add-criterion"]').click();
 
     await page.locator('[data-test="run-search"]').click();
     await expect(page).toHaveURL(
@@ -216,6 +219,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page).toHaveURL(/\/search\/advanced$/);
 
     // A row without its value is refused and named.
+    await page.locator('[data-test="add-criterion"]').click();
     await page.locator('[data-test="common-start"]').click();
     await page.locator('[data-test="run-search"]').click();
     await expect(page.locator('[data-test="search-problems"]')).toContainText(
@@ -230,7 +234,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page).toHaveURL(/\/lists\/create\?/);
     await expect(rows).toHaveCount(1);
     await page.locator('#list-name').fill(listName);
-    await page.locator('[data-test="section-texts"] summary').click();
+    await page.locator('[data-test="add-criterion"]').click();
     await page.locator('[data-test="add-title"]').click();
     await rows
         .nth(1)

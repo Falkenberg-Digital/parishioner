@@ -152,11 +152,16 @@ describe('CriteriaEditor @FR-SRC-006 @FR-SRC-007 @FR-LST-005 @FR-LST-007', () =>
 
         expect(one('no-rows')).toBeTruthy();
         // A deactivated entry is not offered for a new row.
+        await fireEvent.click(one('add-criterion'));
         expect(container.querySelector('[data-test="add-topic"]')).toBeNull();
         expect(
             all('common-criteria')[0].querySelectorAll('button'),
         ).toHaveLength(2);
         await fireEvent.click(one('common-title'));
+        // The panel closes after a criterion is added.
+        expect(all('add-panel')).toHaveLength(0);
+        await fireEvent.click(one('add-criterion'));
+        await fireEvent.input(one('add-search'), { target: { value: 'dur' } });
         await fireEvent.click(one('add-duration'));
         expect(state().rows).toEqual([
             row('title', 'contains', ['']),

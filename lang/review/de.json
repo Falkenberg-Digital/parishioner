@@ -8711,6 +8711,18 @@
         "date": "2026-12-07",
         "source": "5566f22d08befb7b"
     },
+    "search.add.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "cc0ef05c83ad8fbf"
+    },
+    "search.add.search": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "14203c5a33516b56"
+    },
     "search.add.title": {
         "state": "machine",
         "by": "Claude (AI draft)",

@@ -13,6 +13,7 @@
     import { page, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
+    import DefinitionView from '@/components/lists/DefinitionView.svelte';
     import CriteriaEditor from '@/components/lists/CriteriaEditor.svelte';
     import PresentationEditor from '@/components/lists/PresentationEditor.svelte';
     import TranslationFields from '@/components/translations/TranslationFields.svelte';
@@ -119,6 +120,12 @@
     <div class="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
         <div class="space-y-4">
             <section class={card}>
+                <h2 class="text-base font-medium">{t('search.rows.title')}</h2>
+                {#if rows.length > 0}
+                    <div class="rounded-lg bg-muted/50 p-3" data-test="definition-summary">
+                        <DefinitionView {criteria} {choices} {kinds} {rows} />
+                    </div>
+                {/if}
                 <InputError message={errors.definition} />
                 <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
             </section>

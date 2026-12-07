@@ -1441,6 +1441,8 @@
     "resources.title": "Räume und Ausstattung",
     "resources.up": "Nach oben",
     "search.add.common": "Häufig verwendet",
+    "search.add.none": "Kein Kriterium gefunden.",
+    "search.add.search": "Kriterium suchen …",
     "search.add.title": "Kriterium hinzufügen",
     "search.choices.none": "Es gibt noch nichts zur Auswahl.",
     "search.conflict.hard": "Harter Konflikt",

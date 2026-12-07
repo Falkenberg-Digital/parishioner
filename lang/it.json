@@ -1441,6 +1441,8 @@
     "resources.title": "Sale e attrezzatura",
     "resources.up": "Su",
     "search.add.common": "Usati di frequente",
+    "search.add.none": "Nessun criterio trovato.",
+    "search.add.search": "Cerca un criterio …",
     "search.add.title": "Aggiungi un criterio",
     "search.choices.none": "Non c’è ancora nulla da scegliere.",
     "search.conflict.hard": "Conflitto rigido",

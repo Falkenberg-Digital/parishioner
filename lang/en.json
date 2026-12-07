@@ -1441,6 +1441,8 @@
     "resources.title": "Rooms and equipment",
     "resources.up": "Up",
     "search.add.common": "Frequently used",
+    "search.add.none": "No criterion found.",
+    "search.add.search": "Search criteria …",
     "search.add.title": "Add a criterion",
     "search.choices.none": "There is nothing to choose from yet.",
     "search.conflict.hard": "Hard conflict",
