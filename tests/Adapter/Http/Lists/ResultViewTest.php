@@ -131,7 +131,7 @@ final class ResultViewTest extends TestCase
      */
     private function search(array $query = []): array
     {
-        return $this->props(route('search.index', ['c' => [self::ANY], ...$query]));
+        return $this->props(route('search.advanced', ['c' => [self::ANY], ...$query]));
     }
 
     /** @return array<string, mixed> the properties of a page */
@@ -345,7 +345,7 @@ final class ResultViewTest extends TestCase
         self::assertCount(2, is_array($result['bookings']) && is_array($result['bookings'][0]) ? $result['bookings'][0]['cells'] : []);
 
         // More columns than a list may have are no address of a result.
-        $this->get(route('search.index', ['c' => [self::ANY], 'cols' => implode(',', array_fill(0, 21, 'title'))]))->assertStatus(400);
+        $this->get(route('search.advanced', ['c' => [self::ANY], 'cols' => implode(',', array_fill(0, 21, 'title'))]))->assertStatus(400);
         self::assertCount(20, $this->found(['cols' => implode(',', array_fill(0, 20, 'title'))])['columns']);
     }
 
@@ -393,9 +393,9 @@ final class ResultViewTest extends TestCase
             ['page' => 'x'], ['page' => '-1'], ['page' => '12345678901'], ['size' => '7'], ['size' => '50x'], ['past' => '2'], ['past' => 'yes'],
             ['q' => str_repeat('a', 201)], ['parish' => 'x'], ['parish' => '1.5'], ['from' => 'soon'], ['from' => '2026-02-30'], ['until' => '2026-12-1'], ['until' => ['2026-12-01']],
         ] as $query) {
-            $this->get(route('search.index', ['c' => [self::ANY], ...$query]))->assertStatus(400);
+            $this->get(route('search.advanced', ['c' => [self::ANY], ...$query]))->assertStatus(400);
         }
-        $this->get(route('search.index', ['c' => [self::ANY], 'q' => str_repeat('ü', 200), 'page' => '0', 'past' => '1', 'size' => '200']))->assertOk();
+        $this->get(route('search.advanced', ['c' => [self::ANY], 'q' => str_repeat('ü', 200), 'page' => '0', 'past' => '1', 'size' => '200']))->assertOk();
 
         // A saved list knows the view and nothing of a search.
         $id = $this->saved('Everything');
@@ -602,9 +602,9 @@ final class ResultViewTest extends TestCase
         self::assertSame(['status', 'parishes', 'booking_kind'], [$shown([]), $shown(['colour' => 'parishes']), $shown(['colour' => 'default'])]);
 
         foreach (['title', 'single', 'Status', str_repeat('a', 41)] as $unknown) {
-            $this->get(route('search.index', ['c' => [self::ANY], 'colour' => $unknown]))->assertStatus(400);
+            $this->get(route('search.advanced', ['c' => [self::ANY], 'colour' => $unknown]))->assertStatus(400);
         }
-        $this->get(route('search.index', ['c' => [self::ANY], 'colour' => ['status']]))->assertStatus(400);
+        $this->get(route('search.advanced', ['c' => [self::ANY], 'colour' => ['status']]))->assertStatus(400);
     }
 
     /**
@@ -738,7 +738,7 @@ final class ResultViewTest extends TestCase
         self::assertSame([[], [], [], [], []], array_values($before($byTitle)));
         self::assertSame('week,month', $this->search(['sep' => 'week,month'])['view']['sep'] ?? null);
         foreach (['day', 'month,week', 'week,'] as $unknown) {
-            $this->get(route('search.index', ['c' => [self::ANY], 'sep' => $unknown]))->assertStatus(400);
+            $this->get(route('search.advanced', ['c' => [self::ANY], 'sep' => $unknown]))->assertStatus(400);
         }
     }
 
@@ -786,7 +786,7 @@ final class ResultViewTest extends TestCase
         self::assertNull($this->found(['cols' => 'title,internal_remarks', 'stat' => 'internal_remarks'])['statistic']);
         self::assertNull($this->found(['cols' => 'title', 'stat' => 'status'])['statistic']);
         self::assertSame('status', $this->search(['stat' => 'status'])['view']['stat'] ?? null);
-        $this->get(route('search.index', ['c' => [self::ANY], 'stat' => 'Status!']))->assertStatus(400);
+        $this->get(route('search.advanced', ['c' => [self::ANY], 'stat' => 'Status!']))->assertStatus(400);
     }
 
     #[Requirement('FR-LST-052')]

@@ -137,7 +137,7 @@ final class BookingConflictsTest extends TestCase
             $rows[] = ['a' => $attribute, 'o' => 'is_one_of', 'v' => $values];
         }
         $titles = [];
-        $this->actingAs($this->editor)->get(route('search.index', ['c' => $rows]))->assertOk()->assertInertia(function (Assert $page) use (&$titles): void {
+        $this->actingAs($this->editor)->get(route('search.advanced', ['c' => $rows]))->assertOk()->assertInertia(function (Assert $page) use (&$titles): void {
             $titles = array_column($page->toArray()['props']['result']['bookings'] ?? [], 'title');
         });
         sort($titles);
@@ -197,14 +197,14 @@ final class BookingConflictsTest extends TestCase
         $this->booking(['title' => 'Krippenspiel', 'start' => '2027-01-10 10:00', 'end' => '2027-01-10 11:00']);
 
         $open = ['soft', 'hard', 'tight_turnaround'];
-        $this->actingAs($this->editor)->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->editor)->get(route('search.advanced'))->assertInertia(fn (Assert $page) => $page
             ->where('choices.room_conflict.4', ['value' => 'resolved', 'label' => __('search.conflict.resolved')])
             ->where('choices.equipment_conflict.4.value', 'resolved'));
         self::assertSame(['Adventskonzert', 'Probe'], $this->titles(['room_conflict' => $open]));
         self::assertSame(['Filmabend', 'Vortrag'], $this->titles(['equipment_conflict' => $open]));
         self::assertSame([], $this->titles(['room_conflict' => ['resolved']]));
         self::assertSame([], $this->titles(['room_conflict' => $open, 'equipment_conflict' => $open]));
-        $this->get(route('search.index', ['c' => [['a' => 'room_conflict', 'o' => 'is_one_of', 'v' => ['gone']]]]))->assertInertia(fn (Assert $page) => $page->where('result', null));
+        $this->get(route('search.advanced', ['c' => [['a' => 'room_conflict', 'o' => 'is_one_of', 'v' => ['gone']]]]))->assertInertia(fn (Assert $page) => $page->where('result', null));
 
         $this->delete(route('bookings.destroy', $probe), ['confirm' => '1'])->assertSessionHasNoErrors();
 

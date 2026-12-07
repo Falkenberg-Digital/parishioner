@@ -8,6 +8,7 @@ use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\CalendarDay;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\Definitions;
+use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\CriterionType;
@@ -34,6 +35,7 @@ use App\Platform\Time\FrozenClock;
 use Eris\Generators;
 use Eris\TestTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\ListCompiling;
 use Tests\Support\PropertyRuns;
@@ -67,6 +69,7 @@ use Tests\Support\Requirement;
 #[CoversClass(FrozenClock::class)]
 #[CoversClass(AccountSummary::class)]
 #[CoversClass(CalendarDay::class)]
+#[UsesClass(FullTextCondition::class)]
 final class ListDefinitionPropertyTest extends TestCase
 {
     use ListCompiling;

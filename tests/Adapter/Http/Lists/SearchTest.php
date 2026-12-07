@@ -94,7 +94,7 @@ final class SearchTest extends TestCase
     private function search(array $query): array
     {
         $props = [];
-        $this->get(route('search.index', $query))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
+        $this->get(route('search.advanced', $query))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
             $page->component('search/Search');
             $props = $page->toArray()['props'];
         });
@@ -139,7 +139,7 @@ final class SearchTest extends TestCase
     {
         auth()->logout();
 
-        $this->get(route('search.index'))->assertRedirect(route('login'));
+        $this->get(route('search.advanced'))->assertRedirect(route('login'));
     }
 
     #[Requirement('FR-SRC-004')]
@@ -150,7 +150,7 @@ final class SearchTest extends TestCase
     #[Requirement('FR-BKG-032')]
     public function test_the_page_offers_the_catalog_with_what_its_values_are_chosen_from(): void
     {
-        $this->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('search.advanced'))->assertInertia(fn (Assert $page) => $page
             ->component('search/Search')
             ->where('search', ['kinds' => ['event', 'rental', 'blocked_period'], 'rows' => []])
             ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sep' => '', 'stat' => '', 'colour' => '', 'sizes' => [25, 50, 100, 200]])
@@ -349,13 +349,13 @@ final class SearchTest extends TestCase
         self::assertSame([27, 2, 2, 26, 27, 'Sperre 23'], $page(['size' => '25', 'page' => '9']));
         self::assertSame([27, 1, 1, 1, 27, 'Adventskonzert'], $page(['page' => '0']));
         // A size the page does not offer is refused (ADR-0080 item 5).
-        $this->get(route('search.index', ['c' => $rows, 'size' => '7']))->assertStatus(400);
+        $this->get(route('search.advanced', ['c' => $rows, 'size' => '7']))->assertStatus(400);
     }
 
     #[Requirement('FR-SRC-018')]
     public function test_an_address_the_page_does_not_know_is_refused(): void
     {
-        $this->get(route('search.index', ['tenant' => 'x']))->assertStatus(400);
+        $this->get(route('search.advanced', ['tenant' => 'x']))->assertStatus(400);
         // A malformed row is a refused row, never an error page.
         self::assertSame([['row' => 0, 'fault' => 'unknown_attribute']], $this->problems(['x']));
         self::assertSame([['row' => 0, 'fault' => 'unknown_attribute']], $this->problems([['a' => ['x'], 'o' => ['y'], 'v' => [['z']]]]));

@@ -13,8 +13,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The ad-hoc search (FR-SRC-004 to FR-SRC-008, FR-SRC-015 to FR-SRC-022, ADR-0078): one page whose
- * address is the search. The rows of the address become a list definition, which is checked against
+ * The criteria search, the advanced search behind the quick one (FR-SRC-004 to FR-SRC-008,
+ * FR-SRC-015 to FR-SRC-022, ADR-0078, ADR-0082 item 2): one page whose address is the search. The rows of the address become a list definition, which is checked against
  * what the tenant offers and run through the one evaluation; nothing is stored.
  */
 final readonly class SearchController

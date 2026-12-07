@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Platform\Http;
 
+use App\Adapters\Http\HttpServiceProvider;
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
@@ -28,6 +29,7 @@ use Tests\TestCase;
 #[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
 #[UsesClass(PlatformServiceProvider::class)]
+#[UsesClass(HttpServiceProvider::class)]
 final class CorrelateTest extends TestCase
 {
     private function context(): Context

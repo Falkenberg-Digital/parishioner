@@ -11,7 +11,6 @@ import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as lists, show as list } from '@/routes/lists';
 import { index as resources } from '@/routes/resources';
-import { index as search } from '@/routes/search';
 import type { NavItem } from '@/types';
 
 /** One labelled block of the main navigation; `label` is null for entries without a heading. */
@@ -36,7 +35,6 @@ export function mainNavigationGroups(
 
     const schedule: NavItem[] = [
         { title: 'nav.bookings', href: bookings() },
-        { title: 'nav.search', href: search() },
         { title: 'nav.lists', href: lists() },
     ];
 

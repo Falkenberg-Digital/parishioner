@@ -7,6 +7,7 @@ namespace Tests\Unit\Modules\Lists;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\CalendarDay;
 use App\Modules\Lists\Application\DefinitionCompiler;
+use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\Linkage;
 use App\Modules\Lists\Contracts\ListColumn;
@@ -57,6 +58,7 @@ use Tests\Support\Requirement;
 #[UsesClass(FrozenClock::class)]
 #[UsesClass(AccountSummary::class)]
 #[UsesClass(CalendarDay::class)]
+#[UsesClass(FullTextCondition::class)]
 final class DefinitionCompilerTest extends TestCase
 {
     use ListCompiling;

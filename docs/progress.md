@@ -492,3 +492,14 @@ resources above were finished after the tag.
   back; the list is not changed, a column of the list keeps its heading and width, and the choice
   goes with the list or the account. For a search the columns are in the address. A cell the
   reader may not read stays empty in their own columns too.
+- Quick search (ADR-0082): every page has a search field in its top bar, which stays in place
+  while the page scrolls; the key "/" leads into it. `/search` takes one text and finds bookings,
+  people, resources, lists and parishes whose words begin with the words of the text; a booking is
+  also found by the names of its rooms and of the persons assigned to it. The overview shows the
+  first five hits of each kind, the kinds with a match by name first; a kind shows all its hits,
+  25 to a page. Bookings are ordered by match in the title, then the ones that have not ended from
+  the nearest on, then the ended from the latest back. Booking hits can be narrowed by kind,
+  period, parish, room and person, each value with its number of hits, and are carried over into
+  the criteria search, which moved to `/search/advanced`; its old addresses are redirected. The
+  navigation entry "Search" is gone. Each kind is a `SearchSource` in the HTTP adapter, so a new
+  kind of content joins the search with one class.
