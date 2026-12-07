@@ -12,8 +12,6 @@ test('an address of a personal page is issued, opens without a session on a smal
     page,
     browser,
 }) => {
-    // A long journey after a sign-in that may itself wait for the next code of the second factor.
-    test.slow();
     await signInAsAdministrator(page, messages);
 
     // Addresses an interrupted run left behind are revoked first.
