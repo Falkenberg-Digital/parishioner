@@ -238,6 +238,10 @@ final readonly class DefinitionCompiler
             if (in_array('none', $values, true)) {
                 $parts[] = BookingCondition::test($fact, FactTest::IsEmpty);
             }
+            // A resolved conflict is found by its own fact, whatever its obstacle was.
+            if (in_array('resolved', $values, true)) {
+                $parts[] = BookingCondition::not(BookingCondition::test($fact === BookingFact::RoomConflicts ? BookingFact::RoomConflictsResolved : BookingFact::EquipmentConflictsResolved, FactTest::IsEmpty));
+            }
             $values = array_merge(...array_values(array_intersect_key(self::CONFLICTS, array_flip($values))));
         }
         if ($fact === BookingFact::CreatedBy || $fact === BookingFact::LastChangedBy) {

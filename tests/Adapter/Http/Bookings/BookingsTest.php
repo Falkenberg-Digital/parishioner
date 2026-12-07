@@ -216,16 +216,16 @@ final class BookingsTest extends TestCase
         $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page
             ->component('bookings/Bookings')
             ->where('mayCreate', false)
-            ->where('bookings.0.id', $id)
-            ->where('bookings.0.kind', 'event')
-            ->where('bookings.0.status', 'planned')
-            ->where('bookings.0.parishes', ['STM'])
-            ->where('bookings.0.rooms', ['STM-SAAL']));
+            ->where('list.chosen', false)
+            ->where('result.total', 1)
+            ->where('result.bookings.0.id', $id)
+            ->where('result.bookings.0.title', 'Adventskonzert')
+            ->where('result.bookings.0.duplicable', false));
         $this->get(route('bookings.create'))->assertForbidden();
         $this->post(route('bookings.store'), $this->form())->assertForbidden();
 
         $this->actingAs($this->account([new Grant(Permission::CreateBookings, [$this->baden])]));
-        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('mayCreate', true));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('mayCreate', true)->where('result.bookings.0.duplicable', true));
         $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page
             ->component('bookings/BookingForm')
             ->where('booking', null)
@@ -425,7 +425,7 @@ final class BookingsTest extends TestCase
 
         $this->actingAs($organizer);
         $this->get(route('bookings.show', $id))->assertNotFound();
-        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('bookings', []));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('result.bookings', []));
         $this->delete(route('bookings.destroy', $id), ['confirm' => '1'])->assertNotFound();
     }
 

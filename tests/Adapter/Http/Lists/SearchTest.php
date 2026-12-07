@@ -147,12 +147,13 @@ final class SearchTest extends TestCase
     #[Requirement('FR-SRC-015')]
     #[Requirement('FR-SRC-017')]
     #[Requirement('FR-SRC-022')]
+    #[Requirement('FR-BKG-032')]
     public function test_the_page_offers_the_catalog_with_what_its_values_are_chosen_from(): void
     {
         $this->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
             ->component('search/Search')
             ->where('search', ['kinds' => ['event', 'rental', 'blocked_period'], 'rows' => []])
-            ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sep' => '', 'stat' => '', 'sizes' => [25, 50, 100, 200]])
+            ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sep' => '', 'stat' => '', 'colour' => '', 'sizes' => [25, 50, 100, 200]])
             ->where('problems', [])
             // Without a row nothing is searched (FR-SRC-004 criterion 4).
             ->where('result', null)
@@ -242,6 +243,7 @@ final class SearchTest extends TestCase
     }
 
     #[Requirement('FR-SRC-007')]
+    #[Requirement('FR-BKG-032')]
     public function test_a_search_covers_the_selected_kinds_and_refuses_a_criterion_of_none_of_them(): void
     {
         $saal = ['a' => 'rooms', 'o' => 'contains_any_of', 'v' => [$this->saal]];

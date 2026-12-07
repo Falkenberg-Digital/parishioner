@@ -131,14 +131,6 @@ final class ConflictTraceRulesTest extends TestCase
         self::assertSame([BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX], [ConflictTraceRules::PERIOD_MIN, ConflictTraceRules::PERIOD_MAX]);
     }
 
-    public function test_the_states_of_a_booking_are_open_resolved_or_both(): void
-    {
-        self::assertSame([], ConflictTraceRules::states([]));
-        self::assertSame(['open'], ConflictTraceRules::states([false, false]));
-        self::assertSame(['resolved'], ConflictTraceRules::states([true]));
-        self::assertSame(['open', 'resolved'], ConflictTraceRules::states([true, false]));
-    }
-
     public function test_a_record_is_read_from_either_booking(): void
     {
         $at = new DateTimeImmutable('2026-12-10 10:00:00 UTC');

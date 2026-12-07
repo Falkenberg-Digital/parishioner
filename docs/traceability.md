@@ -87,7 +87,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-BKG-014 | Must | Agreed | P2 | Scheduling | 30 | complete |
 | FR-BKG-015 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-BKG-016 | Must | Agreed | P2 | Scheduling | 5 | complete |
-| FR-BKG-017 | Must | Agreed | P2 | Scheduling | 12 | complete |
+| FR-BKG-017 | Must | Agreed | P2 | Scheduling | 11 | complete |
 | FR-BKG-018 | Must | Agreed | P2 | Scheduling | 5 | complete |
 | FR-BKG-019 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-BKG-020 | Must | Agreed | P2 | Scheduling | 20 | complete |
@@ -102,10 +102,10 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-BKG-029 | Must | Agreed | P2 | Scheduling | 12 | complete |
 | FR-BKG-030 | Could | Open | P2 | Scheduling | 1 | complete |
 | FR-BKG-031 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| FR-BKG-032 | Must | Agreed | P2 | Scheduling | 19 | complete |
+| FR-BKG-032 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-BKG-033 | Must | Agreed | P2 | Scheduling | 9 | complete |
 | FR-BKG-034 | Must | Agreed | P2 | Scheduling | 3 | complete |
-| FR-BKG-035 | Must | Agreed | P2 | Scheduling | 39 | complete |
+| FR-BKG-035 | Must | Agreed | P2 | Scheduling | 37 | complete |
 | FR-BKG-036 | Must | Agreed | P2 | Scheduling | 6 | complete |
 | FR-BKG-037 | Must | Open | P2 | Scheduling | 1 | complete |
 | FR-BKG-038 | Must | Open | P2 | Scheduling | 3 | complete |
@@ -230,7 +230,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-EVT-018 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-EVT-019 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-EVT-020 | Must | Agreed | P2 | Scheduling | 2 | complete |
-| FR-EVT-021 | Must | Agreed | P2 | Scheduling | 10 | complete |
+| FR-EVT-021 | Must | Agreed | P2 | Scheduling | 7 | complete |
 | FR-EVT-022 | Must | Agreed | P2 | Scheduling | 25 | complete |
 | FR-EVT-023 | Should | Agreed | P5 | Scheduling | 0 | not implemented |
 | FR-EVT-024 | Must | Agreed | P2 | Scheduling | 5 | complete |
@@ -256,7 +256,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-EVT-044 | Must | Agreed | P2 | Scheduling | 6 | complete |
 | FR-EVT-045 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-LST-001 | Must | Agreed | P3 | Lists | 6 | complete |
-| FR-LST-002 | Must | Open | P3 | Lists | 73 | complete |
+| FR-LST-002 | Must | Open | P3 | Lists | 75 | complete |
 | FR-LST-003 | Must | Agreed | P3 | Lists | 3 | complete |
 | FR-LST-004 | Must | Agreed | P3 | Lists | 69 | complete |
 | FR-LST-005 | Must | Agreed | P3 | Lists | 26 | complete |
@@ -265,18 +265,18 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-LST-008 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-LST-009 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-010 | Must | Open | P3 | Lists | 7 | complete |
-| FR-LST-011 | Must | Agreed | P3 | Lists | 102 | complete |
+| FR-LST-011 | Must | Agreed | P3 | Lists | 104 | complete |
 | FR-LST-012 | Must | Agreed | P3 | Lists | 17 | complete |
 | FR-LST-013 | Must | Agreed | P3 | Lists | 5 | complete |
 | FR-LST-014 | Must | Agreed | P3 | Lists | 12 | complete |
 | FR-LST-015 | Should | Proposed | P3 | Lists | 3 | complete |
 | FR-LST-016 | Must | Agreed | P3 | Lists | 3 | complete |
-| FR-LST-017 | Must | Agreed | P3 | Lists | 14 | complete |
+| FR-LST-017 | Must | Agreed | P3 | Lists | 16 | complete |
 | FR-LST-018 | Should | Open | P3 | Lists | 1 | complete |
 | FR-LST-019 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-LST-020 | Must | Open | P3 | Lists | 3 | complete |
 | FR-LST-021 | Must | Agreed | P3 | Lists | 5 | complete |
-| FR-LST-022 | Must | Agreed | P3 | Lists | 3 | complete |
+| FR-LST-022 | Must | Agreed | P3 | Lists | 5 | complete |
 | FR-LST-023 | Must | Agreed | P3 | Lists | 1 | complete |
 | FR-LST-024 | Must | Agreed | P3 | Lists | 5 | complete |
 | FR-LST-025 | Must | Agreed | P3 | Lists | 7 | complete |
@@ -296,9 +296,9 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-LST-039 | Should | Proposed | P3 | Lists | 0 | not implemented |
 | FR-LST-040 | Could | Open | P3 | Lists | 7 | complete |
 | FR-LST-041 | Could | Open | P3 | Lists | 0 | not implemented |
-| FR-LST-042 | Must | Agreed | P3 | Lists | 13 | complete |
+| FR-LST-042 | Must | Agreed | P3 | Lists | 14 | complete |
 | FR-LST-043 | Must | Agreed | P3 | Lists | 11 | complete |
-| FR-LST-044 | Must | Open | P3 | Lists | 13 | complete |
+| FR-LST-044 | Must | Open | P3 | Lists | 14 | complete |
 | FR-LST-045 | Must | Agreed | P3 | Lists | 4 | complete |
 | FR-LST-046 | Must | Agreed | P3 | Lists | 7 | complete |
 | FR-LST-047 | Must | Agreed | P3 | Lists | 4 | complete |
@@ -491,7 +491,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SER-013 | Must | Agreed | P2 | Scheduling | 2 | complete |
 | FR-SER-014 | Must | Agreed | P2 | Scheduling | 3 | complete |
 | FR-SER-015 | Must | Agreed | P2 | Scheduling | 1 | complete |
-| FR-SER-016 | Must | Agreed | P2 | Scheduling | 8 | complete |
+| FR-SER-016 | Must | Agreed | P2 | Scheduling | 4 | complete |
 | FR-SER-017 | Must | Open | P2 | Scheduling | 3 | complete |
 | FR-SER-018 | Should | Open | P2 | Scheduling | 1 | complete |
 | FR-SER-019 | Should | Proposed | P2 | Scheduling | 3 | complete |
@@ -500,15 +500,15 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SER-022 | Must | Open | P2 | Scheduling | 2 | complete |
 | FR-SRC-001 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-002 | Must | Agreed | P3 | Lists | 2 | complete |
-| FR-SRC-003 | Must | Agreed | P3 | Lists | 85 | complete |
+| FR-SRC-003 | Must | Agreed | P3 | Lists | 87 | complete |
 | FR-SRC-004 | Must | Agreed | P3 | Lists | 3 | complete |
-| FR-SRC-005 | Must | Open | P3 | Lists | 77 | complete |
+| FR-SRC-005 | Must | Open | P3 | Lists | 79 | complete |
 | FR-SRC-006 | Must | Agreed | P3 | Lists | 12 | complete |
 | FR-SRC-007 | Must | Agreed | P3 | Lists | 13 | complete |
 | FR-SRC-008 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-009 | Must | Open | P3 | Lists | 4 | complete |
 | FR-SRC-010 | Must | Agreed | P3 | Lists | 2 | complete |
-| FR-SRC-011 | Must | Agreed | P3 | Lists | 13 | complete |
+| FR-SRC-011 | Must | Agreed | P3 | Lists | 14 | complete |
 | FR-SRC-012 | Must | Agreed | P3 | Lists | 21 | complete |
 | FR-SRC-013 | Must | Agreed | P3 | Lists | 5 | complete |
 | FR-SRC-014 | Should | Open | P3 | Lists | 0 | not implemented |
@@ -520,7 +520,7 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SRC-020 | Must | Agreed | P3 | Lists | 88 | complete |
 | FR-SRC-021 | Should | Open | P3 | Lists | 2 | complete |
 | FR-SRC-022 | Must | Agreed | P3 | Lists | 1 | complete |
-| FR-SRC-023 | Must | Agreed | P3 | Lists | 85 | complete |
+| FR-SRC-023 | Must | Agreed | P3 | Lists | 87 | complete |
 | FR-USR-001 | Must | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-002 | Must | Agreed | P1 | Accounts | 3 | complete |
 | FR-USR-003 | Won't | Agreed | P1 | Accounts | 0 | not implemented |

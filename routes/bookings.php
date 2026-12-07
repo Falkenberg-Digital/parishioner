@@ -7,11 +7,13 @@ use App\Adapters\Http\Bookings\BookingDocumentsController;
 use App\Adapters\Http\Bookings\BookingsController;
 use App\Adapters\Http\Bookings\BookingViewsController;
 use App\Adapters\Http\Bookings\SeriesController;
+use App\Adapters\Http\Lists\MainListController;
 use Illuminate\Support\Facades\Route;
 
 // The booking record: every signed-in account sees bookings; the Scheduling module decides who creates, edits and deletes (ADR-0051).
 Route::middleware(['auth'])->prefix('bookings')->name('bookings.')->group(function (): void {
-    Route::get('/', [BookingsController::class, 'index'])->name('index');
+    // The booking list is the result view of the reader's main list (ADR-0081).
+    Route::get('/', [MainListController::class, 'index'])->name('index');
     Route::get('create', [BookingsController::class, 'create'])->name('create');
     Route::post('/', [BookingsController::class, 'store'])->name('store');
     Route::get('{booking}', [BookingsController::class, 'show'])->whereNumber('booking')->name('show');

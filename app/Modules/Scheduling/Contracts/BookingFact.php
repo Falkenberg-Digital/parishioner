@@ -62,6 +62,9 @@ enum BookingFact: string
     /** The obstacle types of the open recorded conflicts on rooms (ADR-0069). */
     case RoomConflicts = 'room_conflicts';
     case EquipmentConflicts = 'equipment_conflicts';
+    /** The obstacle types of the recorded conflicts on rooms that were resolved within the tenant's period (ADR-0080 item 15). */
+    case RoomConflictsResolved = 'room_conflicts_resolved';
+    case EquipmentConflictsResolved = 'equipment_conflicts_resolved';
 
     public function shape(): FactShape
     {

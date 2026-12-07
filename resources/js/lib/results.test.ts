@@ -23,6 +23,7 @@ const view: ViewState = {
     until: null,
     sep: '',
     stat: '',
+    colour: '',
     cols: '',
     sizes: [25, 50, 100, 200],
 };
@@ -53,6 +54,10 @@ describe('the address of a result view', () => {
         );
         expect(viewQuery({ ...view, past: false, pastDefault: true })).toBe(
             'past=0',
+        );
+        // The colour rule a reader chose is part of the address (FR-SER-016).
+        expect(viewQuery({ ...view, colour: 'series_member', page: 2 })).toBe(
+            'colour=series_member&page=2',
         );
     });
 

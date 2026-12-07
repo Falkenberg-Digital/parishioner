@@ -12,7 +12,8 @@ final class CriteriaValues
 {
     public const array HOLIDAY = ['public_holiday', 'school_holiday', 'both', 'neither'];
 
-    public const array CONFLICT = ['none', 'soft', 'hard', 'tight_turnaround'];
+    /** The enumeration Conflict state, and `resolved` for a conflict resolved within the tenant's period (ADR-0080 item 15). */
+    public const array CONFLICT = ['none', 'soft', 'hard', 'tight_turnaround', 'resolved'];
 
     private const array APPROVAL = ['approved', 'approved_with_conflict', 'approved_with_tight_turnaround', 'not_approved', 'not_required'];
 

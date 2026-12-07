@@ -22,6 +22,7 @@ const view: ViewState = {
     until: null,
     sep: '',
     stat: '',
+    colour: '',
     cols: '',
     sizes: [25, 50],
 };
@@ -48,6 +49,7 @@ const booking = (
     title: `Booking ${id}`,
     resources: false,
     series: null,
+    duplicable: false,
     kind: 'event',
     status: 'planned',
     rentalStatus: null,
@@ -79,6 +81,12 @@ const result = (more: Record<string, unknown> = {}) => ({
     separable: true,
     colour: null,
     uncoloured: false,
+    colours: [
+        { name: 'default', label: 'List default (booking kind)' },
+        { name: 'status', label: 'Status' },
+        { name: 'series_member', label: 'Series, each in its own colour' },
+    ],
+    storedColour: 'default',
     statistic: null,
     parishes: [
         { value: 1, label: 'St. Martin' },
@@ -230,6 +238,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                                 title: 'Adventskonzert',
                                 resources: true,
                                 series: 7,
+                                duplicable: true,
                             },
                         ),
                         booking(
@@ -281,7 +290,14 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
                 .querySelector('[data-test="row-series"]')
                 ?.getAttribute('aria-label'),
         ).toBe('Series of Adventskonzert');
-        // A booking without resources and without a series offers neither.
+        // Who may create a booking of the kind may duplicate this one (ADR-0081 item 2).
+        expect(href(container, 'duplicate-row')).toBe('/bookings/1/duplicate');
+        expect(
+            container
+                .querySelector('[data-test="duplicate-row"]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Duplicate Adventskonzert');
+        // A booking that offers none of them has an empty cell.
         expect(
             rows[1]
                 .querySelector('[data-test="row-actions"]')
@@ -419,6 +435,55 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         await fireEvent.click(field('filter-past'));
         await fireEvent.submit(field('result-filter'));
         expect(visit).toHaveBeenLastCalledWith('/lists/3?sort=title');
+    });
+
+    it('lets the reader choose a colour rule, which the address names unless it is the one of the list @FR-SER-016 @FR-LST-017', async () => {
+        const { container, rerender } = render(ResultTable, {
+            props: { result: result(), view, address },
+        });
+        const rule = () =>
+            container.querySelector(
+                '[data-test="colour-rule"]',
+            ) as HTMLSelectElement;
+        const submit = () =>
+            fireEvent.submit(
+                container.querySelector(
+                    '[data-test="result-filter"]',
+                ) as HTMLFormElement,
+            );
+
+        // The select shows the rule of the list until the reader chooses another.
+        expect(rule().value).toBe('default');
+        expect([...rule().options].map((option) => option.value)).toEqual([
+            'default',
+            'status',
+            'series_member',
+        ]);
+        await fireEvent.change(rule(), { target: { value: 'series_member' } });
+        await submit();
+        expect(visit).toHaveBeenLastCalledWith('/lists/3?colour=series_member');
+
+        // Back on the rule of the list, the address names none.
+        await rerender({
+            result: result(),
+            view: { ...view, colour: 'series_member' },
+            address,
+        });
+        expect(rule().value).toBe('series_member');
+        await fireEvent.change(rule(), { target: { value: 'default' } });
+        await submit();
+        expect(visit).toHaveBeenLastCalledWith('/lists/3');
+
+        // A rule of the list that is no longer offered stays selected and is named as such.
+        await rerender({
+            result: result({ storedColour: 'equipment', uncoloured: true }),
+            view,
+            address,
+        });
+        expect(rule().value).toBe('equipment');
+        expect(rule().selectedOptions[0].textContent).toContain(
+            'no longer offered',
+        );
     });
 
     it('changes the page size and goes to a page within the pages there are @FR-LST-044 @FR-LST-045', async () => {

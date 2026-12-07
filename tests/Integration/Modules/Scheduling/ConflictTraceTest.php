@@ -14,21 +14,27 @@ use App\Modules\Scheduling\Contracts\ApprovalRecord;
 use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\ApprovalState;
 use App\Modules\Scheduling\Contracts\BlockReason;
+use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDraft;
+use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingProblems;
+use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\BookingSearch;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\ConflictRecord;
 use App\Modules\Scheduling\Contracts\ConflictResolution;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\FactTest;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ObstacleType;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomDetails;
+use App\Modules\Scheduling\Infrastructure\BookingSearchTable;
 use App\Modules\Scheduling\Infrastructure\ConflictTrace;
 use App\Modules\Scheduling\Infrastructure\DeliverBookingChange;
 use App\Platform\Infrastructure\Outbox\OutboxTable;
@@ -45,6 +51,7 @@ use Tests\TestCase;
 
 /** The trace of conflicts between saved bookings and what it reports (FR-BKG-034, FR-BKG-035, ADR-0069). */
 #[CoversClass(ConflictTrace::class)]
+#[CoversClass(BookingSearchTable::class)]
 final class ConflictTraceTest extends TestCase
 {
     use CatalogIds;
@@ -369,24 +376,29 @@ final class ConflictTraceTest extends TestCase
 
     #[Requirement('FR-BKG-035')]
     #[Requirement('FR-BKG-017')]
-    public function test_the_states_separate_rooms_and_equipment_and_forget_a_resolution_after_the_period(): void
+    public function test_the_search_separates_rooms_and_equipment_and_forgets_a_resolution_after_the_period(): void
     {
         $concert = $this->saved($this->event(['equipment' => [$this->beamer]]));
         $probe = $this->saved($this->probe(['rooms' => [$this->keller], 'equipment' => [$this->beamer]]));
         $other = $this->saved($this->probe(['title' => 'Stellprobe']));
-        $free = $this->saved($this->event(['title' => 'Krippenspiel', 'start' => '2027-01-10 10:00', 'end' => '2027-01-10 11:00', 'rooms' => [$this->keller]]));
+        $this->saved($this->event(['title' => 'Krippenspiel', 'start' => '2027-01-10 10:00', 'end' => '2027-01-10 11:00', 'rooms' => [$this->keller]]));
+        $search = $this->app->make(BookingSearch::class);
+        $found = static fn (BookingCondition $condition): array => $search->page(new BookingQuery(BookingKind::cases(), $condition), 0, 50);
+        $open = static fn (BookingFact $fact): array => $found(BookingCondition::not(BookingCondition::test($fact, FactTest::IsEmpty)));
 
-        self::assertSame([
-            $concert => ['rooms' => ['open'], 'equipment' => ['open']],
-            $probe => ['rooms' => [], 'equipment' => ['open']],
-            $other => ['rooms' => ['open'], 'equipment' => []],
-        ], $this->conflicts->states());
-        self::assertArrayNotHasKey($free, $this->conflicts->states());
+        self::assertSame([$concert, $other], $open(BookingFact::RoomConflicts));
+        self::assertSame([$concert, $probe], $open(BookingFact::EquipmentConflicts));
+        self::assertSame([], $open(BookingFact::RoomConflictsResolved));
+        self::assertSame([], $open(BookingFact::EquipmentConflictsResolved));
 
         $this->at('2026-12-10 09:00:00');
         self::assertTrue($this->bookings->delete($other, $this->account));
-        self::assertSame(['rooms' => ['resolved'], 'equipment' => ['open']], $this->conflicts->states()[$concert]);
-        self::assertSame(['rooms' => ['resolved'], 'equipment' => []], $this->conflicts->states()[$other]);
+        // The deleted booking is in no result; the concert keeps the trace of the resolution.
+        self::assertSame([], $open(BookingFact::RoomConflicts));
+        self::assertSame([$concert], $open(BookingFact::RoomConflictsResolved));
+        self::assertSame([$concert], $found(BookingCondition::test(BookingFact::RoomConflictsResolved, FactTest::Is, ['soft'])));
+        self::assertSame([], $open(BookingFact::EquipmentConflictsResolved));
+        self::assertSame([$concert, $probe], $open(BookingFact::EquipmentConflicts));
 
         self::assertSame(365, $this->conflicts->period());
         self::assertFalse($this->conflicts->setPeriod(0));
@@ -396,10 +408,10 @@ final class ConflictTraceTest extends TestCase
         self::assertSame(30, $this->conflicts->period());
 
         $this->at('2027-01-09 09:00:00');
-        self::assertSame(['rooms' => ['resolved'], 'equipment' => ['open']], $this->conflicts->states()[$concert], 'Thirty days after the resolution it still counts.');
+        self::assertSame([$concert], $open(BookingFact::RoomConflictsResolved), 'Thirty days after the resolution it still counts.');
         $this->at('2027-01-09 09:00:01');
-        self::assertSame(['rooms' => [], 'equipment' => ['open']], $this->conflicts->states()[$concert]);
-        self::assertArrayNotHasKey($other, $this->conflicts->states());
+        self::assertSame([], $open(BookingFact::RoomConflictsResolved));
+        self::assertSame([$concert, $probe], $open(BookingFact::EquipmentConflicts));
         self::assertCount(1, $this->conflicts->of($other), 'The record itself is kept.');
     }
 }

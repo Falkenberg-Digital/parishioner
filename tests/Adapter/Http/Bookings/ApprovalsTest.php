@@ -135,9 +135,9 @@ final class ApprovalsTest extends TestCase
         $this->actingAs($this->approver)->get("/bookings/{$id}")->assertInertia(fn (Assert $page) => $page
             ->where('approvals.groups.0.mayDecide', true)
             ->where('approvals.groups.1.mayDecide', true));
-        $this->actingAs($this->approver)->get('/bookings')->assertInertia(fn (Assert $page) => $page
-            ->where('bookings.0.roomApproval', 'approved')
-            ->where('bookings.0.equipmentApproval', 'not_approved'));
+        $this->actingAs($this->approver)->get(route('search.index', ['c' => [['a' => 'title', 'o' => 'is_not_empty']], 'cols' => 'room_approval_state,equipment_approval_state']))->assertInertia(fn (Assert $page) => $page
+            ->where('result.bookings.0.cells.0', ['t' => 'approval', 'v' => 'approved'])
+            ->where('result.bookings.0.cells.1', ['t' => 'approval', 'v' => 'not_approved']));
     }
 
     #[Requirement('FR-BKG-018')]

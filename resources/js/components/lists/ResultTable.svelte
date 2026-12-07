@@ -17,7 +17,7 @@
     import { narrowed, nextSort, pageWithin, separators, sortedBy, unnarrowed } from '@/lib/results';
     import type { Cell, Colour, ResultColumn, Sort, ViewState } from '@/lib/results';
     import type { Choice } from '@/lib/search';
-    import { availability, show } from '@/routes/bookings';
+    import { availability, duplicate, show } from '@/routes/bookings';
     import { show as showSeries } from '@/routes/series';
 
     type Found = {
@@ -37,6 +37,8 @@
         resources: boolean;
         /** The series the booking belongs to. */
         series: number | null;
+        /** Whether the reader may create a booking of this kind, and so duplicate this one. */
+        duplicable: boolean;
     };
 
     let {
@@ -62,6 +64,9 @@
             colour: { attribute: string; label: string; legend: Colour[] } | null;
             /** Whether the list names a colour rule that is no longer offered. */
             uncoloured: boolean;
+            /** The colour rules a reader may choose, and the one of the list. */
+            colours: { name: string; label: string }[];
+            storedColour: string;
             /** The micro statistic of the column that was asked for. */
             statistic: { attribute: string; label: string; rows: { cell: Cell; bookings: number; days: number }[] } | null;
             parishes: Choice[];
@@ -83,6 +88,7 @@
     let target = $state('');
     let weeks = $state(false);
     let months = $state(false);
+    let rule = $state('');
     // The fields show the view of the address, again after every visit.
     $effect.pre(() => {
         text = view.q;
@@ -93,10 +99,11 @@
         target = '';
         weeks = view.sep.split(',').includes('week');
         months = view.sep.split(',').includes('month');
+        rule = view.colour === '' ? (result?.storedColour ?? '') : view.colour;
     });
 
     // A row leads to the availability of its resources and to its series, where it has them (FR-LST-058, FR-LST-059).
-    const leading = $derived((result?.bookings ?? []).some((booking) => booking.resources || booking.series !== null));
+    const leading = $derived((result?.bookings ?? []).some((booking) => booking.resources || booking.series !== null || booking.duplicable));
     const unsortable = $derived((result?.columns ?? []).filter((column) => !column.sortable).map((column) => column.label));
 
     function narrow(event: SubmitEvent) {
@@ -110,6 +117,8 @@
                 until: until === '' ? null : until,
                 past,
                 sep: separators(weeks, months),
+                // The rule of the list is not written into the address.
+                colour: rule === (result?.storedColour ?? '') ? '' : rule,
                 page: 1,
             }),
         );
@@ -160,6 +169,17 @@
                 <Switch bind:checked={months} data-test="separate-months" />
             </label>
         {/if}
+        <div class="grid gap-1">
+            <Label for="colour-rule">{t('lists.colour.rule')}</Label>
+            <select id="colour-rule" class={field} bind:value={rule} data-test="colour-rule">
+                {#each result.colours as offered (offered.name)}
+                    <option value={offered.name}>{offered.label}</option>
+                {/each}
+                {#if !result.colours.some((offered) => offered.name === rule)}
+                    <option value={rule}>{t('lists.colour.unavailable_rule')}</option>
+                {/if}
+            </select>
+        </div>
         <Button type="submit" variant="outline" data-test="apply-filter">{t('lists.filter.apply')}</Button>
         {#if narrowed(view)}
             <Button type="button" variant="ghost" onclick={() => router.visit(address(unnarrowed(view)))} data-test="reset-filter">
@@ -316,11 +336,21 @@
                                     {#if booking.series !== null}
                                         <Link
                                             href={showSeries(booking.series)}
-                                            class="inline-flex min-h-6 items-center underline underline-offset-4"
+                                            class="mr-3 inline-flex min-h-6 items-center underline underline-offset-4"
                                             aria-label={t('lists.result.series_of', { title: booking.title })}
                                             data-test="row-series"
                                         >
                                             {t('lists.result.series')}
+                                        </Link>
+                                    {/if}
+                                    {#if booking.duplicable}
+                                        <Link
+                                            href={duplicate(booking.id)}
+                                            class="inline-flex min-h-6 items-center underline underline-offset-4"
+                                            aria-label={t('lists.result.duplicate_of', { title: booking.title })}
+                                            data-test="duplicate-row"
+                                        >
+                                            {t('bookings.duplicate.action')}
                                         </Link>
                                     {/if}
                                 </td>

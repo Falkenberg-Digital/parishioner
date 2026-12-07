@@ -30,15 +30,6 @@ interface BookingConflicts
      */
     public function records(array $ids): array;
 
-    /**
-     * The conflict states the list criteria read (ADR-0069 item 6), by booking: `open` and
-     * `resolved` for rooms and for equipment. A record resolved before the tenant's period counts
-     * no more; a booking without a record that counts is left out.
-     *
-     * @return array<int, array{rooms: list<string>, equipment: list<string>}>
-     */
-    public function states(): array;
-
     /** The days a resolved conflict is found by the list criteria. */
     public function period(): int;
 

@@ -122,7 +122,7 @@ final class SeriesAndDuplicatesTest extends TestCase
         $this->actingAs($creator);
 
         $this->get(route('bookings.show', $this->source))->assertInertia(fn (Assert $page) => $page->where('access.edit', false)->where('access.duplicate', true));
-        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('creatable', ['event', 'rental']));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('result.bookings.0.duplicable', true));
         $this->get(route('bookings.duplicate', $this->source))->assertInertia(fn (Assert $page) => $page
             ->component('bookings/BookingForm')
             ->where('booking.title', 'Chorprobe')
@@ -177,7 +177,7 @@ final class SeriesAndDuplicatesTest extends TestCase
             ->where('mayExtend', true)
             ->where('future.count', 3));
         $this->get(route('bookings.show', $this->source))->assertInertia(fn (Assert $page) => $page->where('series', ['id' => $id, 'position' => 'first', 'date' => '2027-01-07'])->where('access.series', false));
-        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('bookings.0.series', 'first')->where('bookings.1.series', 'member'));
+        $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page->where('result.bookings.0.series', $id)->where('result.bookings.1.series', $id));
 
         $this->post(route('bookings.series.store', $this->source), ['interval' => 7, 'last' => '2027-01-28', 'dates' => ['2027-02-04']])->assertForbidden();
         $this->get(route('bookings.series.create', $this->source))->assertForbidden();
@@ -191,30 +191,41 @@ final class SeriesAndDuplicatesTest extends TestCase
         $single = $this->bookings()->create(new BookingDraft(BookingKind::Event, 'Vesper', '2027-01-10 17:00', '2027-01-10 18:00', status: EventStatus::Confirmed, organizer: $this->anna, parishes: [$this->martin]), $this->organizer->id);
         self::assertIsInt($single);
 
+        $coloured = function (array $query): array {
+            $colours = [];
+            $this->get(route('bookings.index', $query))->assertOk()->assertInertia(function (Assert $page) use (&$colours): void {
+                $result = $page->toArray()['props']['result'];
+                $colours = ['rule' => $result['colour']['label'], 'rows' => array_map(static fn (array $row): string => $row['title'].': '.$row['colour']['token'].' '.$row['colour']['label'], $result['bookings'])];
+            });
+
+            return $colours;
+        };
+
+        // Without a rule in the address the list's own colours; the page offers the rules a reader may choose.
         $this->get(route('bookings.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('colour', null)
-            ->where('colourRules', ['single', 'series_member', 'first_occurrence'])
-            ->where('bookings.0.mark', null)
-            ->where('bookings.1.mark', null));
-        $this->get(route('bookings.index', ['colour' => 'single']))->assertInertia(fn (Assert $page) => $page
-            ->where('colour', 'single')
-            ->where('bookings.0.mark', null)
-            ->where('bookings.1.title', 'Vesper')
-            ->where('bookings.1.mark', ['colour' => 1, 'stands' => 'single', 'number' => null])
-            ->where('bookings.2.mark', null));
-        $this->get(route('bookings.index', ['colour' => 'series_member']))->assertInertia(fn (Assert $page) => $page
-            ->where('bookings.0.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1])
-            ->where('bookings.1.mark', null)
-            ->where('bookings.2.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1])
-            ->where('bookings.3.mark', ['colour' => 1, 'stands' => 'series', 'number' => 1]));
-        $this->get(route('bookings.index', ['colour' => 'first_occurrence', 'status' => ['confirmed']]))->assertInertia(fn (Assert $page) => $page
-            ->where('colour', 'first_occurrence')
-            ->where('filter', ['status' => ['confirmed']])
-            ->where('bookings.0.mark', ['colour' => 1, 'stands' => 'first', 'number' => null])
-            ->where('bookings.1.mark', null)
-            ->where('bookings.2.mark', null));
-        $this->get(route('bookings.index', ['colour' => 'weekday']))->assertBadRequest();
-        $this->get(route('bookings.index', ['colour' => ['single']]))->assertBadRequest();
+            ->where('view.colour', '')
+            ->where('result.colour.attribute', 'booking_kind')
+            ->where('result.colours', fn ($rules): bool => collect($rules)->pluck('name')->intersect(['default', 'series', 'series_member'])->count() === 3));
+        // By series: a single booking, a first occurrence and a further occurrence each stand apart.
+        self::assertSame(
+            ['rule' => __('criteria.attribute.series'), 'rows' => ['Chorprobe: 1 '.__('series.position.first'), 'Vesper: 3 '.__('series.position.none'), 'Chorprobe: 2 '.__('series.position.member'), 'Chorprobe: 2 '.__('series.position.member')]],
+            $coloured(['colour' => 'series']),
+        );
+        // By series member: all occurrences of one series share a colour, a single booking has none.
+        self::assertSame(
+            ['rule' => __('lists.colour.series_member'), 'rows' => ['Chorprobe: 1 Chorprobe', 'Vesper: 0 '.__('lists.colour.none'), 'Chorprobe: 1 Chorprobe', 'Chorprobe: 1 Chorprobe']],
+            $coloured(['colour' => 'series_member']),
+        );
+        // The rule stays in the address beside the rest of the view.
+        $this->get(route('bookings.index', ['colour' => 'series_member', 'q' => 'Vesper']))->assertInertia(fn (Assert $page) => $page
+            ->where('view.colour', 'series_member')
+            ->where('result.total', 1));
+        foreach (['weekday', 'single', 'first_occurrence', 'Series'] as $unknown) {
+            $this->get(route('bookings.index', ['colour' => $unknown]))->assertBadRequest();
+        }
+        $this->get(route('bookings.index', ['colour' => ['series']]))->assertBadRequest();
+        // The address of the booking list holds the view and nothing else.
+        $this->get(route('bookings.index', ['status' => ['confirmed']]))->assertBadRequest();
     }
 
     #[Requirement('FR-SER-017')]
