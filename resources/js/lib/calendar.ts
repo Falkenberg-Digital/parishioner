@@ -3,7 +3,11 @@
 // every booking is placed exactly once. Times are the tenant's local wall times as the server sends
 // them; nothing here reads a clock or a zone.
 import type { Colour } from '@/lib/results';
-import { month as monthRoute, week as weekRoute } from '@/routes/calendar';
+import {
+    day as dayRoute,
+    month as monthRoute,
+    week as weekRoute,
+} from '@/routes/calendar';
 
 /** The rows of half an hour in a day. */
 export const ROWS = 48;
@@ -29,6 +33,8 @@ export type CalendarBooking = {
     equipment: boolean;
     /** The keys of the rooms and pieces of equipment it occupies, `room:{id}` and `equipment:{id}`. */
     resources: string[];
+    /** The reason of a blocked period. */
+    reason?: string | null;
     colour: Colour | null;
     mine: boolean;
     roomApproval: string | null;
@@ -73,6 +79,14 @@ export function lastDay(
 export function previousDay(day: string): string {
     const date = new Date(`${day}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() - 1);
+
+    return date.toISOString().slice(0, 10);
+}
+
+/** The day after a local day `YYYY-MM-DD`. */
+export function nextDay(day: string): string {
+    const date = new Date(`${day}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + 1);
 
     return date.toISOString().slice(0, 10);
 }
@@ -293,7 +307,13 @@ export function wallTime(minute: number): string {
 
 /** The address of a calendar view with a query (ADR-0085 item 1). */
 export function calendarAddress(view: string, query: CalendarQuery): string {
-    return (view === 'month' ? monthRoute : weekRoute)({ query }).url;
+    const routes: Record<string, typeof weekRoute> = {
+        week: weekRoute,
+        month: monthRoute,
+        day: dayRoute,
+    };
+
+    return (routes[view] ?? weekRoute)({ query }).url;
 }
 
 /** The lists of the rows of the month view after the first, as the address holds them. */
@@ -368,4 +388,73 @@ export function withRowHidden(
     const others = hiddenRows(query).filter((number) => number !== row);
 
     return withRows(query, rowLists(query), hidden ? [...others, row] : others);
+}
+
+/**
+ * The bookings of one day laid out in one column per resource (FR-CAL-049): a booking stands in the
+ * column of every resource it occupies, and overlapping bookings of one resource never share a
+ * sub-column, so that a double booking shows as blocks side by side (FR-CAL-053).
+ */
+export function layoutDay(
+    bookings: CalendarBooking[],
+    resources: string[],
+    day: string,
+): Block[] {
+    return resources.flatMap((resource, index) =>
+        layoutWeek(
+            bookings.filter((booking) => booking.resources.includes(resource)),
+            [day],
+            true,
+        ).blocks.map((block) => ({ ...block, day: index })),
+    );
+}
+
+/** A run of half-hour rows, from `top` up to `bottom`. */
+export type Rows = { top: number; bottom: number };
+
+/** The rows of a span of wall-clock minutes of a day: every row it touches. */
+export function rowsOf(from: number, to: number): Rows {
+    return {
+        top: Math.floor(from / 30),
+        bottom: Math.max(Math.ceil(to / 30), Math.floor(from / 30) + 1),
+    };
+}
+
+/** The free runs of a day's rows: those no taken run touches, merged (FR-CAL-054). */
+export function freeRuns(taken: Rows[]): Rows[] {
+    const busy = Array.from({ length: ROWS }, () => false);
+    for (const run of taken) {
+        for (
+            let row = Math.max(0, run.top);
+            row < Math.min(ROWS, run.bottom);
+            row++
+        ) {
+            busy[row] = true;
+        }
+    }
+    const runs: Rows[] = [];
+    for (let row = 0; row < ROWS; row++) {
+        if (busy[row]) {
+            continue;
+        }
+        const last = runs[runs.length - 1];
+        if (last !== undefined && last.bottom === row) {
+            last.bottom = row + 1;
+        } else {
+            runs.push({ top: row, bottom: row + 1 });
+        }
+    }
+
+    return runs;
+}
+
+/** The start and end of a run of rows of a day as `YYYY-MM-DDTHH:MM`, the form of a new booking. */
+export function slotTimes(
+    day: string,
+    run: Rows,
+): { start: string; end: string } {
+    const at = (row: number) =>
+        row >= ROWS ? `${nextDay(day)}T00:00` : `${day}T${wallTime(row * 30)}`;
+
+    return { start: at(run.top), end: at(run.bottom) };
 }

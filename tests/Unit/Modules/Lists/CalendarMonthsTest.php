@@ -49,6 +49,17 @@ final class CalendarMonthsTest extends TestCase
         self::assertSame('2026-12-01', CalendarMonths::moved('2026-12-10', 0));
     }
 
+    #[Requirement('FR-CAL-056')]
+    public function test_a_day_moves_by_months_to_the_same_day_or_the_last_of_a_shorter_month(): void
+    {
+        self::assertSame('2027-02-28', CalendarMonths::shifted('2027-01-31', 1));
+        self::assertSame('2028-02-28', CalendarMonths::shifted('2027-02-28', 12));
+        self::assertSame('2028-02-29', CalendarMonths::shifted('2028-03-31', -1));
+        self::assertSame('2027-02-28', CalendarMonths::shifted('2028-02-29', -12));
+        self::assertSame('2026-11-10', CalendarMonths::shifted('2026-12-10', -1));
+        self::assertSame('2027-12-10', CalendarMonths::shifted('2026-12-10', 12));
+    }
+
     public function test_a_day_that_does_not_exist_is_refused(): void
     {
         $this->expectException(InvalidArgumentException::class);

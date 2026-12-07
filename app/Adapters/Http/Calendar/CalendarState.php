@@ -24,8 +24,14 @@ final readonly class CalendarState
     /** The parameters of the month view. */
     public const array MONTH = ['rows', 'hidden', 'titles', 'by'];
 
+    /** The parameter of the day-by-resource view: a room group, or `equipment`. */
+    public const array DAY = ['group'];
+
     /** The parameters of the other views, kept as they are until their view reads them. */
-    public const array OTHERS = ['group', 'mode', 'threshold', 'labels'];
+    public const array OTHERS = ['mode', 'threshold', 'labels'];
+
+    /** The group of the day-by-resource view that holds every piece of equipment (FR-CAL-051). */
+    public const string EQUIPMENT = 'equipment';
 
     /** The most rows the month view shows: the first row and nine more (ADR-0085 item 2). */
     public const int MAX_ROWS = 10;
@@ -50,6 +56,7 @@ final readonly class CalendarState
      * @param  ?list<int>  $groups  the staff groups of the absence layer; null for the reader's own
      * @param  list<int|string>  $rows  the lists of the month view's rows after the first, each a list or `all`
      * @param  list<int>  $hidden  the hidden rows of the month view, by their number from 1
+     * @param  int|string|null  $group  the room group of the day-by-resource view, `equipment`, or none for the first
      * @param  array<string, string>  $others
      */
     public function __construct(
@@ -68,6 +75,7 @@ final readonly class CalendarState
         public array $hidden,
         public bool $titles,
         public string $by,
+        public int|string|null $group,
         public array $others,
     ) {}
 
@@ -78,7 +86,7 @@ final readonly class CalendarState
      */
     public static function read(array $query): self
     {
-        $known = [...self::SHARED, ...self::WEEK, ...self::MONTH, ...self::OTHERS];
+        $known = [...self::SHARED, ...self::WEEK, ...self::MONTH, ...self::DAY, ...self::OTHERS];
         $given = [];
         foreach ($query as $key => $value) {
             if (! in_array((string) $key, $known, true) || ! is_string($value)) {
@@ -118,6 +126,10 @@ final readonly class CalendarState
         if (! in_array($by, [self::BY_LIST, self::BY_RESOURCE], true)) {
             throw new BadRequestHttpException;
         }
+        $group = $given['group'] ?? null;
+        if ($group !== null && $group !== self::EQUIPMENT && ! self::isId($group)) {
+            throw new BadRequestHttpException;
+        }
 
         return new self(
             $date,
@@ -135,6 +147,7 @@ final readonly class CalendarState
             self::hidden($given['hidden'] ?? null, count($rows) + 1),
             $flag('titles', true),
             $by,
+            $group === null || $group === self::EQUIPMENT ? $group : (int) $group,
             array_intersect_key($given, array_flip(self::OTHERS)),
         );
     }
@@ -163,12 +176,13 @@ final readonly class CalendarState
             'hidden' => $this->hidden,
             'titles' => $this->titles,
             'by' => $this->by,
+            'group' => $this->group,
         ];
         foreach ($changes as $key => $value) {
             $state[$key] = $value;
         }
         $query = [];
-        foreach (['date', 'list', 'parish', 'colour'] as $key) {
+        foreach (['date', 'list', 'parish', 'colour', 'group'] as $key) {
             if ($state[$key] !== null && $state[$key] !== '') {
                 $query[$key] = is_scalar($state[$key]) ? (string) $state[$key] : '';
             }

@@ -10,6 +10,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Lists\Contracts\CalendarMonths;
 use App\Modules\Lists\Contracts\CalendarWeeks;
 use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Scheduling\Contracts\Bookings;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
 use DateTimeZone;
@@ -26,7 +27,7 @@ use Inertia\Response;
 final readonly class CalendarController
 {
     /** The views built so far, in the order of the switcher (ADR-0085 item 18). */
-    public const array VIEWS = ['week', 'month'];
+    public const array VIEWS = ['week', 'month', 'day'];
 
     public function __construct(
         private ListReaders $readers,
@@ -35,6 +36,8 @@ final readonly class CalendarController
         private Parishes $parishes,
         private Regional $regional,
         private Clock $clock,
+        private CalendarResources $resources,
+        private Bookings $bookings,
     ) {}
 
     public function index(Request $request): RedirectResponse
@@ -116,6 +119,51 @@ final readonly class CalendarController
             'rows' => $rows,
             'maxRows' => CalendarState::MAX_ROWS,
             'resources' => $state->by === CalendarState::BY_RESOURCE ? $this->content->resources() : [],
+        ]);
+    }
+
+    /**
+     * The day-by-resource view (FR-CAL-049 to FR-CAL-056, ADR-0085 item 20): one column per room of a
+     * room group, or per piece of equipment, over the half-hour rows of one day, with the bookings
+     * of the list, their open conflicts, the time no new booking could take, and whether the reader
+     * may start one.
+     */
+    public function day(Request $request): Response
+    {
+        $state = CalendarState::read($request->query());
+        $reader = $this->readers->of($request);
+        $today = $this->today();
+        [$date, $moved] = CalendarWeeks::within($state->date ?? $today);
+        $list = $this->lists->shown($reader, $state->list, false);
+        [$group, $available] = $this->resources->chosen($state->group);
+        $columns = $this->resources->columns($group);
+        $result = $list->definition === null ? null : $this->content->bookings($list->definition, $reader, $state, $date, $date);
+        $ids = $result === null ? [] : array_map(static fn (array $booking): int => is_int($booking['id']) ? $booking['id'] : 0, $result['bookings']);
+        $move = static fn (string $by): string => CalendarWeeks::within(CalendarWeeks::moved($date, $by))[0];
+        $months = static fn (int $months): string => CalendarWeeks::within(CalendarMonths::shifted($date, $months))[0];
+        $account = $request->user()?->getAuthIdentifier();
+
+        return Inertia::render('calendar/Day', [
+            ...$this->shared($state, $reader, $date, $moved, $today, [$date], $list),
+            'view' => 'day',
+            'steps' => [
+                'previousYear' => $months(-12),
+                'previousMonth' => $months(-1),
+                'previousWeek' => $move('-1 week'),
+                'previous' => $move('-1 day'),
+                'next' => $move('+1 day'),
+                'nextWeek' => $move('+1 week'),
+                'nextMonth' => $months(1),
+                'nextYear' => $months(12),
+            ],
+            'groups' => $this->resources->groups(),
+            'group' => ['value' => $group, 'available' => $available],
+            'columns' => $columns,
+            'result' => $result,
+            'conflicts' => $this->resources->conflicts($ids),
+            'unavailable' => $this->resources->unavailable($columns, $date),
+            'mayCreate' => is_int($account) && $this->bookings->mayCreate($account),
+            'clock' => $this->content->clockChanges([$date]),
         ]);
     }
 
