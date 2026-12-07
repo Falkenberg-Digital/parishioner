@@ -49,7 +49,7 @@
             <span
                 aria-hidden="true"
                 class={cn(
-                    'flex size-7 items-center justify-center rounded-full opacity-40 transition-opacity hover:opacity-70 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-foreground peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
+                    'pointer-events-none flex size-7 items-center justify-center rounded-full opacity-40 transition-opacity hover:opacity-70 peer-checked:opacity-100 peer-checked:ring-2 peer-checked:ring-foreground peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
                     option.tone === null ? 'border border-input bg-[repeating-linear-gradient(45deg,var(--color-muted)_0_4px,var(--color-background)_4px_8px)] text-foreground' : swatchClasses[option.tone],
                 )}
             >

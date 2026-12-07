@@ -170,22 +170,22 @@
                 </Button>
             {/if}
             <!-- The settings that change how the result looks, not what it finds; applied with the filter. -->
-            <details class="relative" data-test="view-options">
+            <details class="open:basis-full" data-test="view-options">
                 <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-md border border-input bg-background px-3 text-xs font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
                     {t('lists.view')}
                     <ChevronDown class="size-3.5" aria-hidden="true" />
                 </summary>
-                <div class="absolute top-9 left-0 z-20 grid w-72 gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md">
-                    <label class="flex items-center justify-between gap-2">
+                <div class="mt-2 grid w-72 max-w-full gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground">
+                    <label class="flex min-h-8 items-center justify-between gap-2">
                         {t('lists.filter.past')}
                         <Switch bind:checked={past} data-test="filter-past" />
                     </label>
                     {#if result.separable}
-                        <label class="flex items-center justify-between gap-2">
+                        <label class="flex min-h-8 items-center justify-between gap-2">
                             {t('lists.separator.weeks')}
                             <Switch bind:checked={weeks} data-test="separate-weeks" />
                         </label>
-                        <label class="flex items-center justify-between gap-2">
+                        <label class="flex min-h-8 items-center justify-between gap-2">
                             {t('lists.separator.months')}
                             <Switch bind:checked={months} data-test="separate-months" />
                         </label>
