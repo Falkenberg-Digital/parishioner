@@ -58,6 +58,7 @@ final class EndToEndSeeder extends Seeder
         'Calendar copy' => ['e2e-admin-calendar-copy', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AF'],
         'Shell' => ['e2e-admin-shell', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AG'],
         'Calendar month' => ['e2e-admin-calendar-month', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AH'],
+        'Calendar day' => ['e2e-admin-calendar-day', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AI'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void

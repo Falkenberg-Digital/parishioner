@@ -560,3 +560,13 @@ resources above were finished after the tag.
   bookings. **Titles on bars** off leaves the title only as the bar's name and tooltip. The view
   moves by a month and a year and to this month. Rows, hidden rows, titles and the mode are in the
   address (`rows`, `hidden`, `titles`, `by`).
+- Day by resource (step 7, third part, ADR-0085): `/calendar/day` has one column per room of a
+  room group, or per piece of equipment, over the 48 half-hour rows of one day; the group is in
+  the address (`group`), and an unknown group shows the first and says so. Bookings stand in the
+  column of each resource they occupy, overlapping ones side by side, with their open conflicts
+  named (double booking, coupled room taken, soft conflict, tight turnaround) and a blocked
+  period's reason. Time taken by a booking the reader does not see, or through a coupled room,
+  stands as "not available"; a day in a room's buffer is named as a tight turnaround. The free
+  time of each column is listed below it and, for readers who may create bookings, each run and
+  each free half hour opens the new-booking form with the resource, start and end filled in. The
+  view moves by a day, a week, a month and a year, and to today.

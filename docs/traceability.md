@@ -159,14 +159,14 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-046 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-047 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-048 | Should | Agreed | P3 | Lists | not implemented |
-| FR-CAL-049 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-050 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-051 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-049 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-050 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-051 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-052 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-053 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-054 | Must | Open | P3 | Lists | not implemented |
-| FR-CAL-055 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-056 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-053 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-054 | Must | Open | P3 | Lists | complete |
+| FR-CAL-055 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-056 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-057 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-058 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-059 | Must | Agreed | P3 | Lists | complete |

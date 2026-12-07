@@ -155,3 +155,38 @@ test('the month view shows rows of lists or of resources and keeps them in the a
     ).toBeVisible();
     await expectNoAxeViolations(page);
 });
+
+test('the day by resource shows a column per room, starts a booking from free time and keeps its group in the address @FR-CAL-049 @FR-CAL-050 @FR-CAL-051 @FR-CAL-054 @FR-CAL-055 @FR-CAL-056 @NFR-A11Y-008', async ({
+    page,
+}) => {
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-calendar-day');
+    await page.goto('/calendar/day?date=2026-12-20&list=all');
+    const concert = page
+        .locator('section[data-test="column"]')
+        .getByRole('link', { name: /E2E Concert/ })
+        .first();
+    await expect(concert).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // Free time starts a new booking with its resource and times filled in.
+    await page.locator('a[data-test="free-run"]').first().click();
+    await expect(page).toHaveURL(
+        /\/bookings\/create\?end=2026-12-20T17%3A00&room=\d+&start=2026-12-20T00%3A00$/,
+    );
+    await expect(page.locator('#booking-start')).toHaveValue(
+        '2026-12-20T00:00',
+    );
+    await page.goto('/calendar/day?date=2026-12-20&list=all');
+
+    // The group is kept in the address and in the navigation.
+    await page
+        .locator('[data-test="calendar-group"]')
+        .selectOption('equipment');
+    await expect(page).toHaveURL(/group=equipment/);
+    await expect(page.locator('[data-test="calendar-group"]')).toHaveValue(
+        'equipment',
+    );
+    await page.locator('[data-test="step-next"]').click();
+    await expect(page).toHaveURL(/date=2026-12-21&group=equipment/);
+    await page.locator('[data-test="step-previous"]').click();
+});

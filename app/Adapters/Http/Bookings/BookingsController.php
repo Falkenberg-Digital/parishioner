@@ -84,7 +84,24 @@ final readonly class BookingsController
             throw new AccessDeniedHttpException;
         }
 
-        return Inertia::render('bookings/BookingForm', ['booking' => null] + $this->choices(null, self::account($request)));
+        return Inertia::render('bookings/BookingForm', ['booking' => null, 'slot' => self::slot($request)] + $this->choices(null, self::account($request)));
+    }
+
+    /**
+     * The free slot of the day-by-resource view a new booking starts from (FR-CAL-054, ADR-0085
+     * item 20): its start, its end and its room or piece of equipment, each only when well formed.
+     * The form shows them as values the person can change.
+     *
+     * @return array{start: string, end: string, rooms: list<int>, equipment: list<int>}|null
+     */
+    private static function slot(Request $request): ?array
+    {
+        $value = static fn (string $key): string => is_string($request->query($key)) ? $request->query($key) : '';
+        $time = static fn (string $key): string => preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $value($key)) === 1 ? $value($key) : '';
+        $id = static fn (string $key): array => preg_match('/^[1-9]\d{0,9}$/', $value($key)) === 1 ? [(int) $value($key)] : [];
+        $slot = ['start' => $time('start'), 'end' => $time('end'), 'rooms' => $id('room'), 'equipment' => $id('equipment')];
+
+        return $slot['start'] === '' ? null : $slot;
     }
 
     public function store(Request $request): RedirectResponse

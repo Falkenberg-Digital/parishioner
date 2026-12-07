@@ -169,6 +169,21 @@ final readonly class ConflictTrace implements BookingConflicts
         return array_values(array_map(self::record(...), $rows));
     }
 
+    public function openOf(array $bookings): array
+    {
+        if ($bookings === []) {
+            return [];
+        }
+        $rows = $this->db()->table('booking_conflicts')
+            ->whereNull('resolved_at')
+            ->where(static fn (Builder $query): Builder => $query->whereIn('booking_id', $bookings)->orWhereIn('other_booking_id', $bookings))
+            ->orderBy('id')
+            ->get()
+            ->all();
+
+        return array_values(array_map(self::record(...), $rows));
+    }
+
     public function records(array $ids): array
     {
         if ($ids === []) {

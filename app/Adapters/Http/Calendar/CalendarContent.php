@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Calendar;
 
+use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\CriterionLabels;
 use App\Adapters\Http\Lists\ListColours;
 use App\Adapters\Http\ResourceNames;
@@ -21,7 +22,9 @@ use App\Modules\People\Contracts\AbsenceEntry;
 use App\Modules\People\Contracts\Absences;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\RoomSummary;
@@ -55,6 +58,8 @@ final readonly class CalendarContent
         private Parishes $parishes,
         private Absences $absences,
         private Regional $regional,
+        private BookingCatalogs $catalogs,
+        private CatalogNames $catalogNames,
     ) {}
 
     /**
@@ -89,6 +94,12 @@ final readonly class CalendarContent
         foreach ($this->resources->rooms() as $room) {
             $rooms[$room->id] = $room->name;
         }
+        $reasons = [];
+        if (array_filter($found, static fn (Booking $booking): bool => $booking->blockReason !== null) !== []) {
+            foreach ($this->catalogs->entries(CatalogKind::BlockReason) as $entry) {
+                $reasons[$entry->id] = $this->catalogNames->of($entry);
+            }
+        }
         $zone = $this->zone();
         $shown = [];
         foreach ($found as $booking) {
@@ -107,6 +118,8 @@ final readonly class CalendarContent
                 'mine' => self::involves($booking, $reader->person),
                 'roomApproval' => $booking->rooms === [] ? null : $booking->roomApproval->value,
                 'equipmentApproval' => $booking->equipment === [] ? null : $booking->equipmentApproval->value,
+                // The reason of a blocked period, which the day-by-resource view names (FR-CAL-053).
+                'reason' => $booking->blockReason === null ? null : ($reasons[$booking->blockReason] ?? null),
             ];
         }
         $cut = $total > count($found) && $found !== [];

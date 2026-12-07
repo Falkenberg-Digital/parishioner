@@ -72,6 +72,7 @@
         limits,
         duplicate = null,
         inSeries = false,
+        slot = null,
     }: {
         booking: Values | null;
         parishes: Choice[];
@@ -88,6 +89,8 @@
         limits: Record<string, number>;
         duplicate?: { source: number; documents: { id: number; title: string }[] } | null;
         inSeries?: boolean;
+        /** The free slot of the day-by-resource view a new booking starts from (FR-CAL-054). */
+        slot?: { start: string; end: string; rooms: number[]; equipment: number[] } | null;
     } = $props();
 
     // Soft conflicts and tight turnarounds of the last save, to be confirmed by saving again (ADR-0055 item 5).
@@ -306,12 +309,12 @@
                         {t('bookings.field.start')}
                         <span class="text-muted-foreground"> ({t('bookings.required')})</span>
                     </Label>
-                    <Input id="booking-start" name="start" type="datetime-local" value={booking?.start ?? ''} required />
+                    <Input id="booking-start" name="start" type="datetime-local" value={booking?.start ?? slot?.start ?? ''} required />
                     <InputError message={errors.start} />
                 </div>
                 <div class="grid gap-1">
                     <Label for="booking-end">{t('bookings.field.end')}</Label>
-                    <Input id="booking-end" name="end" type="datetime-local" value={booking?.end ?? ''} />
+                    <Input id="booking-end" name="end" type="datetime-local" value={booking?.end ?? slot?.end ?? ''} />
                     <InputError message={errors.end} />
                 </div>
                 <div class="grid gap-1">
@@ -482,8 +485,8 @@
             {/if}
 
             {@render choices('parishes', t('bookings.field.parishes'), parishes, booking?.parishes ?? [], errors.parishes, kind !== 'blocked_period')}
-            {@render choices('rooms', t('bookings.field.rooms'), rooms, booking?.rooms ?? [], errors.rooms, false)}
-            {@render choices('equipment', t('bookings.field.equipment'), equipment, booking?.equipment ?? [], errors.equipment, false)}
+            {@render choices('rooms', t('bookings.field.rooms'), rooms, booking?.rooms ?? slot?.rooms ?? [], errors.rooms, false)}
+            {@render choices('equipment', t('bookings.field.equipment'), equipment, booking?.equipment ?? slot?.equipment ?? [], errors.equipment, false)}
 
             {@render area('description', t('bookings.field.description'), booking?.description ?? '', limits.description, errors.description)}
             {@render area('internal_remarks', t('bookings.field.internal_remarks'), booking?.internal_remarks ?? '', limits.remarks, errors.internal_remarks)}

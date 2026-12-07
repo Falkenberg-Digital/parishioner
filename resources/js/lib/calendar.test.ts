@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
     calendarAddress,
+    freeRuns,
     hiddenRows,
     lastDay,
     layoutBars,
+    layoutDay,
     layoutWeek,
+    nextDay,
     occupied,
     previousDay,
     rowLists,
+    rowsOf,
+    slotTimes,
     wallTime,
     withChanges,
     withRowAdded,
@@ -242,6 +247,9 @@ describe('calendar geometry', () => {
             '/calendar/month?date=2026-12-01',
         );
         expect(calendarAddress('week', {})).toBe('/calendar/week');
+        expect(calendarAddress('day', { group: 'equipment' })).toBe(
+            '/calendar/day?group=equipment',
+        );
         expect(
             withChanges(
                 { by: 'resource', titles: '0' },
@@ -279,5 +287,61 @@ describe('calendar geometry', () => {
         });
         expect(hiddenRows({})).toEqual([]);
         expect(rowLists({})).toEqual([]);
+    });
+
+    it('lays out a day in one column per resource, with overlapping bookings side by side @FR-CAL-049 @FR-CAL-053', () => {
+        const day = '2026-12-10';
+        const concert = {
+            ...booking(1, [day, '18:00'], [day, '20:00']),
+            resources: ['room:1'],
+        };
+        const rehearsal = {
+            ...booking(2, [day, '19:00'], [day, '21:00']),
+            resources: ['room:1', 'room:2'],
+        };
+        const other = {
+            ...booking(3, [day, '08:00'], [day, '09:00']),
+            resources: ['equipment:1'],
+        };
+        const blocks = layoutDay(
+            [concert, rehearsal, other],
+            ['room:1', 'room:2'],
+            day,
+        );
+        expect(
+            blocks.map((block) => [
+                block.booking.id,
+                block.day,
+                block.top,
+                block.bottom,
+                block.column,
+                block.columns,
+            ]),
+        ).toEqual([
+            [1, 0, 36, 40, 0, 2],
+            [2, 0, 38, 42, 1, 2],
+            [2, 1, 38, 42, 0, 1],
+        ]);
+    });
+
+    it('finds the free runs of a day and the times of a slot @FR-CAL-054', () => {
+        expect(rowsOf(390, 450)).toEqual({ top: 13, bottom: 15 });
+        expect(rowsOf(400, 400)).toEqual({ top: 13, bottom: 14 });
+        expect(
+            freeRuns([
+                rowsOf(0, 420),
+                rowsOf(1080, 1200),
+                { top: 40, bottom: 41 },
+            ]),
+        ).toEqual([
+            { top: 14, bottom: 36 },
+            { top: 41, bottom: 48 },
+        ]);
+        expect(freeRuns([{ top: 0, bottom: 48 }])).toEqual([]);
+        expect(slotTimes('2026-12-31', { top: 41, bottom: 48 })).toEqual({
+            start: '2026-12-31T20:30',
+            end: '2027-01-01T00:00',
+        });
+        expect(nextDay('2028-02-28')).toBe('2028-02-29');
     });
 });

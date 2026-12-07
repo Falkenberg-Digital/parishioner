@@ -42,6 +42,18 @@ final class CalendarMonths
         return self::first($day)->modify(sprintf('%+d months', $months))->format('Y-m-d');
     }
 
+    /**
+     * A day moved by whole months: the same day of the month, or the last day of a shorter month,
+     * so that 31 January moves to 28 or 29 February and not into March (FR-CAL-056).
+     */
+    public static function shifted(string $day, int $months): string
+    {
+        $target = self::first($day)->modify(sprintf('%+d months', $months));
+        $number = min((int) substr($day, 8, 2), (int) $target->format('t'));
+
+        return $target->format('Y-m-').sprintf('%02d', $number);
+    }
+
     private static function first(string $day): DateTimeImmutable
     {
         if (! CalendarWeeks::isDay($day)) {

@@ -238,6 +238,7 @@ final class ConflictTraceTest extends TestCase
 
     #[Requirement('FR-BKG-035')]
     #[Requirement('FR-BKG-034')]
+    #[Requirement('FR-CAL-053')]
     public function test_a_changed_time_resolves_the_conflict_and_a_conflict_that_returns_is_a_new_record(): void
     {
         $concert = $this->saved($this->event());
@@ -261,6 +262,11 @@ final class ConflictTraceTest extends TestCase
         $records = $this->conflicts->of($probe);
         self::assertCount(2, $records);
         self::assertSame([null, $first], [$records[0]->resolvedAt, $records[1]->id], 'The open record comes first.');
+        // Only the open record is named for the bookings of a calendar day (FR-CAL-053).
+        self::assertEquals([$records[0]], $this->conflicts->openOf([$concert, $probe]));
+        self::assertEquals([$records[0]], $this->conflicts->openOf([$probe, 999]));
+        self::assertSame([], $this->conflicts->openOf([999]));
+        self::assertSame([], $this->conflicts->openOf([]));
         self::assertNotSame($first, $records[0]->id);
         self::assertSame([[$concert, [], [$records[0]->id]], [$probe, [], [$records[0]->id]]], array_slice(self::reported(), 4));
     }

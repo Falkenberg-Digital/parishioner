@@ -23,6 +23,15 @@ interface BookingConflicts
     public function of(int $booking): array;
 
     /**
+     * The open records of any of these bookings, by id (FR-CAL-053): what the day-by-resource view
+     * names beside its blocks.
+     *
+     * @param  list<int>  $bookings
+     * @return list<ConflictRecord>
+     */
+    public function openOf(array $bookings): array;
+
+    /**
      * The records with these ids, in their order; an unknown id is left out.
      *
      * @param  list<int>  $ids
