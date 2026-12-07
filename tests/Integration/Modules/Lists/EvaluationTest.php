@@ -210,6 +210,7 @@ final class EvaluationTest extends TestCase
         self::assertSame([$this->service], $this->evaluation->page($definition, 0, 50));
         self::assertSame([], $this->definitions->problems($definition));
         self::assertCount(1, $this->definitions->problemsOfSaving($definition));
+        self::assertCount(1, $this->definitions->problemsOfSearching($definition));
 
         $this->expectException(InvalidArgumentException::class);
         $this->evaluation->count(new ListDefinition([BookingKind::Event], [new ListCriterion('has_image', Operator::IsTrue)]));

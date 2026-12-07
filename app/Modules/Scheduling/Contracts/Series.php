@@ -46,6 +46,14 @@ interface Series
     public function find(int $series): ?SeriesRecord;
 
     /**
+     * Every series with the title of the booking it was generated from, by series, to choose from
+     * where a search names a series (FR-SRC-006).
+     *
+     * @return array<int, string>
+     */
+    public function titles(): array;
+
+    /**
      * The limits of a rule: the longest interval in days and the most dates (ADR-0058).
      *
      * @return array{interval: int, dates: int}

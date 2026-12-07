@@ -10,6 +10,7 @@ import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as resources } from '@/routes/resources';
+import { index as search } from '@/routes/search';
 import type { NavItem } from '@/types';
 
 /** One labelled block of the main navigation; `label` is null for entries without a heading. */
@@ -27,7 +28,10 @@ export function mainNavigationGroups(
         permissions.includes(permission);
     const administers = may('tenant.administer');
 
-    const schedule: NavItem[] = [{ title: 'nav.bookings', href: bookings() }];
+    const schedule: NavItem[] = [
+        { title: 'nav.bookings', href: bookings() },
+        { title: 'nav.search', href: search() },
+    ];
 
     if (may('rooms.approve') || may('equipment.approve')) {
         schedule.push({ title: 'nav.approvals', href: approvals() });

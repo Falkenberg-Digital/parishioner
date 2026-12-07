@@ -34,6 +34,14 @@ interface Bookings
     /** @return list<Booking> every booking that is not deleted, by start, then by id */
     public function all(): array;
 
+    /**
+     * The bookings that are not deleted among the given ones, in the given order, with one read.
+     *
+     * @param  list<int>  $ids
+     * @return list<Booking>
+     */
+    public function some(array $ids): array;
+
     /** The booking, deleted or not; null when there is none. */
     public function find(int $id): ?Booking;
 

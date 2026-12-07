@@ -27,3 +27,4 @@ require __DIR__.'/settings.php';
 require __DIR__.'/administration.php';
 require __DIR__.'/resources.php';
 require __DIR__.'/bookings.php';
+require __DIR__.'/lists.php';

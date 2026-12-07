@@ -73,32 +73,44 @@ final readonly class Definitions implements ListDefinitions
             ];
         }
 
-        return $this->judged($definition, $attributes, false);
+        return $this->judged($definition, $attributes, DefinitionRules::ANY_KIND);
+    }
+
+    public function problemsOfSearching(ListDefinition $definition): array
+    {
+        return $this->judged($definition, $this->offered(), DefinitionRules::ONE_KIND);
     }
 
     public function problemsOfSaving(ListDefinition $definition): array
     {
+        return $this->judged($definition, $this->offered(), DefinitionRules::EVERY_KIND);
+    }
+
+    /**
+     * What the tenant offers: its active entries with the operators and kinds it kept.
+     *
+     * @return array<string, Attribute>
+     */
+    private function offered(): array
+    {
         $attributes = [];
         foreach ($this->catalog->entries() as $entry) {
-            $attributes[$entry->name] = [
-                'type' => $entry->type->value,
-                'operators' => self::names($entry->operators),
-                // An entry the tenant deactivated is offered for no kind.
-                'kinds' => $entry->active ? self::kinds($entry) : [],
-            ];
+            if ($entry->active) {
+                $attributes[$entry->name] = ['type' => $entry->type->value, 'operators' => self::names($entry->operators), 'kinds' => self::kinds($entry)];
+            }
         }
 
-        return $this->judged($definition, $attributes, true);
+        return $attributes;
     }
 
     /**
      * @param  array<string, Attribute>  $attributes
      * @return list<DefinitionProblem>
      */
-    private function judged(ListDefinition $definition, array $attributes, bool $everyKind): array
+    private function judged(ListDefinition $definition, array $attributes, string $applies): array
     {
         $problems = [];
-        foreach (DefinitionRules::problems(self::plain($definition), $attributes, $everyKind, $this->time->today()) as [$row, $fault]) {
+        foreach (DefinitionRules::problems(self::plain($definition), $attributes, $applies, $this->time->today()) as [$row, $fault]) {
             $problems[] = new DefinitionProblem($row, DefinitionFault::from($fault));
         }
 

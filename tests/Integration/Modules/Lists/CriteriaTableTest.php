@@ -92,6 +92,10 @@ final class CriteriaTableTest extends TestCase
         self::assertSame('time_and_kind', $status->section);
         self::assertNull($status->reference);
         self::assertTrue($status->active);
+        self::assertSame(['planned', 'confirmed', 'cancelled'], $status->values);
+        self::assertSame([Operator::Contains, Operator::DoesNotContain], $this->entry('full_text')->shippedOperators);
+        self::assertNull($this->entry('rental_status')->values);
+        self::assertNull($this->entry('rooms')->values);
         self::assertSame('room', $this->entry('rooms')->reference);
         self::assertSame(BookingKind::cases(), $this->entry('rooms')->kinds);
 

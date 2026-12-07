@@ -19,6 +19,7 @@ final readonly class Criterion
      * @param  list<BookingKind>  $kinds  the kinds it is offered for, a part of the shipped kinds
      * @param  list<BookingKind>  $shippedKinds  the kinds that have the attribute
      * @param  ?string  $reference  the record a reference points to
+     * @param  ?list<int|string>  $values  the values of an enumeration the platform fixes; null for another type and for an enumeration that names entries of a catalog of the tenant
      */
     public function __construct(
         public int $id,
@@ -31,6 +32,7 @@ final readonly class Criterion
         public string $section,
         public ?string $reference,
         public bool $active,
+        public ?array $values = null,
     ) {}
 
     /**

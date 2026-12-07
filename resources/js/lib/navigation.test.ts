@@ -12,10 +12,14 @@ const grouped = (permissions: string[]) =>
 
 describe('mainNavigation @NFR-SEC-015', () => {
     it('offers the administration only to an account that administers the tenant', () => {
-        expect(titles([])).toEqual(['nav.bookings']);
-        expect(titles(['bookings.create'])).toEqual(['nav.bookings']);
+        expect(titles([])).toEqual(['nav.bookings', 'nav.search']);
+        expect(titles(['bookings.create'])).toEqual([
+            'nav.bookings',
+            'nav.search',
+        ]);
         expect(titles(['tenant.administer'])).toEqual([
             'nav.bookings',
+            'nav.search',
             'nav.publication_areas',
             'nav.parishes',
             'nav.catalogs',
@@ -30,7 +34,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
         const urls = mainNavigation(['tenant.administer']).map(
             (item) => (item.href as { url: string }).url,
         );
-        expect(urls.slice(1)).toEqual([
+        expect(urls.slice(2)).toEqual([
             '/admin/publication-areas',
             '/admin/parishes',
             '/admin/catalogs',
@@ -50,9 +54,10 @@ describe('mainNavigation @NFR-SEC-015', () => {
     it('offers the resource catalog to an account that maintains rooms and equipment', () => {
         expect(titles(['resources.maintain'])).toEqual([
             'nav.bookings',
+            'nav.search',
             'nav.resources',
         ]);
-        expect(mainNavigation(['resources.maintain'])[1].href).toMatchObject({
+        expect(mainNavigation(['resources.maintain'])[2].href).toMatchObject({
             url: '/resources',
         });
     });
@@ -61,10 +66,11 @@ describe('mainNavigation @NFR-SEC-015', () => {
         for (const permission of ['rooms.approve', 'equipment.approve']) {
             expect(titles([permission])).toEqual([
                 'nav.bookings',
+                'nav.search',
                 'nav.approvals',
             ]);
         }
-        expect(mainNavigation(['rooms.approve'])[1].href).toMatchObject({
+        expect(mainNavigation(['rooms.approve'])[2].href).toMatchObject({
             url: '/approvals',
         });
     });
@@ -72,25 +78,27 @@ describe('mainNavigation @NFR-SEC-015', () => {
 
 describe('mainNavigationGroups @NFR-SEC-015', () => {
     it('shows an account without permissions the schedule only', () => {
-        expect(grouped([])).toEqual([['nav.schedule', ['nav.bookings']]]);
+        expect(grouped([])).toEqual([
+            ['nav.schedule', ['nav.bookings', 'nav.search']],
+        ]);
     });
 
     it('puts the approvals into the schedule', () => {
         expect(grouped(['rooms.approve'])).toEqual([
-            ['nav.schedule', ['nav.bookings', 'nav.approvals']],
+            ['nav.schedule', ['nav.bookings', 'nav.search', 'nav.approvals']],
         ]);
     });
 
     it('shows the set-up group to an account that maintains resources, without the access group', () => {
         expect(grouped(['resources.maintain'])).toEqual([
-            ['nav.schedule', ['nav.bookings']],
+            ['nav.schedule', ['nav.bookings', 'nav.search']],
             ['nav.setup', ['nav.resources']],
         ]);
     });
 
     it('groups the administration into publishing, set-up and access and audit', () => {
         expect(grouped(['tenant.administer', 'resources.maintain'])).toEqual([
-            ['nav.schedule', ['nav.bookings']],
+            ['nav.schedule', ['nav.bookings', 'nav.search']],
             ['nav.publishing', ['nav.publication_areas']],
             [
                 'nav.setup',
