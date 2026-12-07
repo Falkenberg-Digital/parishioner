@@ -9,6 +9,7 @@
     import { heatOf, yearMonths } from '@/lib/calendar';
     import type { DayTally } from '@/lib/calendar';
     import { formatting, monthOnly, weekDayName, weekDayShort } from '@/lib/format';
+    import { ValueMarker } from '@/components/ui/value-marker';
     import { t, tc } from '@/lib/i18n';
     import { fillViewport } from '@/lib/fill';
     import { cn } from '@/lib/utils';
@@ -36,7 +37,7 @@
         labels: boolean;
         /** The last day counted completely, when the year holds more bookings than the view shows. */
         complete: string | null;
-        entries: Record<string, { kind: string; label: string }[]>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         absences: Record<string, string[]>;
         address: (day: string) => string;
     } = $props();
@@ -125,7 +126,7 @@
                                         <span class="truncate font-medium text-primary">{t('calendar.today')}</span>
                                     {/if}
                                     {#each entries[day] ?? [] as entry (entry.kind + entry.label)}
-                                        <span class="truncate text-muted-foreground" data-test="year-entry">{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</span>
+                                        <span class="truncate" data-test="year-entry"><ValueMarker label={t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })} token={entry.token} /></span>
                                     {/each}
                                     {#if (absences[day] ?? []).length > 0}
                                         <span class="truncate text-muted-foreground" data-test="year-absence">{t('calendar.year.absent', { types: (absences[day] ?? []).join(', ') })}</span>

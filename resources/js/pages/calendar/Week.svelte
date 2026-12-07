@@ -13,6 +13,7 @@
     import { router } from '@inertiajs/svelte';
     import AbsenceLayer from '@/components/calendar/AbsenceLayer.svelte';
     import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import DayLegend from '@/components/calendar/DayLegend.svelte';
     import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import WeekGrid from '@/components/calendar/WeekGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
@@ -41,6 +42,7 @@
         parishes,
         toggles,
         dayKinds,
+        dayColours,
         result,
         entries,
         absences,
@@ -60,6 +62,7 @@
         parishes: { value: number; label: string }[];
         toggles: { parish: number | null; colour: string; cancelled: boolean; days: string[]; split: boolean; own: boolean; approvals: boolean; dedupe: boolean };
         dayKinds: string[];
+        dayColours: Record<string, number>;
         result: {
             total: number;
             complete: string | null;
@@ -69,7 +72,7 @@
             storedColour: string;
             bookings: CalendarBooking[];
         } | null;
-        entries: Record<string, { kind: string; label: string }[]>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         absences: {
             offered: { id: number; name: string }[];
             shown: number[];
@@ -132,6 +135,7 @@
                     </ul>
                 </div>
             {/if}
+            <DayLegend kinds={toggles.days} colours={dayColours} />
         {/snippet}
     </CalendarBar>
 

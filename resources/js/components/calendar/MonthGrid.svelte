@@ -39,7 +39,7 @@
         today: string;
         rows: MonthRow[];
         titles: boolean;
-        entries: Record<string, { kind: string; label: string }[]>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         /** What the head of a row offers below its heading, such as its list selector. */
         head?: Snippet<[MonthRow]>;
     } = $props();
@@ -114,8 +114,8 @@
                             <span class="block truncate font-medium text-primary" data-test="month-today">{t('calendar.today')}</span>
                         {/if}
                         {#each entries[day] ?? [] as entry (entry.kind + entry.label)}
-                            <span class="block truncate text-muted-foreground" title={entry.label}
-                                >{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</span
+                            <span class="block truncate" title={entry.label}
+                                ><ValueMarker label={t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })} token={entry.token} /></span
                             >
                         {/each}
                     </li>

@@ -29,7 +29,7 @@
         split: boolean;
         own: boolean;
         approvals: boolean;
-        entries: Record<string, { kind: string; label: string }[]>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         clock: Record<string, { skipped?: [number, number]; repeated?: [number, number] }>;
     } = $props();
 
@@ -147,7 +147,7 @@
                             <div class="font-medium text-primary">{t('calendar.today')}</div>
                         {/if}
                         {#each entries[day] ?? [] as entry (entry.kind + entry.label)}
-                            <div class="text-muted-foreground">{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</div>
+                            <ValueMarker class="flex" label={t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })} token={entry.token} />
                         {/each}
                         {#if clock[day]?.skipped}
                             <div class="text-muted-foreground">{t('calendar.clock.forward')}</div>

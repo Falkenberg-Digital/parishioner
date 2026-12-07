@@ -234,9 +234,11 @@ final class WeekViewTest extends TestCase
         $days->add(CalendarDayKind::PublicHoliday, '2026-12-08', '2026-12-08', 'Mariä Empfängnis', null, null, 1);
         $days->add(CalendarDayKind::SchoolHoliday, '2026-12-12', '2027-01-03', 'Weihnachtsferien', null, $this->martin, 1);
 
-        self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis']], '2026-12-12' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien']], '2026-12-13' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien']]], $this->week()['entries']);
-        self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis']]], $this->week(['days' => 'public_holiday'])['entries']);
+        self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis', 'token' => 4]], '2026-12-12' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien', 'token' => 5]], '2026-12-13' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien', 'token' => 5]]], $this->week()['entries']);
+        self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis', 'token' => 4]]], $this->week(['days' => 'public_holiday'])['entries']);
         self::assertSame([], $this->week(['days' => 'none'])['entries']);
+        // Each kind in its colour, after the booking kinds' (ADR-0088 item 3).
+        self::assertSame(['public_holiday' => 4, 'school_holiday' => 5], $this->week()['dayColours']);
     }
 
     #[Requirement('FR-CAL-064')]

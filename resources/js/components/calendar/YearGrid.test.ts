@@ -58,7 +58,11 @@ function grid(more: Record<string, unknown> = {}) {
             complete: null,
             entries: {
                 '2026-12-08': [
-                    { kind: 'public_holiday', label: 'Mariä Empfängnis' },
+                    {
+                        kind: 'public_holiday',
+                        label: 'Mariä Empfängnis',
+                        token: 4,
+                    },
                 ],
             },
             absences: { '2026-12-09': ['Leave'] },
@@ -113,6 +117,13 @@ describe('YearGrid', () => {
         expect(eighth.textContent).toContain(
             'Public holidays: Mariä Empfängnis',
         );
+        expect(
+            eighth
+                .querySelector(
+                    '[data-test="year-entry"] [data-slot="value-marker"]',
+                )
+                ?.getAttribute('data-token'),
+        ).toBe('4');
         // A booking over several days counts on each; a day without bookings shows no count.
         expect(
             dayOf(container, '2026-12-09').querySelector(

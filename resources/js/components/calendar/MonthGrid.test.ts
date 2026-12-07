@@ -77,7 +77,11 @@ function grid(more: Record<string, unknown> = {}) {
             titles: true,
             entries: {
                 '2026-12-08': [
-                    { kind: 'public_holiday', label: 'Mariä Empfängnis' },
+                    {
+                        kind: 'public_holiday',
+                        label: 'Mariä Empfängnis',
+                        token: 4,
+                    },
                 ],
             },
             rows: [
@@ -118,6 +122,11 @@ describe('MonthGrid', () => {
         expect(heads[7].textContent).toContain(
             'Public holidays: Mariä Empfängnis',
         );
+        expect(
+            heads[7]
+                .querySelector('[data-slot="value-marker"]')
+                ?.getAttribute('data-token'),
+        ).toBe('4');
         // Today is named as text, in the list of days that assistive technology reads.
         expect(heads[9].textContent).toContain('Today');
         expect(

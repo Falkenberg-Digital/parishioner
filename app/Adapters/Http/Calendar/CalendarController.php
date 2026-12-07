@@ -213,6 +213,7 @@ final readonly class CalendarController
             'parishes' => array_map(static fn ($parish): array => ['value' => $parish->id, 'label' => $parish->name], array_values(array_filter($this->parishes->all(), static fn ($parish): bool => $parish->active || $parish->id === $state->parish))),
             'toggles' => ['parish' => $state->parish, 'colour' => $state->colour, 'cancelled' => $state->cancelled, 'days' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, $state->days), 'split' => $state->split, 'own' => $state->own, 'approvals' => $state->approvals, 'dedupe' => $state->dedupe, 'titles' => $state->titles, 'by' => $state->by, 'mode' => $state->mode, 'threshold' => $state->threshold, 'labels' => $state->labels],
             'dayKinds' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()),
+            'dayColours' => $this->content->dayColours(),
             'entries' => $this->content->entries($days, $state->days, $state->parish),
         ];
     }

@@ -32,6 +32,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.holidays',
             'nav.criteria',
             'nav.list_groups',
+            'nav.colours',
             'nav.accounts',
             'nav.personal_pages',
             'nav.audit',
@@ -48,6 +49,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             '/admin/holidays',
             '/admin/criteria',
             '/admin/list-groups',
+            '/admin/colours',
             '/admin/accounts',
             '/admin/personal-pages',
             '/admin/audit',
@@ -122,6 +124,7 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
                     'nav.holidays',
                     'nav.criteria',
                     'nav.list_groups',
+                    'nav.colours',
                 ],
             ],
             [
