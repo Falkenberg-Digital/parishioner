@@ -7,7 +7,9 @@ namespace App\Adapters\Http\Calendar;
 use App\Adapters\Http\Lists\ListReaders;
 use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Lists\Contracts\CalendarMonths;
 use App\Modules\Lists\Contracts\CalendarWeeks;
+use App\Modules\Lists\Contracts\ListReader;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
 use DateTimeZone;
@@ -24,7 +26,7 @@ use Inertia\Response;
 final readonly class CalendarController
 {
     /** The views built so far, in the order of the switcher (ADR-0085 item 18). */
-    public const array VIEWS = ['week'];
+    public const array VIEWS = ['week', 'month'];
 
     public function __construct(
         private ListReaders $readers,
@@ -47,7 +49,7 @@ final readonly class CalendarController
         $state = CalendarState::read($request->query());
         $reader = $this->readers->of($request);
         $preferences = $this->regional->current();
-        $today = $this->clock->now()->setTimezone(new DateTimeZone($preferences->timeZone))->format('Y-m-d');
+        $today = $this->today();
         [$date, $moved] = CalendarWeeks::within($state->date ?? $today);
         $days = CalendarWeeks::days($date, $preferences->weekStart);
         $list = $this->lists->shown($reader, $state->list, true);
@@ -56,13 +58,8 @@ final readonly class CalendarController
         $move = static fn (string $by): string => CalendarWeeks::within(CalendarWeeks::moved($date, $by))[0];
 
         return Inertia::render('calendar/Week', [
+            ...$this->shared($state, $reader, $date, $moved, $today, $days, $list),
             'view' => 'week',
-            'views' => self::VIEWS,
-            'state' => $state->query(),
-            'date' => $date,
-            'moved' => $moved,
-            'today' => $today,
-            'days' => $days,
             'week' => $week,
             'steps' => [
                 'previousYear' => $move('-1 year'),
@@ -72,15 +69,89 @@ final readonly class CalendarController
                 'nextMonth' => $move('+4 weeks'),
                 'nextYear' => $move('+1 year'),
             ],
-            'list' => ['value' => (string) $list->value, 'name' => $list->name, 'reason' => $list->reason, 'available' => $list->name !== null, 'shown' => $list->definition !== null],
-            'lists' => $this->lists->offered($reader),
-            'parishes' => array_map(static fn ($parish): array => ['value' => $parish->id, 'label' => $parish->name], array_values(array_filter($this->parishes->all(), static fn ($parish): bool => $parish->active || $parish->id === $state->parish))),
-            'toggles' => ['parish' => $state->parish, 'colour' => $state->colour, 'cancelled' => $state->cancelled, 'days' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, $state->days), 'split' => $state->split, 'own' => $state->own, 'approvals' => $state->approvals, 'dedupe' => $state->dedupe],
-            'dayKinds' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()),
             'result' => $bookings,
-            'entries' => $this->content->entries($days, $state->days, $state->parish),
             'absences' => $this->content->absences($state->groups, $reader->person, $state->dedupe, $days[0], $days[6]),
             'clock' => $this->content->clockChanges($days),
         ]);
+    }
+
+    /**
+     * The month view (FR-CAL-024 to FR-CAL-035): one row per list, the first with the list of the
+     * address, each with its own list and its own bookings; or, by resource, the bookings of the
+     * first row's list in one row per room and piece of equipment.
+     */
+    public function month(Request $request): Response
+    {
+        $state = CalendarState::read($request->query());
+        $reader = $this->readers->of($request);
+        $today = $this->today();
+        [$date, $moved] = CalendarWeeks::within($state->date ?? $today);
+        $days = CalendarMonths::days($date);
+        $first = $this->lists->shown($reader, $state->list, false);
+        $rows = [];
+        foreach ([$state->list, ...$state->rows] as $index => $asked) {
+            $number = $index + 1;
+            $list = $index === 0 ? $first : $this->lists->shown($reader, $asked, false);
+            // Resource mode shows the first row's list only; a hidden row is not evaluated.
+            $shown = ! in_array($number, $state->hidden, true) && ($state->by === CalendarState::BY_LIST || $index === 0);
+            $rows[] = [
+                'number' => $number,
+                'hidden' => in_array($number, $state->hidden, true),
+                'list' => self::listOf($list),
+                'result' => $shown && $list->definition !== null ? $this->content->bookings($list->definition, $reader, $state, $days[0], $days[count($days) - 1]) : null,
+            ];
+        }
+        $move = static fn (int $months): string => CalendarWeeks::within(CalendarMonths::moved($date, $months))[0];
+
+        return Inertia::render('calendar/Month', [
+            ...$this->shared($state, $reader, $date, $moved, $today, $days, $first),
+            'view' => 'month',
+            'month' => CalendarMonths::named($date),
+            'steps' => [
+                'previousYear' => $move(-12),
+                'previous' => $move(-1),
+                'next' => $move(1),
+                'nextYear' => $move(12),
+            ],
+            'rows' => $rows,
+            'maxRows' => CalendarState::MAX_ROWS,
+            'resources' => $state->by === CalendarState::BY_RESOURCE ? $this->content->resources() : [],
+        ]);
+    }
+
+    /**
+     * What every view shows: the state, the period and its days, the list and the selectors.
+     *
+     * @param  list<string>  $days
+     * @return array<string, mixed>
+     */
+    private function shared(CalendarState $state, ListReader $reader, string $date, bool $moved, string $today, array $days, CalendarList $list): array
+    {
+        return [
+            'views' => self::VIEWS,
+            'state' => $state->query(),
+            'date' => $date,
+            'moved' => $moved,
+            'today' => $today,
+            'days' => $days,
+            'list' => self::listOf($list),
+            'lists' => $this->lists->offered($reader),
+            'parishes' => array_map(static fn ($parish): array => ['value' => $parish->id, 'label' => $parish->name], array_values(array_filter($this->parishes->all(), static fn ($parish): bool => $parish->active || $parish->id === $state->parish))),
+            'toggles' => ['parish' => $state->parish, 'colour' => $state->colour, 'cancelled' => $state->cancelled, 'days' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, $state->days), 'split' => $state->split, 'own' => $state->own, 'approvals' => $state->approvals, 'dedupe' => $state->dedupe, 'titles' => $state->titles, 'by' => $state->by],
+            'dayKinds' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()),
+            'entries' => $this->content->entries($days, $state->days, $state->parish),
+        ];
+    }
+
+    /** @return array{value: string, name: ?string, reason: string, available: bool, shown: bool} */
+    private static function listOf(CalendarList $list): array
+    {
+        return ['value' => (string) $list->value, 'name' => $list->name, 'reason' => $list->reason, 'available' => $list->name !== null, 'shown' => $list->definition !== null];
+    }
+
+    /** Today in the tenant's zone. */
+    private function today(): string
+    {
+        return $this->clock->now()->setTimezone(new DateTimeZone($this->regional->current()->timeZone))->format('Y-m-d');
     }
 }

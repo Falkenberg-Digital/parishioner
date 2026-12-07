@@ -4,8 +4,10 @@ import {
     formatDate,
     formatDateTime,
     formatTime,
+    monthName,
     weekDayName,
     weekDays,
+    weekDayShort,
     type Formatting,
 } from './format';
 
@@ -94,6 +96,17 @@ describe('weekDayName @NFR-I18N-006', () => {
         expect(weekDayName(7, zurich)).toBe('Sonntag');
         expect(weekDayName(3, { ...zurich, locale: 'en-CH' })).toBe(
             'Wednesday',
+        );
+    });
+});
+
+describe('weekDayShort and monthName @FR-CAL-024 @NFR-I18N-006', () => {
+    it('names a day briefly and a month with its year in the formatting locale', () => {
+        expect(weekDayShort(6, zurich)).toBe('Sa');
+        expect(weekDayShort(1, { ...zurich, locale: 'en-CH' })).toBe('Mon');
+        expect(monthName(2026, 12, zurich)).toBe('Dezember 2026');
+        expect(monthName(2027, 1, { ...zurich, locale: 'en-CH' })).toBe(
+            'January 2027',
         );
     });
 });

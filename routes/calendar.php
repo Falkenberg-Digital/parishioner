@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth'])->group(function (): void {
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::get('calendar/week', [CalendarController::class, 'week'])->name('calendar.week');
+    Route::get('calendar/month', [CalendarController::class, 'month'])->name('calendar.month');
     // What the week view shows when its address names no list (FR-LST-023).
     Route::get('settings/weekly-agenda', [WeeklyAgendaController::class, 'edit'])->name('weekly-agenda.edit');
     Route::put('settings/weekly-agenda', [WeeklyAgendaController::class, 'update'])->name('weekly-agenda.update');

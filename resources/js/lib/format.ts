@@ -86,6 +86,27 @@ export function weekDayName(day: number, format: Formatting): string {
     }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
 }
 
+/** The short name of a day of the week, 1 = Monday to 7 = Sunday, in the formatting locale. */
+export function weekDayShort(day: number, format: Formatting): string {
+    return new Intl.DateTimeFormat(format.locale, {
+        weekday: 'short',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
+}
+
+/** A month and its year, month 1 = January, in the formatting locale. */
+export function monthName(
+    year: number,
+    month: number,
+    format: Formatting,
+): string {
+    return new Intl.DateTimeFormat(format.locale, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
+}
+
 /** A file size in the formatting locale: bytes under a kilobyte, then KB and MB of 1,024 (ADR-0053). */
 export function formatBytes(bytes: number, format: Formatting): string {
     const units = [

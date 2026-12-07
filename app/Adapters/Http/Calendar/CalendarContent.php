@@ -22,8 +22,11 @@ use App\Modules\People\Contracts\Absences;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\EquipmentSummary;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Platform\Localisation\Regional;
+use Collator;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -98,6 +101,7 @@ final readonly class CalendarContent
                 'start' => self::moment($booking->startsAt, $zone),
                 'end' => self::moment($booking->endsAt, $zone),
                 'rooms' => array_values(array_filter(array_map(static fn (int $id): ?string => $rooms[$id] ?? null, $booking->rooms), is_string(...))),
+                'resources' => [...array_map(static fn (int $id): string => "room:{$id}", $booking->rooms), ...array_map(static fn (int $id): string => "equipment:{$id}", $booking->equipment)],
                 'equipment' => $booking->equipment !== [],
                 'colour' => $colour['rows'][$booking->id] ?? null,
                 'mine' => self::involves($booking, $reader->person),
@@ -120,6 +124,36 @@ final readonly class CalendarContent
             ],
             'storedColour' => $definition->colour,
             'bookings' => $shown,
+        ];
+    }
+
+    /**
+     * The rows of the month view by resource (FR-CAL-029, default of OQ-055): every room, ordered by
+     * its room group and then by name, then every piece of equipment by name. A resource that is no
+     * longer active is offered too, so that a booking in it is not lost; the view leaves it out
+     * while it has no booking.
+     *
+     * @return list<array{key: string, kind: string, name: string, group: ?string, active: bool}>
+     */
+    public function resources(): array
+    {
+        $collator = new Collator(app()->getLocale());
+        $groups = [];
+        foreach ($this->resources->groups() as $position => $group) {
+            $groups[$group->id] = [$position, $group->name];
+        }
+        $rooms = $this->resources->rooms();
+        usort($rooms, static function (RoomSummary $a, RoomSummary $b) use ($groups, $collator): int {
+            $byGroup = ($groups[$a->groupId][0] ?? PHP_INT_MAX) <=> ($groups[$b->groupId][0] ?? PHP_INT_MAX);
+
+            return $byGroup !== 0 ? $byGroup : (int) $collator->compare($a->name, $b->name);
+        });
+        $equipment = $this->resources->equipment();
+        usort($equipment, static fn (EquipmentSummary $a, EquipmentSummary $b): int => (int) $collator->compare($a->name, $b->name));
+
+        return [
+            ...array_map(static fn (RoomSummary $room): array => ['key' => "room:{$room->id}", 'kind' => 'room', 'name' => $room->name, 'group' => $groups[$room->groupId][1] ?? null, 'active' => $room->active], $rooms),
+            ...array_map(static fn (EquipmentSummary $piece): array => ['key' => "equipment:{$piece->id}", 'kind' => 'equipment', 'name' => $piece->name, 'group' => null, 'active' => $piece->active], $equipment),
         ];
     }
 

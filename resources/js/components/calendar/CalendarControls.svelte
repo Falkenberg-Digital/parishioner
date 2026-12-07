@@ -24,6 +24,7 @@
         cancelled,
         dayKinds,
         days,
+        listed = true,
     }: {
         view: string;
         views: string[];
@@ -41,6 +42,8 @@
         cancelled: boolean;
         dayKinds: string[];
         days: string[];
+        /** Whether the controls offer the list; the month view offers it on each of its rows instead. */
+        listed?: boolean;
     } = $props();
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -72,6 +75,7 @@
             {/each}
         </nav>
     {/if}
+    {#if listed}
     <div class="grid gap-1">
         <Label for="calendar-list">{t('calendar.list')}</Label>
         <select id="calendar-list" class={field} value={list} onchange={(event) => change({ list: event.currentTarget.value })} data-test="calendar-list">
@@ -83,6 +87,7 @@
             {/if}
         </select>
     </div>
+    {/if}
     {#if parishes.length > 0}
         <div class="grid gap-1">
             <Label for="calendar-parish">{t('calendar.parish')}</Label>

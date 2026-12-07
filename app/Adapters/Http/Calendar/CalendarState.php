@@ -21,8 +21,19 @@ final readonly class CalendarState
     /** The toggles of the week view. */
     public const array WEEK = ['split', 'own', 'approvals', 'dedupe'];
 
+    /** The parameters of the month view. */
+    public const array MONTH = ['rows', 'hidden', 'titles', 'by'];
+
     /** The parameters of the other views, kept as they are until their view reads them. */
-    public const array OTHERS = ['rows', 'hidden', 'titles', 'by', 'group', 'mode', 'threshold', 'labels'];
+    public const array OTHERS = ['group', 'mode', 'threshold', 'labels'];
+
+    /** The most rows the month view shows: the first row and nine more (ADR-0085 item 2). */
+    public const int MAX_ROWS = 10;
+
+    /** The month view groups by list or by resource (FR-CAL-029). */
+    public const string BY_LIST = 'list';
+
+    public const string BY_RESOURCE = 'resource';
 
     /** The list that stands for every booking the reader may read (ADR-0085 item 5). */
     public const string ALL = 'all';
@@ -37,6 +48,8 @@ final readonly class CalendarState
      * @param  int|string|null  $list  a list, `all`, or none for the reader's default
      * @param  list<CalendarDayKind>  $days
      * @param  ?list<int>  $groups  the staff groups of the absence layer; null for the reader's own
+     * @param  list<int|string>  $rows  the lists of the month view's rows after the first, each a list or `all`
+     * @param  list<int>  $hidden  the hidden rows of the month view, by their number from 1
      * @param  array<string, string>  $others
      */
     public function __construct(
@@ -51,6 +64,10 @@ final readonly class CalendarState
         public bool $own,
         public bool $approvals,
         public bool $dedupe,
+        public array $rows,
+        public array $hidden,
+        public bool $titles,
+        public string $by,
         public array $others,
     ) {}
 
@@ -61,7 +78,7 @@ final readonly class CalendarState
      */
     public static function read(array $query): self
     {
-        $known = [...self::SHARED, ...self::WEEK, ...self::OTHERS];
+        $known = [...self::SHARED, ...self::WEEK, ...self::MONTH, ...self::OTHERS];
         $given = [];
         foreach ($query as $key => $value) {
             if (! in_array((string) $key, $known, true) || ! is_string($value)) {
@@ -96,6 +113,12 @@ final readonly class CalendarState
             throw new BadRequestHttpException;
         }
 
+        $rows = self::rows($given['rows'] ?? null);
+        $by = $given['by'] ?? self::BY_LIST;
+        if (! in_array($by, [self::BY_LIST, self::BY_RESOURCE], true)) {
+            throw new BadRequestHttpException;
+        }
+
         return new self(
             $date,
             $list === null || $list === self::ALL ? $list : (int) $list,
@@ -108,6 +131,10 @@ final readonly class CalendarState
             $flag('own', false),
             $flag('approvals', false),
             $flag('dedupe', true),
+            $rows,
+            self::hidden($given['hidden'] ?? null, count($rows) + 1),
+            $flag('titles', true),
+            $by,
             array_intersect_key($given, array_flip(self::OTHERS)),
         );
     }
@@ -132,6 +159,10 @@ final readonly class CalendarState
             'own' => $this->own,
             'approvals' => $this->approvals,
             'dedupe' => $this->dedupe,
+            'rows' => $this->rows,
+            'hidden' => $this->hidden,
+            'titles' => $this->titles,
+            'by' => $this->by,
         ];
         foreach ($changes as $key => $value) {
             $state[$key] = $value;
@@ -142,7 +173,7 @@ final readonly class CalendarState
                 $query[$key] = is_scalar($state[$key]) ? (string) $state[$key] : '';
             }
         }
-        foreach (['cancelled' => false, 'split' => true, 'own' => false, 'approvals' => false, 'dedupe' => true] as $key => $default) {
+        foreach (['cancelled' => false, 'split' => true, 'own' => false, 'approvals' => false, 'dedupe' => true, 'titles' => true] as $key => $default) {
             if ($state[$key] !== $default) {
                 $query[$key] = $state[$key] === true ? '1' : '0';
             }
@@ -158,7 +189,25 @@ final readonly class CalendarState
             $query['groups'] = $groups === [] ? self::NONE : implode(',', $groups);
         }
 
-        return [...$query, ...$this->others];
+        /** @var list<int|string> $rows */
+        $rows = $state['rows'];
+        if ($rows !== []) {
+            $query['rows'] = implode(',', $rows);
+        }
+        /** @var list<int> $hidden */
+        $hidden = $state['hidden'];
+        if ($hidden !== []) {
+            $query['hidden'] = implode(',', $hidden);
+        }
+        if ($state['by'] !== self::BY_LIST) {
+            $query['by'] = is_string($state['by']) ? $state['by'] : '';
+        }
+
+        // Sorted by name, as the browser writes it, so that one state has one address.
+        $query = [...$query, ...$this->others];
+        ksort($query);
+
+        return $query;
     }
 
     /** @return list<CalendarDayKind> */
@@ -204,6 +253,44 @@ final readonly class CalendarState
         sort($groups);
 
         return $groups;
+    }
+
+    /** @return list<int|string> */
+    private static function rows(?string $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+        $rows = [];
+        foreach (explode(',', $value) as $list) {
+            if ($list !== self::ALL && ! self::isId($list)) {
+                throw new BadRequestHttpException;
+            }
+            $rows[] = $list === self::ALL ? $list : (int) $list;
+        }
+        if (count($rows) >= self::MAX_ROWS) {
+            throw new BadRequestHttpException;
+        }
+
+        return $rows;
+    }
+
+    /** @return list<int> */
+    private static function hidden(?string $value, int $rows): array
+    {
+        if ($value === null) {
+            return [];
+        }
+        $hidden = [];
+        foreach (explode(',', $value) as $row) {
+            if (! self::isId($row) || (int) $row > $rows || in_array((int) $row, $hidden, true)) {
+                throw new BadRequestHttpException;
+            }
+            $hidden[] = (int) $row;
+        }
+        sort($hidden);
+
+        return $hidden;
     }
 
     private static function isId(string $value): bool
