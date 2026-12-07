@@ -19,7 +19,7 @@
     import { joined, viewQuery } from '@/lib/results';
     import type { ViewState } from '@/lib/results';
     import { create, index as list } from '@/routes/bookings';
-    import { index as lists, show } from '@/routes/lists';
+    import { columns as keepColumns, index as lists, show } from '@/routes/lists';
 
     let {
         list: shown,
@@ -68,7 +68,7 @@
     {:else}
         <section class="space-y-4" aria-labelledby="bookings-result">
             <h2 id="bookings-result" class="sr-only">{t('search.result.title')}</h2>
-            <ResultTable {result} {view} {address} />
+            <ResultTable {result} {view} {address} columns={(names) => router.put(keepColumns(shown.id).url, { columns: names }, { preserveScroll: true })} />
         </section>
     {/if}
 </div>

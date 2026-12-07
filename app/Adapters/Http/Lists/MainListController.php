@@ -42,13 +42,14 @@ final readonly class MainListController
         $state = ViewState::read($request->query(), false);
         $definition = $list->definition;
         $shown = $definition !== null && $this->definitions->problems($definition) === [];
+        $columns = $this->marks->columns($reader, $list->id);
 
         return Inertia::render('bookings/Bookings', [
             // Which list the page shows, and whether the reader chose it.
             'list' => ['id' => $list->id, 'name' => $this->names->of($list), 'chosen' => $chosen === $list->id],
             'view' => $state->props(false),
             // A main list whose definition no longer holds shows nothing and says so on its own page.
-            'result' => $shown ? $this->results->page($definition, $reader, $state) : null,
+            'result' => $shown ? $this->results->page(ListResults::inColumnsOf($definition, $columns), $reader, $state, $columns !== null) : null,
             'mayCreate' => $this->bookings->mayCreate(SignedIn::account($request)),
         ]);
     }

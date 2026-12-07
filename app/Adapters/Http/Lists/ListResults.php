@@ -54,8 +54,11 @@ final readonly class ListResults
         private Regional $regional,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function page(ListDefinition $definition, ListReader $reader, ViewState $state): array
+    /**
+     * @param  bool  $personal  whether the columns are the reader's own choice and not the definition's
+     * @return array<string, mixed>
+     */
+    public function page(ListDefinition $definition, ListReader $reader, ViewState $state, bool $personal = false): array
     {
         $entries = [];
         foreach ($this->catalog->entries() as $entry) {
@@ -132,6 +135,13 @@ final readonly class ListResults
                 'counted' => ! in_array($pair[0]->attribute, ListColumn::UNCOUNTED, true),
             ], $shown),
             'omitted' => $omitted,
+            // The columns a reader may choose for themselves, and whether these are theirs (FR-LST-063).
+            'choosable' => array_values(array_map(
+                fn (Criterion $entry): array => ['name' => $entry->name, 'label' => $this->labels->of($entry)],
+                array_filter($entries, static fn (Criterion $entry): bool => $entry->active && isset($sortable[$entry->name])),
+            )),
+            'personal' => $personal,
+            'columnLimit' => ListColumn::MAX,
             'sort' => array_map(static fn (ListSort $level): array => ['attribute' => $level->attribute, 'descending' => $level->descending], $sort),
             'stored' => array_map(static fn (ListSort $level): array => ['attribute' => $level->attribute, 'descending' => $level->descending], $definition->sort),
             'fallback' => $fallback,
@@ -169,6 +179,31 @@ final readonly class ListResults
                 'before' => $before[$booking->id] ?? [],
             ], $found),
         ];
+    }
+
+    /**
+     * A definition in the columns its reader chose for themselves (FR-LST-063, ADR-0080 item 13):
+     * a column the definition has too keeps its heading and its width.
+     *
+     * @param  ?list<string>  $chosen  null without a choice
+     */
+    public static function inColumnsOf(ListDefinition $definition, ?array $chosen): ListDefinition
+    {
+        if ($chosen === null) {
+            return $definition;
+        }
+        $stored = [];
+        foreach ($definition->columns as $column) {
+            $stored[$column->attribute] ??= $column;
+        }
+
+        return new ListDefinition(
+            $definition->kinds,
+            $definition->criteria,
+            array_map(static fn (string $attribute): ListColumn => $stored[$attribute] ?? new ListColumn($attribute), $chosen),
+            $definition->sort,
+            $definition->colour,
+        );
     }
 
     /**

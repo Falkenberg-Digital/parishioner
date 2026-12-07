@@ -24,6 +24,7 @@
     import type { ViewState } from '@/lib/results';
     import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
     import { destroy, duplicate, edit, mark, show, state as setState,
+        columns as keepColumns,
     } from '@/routes/lists';
 
     let {
@@ -152,7 +153,7 @@
     {#if result !== null}
         <section class="space-y-4" aria-labelledby="list-result">
             <h2 id="list-result" class="text-base font-medium">{t('search.result.title')}</h2>
-            <ResultTable {result} {view} {address} />
+            <ResultTable {result} {view} {address} columns={(names) => router.put(keepColumns(list.id).url, { columns: names }, { preserveScroll: true })} />
         </section>
     {/if}
 </div>

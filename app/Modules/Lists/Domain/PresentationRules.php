@@ -114,6 +114,26 @@ final class PresentationRules
         return array_keys(self::COLUMNS);
     }
 
+    /**
+     * Whether an account may keep these columns as its own of a list (FR-LST-063): at least one,
+     * at most as many as a list may have, each an attribute that can be a column, none twice.
+     *
+     * @param  array<array-key, mixed>  $columns
+     */
+    public static function chosen(array $columns): bool
+    {
+        if ($columns === [] || count($columns) > self::MAX_COLUMNS || ! array_is_list($columns)) {
+            return false;
+        }
+        foreach ($columns as $column) {
+            if (! is_string($column) || ! array_key_exists($column, self::COLUMNS)) {
+                return false;
+            }
+        }
+
+        return count(array_unique($columns)) === count($columns);
+    }
+
     /** How bookings are ordered by an attribute, or null when they cannot be. */
     public static function order(string $attribute): ?string
     {

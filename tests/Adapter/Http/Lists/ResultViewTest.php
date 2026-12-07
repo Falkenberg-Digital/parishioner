@@ -539,6 +539,51 @@ final class ResultViewTest extends TestCase
         self::assertSame(false, $this->props(route('bookings.index'))['list']['chosen'] ?? null);
     }
 
+    #[Requirement('FR-LST-063')]
+    public function test_a_reader_shows_a_list_in_columns_of_their_own_and_takes_them_back(): void
+    {
+        $list = $this->saved('Advent', ['columns' => [['a' => 'title', 'label' => 'Anlass', 'width' => 'narrow'], ['a' => 'status']]]);
+        $shown = function (string $route = 'lists.show') use ($list): array {
+            $result = $this->props(route($route, $route === 'lists.show' ? ['list' => $list] : []))['result'];
+            self::assertIsArray($result);
+
+            return [array_column($result['columns'], 'attribute'), $result['personal']];
+        };
+        self::assertSame([['title', 'status'], false], $shown());
+        $offered = $this->props(route('lists.show', ['list' => $list]))['result']['choosable'] ?? [];
+        self::assertContains(['name' => 'rooms', 'label' => __('criteria.attribute.rooms')], $offered);
+        self::assertNotContains('full_text', array_column($offered, 'name'));
+
+        $this->from(route('lists.show', ['list' => $list]))->put(route('lists.columns', ['list' => $list]), ['columns' => ['rooms', 'title', 'internal_remarks']])
+            ->assertSessionHasNoErrors()->assertRedirect(route('lists.show', ['list' => $list]));
+
+        self::assertSame([['rooms', 'title', 'internal_remarks'], true], $shown());
+        $result = $this->props(route('lists.show', ['list' => $list]))['result'];
+        // A column of the list keeps its heading and its width; the stored list is unchanged.
+        self::assertSame(['Anlass', 'narrow'], [$result['columns'][1]['label'], $result['columns'][1]['width']]);
+        $this->get(route('lists.edit', ['list' => $list]))->assertInertia(fn (Assert $page) => $page->where('list.columns.0.a', 'title')->has('list.columns', 2));
+        // The booking list shows the main list in the same columns.
+        $this->post(route('lists.mark', ['list' => $list]), ['main' => true]);
+        self::assertSame([['rooms', 'title', 'internal_remarks'], true], $shown('bookings.index'));
+        // Another reader sees the list's own, and a cell they may not read stays empty in their choice.
+        $other = AccountFactory::new()->withTwoFactor()->create();
+        $this->actingAs($other);
+        self::assertSame([['title', 'status'], false], $shown());
+        $this->put(route('lists.columns', ['list' => $list]), ['columns' => ['title', 'internal_remarks']])->assertSessionHasNoErrors();
+        self::assertSame(['', '', '', ''], array_map(strval(...), self::column($this->props(route('lists.show', ['list' => $list]))['result'], 'internal_remarks')));
+
+        // What cannot be kept is refused; a list that is not there is not found.
+        $this->put(route('lists.columns', ['list' => $list]), ['columns' => ['title', 'title']])->assertSessionHasErrors(['columns' => __('lists.columns.invalid')]);
+        $this->put(route('lists.columns', ['list' => $list]), ['columns' => []])->assertSessionHasErrors('columns');
+        $this->put(route('lists.columns', ['list' => $list]), ['columns' => 'title'])->assertStatus(400);
+        $this->put(route('lists.columns', ['list' => 999999]), ['columns' => ['title']])->assertNotFound();
+
+        $this->actingAs($this->reader)->put(route('lists.columns', ['list' => $list]), [])->assertSessionHasNoErrors();
+        self::assertSame([['title', 'status'], false], $shown());
+        // A search names its columns in its address.
+        self::assertSame([false, true], [$this->found()['personal'], $this->found(['cols' => 'title'])['personal']]);
+    }
+
     #[Requirement('FR-SER-016')]
     #[Requirement('FR-LST-017')]
     public function test_the_reader_chooses_the_colour_rule_of_any_result_in_its_address(): void

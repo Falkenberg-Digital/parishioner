@@ -22,6 +22,7 @@ use App\Modules\Lists\Contracts\SavedListProblem;
 use App\Modules\Lists\Contracts\SavedListRefusal;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Lists\Contracts\WeeklyAgenda;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Lists\Domain\SavedListRules;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Audit\AuditTrail;
@@ -256,6 +257,24 @@ final readonly class ListKeeping implements ListMarks, SavedLists
             return false;
         }
         $this->store->setPreferences($reader->account, ['main' => $list]);
+
+        return true;
+    }
+
+    public function columns(ListReader $reader, int $list): ?array
+    {
+        return $this->find($reader, $list) === null ? null : $this->store->columns($reader->account, $list);
+    }
+
+    public function setColumns(ListReader $reader, int $list, ?array $columns): bool
+    {
+        if ($this->find($reader, $list) === null) {
+            return false;
+        }
+        if ($columns !== null && ! PresentationRules::chosen($columns)) {
+            return false;
+        }
+        $this->store->setColumns($reader->account, $list, $columns);
 
         return true;
     }

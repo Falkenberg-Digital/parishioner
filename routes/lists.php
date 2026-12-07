@@ -24,5 +24,6 @@ Route::middleware(['auth'])->prefix('lists')->name('lists.')->group(function ():
     Route::post('{list}/duplicate', [ListsController::class, 'duplicate'])->whereNumber('list')->name('duplicate');
     // What the signed-in account marks, and what only some may set (ADR-0079 items 5, 6 and 8).
     Route::post('{list}/mark', [ListsController::class, 'mark'])->whereNumber('list')->name('mark');
+    Route::put('{list}/columns', [ListsController::class, 'columns'])->whereNumber('list')->name('columns');
     Route::post('{list}/state', [ListsController::class, 'state'])->whereNumber('list')->name('state');
 });

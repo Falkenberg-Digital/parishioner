@@ -159,6 +159,11 @@
             </ul>
         {/if}
 
-        <ResultTable {result} {view} address={(next) => address(search, next)} />
+        <ResultTable
+            {result}
+            {view}
+            address={(next) => address(search, next)}
+            columns={(names) => router.visit(address(search, { ...view, cols: names === null ? '' : names.join(','), stat: '' }))}
+        />
     </section>
 </div>

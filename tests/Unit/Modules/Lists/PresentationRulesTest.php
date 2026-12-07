@@ -34,6 +34,20 @@ final class PresentationRulesTest extends TestCase
         ];
     }
 
+    #[Requirement('FR-LST-063')]
+    public function test_an_account_chooses_one_to_twenty_different_columns_that_can_be_shown(): void
+    {
+        self::assertTrue(PresentationRules::chosen(['title']));
+        self::assertTrue(PresentationRules::chosen(array_slice(PresentationRules::columns(), 0, 20)));
+        self::assertFalse(PresentationRules::chosen(array_slice(PresentationRules::columns(), 0, 21)));
+        self::assertFalse(PresentationRules::chosen([]));
+        self::assertFalse(PresentationRules::chosen(['title', 'start', 'title']));
+        self::assertFalse(PresentationRules::chosen(['title', 'full_text']));
+        self::assertFalse(PresentationRules::chosen(['title', 7]));
+        self::assertFalse(PresentationRules::chosen([1 => 'title']));
+        self::assertFalse(PresentationRules::chosen(['a' => 'title']));
+    }
+
     #[Requirement('FR-LST-012')]
     #[Requirement('FR-LST-013')]
     public function test_a_list_has_one_to_twenty_columns_of_attributes_that_have_a_value_to_show(): void

@@ -121,6 +121,7 @@ final readonly class ListsController
         // A stored definition that no longer holds is reported and returns nothing (FR-LST-010 criterion 3).
         $problems = $definition === null ? [new DefinitionProblem(null, DefinitionFault::NoKind)] : $this->definitions->problems($definition);
         $shown = $definition === null ? ['kinds' => [], 'rows' => []] : CriteriaForm::rows($definition);
+        $columns = $this->marks->columns($reader, $found->id);
 
         return Inertia::render('lists/List', [
             ...$this->form->props($this->form->entries(array_column($shown['rows'], 'a'))),
@@ -134,7 +135,7 @@ final readonly class ListsController
             ],
             'problems' => $definition === null ? [] : $this->faults($problems, $definition),
             'view' => $state->props(false),
-            'result' => $definition === null || $problems !== [] ? null : $this->results->page($definition, $reader, $state),
+            'result' => $definition === null || $problems !== [] ? null : $this->results->page(ListResults::inColumnsOf($definition, $columns), $reader, $state, $columns !== null),
             'administers' => $reader->administers,
         ]);
     }
@@ -270,6 +271,25 @@ final readonly class ListsController
         }
         if (! $done) {
             throw new NotFoundHttpException;
+        }
+
+        return back();
+    }
+
+    /** The columns the signed-in account shows a list in, instead of the list's own; without columns the choice is taken back (FR-LST-063). */
+    public function columns(Request $request, int $list): RedirectResponse
+    {
+        $reader = $this->readers->of($request);
+        if ($this->lists->find($reader, $list) === null) {
+            throw new NotFoundHttpException;
+        }
+        $columns = $request->input('columns');
+        if ($columns !== null && ! is_array($columns)) {
+            throw new BadRequestHttpException;
+        }
+        /** @var ?list<string> $columns the Lists module checks what the array holds */
+        if (! $this->marks->setColumns($reader, $list, $columns)) {
+            throw ValidationException::withMessages(['columns' => __('lists.columns.invalid')]);
         }
 
         return back();
