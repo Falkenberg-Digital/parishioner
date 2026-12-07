@@ -7,6 +7,7 @@ namespace Tests\Integration\Modules\Lists;
 use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Lists\Application\AttributeValues;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
@@ -21,6 +22,7 @@ use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListTally;
 use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
@@ -42,6 +44,8 @@ use Tests\TestCase;
  * path every reader of a list takes. It is 22 December 2026, 09:00 UTC, in Europe/Zurich.
  */
 #[CoversClass(Evaluation::class)]
+#[CoversClass(AttributeValues::class)]
+#[CoversClass(ListTally::class)]
 #[CoversClass(Definitions::class)]
 #[CoversClass(DefinitionCompiler::class)]
 #[CoversClass(LocalTime::class)]
@@ -320,5 +324,34 @@ final class EvaluationTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->evaluation->count(new ListDefinition([BookingKind::Event], [new ListCriterion('has_image', Operator::IsTrue)]));
+    }
+
+    #[Requirement('FR-LST-052')]
+    #[Requirement('FR-LST-053')]
+    #[Requirement('FR-LST-054')]
+    #[Requirement('FR-LST-017')]
+    public function test_a_statistic_counts_the_narrowed_result_and_values_are_read_as_criteria_name_them(): void
+    {
+        $everything = new ListDefinition(BookingKind::cases());
+        $lines = static fn (array $tally): array => array_map(static fn (ListTally $line): array => [$line->value, $line->bookings, $line->days], $tally);
+
+        // The service runs over midnight in Zurich and occupies two days.
+        self::assertSame([['planned', 2, 2], [null, 1, 1], ['confirmed', 1, 2]], $lines($this->evaluation->statistic($everything, 'status')));
+        self::assertSame([['confirmed', 1, 2], ['planned', 1, 1]], $lines($this->evaluation->statistic($everything, 'status', new ListView(until: '2026-12-25'))));
+        // An account nobody holds is no person: the value 0.
+        self::assertSame([[0, 3, 3], [$this->creatorPerson, 1, 2]], $lines($this->evaluation->statistic($everything, 'created_by')));
+        self::assertContains(['2026-12-25', 1, 1], $lines($this->evaluation->statistic($everything, 'start')));
+
+        $all = [$this->service, $this->rehearsal, $this->rental, $this->concert];
+        self::assertSame([$this->service => [$this->creatorPerson]], array_filter($this->evaluation->values('created_by', $all)));
+        // The school holidays are those of the parish; Christmas Day is a holiday for everybody.
+        self::assertSame(
+            [$this->service => ['school_holiday'], $this->rehearsal => ['public_holiday'], $this->rental => ['neither'], $this->concert => ['neither']],
+            $this->evaluation->values('start_date_holiday', $all),
+        );
+        self::assertSame([$this->service => ['none']], $this->evaluation->values('room_conflict', [$this->service]));
+        self::assertSame([$this->rental => [1]], $this->evaluation->values('weekday_of_start', [$this->rental]));
+        $this->expectException(InvalidArgumentException::class);
+        $this->evaluation->statistic($everything, 'internal_remarks');
     }
 }

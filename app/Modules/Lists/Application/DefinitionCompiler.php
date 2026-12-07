@@ -107,6 +107,23 @@ final readonly class DefinitionCompiler
     }
 
     /**
+     * The facts that hold the values of an attribute; none for an attribute that is worked out from
+     * several things, as the full text and the holiday of the start are.
+     *
+     * @return list<BookingFact>
+     */
+    public static function facts(string $attribute): array
+    {
+        return match (true) {
+            $attribute === 'full_text' => [],
+            $attribute === 'duration' => [BookingFact::Duration],
+            isset(self::INSTANTS[$attribute]) => [self::INSTANTS[$attribute]],
+            isset(self::FLAGS[$attribute]) => [self::FLAGS[$attribute]],
+            default => self::MEMBERS[$attribute] ?? self::TEXTS[$attribute] ?? [],
+        };
+    }
+
+    /**
      * One level of the order of a query (ADR-0080 items 3 and 4): by the stored value, by the
      * position in the set the platform declares, or by the ranking of names the caller hands in. A
      * booking records the account that created or changed it, so a ranking of persons becomes one
@@ -119,7 +136,7 @@ final readonly class DefinitionCompiler
     public function order(ListSort $sort, array $rankings): BookingOrder
     {
         $attribute = $sort->attribute;
-        $fact = self::MEMBERS[$attribute][0] ?? self::TEXTS[$attribute][0] ?? self::INSTANTS[$attribute] ?? self::FLAGS[$attribute] ?? BookingFact::Duration;
+        $fact = self::facts($attribute)[0] ?? BookingFact::Duration;
         $ranking = match (PresentationRules::order($attribute)) {
             PresentationRules::BY_VALUE => null,
             PresentationRules::BY_DECLARATION => CriteriaValues::of($attribute) ?? [],

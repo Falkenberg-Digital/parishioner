@@ -152,7 +152,7 @@ final class SearchTest extends TestCase
         $this->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
             ->component('search/Search')
             ->where('search', ['kinds' => ['event', 'rental', 'blocked_period'], 'rows' => []])
-            ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sizes' => [25, 50, 100, 200]])
+            ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sep' => '', 'stat' => '', 'sizes' => [25, 50, 100, 200]])
             ->where('problems', [])
             // Without a row nothing is searched (FR-SRC-004 criterion 4).
             ->where('result', null)

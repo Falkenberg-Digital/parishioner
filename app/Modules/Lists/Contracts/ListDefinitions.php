@@ -48,4 +48,12 @@ interface ListDefinitions
      * @return array<string, bool>
      */
     public function columns(): array;
+
+    /**
+     * The attributes a list can colour its bookings by (FR-LST-017), in the order of the
+     * requirement; the list default is not among them.
+     *
+     * @return list<string>
+     */
+    public function colours(): array;
 }

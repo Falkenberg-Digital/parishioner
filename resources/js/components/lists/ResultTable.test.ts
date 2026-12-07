@@ -20,15 +20,23 @@ const view: ViewState = {
     parish: null,
     from: null,
     until: null,
+    sep: '',
+    stat: '',
     cols: '',
     sizes: [25, 50],
 };
 
-const column = (attribute: string, label: string, sortable = true) => ({
+const column = (
+    attribute: string,
+    label: string,
+    sortable = true,
+    counted = false,
+) => ({
     attribute,
     label,
     width: 'medium',
     sortable,
+    counted,
 });
 
 const booking = (
@@ -43,6 +51,8 @@ const booking = (
     past: false,
     cancelled: false,
     cells,
+    colour: null,
+    before: [],
     ...more,
 });
 
@@ -63,6 +73,10 @@ const result = (more: Record<string, unknown> = {}) => ({
     sort: [{ attribute: 'start', descending: false }],
     stored: [{ attribute: 'start', descending: false }],
     fallback: false,
+    separable: true,
+    colour: null,
+    uncoloured: false,
+    statistic: null,
     parishes: [
         { value: 1, label: 'St. Martin' },
         { value: 2, label: 'St. Josef' },
@@ -371,5 +385,268 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         });
 
         expect(container.textContent?.trim()).toBe('');
+    });
+
+    it('marks each booking with the colour of its value and the value beside it @FR-LST-017 @NFR-A11Y-002', async () => {
+        const event = { token: 1, label: 'Event' };
+        const none = { token: 0, label: 'No value' };
+        const coloured = result({
+            colour: {
+                attribute: 'booking_kind',
+                label: 'Booking kind',
+                legend: [event, none],
+            },
+            bookings: [
+                booking(1, [{ t: 'title', v: 'Adventskonzert' }], {
+                    colour: event,
+                }),
+                booking(2, [{ t: 'title', v: 'Sperrung' }], { colour: none }),
+            ],
+            columns: [column('title', 'Title')],
+        });
+        const { container, rerender } = render(ResultTable, {
+            props: { result: coloured, view, address },
+        });
+        const markers = container.querySelectorAll(
+            '[data-test="colour-cell"] [data-slot="value-marker"]',
+        );
+        const legend = container.querySelectorAll(
+            '[data-test="colour-legend"] [data-slot="value-marker"]',
+        );
+
+        expect(
+            container.querySelector('[data-test="colour-column"]')?.textContent,
+        ).toBe('Colour');
+        expect(
+            [...markers].map((marker) => [
+                marker.getAttribute('data-token'),
+                marker.textContent?.trim(),
+            ]),
+        ).toEqual([
+            ['1', 'Event'],
+            ['0', 'No value'],
+        ]);
+        expect(
+            container.querySelector('[data-test="colour-legend"]')?.textContent,
+        ).toContain('Colours by Booking kind');
+        expect([...legend].map((marker) => marker.textContent?.trim())).toEqual(
+            ['Event', 'No value'],
+        );
+        expect(
+            container.querySelector('[data-test="colour-unavailable"]'),
+        ).toBeNull();
+        await expectNoAxeViolations(container);
+
+        // A rule the tenant no longer offers is said, and nothing is coloured (FR-LST-018).
+        await rerender({
+            result: result({ uncoloured: true }),
+            view,
+            address,
+        });
+        expect(
+            container.querySelector('[data-test="colour-unavailable"]'),
+        ).not.toBeNull();
+        expect(
+            container.querySelector('[data-test="colour-column"]'),
+        ).toBeNull();
+        expect(
+            container.querySelector('[data-test="colour-legend"]'),
+        ).toBeNull();
+    });
+
+    it('names weeks and months before their first booking and asks for them with the filter @FR-LST-050', async () => {
+        const separated = result({
+            colour: { attribute: 'status', label: 'Status', legend: [] },
+            columns: [column('start', 'Start'), column('title', 'Title')],
+            bookings: [
+                booking(
+                    1,
+                    [
+                        { t: 'instant', v: 1_797_786_000 },
+                        { t: 'title', v: 'Adventskonzert' },
+                    ],
+                    { before: ['December 2026', 'Week 51, 2026'] },
+                ),
+                booking(2, [
+                    { t: 'instant', v: 1_797_793_200 },
+                    { t: 'title', v: 'Vesper' },
+                ]),
+            ],
+        });
+        const { container, rerender } = render(ResultTable, {
+            props: { result: separated, view, address },
+        });
+        const rows = [...container.querySelectorAll('tbody tr')];
+
+        // The separators stand before the booking and span the table; they are no bookings.
+        expect(rows.map((row) => row.getAttribute('data-test'))).toEqual([
+            'separator',
+            'separator',
+            'found-booking',
+            'found-booking',
+        ]);
+        expect(rows[0].textContent?.trim()).toBe('December 2026');
+        expect(rows[1].textContent?.trim()).toBe('Week 51, 2026');
+        expect(rows[0].querySelector('td')?.getAttribute('colspan')).toBe('3');
+        expect(
+            container.querySelector('[data-test="colour-legend"]'),
+        ).toBeNull();
+        await fireEvent.click(
+            container.querySelector(
+                '[data-test="separate-weeks"]',
+            ) as HTMLElement,
+        );
+        await fireEvent.submit(
+            container.querySelector(
+                '[data-test="result-filter"]',
+            ) as HTMLElement,
+        );
+        expect(visit).toHaveBeenLastCalledWith('/lists/3?sep=week');
+
+        // The switches show the address; without a colour rule the row spans the columns alone.
+        await rerender({
+            result: { ...separated, colour: null },
+            view: { ...view, sep: 'week,month' },
+            address,
+        });
+        expect(
+            container.querySelector('tbody td')?.getAttribute('colspan'),
+        ).toBe('2');
+        await fireEvent.click(
+            container.querySelector(
+                '[data-test="separate-weeks"]',
+            ) as HTMLElement,
+        );
+        await fireEvent.submit(
+            container.querySelector(
+                '[data-test="result-filter"]',
+            ) as HTMLElement,
+        );
+        expect(visit).toHaveBeenLastCalledWith('/lists/3?sep=month');
+        expect(
+            container.querySelector('[data-test="separators-unavailable"]'),
+        ).toBeNull();
+
+        // Ordered by something else, the result says why nothing is separated (FR-LST-056).
+        await rerender({
+            result: { ...separated, separable: false },
+            view: { ...view, sep: 'week' },
+            address,
+        });
+        expect(
+            container.querySelector('[data-test="separators-unavailable"]'),
+        ).not.toBeNull();
+        expect(
+            container.querySelector('[data-test="separate-weeks"]'),
+        ).toBeNull();
+        await rerender({
+            result: { ...separated, separable: false },
+            view,
+            address,
+        });
+        expect(
+            container.querySelector('[data-test="separators-unavailable"]'),
+        ).toBeNull();
+    });
+
+    it('opens the micro statistic of a column over the whole result and says its scope @FR-LST-052 @FR-LST-053 @FR-LST-054', async () => {
+        const counted = result({
+            columns: [
+                column('start', 'Start', true, true),
+                column('status', 'Status', true, true),
+                column('internal_remarks', 'Internal remarks', true, false),
+            ],
+            bookings: [
+                booking(1, [
+                    { t: 'instant', v: 1_797_786_000 },
+                    { t: 'state', v: '' },
+                    { t: 'text', v: '' },
+                ]),
+            ],
+        });
+        const { container, rerender } = render(ResultTable, {
+            props: { result: counted, view, address },
+        });
+
+        // A column that is not counted offers no statistic; the page stays where it is.
+        expect(
+            container.querySelectorAll('[data-test="count-column"]'),
+        ).toHaveLength(2);
+        expect(href(container, 'count-column', 1)).toBe(
+            '/lists/3?stat=status&page=2',
+        );
+        expect(
+            container
+                .querySelectorAll('[data-test="count-column"]')[1]
+                .getAttribute('aria-label'),
+        ).toBe('Count the bookings by Status');
+        expect(container.querySelector('[data-test="statistic"]')).toBeNull();
+
+        await rerender({
+            result: {
+                ...counted,
+                statistic: {
+                    attribute: 'start',
+                    label: 'Start',
+                    rows: [
+                        {
+                            cell: { t: 'day', v: 1_797_768_000 },
+                            bookings: 3,
+                            days: 2,
+                        },
+                        {
+                            cell: { t: 'text', v: 'No value' },
+                            bookings: 1,
+                            days: 1,
+                        },
+                    ],
+                },
+            },
+            view: { ...view, stat: 'start' },
+            address,
+        });
+        const statistic = container.querySelector(
+            '[data-test="statistic"]',
+        ) as HTMLElement;
+
+        expect(statistic.textContent).toContain('Bookings by Start');
+        expect(
+            statistic.querySelector('[data-test="statistic-scope"]')
+                ?.textContent,
+        ).toContain('whole result of 120 bookings');
+        expect(
+            [...statistic.querySelectorAll('[data-test="statistic-row"]')].map(
+                (row) =>
+                    [...row.children].map((cell) => cell.textContent?.trim()),
+            ),
+        ).toEqual([
+            ['20/12/2026', '3', '2'],
+            ['No value', '1', '1'],
+        ]);
+        expect(
+            [...statistic.querySelectorAll('thead th')].map((heading) =>
+                heading.textContent?.trim(),
+            ),
+        ).toEqual(['Value', 'Bookings', 'Days with bookings']);
+        expect(href(container, 'close-statistic')).toBe('/lists/3?page=2');
+        await expectNoAxeViolations(container);
+
+        // A result without bookings has nothing to count and says so.
+        await rerender({
+            result: {
+                ...counted,
+                total: 0,
+                bookings: [],
+                statistic: { attribute: 'start', label: 'Start', rows: [] },
+            },
+            view: { ...view, stat: 'start' },
+            address,
+        });
+        expect(
+            container.querySelector('[data-test="statistic-empty"]'),
+        ).not.toBeNull();
+        expect(
+            container.querySelector('[data-test="statistic-row"]'),
+        ).toBeNull();
     });
 });

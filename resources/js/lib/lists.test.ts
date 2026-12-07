@@ -154,6 +154,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
                 owner: '9',
                 'translations[de]': 'Adventszeit',
                 'translations[fr]': '',
+                colour: 'rooms',
                 other: 'ignored',
             }),
             ['event'],
@@ -230,6 +231,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
                 { a: 'rooms', d: 'desc' },
                 { a: 'start', d: 'asc' },
             ],
+            colour: 'rooms',
             translations: { de: 'Adventszeit', fr: '' },
         });
     });

@@ -15,14 +15,19 @@ use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListReader;
 use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListTally;
 use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EventStatus;
+use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
 use Collator;
+use DateTimeImmutable;
+use DateTimeZone;
+use IntlDateFormatter;
 
 /**
  * The result view of a list or a search (FR-LST-012 to FR-LST-016, FR-LST-042 to FR-LST-049,
@@ -43,6 +48,9 @@ final readonly class ListResults
         private BookingCatalogs $catalogs,
         private CatalogNames $names,
         private Clock $clock,
+        private ListValues $values,
+        private ListColours $colours,
+        private Regional $regional,
     ) {}
 
     /** @return array<string, mixed> */
@@ -90,6 +98,17 @@ final readonly class ListResults
             $statuses[$status->id] = $status;
         }
         $now = $this->clock->now()->getTimestamp();
+        $ids = array_map(static fn (Booking $booking): int => $booking->id, $found);
+        $colour = $this->colours->of($definition, $entries, $ids, fn (): array => $this->durations($definition, $view));
+        // Weeks and months are named where the result runs through them: ordered by the start (ADR-0080 item 9).
+        $separable = $sort[0]->attribute === 'start';
+        $before = $separable ? $this->separators($found, $state->separators) : [];
+        $counted = null;
+        foreach ($shown as [$column, $entry]) {
+            if ($column->attribute === $state->statistic && ! in_array($column->attribute, ListColumn::UNCOUNTED, true)) {
+                $counted = ['attribute' => $column->attribute, 'label' => $column->label ?? $this->labels->of($entry), 'rows' => $this->statistic($definition, $view, $entry)];
+            }
+        }
 
         return [
             'total' => $total,
@@ -103,12 +122,18 @@ final readonly class ListResults
                 'label' => $pair[0]->label ?? $this->labels->of($pair[1]),
                 'width' => $pair[0]->width ?? self::width($pair[1]),
                 'sortable' => $sortable[$pair[0]->attribute],
+                'counted' => ! in_array($pair[0]->attribute, ListColumn::UNCOUNTED, true),
             ], $shown),
             'omitted' => $omitted,
             'sort' => array_map(static fn (ListSort $level): array => ['attribute' => $level->attribute, 'descending' => $level->descending], $sort),
             'stored' => array_map(static fn (ListSort $level): array => ['attribute' => $level->attribute, 'descending' => $level->descending], $definition->sort),
             'fallback' => $fallback,
             'view' => ['past' => $state->past, 'q' => $state->text, 'parish' => $state->parish, 'from' => $state->from, 'until' => $state->until],
+            'separable' => $separable,
+            'colour' => $colour === null ? null : ['attribute' => $colour['attribute'], 'label' => $colour['label'], 'legend' => $colour['legend']],
+            // A list keeps a colour rule the tenant no longer offers and says so (FR-LST-018 criterion 3).
+            'uncoloured' => $colour === null,
+            'statistic' => $counted,
             'parishes' => $this->choices->of(isset($entries['parishes']) ? [$entries['parishes']] : [])['parish'] ?? [],
             'bookings' => array_map(fn (Booking $booking): array => [
                 'id' => $booking->id,
@@ -120,6 +145,8 @@ final readonly class ListResults
                 'past' => $booking->endsAt->getTimestamp() < $now,
                 'cancelled' => $booking->status === EventStatus::Cancelled,
                 'cells' => $cells[$booking->id] ?? [],
+                'colour' => $colour['rows'][$booking->id] ?? null,
+                'before' => $before[$booking->id] ?? [],
             ], $found),
         ];
     }
@@ -145,25 +172,96 @@ final readonly class ListResults
      */
     private function rankings(array $sort, array $entries): array
     {
-        $collator = new Collator(app()->getLocale());
         $rankings = [];
         foreach ($sort as $level) {
             $entry = $entries[$level->attribute] ?? null;
-            $set = $entry === null ? null : SearchChoices::set($entry);
-            if ($entry === null || $set === null || $entry->values !== null) {
-                continue;
+            if ($entry !== null && $entry->values === null && SearchChoices::set($entry) !== null) {
+                $rankings[$level->attribute] = array_values(array_filter(array_keys($this->values->ordered($entry)), is_int(...)));
             }
-            $labels = [];
-            foreach ($this->choices->of([$entry])[$set] ?? [] as $choice) {
-                if (is_int($choice['value'])) {
-                    $labels[$choice['value']] = $choice['label'];
-                }
-            }
-            uasort($labels, static fn (string $one, string $other): int => (int) $collator->compare($one, $other));
-            $rankings[$level->attribute] = array_keys($labels);
         }
 
         return $rankings;
+    }
+
+    /**
+     * The lengths of the bookings of the whole result, in minutes, shortest first.
+     *
+     * @return list<int>
+     */
+    private function durations(ListDefinition $definition, ListView $view): array
+    {
+        $minutes = [];
+        foreach ($this->evaluation->statistic($definition, 'duration', $view) as $line) {
+            if (is_int($line->value)) {
+                $minutes[] = $line->value;
+            }
+        }
+        sort($minutes);
+
+        return $minutes;
+    }
+
+    /**
+     * The rows that name a month or an ISO week, before the first booking of each on the page
+     * (FR-LST-050): the month stands before the week.
+     *
+     * @param  list<Booking>  $bookings  in the order of the result
+     * @param  list<string>  $asked  `week`, `month` or both
+     * @return array<int, list<string>> by booking
+     */
+    private function separators(array $bookings, array $asked): array
+    {
+        $zone = new DateTimeZone($this->regional->current()->timeZone);
+        $month = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $zone, null, 'LLLL y');
+        $rows = [];
+        $last = ['month' => '', 'week' => ''];
+        foreach ($bookings as $booking) {
+            $start = DateTimeImmutable::createFromInterface($booking->startsAt)->setTimezone($zone);
+            $now = ['month' => $start->format('Y-m'), 'week' => $start->format('o-W')];
+            foreach (['month', 'week'] as $unit) {
+                if (in_array($unit, $asked, true) && $now[$unit] !== $last[$unit]) {
+                    $text = $unit === 'month' ? (string) $month->format($start) : __('lists.separator.week', ['week' => (int) $start->format('W'), 'year' => $start->format('o')]);
+                    $rows[$booking->id][] = is_string($text) ? $text : '';
+                }
+            }
+            $last = $now;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The micro statistic of a column (FR-LST-052 to FR-LST-054): each value with its label, the
+     * highest number of bookings first and then by name.
+     *
+     * @return list<array{cell: array{t: string, v: int|string}, bookings: int, days: int}>
+     */
+    private function statistic(ListDefinition $definition, ListView $view, Criterion $entry): array
+    {
+        $names = $this->values->ordered($entry);
+        $word = static function (string $key): string {
+            $text = __($key);
+
+            return is_string($text) ? $text : $key;
+        };
+        $rows = array_map(static function (ListTally $line) use ($entry, $names, $word): array {
+            $value = $line->value;
+            $cell = match (true) {
+                $value === null => ['t' => 'text', 'v' => $word('lists.statistic.none')],
+                // A day is written at its noon, so that it is the same day in every zone.
+                $entry->type === CriterionType::DateTime => ['t' => 'day', 'v' => (int) strtotime("{$value} 12:00:00 UTC")],
+                $entry->type === CriterionType::Boolean => ['t' => 'text', 'v' => $word($value === 1 ? 'common.yes' : 'common.no')],
+                $entry->type === CriterionType::Duration => ['t' => 'text', 'v' => sprintf('%d:%02d', intdiv((int) $value, 60), (int) $value % 60)],
+                $names !== [] || SearchChoices::set($entry) !== null => ['t' => 'text', 'v' => $names[$value] ?? $word('lists.statistic.unknown')],
+                default => ['t' => 'text', 'v' => (string) $value],
+            };
+
+            return ['cell' => $cell, 'bookings' => $line->bookings, 'days' => $line->days];
+        }, $this->evaluation->statistic($definition, $entry->name, $view));
+        $collator = new Collator(app()->getLocale());
+        usort($rows, static fn (array $one, array $other): int => [$other['bookings'], (int) $collator->compare((string) $one['cell']['v'], (string) $other['cell']['v'])] <=> [$one['bookings'], 0]);
+
+        return $rows;
     }
 
     private static function width(Criterion $entry): string

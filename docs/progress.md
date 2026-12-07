@@ -461,5 +461,17 @@ resources above were finished after the tag.
   shows the last, and a field goes to a page. A booking that ended is labelled "past", a
   cancelled one "cancelled". A column whose attribute an administrator deactivated is left out
   and named. A cell shows internal remarks and an internal contact only to who reads them on the
-  booking page. Colours, statistics, separators, the row actions and `/bookings` as the main list
-  are the second part. ADR-0080 is proposed to the owner.
+  booking page. ADR-0080 is proposed to the owner.
+- Result view, second part (step 5, ADR-0080): a list names a colour rule, one of the sixteen
+  attributes of the requirement or the list default, which colours by booking kind. Each row
+  shows a marker in the colour of its value with the value written beside it, and a legend names
+  the values on the page; the eight value colours and the neutral one are design tokens that a
+  gate holds to 3:1 against the page in both themes, and only the `ValueMarker` component uses
+  them. A rule an administrator deactivated is kept, and the result says that it is shown
+  without colours. Each column offers **Count**: the micro statistic lists every value with the
+  number of bookings and the number of days with bookings, over the whole narrowed result, and
+  says that scope. Starts and ends are counted by day; an organizer who is an internal contact
+  only counts as no value, and internal remarks are not counted. While the result is ordered by
+  start, a reader separates weeks, months or both; a row names each before its first booking.
+  The open statistic and the separators are in the address. Row actions, the conflict, document
+  and personal columns, and `/bookings` as the main list are the third part.

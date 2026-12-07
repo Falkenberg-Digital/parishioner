@@ -1,7 +1,8 @@
 <script lang="ts">
     // The columns and the sort order of a list (FR-LST-012 to FR-LST-016, ADR-0080 items 1 to 3):
     // columns in their order, each with an optional heading and width, and one to three sort
-    // criteria. An attribute the tenant no longer offers stays visible until it is replaced.
+    // criteria, and the colour rule (FR-LST-017). An attribute the tenant no longer offers stays
+    // visible until it is replaced.
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -13,12 +14,18 @@
         offered,
         columns = $bindable(),
         sort = $bindable(),
+        colours,
+        colour,
         limits,
         errors = {},
     }: {
         offered: OfferedColumn[];
         columns: ShownColumn[];
         sort: SortRow[];
+        /** The attributes a list may colour its bookings by. */
+        colours: { name: string; label: string }[];
+        /** The colour rule the list has; the field `colour` of the form carries the choice. */
+        colour: string;
         limits: { columns: number; label: number; sorts: number };
         errors?: Record<string, string | undefined>;
     } = $props();
@@ -153,4 +160,22 @@
     <Button type="button" variant="outline" size="sm" disabled={sort.length >= limits.sorts || sortable.length === 0} onclick={addSort} data-test="add-sort">
         {t('lists.sort.add')}
     </Button>
+</fieldset>
+
+<fieldset class="space-y-3" data-test="colour-editor">
+    <legend class="text-base font-medium">{t('lists.colour.title')}</legend>
+    <p class="text-sm text-muted-foreground">{t('lists.colour.description')}</p>
+    <label class="grid w-fit gap-1 text-sm">
+        <span>{t('lists.colour.rule')}</span>
+        <select name="colour" class={field} value={colour} data-test="colour-rule">
+            <option value="default">{t('lists.colour.default')}</option>
+            {#if colour !== 'default' && !colours.some((entry) => entry.name === colour)}
+                <option value={colour}>{t('lists.columns.not_offered', { name: colour })}</option>
+            {/if}
+            {#each colours as entry (entry.name)}
+                <option value={entry.name}>{entry.label}</option>
+            {/each}
+        </select>
+    </label>
+    <InputError message={errors.colour} />
 </fieldset>

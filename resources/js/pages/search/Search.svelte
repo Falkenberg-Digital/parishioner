@@ -69,7 +69,7 @@
 
     // What a new list takes over from the search: its rows, its columns and its order.
     function handedOver(): string {
-        const kept: ViewState = { ...view, page: 1, size: DEFAULT_SIZE, q: '', parish: null, from: null, until: null, past: view.pastDefault };
+        const kept: ViewState = { ...view, page: 1, size: DEFAULT_SIZE, q: '', parish: null, from: null, until: null, past: view.pastDefault, sep: '', stat: '' };
 
         return joined(create().url, searchQuery(search), viewQuery(kept));
     }

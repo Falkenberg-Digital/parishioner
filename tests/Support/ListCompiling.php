@@ -10,8 +10,10 @@ use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\CalendarDay;
 use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\CalendarDays;
+use App\Modules\Lists\Application\AttributeValues;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\LocalTime;
+use App\Modules\Scheduling\Contracts\BookingSearch;
 use App\Platform\Localisation\Regional;
 use App\Platform\Localisation\RegionalPreferences;
 use App\Platform\Time\FrozenClock;
@@ -26,19 +28,41 @@ trait ListCompiling
     /** @param list<array{string, string, ?int}> $holidays kind, local day and parish of each calendar day entry */
     protected function compiler(array $holidays = [], string $now = '2026-12-31 10:00:00'): DefinitionCompiler
     {
+        return new DefinitionCompiler($this->localTime($now), self::calendarDays($holidays), self::accountsOfTwo());
+    }
+
+    /**
+     * The values of attributes over a booking search, with the same accounts and calendar days.
+     *
+     * @param  list<array{string, string, ?int}>  $holidays
+     */
+    protected function values(BookingSearch $search, array $holidays = []): AttributeValues
+    {
+        return new AttributeValues($search, self::accountsOfTwo(), self::calendarDays($holidays));
+    }
+
+    /** @param list<array{string, string, ?int}> $holidays */
+    private static function calendarDays(array $holidays): CalendarDays
+    {
         $entries = [];
         foreach ($holidays as $position => [$kind, $day, $parish]) {
             $entries[] = new CalendarDay($position + 1, CalendarDayKind::from($kind), $day, 'Holiday', null, $parish);
         }
         $days = self::createStub(CalendarDays::class);
         $days->method('all')->willReturn($entries);
+
+        return $days;
+    }
+
+    private static function accountsOfTwo(): Accounts
+    {
         $accounts = self::createStub(Accounts::class);
         $accounts->method('all')->willReturn([
             new AccountSummary(5, 21, 'anna', AccountStatus::cases()[0], false),
             new AccountSummary(6, 22, 'beat', AccountStatus::cases()[0], false),
         ]);
 
-        return new DefinitionCompiler($this->localTime($now), $days, $accounts);
+        return $accounts;
     }
 
     protected function localTime(string $now = '2026-12-31 10:00:00'): LocalTime

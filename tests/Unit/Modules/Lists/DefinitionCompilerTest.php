@@ -283,6 +283,23 @@ final class DefinitionCompilerTest extends TestCase
         }
     }
 
+    #[Requirement('FR-LST-052')]
+    public function test_an_attribute_names_the_facts_that_hold_its_values(): void
+    {
+        $facts = static fn (string $attribute): array => array_map(static fn (BookingFact $fact): string => $fact->value, DefinitionCompiler::facts($attribute));
+
+        self::assertSame(['rooms'], $facts('rooms'));
+        self::assertSame(['organizer', 'contributors', 'role_holders', 'service_responsibles'], $facts('involved_persons'));
+        self::assertSame(['title'], $facts('title'));
+        self::assertSame(['end'], $facts('end'));
+        self::assertSame(['local_press'], $facts('local_press'));
+        self::assertSame(['duration'], $facts('duration'));
+        // What is worked out from several things is held by no fact.
+        self::assertSame([], $facts('full_text'));
+        self::assertSame([], $facts('start_date_holiday'));
+        self::assertSame([], $facts('nothing'));
+    }
+
     #[Requirement('FR-LST-011')]
     public function test_the_local_day_is_that_of_the_tenant_and_a_skipped_minute_counts_as_the_one_after_the_gap(): void
     {

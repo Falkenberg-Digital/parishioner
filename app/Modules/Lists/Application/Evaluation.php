@@ -29,7 +29,7 @@ final readonly class Evaluation implements ListEvaluation
     /** "Not ended": the end is today or later, as the built-in lists say it. */
     private const string SINCE = 'today-1';
 
-    public function __construct(private ListDefinitions $definitions, private DefinitionCompiler $compiler, private BookingSearch $search) {}
+    public function __construct(private ListDefinitions $definitions, private DefinitionCompiler $compiler, private BookingSearch $search, private AttributeValues $values) {}
 
     public function count(ListDefinition $definition, ?ListView $view = null): int
     {
@@ -39,6 +39,16 @@ final readonly class Evaluation implements ListEvaluation
     public function page(ListDefinition $definition, int $offset, int $limit, ?ListView $view = null): array
     {
         return $this->search->page($this->query($definition, $view ?? new ListView), $offset, $limit);
+    }
+
+    public function statistic(ListDefinition $definition, string $attribute, ?ListView $view = null): array
+    {
+        return $this->values->tally($this->query($definition, $view ?? new ListView), $attribute);
+    }
+
+    public function values(string $attribute, array $bookings): array
+    {
+        return $this->values->of($attribute, $bookings);
     }
 
     private function query(ListDefinition $definition, ListView $view): BookingQuery

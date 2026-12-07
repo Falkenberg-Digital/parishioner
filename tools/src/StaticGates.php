@@ -202,6 +202,40 @@ final class StaticGates
         return $result;
     }
 
+    /**
+     * U4 for the value colours (ADR-0080 item 11): in both themes every `--value-*` token reaches
+     * 3:1 against the page and the card, as a graphical object must (WCAG 2.2, 1.4.11), and only
+     * ValueMarker uses them, which writes the label of the value beside the colour.
+     */
+    public function valueColours(): Result
+    {
+        $result = new Result('U4 value colours');
+        $pairs = 0;
+        foreach (Logo::parseTokens(Files::read($this->root, Logo::TOKENS)) as $theme => $tokens) {
+            foreach ($tokens as $name => $value) {
+                if (! str_starts_with($name, 'value-')) {
+                    continue;
+                }
+                foreach (['background', 'card'] as $surface) {
+                    $pairs++;
+                    $ratio = Colour::contrast(Colour::parse($value), Colour::parse($tokens[$surface] ?? 'oklch(1 0 0)'));
+                    if ($ratio < 3.0) {
+                        $result->fail(sprintf('%s theme: --%s against --%s is %.2f:1, below 3.00:1.', $theme, $name, $surface, $ratio));
+                    }
+                }
+            }
+        }
+        foreach (Files::find($this->root, ['resources/js'], '/\.(svelte|ts)$/', ['resources/js/components/ui/value-marker']) as $file) {
+            foreach (explode("\n", Files::read($this->root, $file)) as $i => $line) {
+                if (preg_match('/(?<![\w-])[a-z]+-value-(none|\d)(?![\w-])/', $line, $m) === 1) {
+                    $result->fail(sprintf('%s:%d: value colour %s outside ValueMarker.', $file, $i + 1, $m[0]));
+                }
+            }
+        }
+
+        return $result->metric('pairs checked', $pairs);
+    }
+
     /** B7: the staff interface has no JSON API: no fetch, axios, XMLHttpRequest or useHttp in resources/js, except files in exclusions.staffJsonRoutes. */
     public function staffApi(): Result
     {

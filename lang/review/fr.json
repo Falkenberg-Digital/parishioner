@@ -5057,6 +5057,54 @@
         "date": "2026-12-07",
         "source": "25f7b3721119f1ec"
     },
+    "lists.colour.column": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "3a9dfa58df63e0dd"
+    },
+    "lists.colour.default": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "24744bfabfbc047a"
+    },
+    "lists.colour.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "73aa08b2b2fe7155"
+    },
+    "lists.colour.legend": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a8e1962171d18891"
+    },
+    "lists.colour.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4fd0272a5628ce4f"
+    },
+    "lists.colour.rule": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "3eb4b56f3a3cd199"
+    },
+    "lists.colour.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "3a9dfa58df63e0dd"
+    },
+    "lists.colour.unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "30008913b5c38d98"
+    },
     "lists.column.changed": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -5573,6 +5621,30 @@
         "date": "2026-12-07",
         "source": "fd720a85722b2b7c"
     },
+    "lists.separator.months": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "98f14f3aed3889c7"
+    },
+    "lists.separator.unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f8bb0cbe238a16ba"
+    },
+    "lists.separator.week": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f8be4b9cfa160e77"
+    },
+    "lists.separator.weeks": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8b1582cd6538edd6"
+    },
     "lists.show_archived": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -5644,6 +5716,72 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "3c9b30285f90cf05"
+    },
+    "lists.statistic.bookings": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4e5f81ada70c344e"
+    },
+    "lists.statistic.close": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a9460b9b0c543e85"
+    },
+    "lists.statistic.days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "62afd08a4c9fa966"
+    },
+    "lists.statistic.empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "33debeccaf9e09ed"
+    },
+    "lists.statistic.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4fd0272a5628ce4f"
+    },
+    "lists.statistic.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "5474a8aa293f32be"
+    },
+    "lists.statistic.scope": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "46774aa271f6bfcf"
+    },
+    "lists.statistic.short": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "37bac4952becf21a"
+    },
+    "lists.statistic.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "da2a6f81476a2351"
+    },
+    "lists.statistic.unknown": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b764cdc0eab71374"
+    },
+    "lists.statistic.value": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8e37953d23daca5f"
     },
     "lists.title": {
         "state": "machine",

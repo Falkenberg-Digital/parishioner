@@ -13,6 +13,7 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\BookingTally;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
@@ -39,6 +40,7 @@ use Tests\TestCase;
 #[CoversClass(FactTest::class)]
 #[CoversClass(BookingOrder::class)]
 #[CoversClass(BookingQuery::class)]
+#[CoversClass(BookingTally::class)]
 final class BookingSearchTableTest extends TestCase
 {
     use TenantDatabases;
@@ -480,5 +482,80 @@ final class BookingSearchTableTest extends TestCase
     {
         self::assertTrue((new BookingOrder(BookingFact::Start, true))->descending);
         self::assertSame([3, 1], (new BookingOrder(BookingFact::Rooms, false, [3, 1]))->ranking);
+    }
+
+    /**
+     * @param  list<BookingFact>  $facts
+     * @return list<array{int|string|null, int, int}> value, bookings and days
+     */
+    private function tallied(array $facts, ?int $qualifier = null): array
+    {
+        return array_map(
+            static fn (BookingTally $line): array => [$line->value, $line->bookings, $line->days],
+            $this->search->tally(new BookingQuery(BookingKind::cases(), BookingCondition::all()), $facts, $qualifier),
+        );
+    }
+
+    #[Requirement('FR-LST-052')]
+    #[Requirement('FR-LST-053')]
+    public function test_a_tally_counts_bookings_and_the_local_days_they_occupy_by_value(): void
+    {
+        // Sunday 20 December 10:00 until midnight after Monday, local time: two days, not three.
+        $long = $this->booking(['title' => 'Einkehrtage', 'starts_at' => '2026-12-20 09:00:00', 'ends_at' => '2026-12-21 23:00:00', 'status' => 'planned']);
+
+        // Two bookings on the same day are one day; the highest number of bookings comes first.
+        self::assertSame([['event', 3, 3], ['blocked_period', 1, 1], ['rental', 1, 1]], $this->tallied([BookingFact::Kind]));
+        self::assertSame([[null, 2, 2], ['planned', 2, 3], ['confirmed', 1, 1]], $this->tallied([BookingFact::Status]));
+        // A booking without a value counts for none; a value kept beside the booking counts once.
+        self::assertSame([[null, 3, 4], [$this->saal, 1, 1], [$this->keller, 1, 1]], $this->tallied([BookingFact::Rooms]));
+        // An instant is counted by its local day: the rental starts on Sunday in Zurich.
+        self::assertContains(['2027-03-28', 1, 1], $this->tallied([BookingFact::Start]));
+        self::assertContains(['2027-07-05', 1, 1], $this->tallied([BookingFact::End]));
+        self::assertSame([[7, 4, 4], [1, 1, 1]], $this->tallied([BookingFact::Weekday]));
+        self::assertContains([120, 1, 1], $this->tallied([BookingFact::Duration]));
+        self::assertContains(['Adventskonzert', 1, 1], $this->tallied([BookingFact::Title]));
+        self::assertContains([null, 4, 5], $this->tallied([BookingFact::Topic]));
+        self::assertSame([[0, 4, 5], [1, 1, 1]], $this->tallied([BookingFact::NoticeBoard]));
+        self::assertSame([['none', 3, 4], ['first', 1, 1], ['member', 1, 1]], $this->tallied([BookingFact::SeriesPosition]));
+        self::assertSame([[null, 3, 4], ['soft', 2, 2]], $this->tallied([BookingFact::RoomConflicts]));
+        self::assertSame([$long], array_values(array_diff($this->meeting(BookingCondition::all()), [$this->concert, $this->repeat, $this->rental, $this->block])));
+    }
+
+    #[Requirement('FR-LST-052')]
+    #[Requirement('FR-LST-058')]
+    public function test_a_tally_over_several_facts_counts_each_value_once_and_hides_an_internal_contact(): void
+    {
+        $involved = [BookingFact::Organizer, BookingFact::Contributors, BookingFact::RoleHolders, BookingFact::ServiceResponsibles];
+
+        // The organizer of the concert is an internal contact only.
+        self::assertSame([[null, 3, 3], [13, 1, 1], [14, 1, 1], [15, 1, 1]], $this->tallied($involved));
+        self::assertSame([[null, 4, 4]], $this->tallied([BookingFact::Organizer]));
+        DB::table('bookings')->where('id', $this->concert)->update(['contact_internal_only' => false]);
+        self::assertSame([[null, 3, 3], [11, 1, 1]], $this->tallied([BookingFact::Organizer]));
+        self::assertSame([[null, 3, 3], [14, 1, 1]], $this->tallied([BookingFact::RoleHolders], $this->role));
+        self::assertSame([[null, 4, 4]], $this->tallied([BookingFact::RoleHolders], $this->otherRole));
+        // The query narrows the tally as it narrows the result.
+        $events = new BookingQuery([BookingKind::Event], BookingCondition::test(BookingFact::Status, FactTest::Is, ['planned']));
+        self::assertEquals([new BookingTally($this->service, 1, 1)], $this->search->tally($events, [BookingFact::Services]));
+        self::assertSame([], $this->search->tally($events, []));
+        self::assertSame([], $this->search->tally(new BookingQuery([], BookingCondition::all()), [BookingFact::Kind]));
+    }
+
+    #[Requirement('FR-LST-017')]
+    public function test_the_values_of_facts_are_read_for_the_bookings_asked_for(): void
+    {
+        $asked = [$this->concert, $this->repeat, $this->rental];
+
+        self::assertSame([$this->concert => ['first'], $this->repeat => ['member'], $this->rental => ['none']], $this->search->values($asked, [BookingFact::SeriesPosition]));
+        self::assertSame([$this->concert => ['soft'], $this->rental => ['soft']], $this->search->values($asked, [BookingFact::RoomConflicts]));
+        self::assertSame([$this->concert => ['tight'], $this->repeat => ['tight']], $this->search->values($asked, [BookingFact::EquipmentConflicts]));
+        self::assertSame([$this->concert => [7], $this->repeat => [7], $this->rental => [7]], $this->search->values($asked, [BookingFact::Weekday]));
+        self::assertSame([$this->rental => [$this->keller]], $this->search->values([$this->rental, $this->block], [BookingFact::Rooms]));
+        self::assertSame([$this->concert => [14]], $this->search->values($asked, [BookingFact::RoleHolders], $this->role));
+        self::assertSame([$this->concert => [13, 14, 15]], $this->search->values($asked, [BookingFact::Organizer, BookingFact::Contributors, BookingFact::RoleHolders, BookingFact::ServiceResponsibles]));
+        self::assertSame([$this->concert => ['2026-12-20'], $this->rental => ['2027-03-28']], $this->search->values([$this->concert, $this->rental], [BookingFact::Start]));
+        self::assertSame([$this->concert => ['pdf']], $this->search->values($asked, [BookingFact::DocumentTypes]));
+        self::assertSame([], $this->search->values([], [BookingFact::Kind]));
+        self::assertSame([], $this->search->values($asked, []));
     }
 }
