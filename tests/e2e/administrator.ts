@@ -4,13 +4,16 @@ import { totp } from './totp';
 /**
  * Signs in as `e2e-admin` with the second factor on the page's current tenant, in the language whose
  * messages are given. A code is accepted once: when an earlier run in the same 30 seconds has used
- * it, this waits for the next one and gives the test that time on top of its own.
+ * it, this waits for the next one. The sign-in is not time of the test: its whole duration is given
+ * to the test on top of its own.
  */
 export async function signInAsAdministrator(
     page: Page,
     messages: Record<string, string>,
     origin = '',
 ): Promise<void> {
+    const started = Date.now();
+    let given = 0;
     await page.goto(`${origin}/login`);
     await page.getByLabel(messages['common.username']).fill('e2e-admin');
     await page
@@ -28,6 +31,7 @@ export async function signInAsAdministrator(
             // account at once, and each code is accepted once.
             const wait = 30_000 - (Date.now() % 30_000) + 500;
             test.info().setTimeout(test.info().timeout + wait);
+            given += wait;
             await page.waitForTimeout(wait);
         }
         await page.getByRole('textbox').fill('');
@@ -40,4 +44,5 @@ export async function signInAsAdministrator(
             .catch(() => undefined);
     }
     await expect(page).toHaveURL(/\/dashboard$/);
+    test.info().setTimeout(test.info().timeout + Date.now() - started - given);
 }

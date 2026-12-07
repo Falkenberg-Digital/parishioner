@@ -11,8 +11,6 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
 test('a traffic light is made from the catalogue, stands in the bar of every page and opens its list @FR-LST-038 @FR-LST-066 @FR-LST-071 @FR-LST-072 @FR-LST-073 @FR-LST-074 @NFR-A11Y-002', async ({
     page,
 }) => {
-    // A long journey after a sign-in that may itself wait for the next code of the second factor.
-    test.slow();
     await signInAsAdministrator(page, messages);
     const listName = messages['lists.builtin.everything_current'];
     const bar = page.locator('[data-test="traffic-light-bar"]');
