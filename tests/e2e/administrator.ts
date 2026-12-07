@@ -1,13 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { totp } from './totp';
+import { KEYS, totp } from './totp';
 
 /** The administrators of the journeys, as `EndToEndSeeder::ADMINISTRATORS` seeds them. */
-export type Administrator =
-    | 'e2e-admin'
-    | 'e2e-admin-documents'
-    | 'e2e-admin-lists'
-    | 'e2e-admin-lights'
-    | 'e2e-admin-personal';
+export type Administrator = keyof typeof KEYS;
 
 /**
  * Signs in as an administrator (`e2e-admin` unless another is named) with the second factor on the page's current tenant, in the language whose
@@ -44,7 +39,7 @@ export async function signInAsAdministrator(
             await page.waitForTimeout(wait);
         }
         await page.getByRole('textbox').fill('');
-        await page.getByRole('textbox').pressSequentially(totp());
+        await page.getByRole('textbox').pressSequentially(totp(username));
         await page
             .getByRole('button', { name: messages['common.continue'] })
             .click();
