@@ -24,3 +24,6 @@ export { default as Settings } from '@lucide/svelte/icons/settings';
 export { default as ShieldCheck } from '@lucide/svelte/icons/shield-check';
 export { default as Sun } from '@lucide/svelte/icons/sun';
 export { default as Users } from '@lucide/svelte/icons/users';
+export { default as ChevronDown } from '@lucide/svelte/icons/chevron-down';
+export { default as Star } from '@lucide/svelte/icons/star';
+export { default as X } from '@lucide/svelte/icons/x';

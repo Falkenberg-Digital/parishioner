@@ -83,3 +83,36 @@ export function nextBoundary(
 
     return free;
 }
+
+/**
+ * The condition of a draft that applies to a number of bookings, the way the page will show it:
+ * the one with the highest boundary the count has reached, and null while none has. The boundaries
+ * of a draft may be unfinished, so conditions with a boundary that is not a number are left out.
+ */
+export function lightAt(
+    conditions: readonly LightCondition[],
+    count: number,
+): LightState | null {
+    const usable = conditions
+        .filter((condition) => Number.isFinite(Number(condition.from)))
+        .map((condition) => ({ ...condition, from: Number(condition.from) }))
+        .sort((a, b) => a.from - b.from);
+    const index = usable.findLastIndex((condition) => condition.from <= count);
+
+    if (index === -1) {
+        return null;
+    }
+
+    const next = usable
+        .slice(index + 1)
+        .find((later) => later.from > usable[index].from);
+
+    return {
+        count,
+        colour: usable[index].colour,
+        label: usable[index].label,
+        from: usable[index].from,
+        until: next === undefined ? null : next.from - 1,
+        shown: true,
+    };
+}

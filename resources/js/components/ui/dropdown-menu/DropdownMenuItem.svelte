@@ -7,11 +7,13 @@
         asChild = false,
         class: className = '',
         onSelect,
+        'data-test': dataTest,
         children,
     }: {
         asChild?: boolean;
         class?: string;
         onSelect?: () => void;
+        'data-test'?: string;
         children?: Snippet<[Record<string, unknown>]>;
     } = $props();
 
@@ -30,7 +32,7 @@
         {/snippet}
     </MenuPrimitive.Item>
 {:else}
-    <MenuPrimitive.Item class={classes} {onSelect}>
+    <MenuPrimitive.Item class={classes} {onSelect} data-test={dataTest}>
         {@render children?.({})}
     </MenuPrimitive.Item>
 {/if}
