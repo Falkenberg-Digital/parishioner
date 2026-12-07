@@ -111,7 +111,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-BKG-037 | Must | Open | P2 | Scheduling | complete |
 | FR-BKG-038 | Must | Open | P2 | Scheduling | complete |
 | FR-BKG-039 | Must | Open | P2 | Scheduling | complete |
-| FR-CAL-001 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-001 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-002 | Must | Open | P3 | Lists | complete |
 | FR-CAL-003 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-004 | Must | Agreed | P3 | Lists | complete |
@@ -134,18 +134,18 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-021 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-022 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-023 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-024 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-024 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-025 | Must | Agreed | P3 | Lists | complete |
-| FR-CAL-026 | Must | Open | P3 | Lists | not implemented |
-| FR-CAL-027 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-028 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-029 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-030 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-026 | Must | Open | P3 | Lists | complete |
+| FR-CAL-027 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-028 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-029 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-030 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-031 | Must | Open | P3 | Lists | complete |
-| FR-CAL-032 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-032 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-033 | Must | Agreed | P3 | Lists | complete |
-| FR-CAL-034 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-035 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-034 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-035 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-036 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-037 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-038 | Must | Agreed | P3 | Lists | complete |

@@ -97,3 +97,61 @@ test('a copied calendar address shows the same view in another session @FR-CAL-0
         '/calendar/week?colour=rooms&date=2026-12-27&list=all&own=1',
     );
 });
+
+test('the month view shows rows of lists or of resources and keeps them in the address @FR-CAL-024 @FR-CAL-026 @FR-CAL-027 @FR-CAL-028 @FR-CAL-029 @FR-CAL-030 @FR-CAL-035 @NFR-A11Y-008', async ({
+    page,
+}) => {
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-calendar-month');
+    await page.goto('/calendar/month?date=2026-12-20&list=all');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'December 2026',
+    );
+    await expect(page.locator('[data-test="month-day"]')).toHaveCount(31);
+    const first = page.locator('section[data-test="month-row"][data-row="1"]');
+    await expect(
+        first.getByRole('link', { name: /E2E Concert/ }),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // A second row with its own list, hidden and shown again, all in the address.
+    await page.locator('[data-test="month-add-row"]').click();
+    await expect(page).toHaveURL(/rows=all/);
+    await expect(page.locator('section[data-test="month-row"]')).toHaveCount(2);
+    await page.locator('[data-test="month-hide-2"]').click();
+    await expect(page).toHaveURL(/hidden=2/);
+    await expect(page.locator('section[data-test="month-row"]')).toHaveCount(1);
+    await page.locator('[data-test="month-hide-1"]').click();
+    await expect(page.locator('[data-test="month-none-shown"]')).toHaveText(
+        messages['calendar.month.none_shown'],
+    );
+    await page.locator('[data-test="month-show-1"]').click();
+    await expect(page).toHaveURL(/hidden=2&/);
+    await page.locator('[data-test="month-show-2"]').click();
+    await expect(page).not.toHaveURL(/hidden=/);
+    await page.locator('[data-test="month-remove-2"]').click();
+    await expect(page).not.toHaveURL(/rows=/);
+
+    // Titles off keep the title as the bar's name; the navigation keeps the state.
+    await page.locator('[data-test="toggle-titles"]').click();
+    await expect(page).toHaveURL(/titles=0/);
+    await expect(first.locator('[data-test="month-bar-title"]')).toHaveCount(0);
+    await expect(
+        first.getByRole('link', { name: /E2E Concert/ }),
+    ).toBeVisible();
+    await page.locator('[data-test="step-next"]').click();
+    await expect(page).toHaveURL(
+        '/calendar/month?date=2027-01-01&list=all&titles=0',
+    );
+    await page.locator('[data-test="step-previous"]').click();
+
+    // By resource, the concert stands in the row of its room.
+    await page.locator('[data-test="calendar-by"]').selectOption('resource');
+    await expect(page).toHaveURL(/by=resource/);
+    await expect(
+        page
+            .locator('section[data-test="month-row"][data-row^="room:"]')
+            .getByRole('link', { name: /E2E Concert/ })
+            .first(),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
+});

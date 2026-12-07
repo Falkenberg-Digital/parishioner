@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+    calendarAddress,
+    hiddenRows,
     lastDay,
+    layoutBars,
     layoutWeek,
     occupied,
     previousDay,
+    rowLists,
     wallTime,
     withChanges,
+    withRowAdded,
+    withRowHidden,
+    withRowList,
+    withRowRemoved,
 } from './calendar';
 import type { CalendarBooking } from './calendar';
 
@@ -37,6 +45,7 @@ function booking(
         end: { day: end[0], minute: minute(end[1]), at: 0, offset: null },
         rooms: [],
         equipment: false,
+        resources: [],
         colour: null,
         mine: false,
         roomApproval: null,
@@ -193,5 +202,82 @@ describe('calendar geometry', () => {
         expect(wallTime(0)).toBe('00:00');
         expect(wallTime(570)).toBe('09:30');
         expect(wallTime(1439)).toBe('23:59');
+    });
+
+    it('lays out every booking of a month row as one bar, clipped to the period @FR-CAL-025 @FR-CAL-034', () => {
+        const month = Array.from(
+            { length: 31 },
+            (_, day) => `2026-12-${String(day + 1).padStart(2, '0')}`,
+        );
+        const { bars, lanes } = layoutBars(
+            [
+                booking(1, ['2026-11-28', '15:00'], ['2026-12-02', '11:00']),
+                booking(2, ['2026-12-02', '10:00'], ['2026-12-02', '11:00']),
+                booking(3, ['2026-12-31', '20:00'], ['2027-01-01', '02:00']),
+                booking(4, ['2027-01-05', '10:00'], ['2027-01-05', '11:00']),
+                booking(5, ['2026-12-03', '09:00'], ['2026-12-03', '10:00']),
+            ],
+            month,
+        );
+        expect(
+            bars.map((bar) => [
+                bar.booking.id,
+                bar.first,
+                bar.last,
+                bar.lane,
+                bar.before,
+                bar.after,
+            ]),
+        ).toEqual([
+            [1, 0, 1, 0, true, false],
+            [2, 1, 1, 1, false, false],
+            [5, 2, 2, 0, false, false],
+            [3, 30, 30, 0, false, true],
+        ]);
+        expect(lanes).toBe(2);
+    });
+
+    it('writes the address of a view @FR-CAL-001', () => {
+        expect(calendarAddress('month', { date: '2026-12-01' })).toBe(
+            '/calendar/month?date=2026-12-01',
+        );
+        expect(calendarAddress('week', {})).toBe('/calendar/week');
+        expect(
+            withChanges(
+                { by: 'resource', titles: '0' },
+                { by: 'list', titles: '1' },
+            ),
+        ).toEqual({});
+    });
+
+    it('adds, changes, hides and removes the rows of the month view @FR-CAL-026 @FR-CAL-027 @FR-CAL-028', () => {
+        const two = withRowAdded({ list: 'all' }, '4');
+        expect(two).toEqual({ list: 'all', rows: '4' });
+        const three = withRowAdded(two, 'all');
+        expect(rowLists(three)).toEqual(['4', 'all']);
+        expect(withRowList(three, 1, '9')).toEqual({
+            list: '9',
+            rows: '4,all',
+        });
+        expect(withRowList(three, 3, '7')).toEqual({
+            list: 'all',
+            rows: '4,7',
+        });
+
+        const hidden = withRowHidden(withRowHidden(three, 3, true), 2, true);
+        expect(hidden.hidden).toBe('2,3');
+        expect(hiddenRows(hidden)).toEqual([2, 3]);
+        expect(withRowHidden(hidden, 2, false).hidden).toBe('3');
+        // Removing a row moves the rows after it up, with their hidden state.
+        expect(withRowRemoved(hidden, 2)).toEqual({
+            hidden: '2',
+            list: 'all',
+            rows: 'all',
+        });
+        expect(withRowRemoved(withRowRemoved(three, 3), 2)).toEqual({
+            list: 'all',
+        });
+        expect(hiddenRows({})).toEqual([]);
+        expect(rowLists({})).toEqual([]);
     });
 });

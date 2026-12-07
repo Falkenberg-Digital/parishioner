@@ -52,6 +52,7 @@ const bookings = fc
             end: { ...times.end, at: 0, offset: null },
             rooms: [],
             equipment: false,
+            resources: [],
             colour: null,
             mine: false,
             roomApproval: null,

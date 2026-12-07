@@ -15,7 +15,7 @@ use InvalidArgumentException;
  */
 final class CalendarWeeks
 {
-    /** The first and the last day the calendar opens (ADR-0085 item 3). */
+    /** The first and the last day the calendar opens (ADR-0085 item 19). */
     public const string FIRST_DAY = '2000-01-01';
 
     public const string LAST_DAY = '2099-12-31';

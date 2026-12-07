@@ -3,6 +3,7 @@
 // every booking is placed exactly once. Times are the tenant's local wall times as the server sends
 // them; nothing here reads a clock or a zone.
 import type { Colour } from '@/lib/results';
+import { month as monthRoute, week as weekRoute } from '@/routes/calendar';
 
 /** The rows of half an hour in a day. */
 export const ROWS = 48;
@@ -26,6 +27,8 @@ export type CalendarBooking = {
     end: Moment;
     rooms: string[];
     equipment: boolean;
+    /** The keys of the rooms and pieces of equipment it occupies, `room:{id}` and `equipment:{id}`. */
+    resources: string[];
     colour: Colour | null;
     mine: boolean;
     roomApproval: string | null;
@@ -191,6 +194,21 @@ function columns(parts: Omit<Block, 'column' | 'columns'>[]): Block[] {
     return placed;
 }
 
+/**
+ * The bookings of a month row laid out as bars (FR-CAL-025, FR-CAL-034): every booking that
+ * occupies a day of the period is one bar from its first to its last day there, in the first lane
+ * free over all its days, so that no bar hides another.
+ */
+export function layoutBars(
+    bookings: CalendarBooking[],
+    days: string[],
+): { bars: Bar[]; lanes: number } {
+    return band(
+        bookings.filter((booking) => occupied(booking, days).length > 0),
+        days,
+    );
+}
+
 /** Lanes for the bars of bookings over several days: a bar takes the first lane free over all its days. */
 function band(
     bookings: CalendarBooking[],
@@ -248,6 +266,8 @@ export function withChanges(
         approvals: '0',
         dedupe: '1',
         days: 'public_holiday,school_holiday',
+        titles: '1',
+        by: 'list',
     };
     const next: CalendarQuery = { ...query };
     for (const [key, value] of Object.entries(changes)) {
@@ -269,4 +289,83 @@ export function wallTime(minute: number): string {
     const hours = Math.floor(minute / 60);
 
     return `${String(hours).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+/** The address of a calendar view with a query (ADR-0085 item 1). */
+export function calendarAddress(view: string, query: CalendarQuery): string {
+    return (view === 'month' ? monthRoute : weekRoute)({ query }).url;
+}
+
+/** The lists of the rows of the month view after the first, as the address holds them. */
+export function rowLists(query: CalendarQuery): string[] {
+    return (query.rows ?? '').split(',').filter((list) => list !== '');
+}
+
+/** The row numbers of the month view that are hidden. */
+export function hiddenRows(query: CalendarQuery): number[] {
+    return (query.hidden ?? '')
+        .split(',')
+        .filter((number) => number !== '')
+        .map(Number);
+}
+
+function withRows(
+    query: CalendarQuery,
+    rows: string[],
+    hidden: number[],
+): CalendarQuery {
+    return withChanges(query, {
+        rows: rows.join(','),
+        hidden: [...new Set(hidden)].sort((a, b) => a - b).join(','),
+    });
+}
+
+/** The query with a row of the month view added at the end, showing a list (FR-CAL-026). */
+export function withRowAdded(
+    query: CalendarQuery,
+    list: string,
+): CalendarQuery {
+    return withRows(query, [...rowLists(query), list], hiddenRows(query));
+}
+
+/** The query with the list of one row changed (FR-CAL-027); row 1 holds the list of the address. */
+export function withRowList(
+    query: CalendarQuery,
+    row: number,
+    list: string,
+): CalendarQuery {
+    if (row === 1) {
+        return withChanges(query, { list });
+    }
+
+    return withRows(
+        query,
+        rowLists(query).map((held, index) => (index === row - 2 ? list : held)),
+        hiddenRows(query),
+    );
+}
+
+/** The query with a row after the first removed; the rows after it move up, hidden ones too. */
+export function withRowRemoved(
+    query: CalendarQuery,
+    row: number,
+): CalendarQuery {
+    return withRows(
+        query,
+        rowLists(query).filter((_, index) => index !== row - 2),
+        hiddenRows(query)
+            .filter((number) => number !== row)
+            .map((number) => (number > row ? number - 1 : number)),
+    );
+}
+
+/** The query with a row hidden or shown again (FR-CAL-028). */
+export function withRowHidden(
+    query: CalendarQuery,
+    row: number,
+    hidden: boolean,
+): CalendarQuery {
+    const others = hiddenRows(query).filter((number) => number !== row);
+
+    return withRows(query, rowLists(query), hidden ? [...others, row] : others);
 }

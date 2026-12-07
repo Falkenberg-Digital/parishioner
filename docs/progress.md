@@ -546,3 +546,17 @@ resources above were finished after the tag.
   ISO week. The absence layer reads staff groups through a contract of People, which knows none
   until phase P4, and says so. The view prints without the application frame; export follows in
   phase P5.
+- Month view (step 7, second part, ADR-0085): `/calendar/month`, reached from the view
+  switcher, has one column per day of the month with its day number, weekday, "Today" and the day
+  entries; weekends are shaded and drawn with a dashed border, and a solid line opens each week at
+  the tenant's first day. Each booking is one bar from its first to its last day in the month, in
+  the first lane free, so that none hides another; a bar that began before the month or goes on
+  after it is cut there and says so. The rows are lists: the first holds the list of the address
+  (falling back to the main list), and **Add a row** adds up to ten, each with its own list
+  selector, **Hide** (restored from **Hidden rows**) and, after the first, **Remove**; with every
+  row hidden the view says so. **Rows: one per resource** shows the bookings of the first row's list
+  in one row per room, ordered by room group and name, and per piece of equipment, plus a row for
+  bookings without a resource; an inactive room or piece of equipment has a row only while it has
+  bookings. **Titles on bars** off leaves the title only as the bar's name and tooltip. The view
+  moves by a month and a year and to this month. Rows, hidden rows, titles and the mode are in the
+  address (`rows`, `hidden`, `titles`, `by`).

@@ -41,6 +41,7 @@ function booking(
         end: { day: end[0], minute: end[1], at: at(...end), offset: null },
         rooms: ['Saal'],
         equipment: false,
+        resources: [],
         colour: null,
         mine: false,
         roomApproval: null,

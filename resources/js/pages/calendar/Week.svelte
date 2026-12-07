@@ -21,12 +21,11 @@
     import { Label } from '@/components/ui/label';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
-    import { withChanges } from '@/lib/calendar';
+    import { calendarAddress, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
     import { formatDate, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import type { Colour } from '@/lib/results';
-    import { week as weekRoute } from '@/routes/calendar';
 
     type Steps = Record<'previousYear' | 'previousMonth' | 'previous' | 'next' | 'nextMonth' | 'nextYear', string>;
 
@@ -89,12 +88,8 @@
         target = date;
     });
 
-    function address(_view: string, query: CalendarQuery): string {
-        return weekRoute({ query }).url;
-    }
-
     function at(query: CalendarQuery): string {
-        return address(view, query);
+        return calendarAddress(view, query);
     }
 
     function dateOf(day: string): string {
@@ -141,7 +136,7 @@
         {view}
         {views}
         {query}
-        {address}
+        address={calendarAddress}
         {lists}
         list={list.value}
         {parishes}
