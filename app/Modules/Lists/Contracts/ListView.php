@@ -20,6 +20,8 @@ final readonly class ListView
      * @param  ?int  $parish  a parish every booking must be of
      * @param  ?string  $from  the first local day a booking may start on, YYYY-MM-DD
      * @param  ?string  $until  the last local day a booking may start on
+     * @param  ?array{string, string}  $occupied  the first and the last local day of a period a booking must occupy: it starts before the end of the last and ends after the start of the first (ADR-0085 item 6)
+     * @param  bool  $cancelled  whether cancelled bookings are included
      */
     public function __construct(
         public ?int $reader = null,
@@ -30,5 +32,7 @@ final readonly class ListView
         public ?int $parish = null,
         public ?string $from = null,
         public ?string $until = null,
+        public ?array $occupied = null,
+        public bool $cancelled = true,
     ) {}
 }

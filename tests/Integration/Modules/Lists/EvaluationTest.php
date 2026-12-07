@@ -268,6 +268,32 @@ final class EvaluationTest extends TestCase
         self::assertSame(1, $this->evaluation->count($either, new ListView(past: false)));
     }
 
+    #[Requirement('FR-CAL-005')]
+    #[Requirement('FR-CAL-031')]
+    #[Requirement('FR-CAL-064')]
+    public function test_a_calendar_view_finds_what_occupies_its_period_and_leaves_out_cancelled_bookings_when_asked(): void
+    {
+        $cancelled = $this->booking(['title' => 'Abgesagte Probe', 'starts_at' => '2026-12-25 09:00:00', 'ends_at' => '2026-12-25 10:00:00', 'status' => 'cancelled']);
+        // Ends at midnight in Zurich: it occupies the 25th and nothing of the 26th.
+        $late = $this->booking(['title' => 'Nachtwache', 'starts_at' => '2026-12-25 21:00:00', 'ends_at' => '2026-12-25 23:00:00']);
+        $all = new ListDefinition(BookingKind::cases());
+        $found = function (ListView $view) use ($all): array {
+            $page = $this->evaluation->page($all, 0, 50, $view);
+            self::assertSame(count($page), $this->evaluation->count($all, $view));
+
+            return $page;
+        };
+
+        // The service starts on the evening of the 24th in Zurich and ends after midnight; the rehearsal starts after midnight.
+        self::assertSame([$this->service], $found(new ListView(occupied: ['2026-12-24', '2026-12-24'])));
+        self::assertSame([$this->service, $this->rehearsal, $cancelled, $late], $found(new ListView(occupied: ['2026-12-25', '2026-12-25'])));
+        self::assertSame([$this->service, $this->rehearsal, $late], $found(new ListView(occupied: ['2026-12-25', '2026-12-25'], cancelled: false)));
+        self::assertSame([], $found(new ListView(occupied: ['2026-12-26', '2026-12-27'])));
+        self::assertSame([$this->rental], $found(new ListView(occupied: ['2026-12-26', '2026-12-28'], cancelled: false)));
+        // A booking without a status is no cancelled booking.
+        self::assertSame([$this->rental, $this->concert], $found(new ListView(occupied: ['2026-12-28', '2027-01-31'], cancelled: false)));
+    }
+
     #[Requirement('FR-LST-014')]
     #[Requirement('FR-LST-015')]
     #[Requirement('FR-LST-043')]

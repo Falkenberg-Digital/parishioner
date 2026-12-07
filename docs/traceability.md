@@ -112,14 +112,14 @@ The build summary adds the number of passing tests per requirement.
 | FR-BKG-038 | Must | Open | P2 | Scheduling | complete |
 | FR-BKG-039 | Must | Open | P2 | Scheduling | complete |
 | FR-CAL-001 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-002 | Must | Open | P3 | Lists | not implemented |
-| FR-CAL-003 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-004 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-005 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-006 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-007 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-002 | Must | Open | P3 | Lists | complete |
+| FR-CAL-003 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-004 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-005 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-006 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-007 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-008 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-009 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-009 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-010 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-011 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-012 | Must | Agreed | P3 | Lists | not implemented |
@@ -135,29 +135,29 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-022 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-023 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-024 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-025 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-025 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-026 | Must | Open | P3 | Lists | not implemented |
 | FR-CAL-027 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-028 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-029 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-030 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-031 | Must | Open | P3 | Lists | not implemented |
+| FR-CAL-031 | Must | Open | P3 | Lists | complete |
 | FR-CAL-032 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-033 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-033 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-034 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-035 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-036 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-036 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-037 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-038 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-038 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-039 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-040 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-041 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-041 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-042 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-043 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-044 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-045 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-046 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-047 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-044 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-045 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-046 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-047 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-048 | Should | Agreed | P3 | Lists | not implemented |
 | FR-CAL-049 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-050 | Must | Agreed | P3 | Lists | not implemented |
@@ -167,14 +167,14 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-054 | Must | Open | P3 | Lists | not implemented |
 | FR-CAL-055 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-056 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-057 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-057 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-058 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-059 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-059 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-060 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-061 | Must | Open | P3 | Lists | not implemented |
 | FR-CAL-062 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-063 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-064 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
 | FR-DIR-001 | Must | Agreed | P4 | People | not implemented |
 | FR-DIR-002 | Must | Agreed | P4 | People | not implemented |
 | FR-DIR-003 | Must | Agreed | P4 | People | not implemented |
@@ -659,7 +659,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-A11Y-005 | Must | Agreed | P1 | Http | complete |
 | NFR-A11Y-006 | Must | Agreed | P1 | Http | complete |
 | NFR-A11Y-007 | Must | Agreed | P3 | Http | not implemented |
-| NFR-A11Y-008 | Must | Agreed | P3 | Http | not implemented |
+| NFR-A11Y-008 | Must | Agreed | P3 | Http | complete |
 | NFR-A11Y-009 | Must | Agreed | P1 | Http | complete |
 | NFR-A11Y-010 | Must | Agreed | P1 | Http | complete |
 | NFR-A11Y-011 | Must | Agreed | P1 | Http | complete |
@@ -679,7 +679,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-I18N-007 | Must | Agreed | P1 | Platform | complete |
 | NFR-I18N-008 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-I18N-009 | Must | Agreed | P2 | Scheduling | complete |
-| NFR-I18N-010 | Must | Agreed | P3 | Platform | not implemented |
+| NFR-I18N-010 | Must | Agreed | P3 | Platform | complete |
 | NFR-I18N-011 | Must | Agreed | P3 | Platform | not implemented |
 | NFR-I18N-012 | Must | Agreed | P5 | Interfaces | not implemented |
 | NFR-I18N-013 | Must | Agreed | P1 | Platform | complete |

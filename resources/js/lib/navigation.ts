@@ -10,6 +10,7 @@ import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
+import { index as calendar } from '@/routes/calendar';
 import { index as lists, show as list } from '@/routes/lists';
 import { index as resources } from '@/routes/resources';
 import type { NavItem } from '@/types';
@@ -36,6 +37,7 @@ export function mainNavigationGroups(
 
     const schedule: NavItem[] = [
         { title: 'nav.bookings', href: bookings() },
+        { title: 'nav.calendar', href: calendar() },
         { title: 'nav.lists', href: lists() },
     ];
 

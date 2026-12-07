@@ -1,4 +1,5 @@
 {
+    "Absence": "Absence",
     "Account": "Compte",
     "Advertising channel": "Canal publicitaire",
     "All parishes": "Toutes les paroisses",
@@ -10,6 +11,7 @@
     "Buffer rule": "Règle de tampon",
     "Building": "Bâtiment",
     "Built-in list": "Liste intégrée",
+    "Calendar view": "Vue du calendrier",
     "Cancelled": "Annulé",
     "Collection": "Quête",
     "Colour rule": "Règle de couleur",
@@ -50,10 +52,12 @@
     "Service": "Service",
     "Site": "Site",
     "Soft conflict": "Conflit souple",
+    "Staff group": "Groupe de collaborateurs",
     "Status": "Statut",
     "Target group": "Public cible",
     "Tenant": "Mandant",
     "Tight turnaround": "Enchaînement serré",
     "Traffic light": "Feu",
-    "User": "Utilisateur"
+    "User": "Utilisateur",
+    "Week view": "Vue semaine"
 }

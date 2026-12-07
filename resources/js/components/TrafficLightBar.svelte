@@ -11,7 +11,7 @@
 </script>
 
 {#if lights.length > 0}
-    <nav aria-label={t('lists.light.bar')} class="border-b border-sidebar-border/70" data-test="traffic-light-bar">
+    <nav aria-label={t('lists.light.bar')} class="border-b border-sidebar-border/70 print:hidden" data-test="traffic-light-bar">
         <ul class="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2">
             {#each lights as light (light.list)}
                 <li>

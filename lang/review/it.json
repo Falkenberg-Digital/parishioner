@@ -3059,6 +3059,438 @@
         "date": "2026-12-06",
         "source": "0e04cd10f9afd7e5"
     },
+    "calendar.absence": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "cba469a7d14d1204"
+    },
+    "calendar.absence.earlier": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "ca3b7563b5d35b1f"
+    },
+    "calendar.absence.later": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d17f7dd938854cb4"
+    },
+    "calendar.absence.period": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "94de00c157173cab"
+    },
+    "calendar.absences": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "fe669f4a551b36e4"
+    },
+    "calendar.absences.empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "02b39dd713b68d13"
+    },
+    "calendar.absences.groups": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "fe961dc329a9db2d"
+    },
+    "calendar.absences.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "21d9a7078bef7f8b"
+    },
+    "calendar.agenda.all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "39cefa5922bf6c16"
+    },
+    "calendar.agenda.choice": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "1c9a3db022bdd273"
+    },
+    "calendar.agenda.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "70bcf206c6f1b15f"
+    },
+    "calendar.agenda.list": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "7bab5ec7e2fe9206"
+    },
+    "calendar.agenda.main": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "84f5070469509507"
+    },
+    "calendar.agenda.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c17a07ae82b08d2e"
+    },
+    "calendar.agenda.unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "581089989d0ed5df"
+    },
+    "calendar.approval.equipment": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "2794f2cd4df55aa8"
+    },
+    "calendar.approval.rooms": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "ba0b54bc3f8cae4e"
+    },
+    "calendar.bars": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e6cc6ca9981f0033"
+    },
+    "calendar.bound": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a0cb3b10d863f979"
+    },
+    "calendar.cancelled": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "42fbf15dc0d52a28"
+    },
+    "calendar.clock.back": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "59f0a77c36c2934b"
+    },
+    "calendar.clock.forward": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b9e025d037c5bec6"
+    },
+    "calendar.clock.skipped": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "af7fa315913f00bd"
+    },
+    "calendar.colour.list": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "57d42d46504f2651"
+    },
+    "calendar.date": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f60fdb05ad3a415b"
+    },
+    "calendar.day.public_holiday": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "74d7779353e44662"
+    },
+    "calendar.day.school_holiday": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9360ebee7e4eaf8f"
+    },
+    "calendar.days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d6fa40855690afe5"
+    },
+    "calendar.entry": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f6722697ab377701"
+    },
+    "calendar.export.later": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "75739a4c5c40d9df"
+    },
+    "calendar.go": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "0df6f1cad36c49da"
+    },
+    "calendar.list": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "6f202f54a7b2d8fe"
+    },
+    "calendar.list.all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "39cefa5922bf6c16"
+    },
+    "calendar.list.favourite": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "70e17639ba4aec97"
+    },
+    "calendar.list.invalid": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b9c3c4a6ca9ea89b"
+    },
+    "calendar.list.main": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "40284423cefcf049"
+    },
+    "calendar.list.reason.agenda": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b33ba4e9879ec63a"
+    },
+    "calendar.list.reason.chosen": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "363ffe92e997109c"
+    },
+    "calendar.list.reason.fallback": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a39317b738a99ddc"
+    },
+    "calendar.list.reason.main": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "603e014ead97a2a7"
+    },
+    "calendar.list.unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c141513ef1ce4acf"
+    },
+    "calendar.list.unknown": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "3331733936a800ca"
+    },
+    "calendar.mine": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f57afb7d275a26df"
+    },
+    "calendar.moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c8e8d1fd928fb1f5"
+    },
+    "calendar.navigation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c5043bdae896473e"
+    },
+    "calendar.parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "45ab6979040cfe7f"
+    },
+    "calendar.parish.all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "aa4ec63bed9570b9"
+    },
+    "calendar.print": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "df0fe79898ef413e"
+    },
+    "calendar.step.next": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "21fbde19cfb095cd"
+    },
+    "calendar.step.next_month": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9fee4784cedcfa81"
+    },
+    "calendar.step.next_year": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "40ce35f130454749"
+    },
+    "calendar.step.previous": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c0f8bbcd417656cf"
+    },
+    "calendar.step.previous_month": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "7ace966547d90320"
+    },
+    "calendar.step.previous_year": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8756f88640c6d776"
+    },
+    "calendar.step.today": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8c4eef5ab2532515"
+    },
+    "calendar.time.earlier": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "66c9067036e28168"
+    },
+    "calendar.time.later": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d17f7dd938854cb4"
+    },
+    "calendar.time.offset": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4d059e097e5bbfdd"
+    },
+    "calendar.time.range": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d3e1085a9fbed290"
+    },
+    "calendar.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d5d0a30b517e3bea"
+    },
+    "calendar.today": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "2b065c7c9ce466e5"
+    },
+    "calendar.toggle.approvals": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c64ea39fcc9b1574"
+    },
+    "calendar.toggle.dedupe": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a374e3ae2d85016e"
+    },
+    "calendar.toggle.own": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "a0d300c970aa428b"
+    },
+    "calendar.toggle.split": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "bcf6f7ffc2ac4358"
+    },
+    "calendar.view.week": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e78041ab51a818a2"
+    },
+    "calendar.views": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d1ce348ae51142f5"
+    },
+    "calendar.week.days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f1f5ac605348ba79"
+    },
+    "calendar.week.hours": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "ce5871fbdc85a8f5"
+    },
+    "calendar.week.period": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "94de00c157173cab"
+    },
+    "calendar.week.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d7d90e65960c5537"
+    },
+    "calendar.week.title_year": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "9213963310fc9a03"
+    },
     "catalogs.add_block_reason": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -6029,6 +6461,12 @@
         "date": "2026-12-06",
         "source": "4e5f81ada70c344e"
     },
+    "nav.calendar": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d5d0a30b517e3bea"
+    },
     "nav.catalogs": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -8164,6 +8602,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "8891979cd9e9dec7"
+    },
+    "settings.nav.weekly_agenda": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "1c9a3db022bdd273"
     },
     "settings.profile.description": {
         "state": "machine",
