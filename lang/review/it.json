@@ -9917,12 +9917,6 @@
         "date": "2026-12-06",
         "source": "786999ccfc3ecf7c"
     },
-    "signin.description": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "072b8ae35fa41c05"
-    },
     "signin.page_title": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -9940,6 +9934,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "62f1fe13998f7f84"
+    },
+    "signin.title_tenant": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4b7bd097c3b567f5"
     },
     "status.cancelled": {
         "state": "machine",
