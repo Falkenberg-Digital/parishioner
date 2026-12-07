@@ -171,8 +171,8 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-058 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-059 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-060 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-061 | Must | Open | P3 | Lists | not implemented |
-| FR-CAL-062 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-061 | Must | Open | P5 | Lists | not implemented |
+| FR-CAL-062 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
 | FR-DIR-001 | Must | Agreed | P4 | People | not implemented |
@@ -292,7 +292,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-LST-034 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-035 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-036 | Must | Agreed | P3 | Lists | complete |
-| FR-LST-037 | Must | Agreed | P3 | Lists | not implemented |
+| FR-LST-037 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-LST-038 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-039 | Should | Proposed | P3 | Lists | not implemented |
 | FR-LST-040 | Could | Open | P3 | Lists | complete |
@@ -315,8 +315,8 @@ The build summary adds the number of passing tests per requirement.
 | FR-LST-057 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-058 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-059 | Should | Agreed | P3 | Lists | complete |
-| FR-LST-060 | Must | Agreed | P3 | Lists | not implemented |
-| FR-LST-061 | Must | Agreed | P3 | Lists | complete |
+| FR-LST-060 | Must | Agreed | P4 | Lists | not implemented |
+| FR-LST-061 | Must | Agreed | P5 | Interfaces | complete |
 | FR-LST-062 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-063 | Should | Open | P3 | Lists | complete |
 | FR-LST-064 | Must | Agreed | P3 | Lists | complete |
