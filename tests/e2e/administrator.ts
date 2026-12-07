@@ -1,10 +1,10 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { totp } from './totp';
 
 /**
  * Signs in as `e2e-admin` with the second factor on the page's current tenant, in the language whose
  * messages are given. A code is accepted once: when an earlier run in the same 30 seconds has used
- * it, this waits for the next one.
+ * it, this waits for the next one and gives the test that time on top of its own.
  */
 export async function signInAsAdministrator(
     page: Page,
@@ -24,7 +24,11 @@ export async function signInAsAdministrator(
         attempt++
     ) {
         if (attempt > 0) {
-            await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
+            // Waiting for the next code is not time of the test: several tests sign in as this
+            // account at once, and each code is accepted once.
+            const wait = 30_000 - (Date.now() % 30_000) + 500;
+            test.info().setTimeout(test.info().timeout + wait);
+            await page.waitForTimeout(wait);
         }
         await page.getByRole('textbox').fill('');
         await page.getByRole('textbox').pressSequentially(totp());
