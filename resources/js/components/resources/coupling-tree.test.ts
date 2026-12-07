@@ -60,10 +60,9 @@ describe('coupling tree @FR-ADM-018', () => {
         });
 
         await fireEvent.input(
-            screen.getByTestId?.('coupling-search') ??
-                (container.querySelector(
-                    '[data-test="coupling-search"]',
-                ) as HTMLElement),
+            container.querySelector(
+                '[data-test="coupling-search"]',
+            ) as HTMLElement,
             { target: { value: 'foyer' } },
         );
 

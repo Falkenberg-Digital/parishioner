@@ -4,7 +4,7 @@
     // opposite direction created, with one click; a coupling is removed with one click and can be
     // taken back. Each coupling is one directed row on the server (ADR-0047), saved on its own.
     import { router } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { toast } from '@/components/ui/sonner';
     import ResourcesController from '@/actions/App/Adapters/Http/Resources/ResourcesController';
     import { Button } from '@/components/ui/button';
     import { ChevronRight, X } from '@/components/ui/icon';
