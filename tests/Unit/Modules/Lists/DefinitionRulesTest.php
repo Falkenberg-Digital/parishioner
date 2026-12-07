@@ -136,7 +136,7 @@ final class DefinitionRulesTest extends TestCase
     #[Requirement('FR-LST-004')]
     public function test_a_row_names_an_attribute_an_operator_it_takes_and_values_of_its_type(array $row, ?string $problem): void
     {
-        $problems = DefinitionRules::problems(['kinds' => ['event'], 'criteria' => [self::row('title', 'is_empty'), $row]], self::ATTRIBUTES, false, '2026-12-31');
+        $problems = DefinitionRules::problems(['kinds' => ['event'], 'criteria' => [self::row('title', 'is_empty'), $row]], self::ATTRIBUTES, 'any', '2026-12-31');
 
         self::assertSame($problem === null ? [] : [[1, $problem]], $problems);
         if ($problem !== null) {
@@ -148,7 +148,7 @@ final class DefinitionRulesTest extends TestCase
     public function test_a_definition_names_known_kinds_once_and_not_too_many_rows(): void
     {
         $rows = array_fill(0, 50, self::row('title', 'is_empty'));
-        $check = static fn (array $kinds, array $criteria = []): array => DefinitionRules::problems(['kinds' => $kinds, 'criteria' => $criteria], self::ATTRIBUTES, false, '2026-12-31');
+        $check = static fn (array $kinds, array $criteria = []): array => DefinitionRules::problems(['kinds' => $kinds, 'criteria' => $criteria], self::ATTRIBUTES, 'any', '2026-12-31');
 
         self::assertSame([], $check(['event']));
         self::assertSame([], $check(['event', 'rental', 'blocked_period'], $rows));
@@ -173,11 +173,18 @@ final class DefinitionRulesTest extends TestCase
     {
         $definition = ['kinds' => ['event', 'rental'], 'criteria' => [self::row('title', 'is_empty'), self::row('status', 'is_empty'), self::row('renter', 'is_one_of', [1])]];
 
-        self::assertSame([], DefinitionRules::problems($definition, self::ATTRIBUTES, false, '2026-12-31'));
-        self::assertSame([[1, 'not_applicable'], [2, 'not_applicable']], DefinitionRules::problems($definition, self::ATTRIBUTES, true, '2026-12-31'));
-        self::assertSame([], DefinitionRules::problems(['kinds' => ['rental']] + ['criteria' => [self::row('renter', 'is_one_of', [1])]], self::ATTRIBUTES, true, '2026-12-31'));
+        self::assertSame([], DefinitionRules::problems($definition, self::ATTRIBUTES, 'any', '2026-12-31'));
+        self::assertSame([[1, 'not_applicable'], [2, 'not_applicable']], DefinitionRules::problems($definition, self::ATTRIBUTES, 'every', '2026-12-31'));
+        self::assertSame([], DefinitionRules::problems(['kinds' => ['rental']] + ['criteria' => [self::row('renter', 'is_one_of', [1])]], self::ATTRIBUTES, 'every', '2026-12-31'));
+        // To be searched, a row applies to one of the kinds (FR-SRC-007).
+        self::assertSame([], DefinitionRules::problems($definition, self::ATTRIBUTES, 'one', '2026-12-31'));
+        self::assertSame([[2, 'not_applicable']], DefinitionRules::problems(['kinds' => ['blocked_period', 'event']] + $definition, self::ATTRIBUTES, 'one', '2026-12-31'));
+        self::assertSame([[0, 'not_applicable']], DefinitionRules::problems(['kinds' => ['blocked_period'], 'criteria' => [self::row('status', 'is_empty')]], self::ATTRIBUTES, 'one', '2026-12-31'));
+        // Without a kind the missing kind is the problem, not the row.
+        self::assertSame([[null, 'no_kind']], DefinitionRules::problems(['kinds' => [], 'criteria' => [self::row('status', 'is_empty')]], self::ATTRIBUTES, 'one', '2026-12-31'));
+        self::assertSame(['any', 'one', 'every'], [DefinitionRules::ANY_KIND, DefinitionRules::ONE_KIND, DefinitionRules::EVERY_KIND]);
         // The operator is judged before the kinds.
-        self::assertSame([[0, 'operator']], DefinitionRules::problems(['kinds' => ['rental'], 'criteria' => [self::row('status', 'contains', ['a'])]], self::ATTRIBUTES, true, '2026-12-31'));
+        self::assertSame([[0, 'operator']], DefinitionRules::problems(['kinds' => ['rental'], 'criteria' => [self::row('status', 'contains', ['a'])]], self::ATTRIBUTES, 'every', '2026-12-31'));
     }
 
     #[Requirement('FR-SRC-005')]

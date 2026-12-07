@@ -160,7 +160,7 @@ final class DefinitionsTest extends TestCase
 
         self::assertSame([], $definitions->problemsOfSaving($definition([BookingKind::Event, BookingKind::Rental], new ListCriterion('title', Operator::Contains, ['a']))));
         self::assertSame([], $definitions->problemsOfSaving($definition([BookingKind::Event], new ListCriterion('short_title', Operator::Equals, ['a']))));
-        self::assertSame(['0 operator', '1 not_applicable', '2 not_applicable', '3 not_applicable', '4 unknown_attribute'], self::written($definitions->problemsOfSaving($definition(
+        self::assertSame(['0 operator', '1 not_applicable', '2 unknown_attribute', '3 unknown_attribute', '4 unknown_attribute'], self::written($definitions->problemsOfSaving($definition(
             [BookingKind::Event, BookingKind::Rental],
             // The tenant narrowed the operators of the title.
             new ListCriterion('title', Operator::Equals, ['a']),
@@ -172,6 +172,14 @@ final class DefinitionsTest extends TestCase
             new ListCriterion('description', Operator::Equals, ['a']),
         ))));
         self::assertSame(['0 not_applicable'], self::written($definitions->problemsOfSaving($definition([BookingKind::BlockedPeriod], new ListCriterion('title', Operator::Contains, ['a'])))));
+        // To be searched, one of the kinds is enough; the rest holds as for saving.
+        self::assertSame(['0 operator', '2 unknown_attribute'], self::written($definitions->problemsOfSearching($definition(
+            [BookingKind::Event, BookingKind::Rental],
+            new ListCriterion('title', Operator::Equals, ['a']),
+            new ListCriterion('short_title', Operator::Equals, ['a']),
+            new ListCriterion('topic', Operator::IsEmpty),
+        ))));
+        self::assertSame(['0 not_applicable'], self::written($definitions->problemsOfSearching($definition([BookingKind::Rental], new ListCriterion('short_title', Operator::Equals, ['a'])))));
         // What is stored already keeps its meaning.
         self::assertSame([], $definitions->problems($definition([BookingKind::Event, BookingKind::Rental], new ListCriterion('title', Operator::Equals, ['a']), new ListCriterion('topic', Operator::Equals, ['a']))));
     }

@@ -414,3 +414,16 @@ resources above were finished after the tag.
   `ListEvaluation`; nothing is cached. Twelve shipped attributes wait for the feature that stores
   their values and are not offered yet; the full text takes "contains" and "does not contain" only.
   No screen uses the evaluation yet: the search form is step 3.
+- Ad-hoc search (step 3, ADR-0078): every signed-in account finds bookings under **Search**. A
+  search is the booking kinds it covers and rows of criteria, each with an attribute, an operator,
+  its values and "and" or "or" to the row before; rows are added from the frequently used criteria
+  or from the collapsible sections of the catalog, inserted between others and removed. The value
+  field follows the type: text, a date (fixed or relative to today), minutes, or a choice among
+  the allowed values or the existing records. Running a search is a visit to the address that names
+  it (`kinds`, `c`, `page`, `size`), so reload, back, a bookmark and a shared link reproduce it, and
+  nothing is stored. A row that does not fit is refused by its position, an attribute the tenant
+  does not offer is named and returns nothing, and a search without a row says that no criterion
+  was given. Above the result the criteria of the search stand as removable chips with the number
+  of bookings found; the result shows start, title, kind, state and rooms in pages of 25, 50, 100
+  or 200. Columns, sorting and exports come with the result view (step 5); saving a search as a
+  list is step 4. ADR-0078 is proposed to the owner.

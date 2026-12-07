@@ -147,6 +147,26 @@ final class BookingTableTest extends TestCase
 
     #[Requirement('FR-EVT-001')]
     #[Requirement('FR-EVT-003')]
+    #[Requirement('FR-LST-044')]
+    public function test_some_bookings_are_read_at_once_in_the_order_asked_for_without_the_deleted_ones(): void
+    {
+        $account = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+        $first = $this->bookings->create($this->event(['title' => 'Erste', 'rooms' => []]), $account);
+        $second = $this->bookings->create($this->event(['title' => 'Zweite', 'start' => '2026-12-21 17:00', 'end' => '2026-12-21 18:00']), $account);
+        $third = $this->bookings->create($this->event(['title' => 'Dritte', 'rooms' => []]), $account);
+        self::assertIsInt($first);
+        self::assertIsInt($second);
+        self::assertIsInt($third);
+        self::assertTrue($this->bookings->delete($third, $account));
+
+        $some = $this->bookings->some([$second, $third, 999_999, $first, $second]);
+
+        self::assertSame([$second, $first], array_map(static fn ($booking): int => $booking->id, $some));
+        self::assertSame('Zweite', $some[0]->title);
+        self::assertSame([$this->saal], $some[0]->rooms);
+        self::assertSame([], $this->bookings->some([]));
+    }
+
     #[Requirement('FR-EVT-004')]
     #[Requirement('FR-EVT-006')]
     #[Requirement('FR-EVT-008')]

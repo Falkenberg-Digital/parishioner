@@ -38,6 +38,12 @@ final class DefinitionRules
 
     public const string NOT_APPLICABLE = 'not_applicable';
 
+    public const string ANY_KIND = 'any';
+
+    public const string ONE_KIND = 'one';
+
+    public const string EVERY_KIND = 'every';
+
     public const int MAX_ROWS = 50;
 
     public const int MAX_VALUES = 200;
@@ -56,11 +62,11 @@ final class DefinitionRules
      *
      * @param  Definition  $definition
      * @param  array<string, Attribute>  $attributes  the attributes that may be named, with the operators and kinds they take
-     * @param  bool  $everyKind  whether a row must apply to every kind of the definition (to be saved, OQ-032)
+     * @param  string  $applies  whether a row must apply to every kind of the definition (to be saved, OQ-032), to one of them (to be searched, FR-SRC-007) or to none
      * @param  string  $today  the local day, YYYY-MM-DD
      * @return list<array{?int, string}>
      */
-    public static function problems(array $definition, array $attributes, bool $everyKind, string $today): array
+    public static function problems(array $definition, array $attributes, string $applies, string $today): array
     {
         $problems = [];
         if ($definition['kinds'] === []) {
@@ -73,7 +79,7 @@ final class DefinitionRules
             $problems[] = [null, self::TOO_MANY_ROWS];
         }
         foreach ($definition['criteria'] as $position => $row) {
-            $problem = self::row($row, $attributes, $everyKind ? $definition['kinds'] : [], $today);
+            $problem = self::row($row, $attributes, $applies, $definition['kinds'], $today);
             if ($problem !== null) {
                 $problems[] = [$position, $problem];
             }
@@ -85,17 +91,19 @@ final class DefinitionRules
     /**
      * @param  Row  $row
      * @param  array<string, Attribute>  $attributes
-     * @param  list<string>  $kinds  the kinds the row must apply to
+     * @param  list<string>  $kinds  the kinds of the definition
      */
-    private static function row(array $row, array $attributes, array $kinds, string $today): ?string
+    private static function row(array $row, array $attributes, string $applies, array $kinds, string $today): ?string
     {
         $attribute = $attributes[$row['attribute']] ?? null;
+        $missing = $attribute === null ? [] : array_diff($kinds, $attribute['kinds']);
 
         return match (true) {
             $attribute === null => self::UNKNOWN_ATTRIBUTE,
             ! in_array($row['linkage'], LinkageGroups::ALL, true) => self::UNKNOWN_LINKAGE,
             ! in_array($row['operator'], $attribute['operators'], true) => self::OPERATOR,
-            array_diff($kinds, $attribute['kinds']) !== [] => self::NOT_APPLICABLE,
+            $applies === self::EVERY_KIND && $missing !== [] => self::NOT_APPLICABLE,
+            $applies === self::ONE_KIND && $kinds !== [] && count($missing) === count($kinds) => self::NOT_APPLICABLE,
             $row['role'] !== null && ($row['attribute'] !== 'role_assignment' || $row['role'] < 1) => self::ROLE,
             ! self::counts($row['operator'], count($row['values'])) => self::VALUE_COUNT,
             default => self::values($row['attribute'], $attribute['type'], $row['operator'], $row['values'], $today),

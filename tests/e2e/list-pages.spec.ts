@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -138,4 +138,76 @@ test('areas and equipment are added with a name in another language in one dialo
     await dialog.locator('[data-test="toggle-criterion"]').click();
     await expect(dialog).toHaveCount(0);
     await expect(topic).not.toContainText(messages['catalogs.deactivated']);
+
+    // The ad-hoc search: rows are built, the address names the search, and a chip removes a row.
+    await page.goto('/search');
+    await expect(page.locator('[data-test="no-criterion"]')).toBeVisible();
+    await page.locator('[data-test="common-full_text"]').click();
+    const rows = page.locator('[data-test="search-row"]');
+    await rows.nth(0).locator('[data-test="row-value"]').fill(`zz${name}`);
+    await expect(
+        rows.nth(0).locator('[data-test="full-text-covers"]'),
+    ).toBeVisible();
+    await page.locator('[data-test="section-texts"] summary').click();
+    await page.locator('[data-test="add-title"]').click();
+    await rows
+        .nth(1)
+        .locator('[data-test="row-operator"]')
+        .selectOption('is_not_empty');
+    await rows.nth(1).locator('[data-test="row-linkage"]').selectOption('or');
+    await expect(rows.nth(1).locator('[data-test="row-value"]')).toHaveCount(0);
+
+    // A row is inserted between the two and removed again; the others stay as they are.
+    await rows.nth(1).locator('[data-test="insert-row"]').click();
+    await expect(rows).toHaveCount(3);
+    await expect(
+        rows.nth(2).locator('[data-test="row-attribute"]'),
+    ).toHaveValue('title');
+    await rows.nth(1).locator('[data-test="remove-row"]').click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('[data-test="row-value"]')).toHaveValue(
+        `zz${name}`,
+    );
+
+    // Only what applies to a selected kind is offered.
+    await expect(page.locator('[data-test="common-status"]')).toBeVisible();
+    await page.locator('[data-test="kind-event"]').uncheck();
+    await expect(page.locator('[data-test="common-status"]')).toHaveCount(0);
+    await page.locator('[data-test="kind-event"]').check();
+
+    await page.locator('[data-test="run-search"]').click();
+    await expect(page).toHaveURL(
+        /c%5B0%5D%5Ba%5D=full_text.*c%5B1%5D%5Bl%5D=or/,
+    );
+    await expect(page.locator('[data-test="summary-chip"]')).toHaveCount(2);
+    await expect(page.locator('[data-test="search-count"]')).toBeVisible();
+    await expect(
+        page.locator('[data-test="found-booking"]').first(),
+    ).toBeVisible();
+
+    // Reloading the address reproduces the search.
+    await page.reload();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('[data-test="row-value"]')).toHaveValue(
+        `zz${name}`,
+    );
+    await expect(rows.nth(1).locator('[data-test="row-linkage"]')).toHaveValue(
+        'or',
+    );
+
+    // Without the second row nothing matches; without any row nothing is searched.
+    await page.locator('[data-test="remove-chip"]').nth(1).click();
+    await expect(page.locator('[data-test="summary-chip"]')).toHaveCount(1);
+    await expect(page.locator('[data-test="nothing-found"]')).toBeVisible();
+    await page.locator('[data-test="remove-chip"]').click();
+    await expect(page.locator('[data-test="no-criterion"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/search$/);
+
+    // A row without its value is refused and named.
+    await page.locator('[data-test="common-start"]').click();
+    await page.locator('[data-test="run-search"]').click();
+    await expect(page.locator('[data-test="search-problems"]')).toContainText(
+        messages['search.fault.value_count'],
+    );
+    await expect(page.locator('[data-test="search-count"]')).toHaveCount(0);
 });

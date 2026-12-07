@@ -25,6 +25,15 @@ interface ListDefinitions
     public function problems(ListDefinition $definition): array;
 
     /**
+     * What keeps a definition from being run as a search: the problems above, and a row whose entry
+     * the tenant does not offer, with its operator, for at least one booking kind of the definition
+     * (FR-SRC-007). An entry the tenant deactivated counts as an unknown attribute.
+     *
+     * @return list<DefinitionProblem>
+     */
+    public function problemsOfSearching(ListDefinition $definition): array;
+
+    /**
      * What keeps a definition from being saved: the problems above, and a row whose entry the tenant
      * does not offer, with its operator, for every booking kind of the definition (FR-LST-010).
      *

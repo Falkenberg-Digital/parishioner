@@ -173,6 +173,7 @@ final class SeriesTest extends TestCase
         $id = $this->series->create($source, 7, '2027-04-11', ['2027-04-11', '2027-03-21', '2027-03-29', '2027-04-04'], $creator);
 
         self::assertIsInt($id);
+        self::assertSame([$id => $this->booking($source)->title], $this->series->titles());
         $record = $this->series->find($id);
         self::assertSame(
             [['2027-04-11', 'created'], ['2027-03-21', 'created'], ['2027-03-29', 'created'], ['2027-04-04', 'created'], ['2027-03-28', 'removed']],

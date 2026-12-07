@@ -11,6 +11,7 @@ use App\Modules\Lists\Contracts\CriterionType;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\CriteriaDefaults;
 use App\Modules\Lists\Domain\CriteriaRules;
+use App\Modules\Lists\Domain\CriteriaValues;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Time\Clock;
@@ -171,6 +172,7 @@ final readonly class CriteriaTable implements CriteriaCatalog
             $attribute['section'],
             $attribute['reference'],
             (bool) ($row['active'] ?? false),
+            CriteriaValues::of($name),
         );
     }
 

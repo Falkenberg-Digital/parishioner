@@ -109,6 +109,20 @@ final readonly class BookingTable implements Bookings
         return $this->hydrate(array_values(array_map(static fn (object $row): array => get_object_vars($row), $rows)));
     }
 
+    public function some(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $rows = $this->db()->table('bookings')->whereIn('id', $ids)->whereNull('deleted_at')->get()->all();
+        $found = [];
+        foreach ($this->hydrate(array_values(array_map(static fn (object $row): array => get_object_vars($row), $rows))) as $booking) {
+            $found[$booking->id] = $booking;
+        }
+
+        return array_values(array_filter(array_map(static fn (int $id): ?Booking => $found[$id] ?? null, array_values(array_unique($ids)))));
+    }
+
     public function find(int $id): ?Booking
     {
         $row = $this->db()->table('bookings')->where('id', $id)->first();

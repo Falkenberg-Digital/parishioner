@@ -21,6 +21,8 @@ const PAGES = [
     '/bookings/create',
     '/bookings/1',
     '/bookings/1/edit',
+    '/search',
+    '/search?c[0][a]=title&c[0][o]=is_not_empty&c[1][a]=start&c[1][o]=between&c[1][v][0]=today-9000&c[1][v][1]=today%2B9000',
     '/admin/catalogs',
     '/admin/accounts',
     '/admin/invitations/create',

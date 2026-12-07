@@ -298,8 +298,8 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-LST-041 | Could | Open | P3 | Lists | 0 | not implemented |
 | FR-LST-042 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-043 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-LST-044 | Must | Open | P3 | Lists | 0 | not implemented |
-| FR-LST-045 | Must | Agreed | P3 | Lists | 0 | not implemented |
+| FR-LST-044 | Must | Open | P3 | Lists | 2 | complete |
+| FR-LST-045 | Must | Agreed | P3 | Lists | 1 | complete |
 | FR-LST-046 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-047 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-LST-048 | Must | Agreed | P3 | Lists | 0 | not implemented |
@@ -501,25 +501,25 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SRC-001 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-002 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-003 | Must | Agreed | P3 | Lists | 85 | complete |
-| FR-SRC-004 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-005 | Must | Open | P3 | Lists | 74 | complete |
-| FR-SRC-006 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-007 | Must | Agreed | P3 | Lists | 3 | complete |
-| FR-SRC-008 | Must | Agreed | P3 | Lists | 0 | not implemented |
+| FR-SRC-004 | Must | Agreed | P3 | Lists | 3 | complete |
+| FR-SRC-005 | Must | Open | P3 | Lists | 77 | complete |
+| FR-SRC-006 | Must | Agreed | P3 | Lists | 5 | complete |
+| FR-SRC-007 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-008 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-009 | Must | Open | P3 | Lists | 0 | not implemented |
 | FR-SRC-010 | Must | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-011 | Must | Agreed | P3 | Lists | 0 | not implemented |
 | FR-SRC-012 | Must | Agreed | P3 | Lists | 21 | complete |
 | FR-SRC-013 | Must | Agreed | P3 | Lists | 4 | complete |
 | FR-SRC-014 | Should | Open | P3 | Lists | 0 | not implemented |
-| FR-SRC-015 | Should | Agreed | P3 | Lists | 1 | complete |
-| FR-SRC-016 | Should | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-017 | Should | Proposed | P3 | Lists | 0 | not implemented |
-| FR-SRC-018 | Must | Agreed | P3 | Lists | 0 | not implemented |
-| FR-SRC-019 | Must | Agreed | P3 | Lists | 66 | complete |
-| FR-SRC-020 | Must | Agreed | P3 | Lists | 81 | complete |
-| FR-SRC-021 | Should | Open | P3 | Lists | 1 | complete |
-| FR-SRC-022 | Must | Agreed | P3 | Lists | 0 | not implemented |
+| FR-SRC-015 | Should | Agreed | P3 | Lists | 2 | complete |
+| FR-SRC-016 | Should | Agreed | P3 | Lists | 3 | complete |
+| FR-SRC-017 | Should | Proposed | P3 | Lists | 1 | complete |
+| FR-SRC-018 | Must | Agreed | P3 | Lists | 9 | complete |
+| FR-SRC-019 | Must | Agreed | P3 | Lists | 68 | complete |
+| FR-SRC-020 | Must | Agreed | P3 | Lists | 84 | complete |
+| FR-SRC-021 | Should | Open | P3 | Lists | 2 | complete |
+| FR-SRC-022 | Must | Agreed | P3 | Lists | 1 | complete |
 | FR-SRC-023 | Must | Agreed | P3 | Lists | 85 | complete |
 | FR-USR-001 | Must | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-002 | Must | Agreed | P1 | Accounts | 3 | complete |

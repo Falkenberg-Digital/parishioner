@@ -185,6 +185,20 @@ final readonly class SeriesTable implements Series
         return null;
     }
 
+    public function titles(): array
+    {
+        $titles = [];
+        $rows = $this->db()->table('booking_series')->join('bookings', 'bookings.id', '=', 'booking_series.origin_booking_id')
+            ->orderBy('booking_series.id')->get(['booking_series.id', 'bookings.title'])->all();
+        foreach ($rows as $row) {
+            if (is_numeric($row->id ?? null) && is_string($row->title ?? null)) {
+                $titles[(int) $row->id] = $row->title;
+            }
+        }
+
+        return $titles;
+    }
+
     public function find(int $series): ?SeriesRecord
     {
         $row = $this->db()->table('booking_series')->where('id', $series)->first();
