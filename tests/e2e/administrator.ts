@@ -1,8 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { totp } from './totp';
 
+/** The administrators of the journeys, as `EndToEndSeeder::ADMINISTRATORS` seeds them. */
+export type Administrator =
+    | 'e2e-admin'
+    | 'e2e-admin-documents'
+    | 'e2e-admin-lists'
+    | 'e2e-admin-lights'
+    | 'e2e-admin-personal';
+
 /**
- * Signs in as `e2e-admin` with the second factor on the page's current tenant, in the language whose
+ * Signs in as an administrator (`e2e-admin` unless another is named) with the second factor on the page's current tenant, in the language whose
  * messages are given. A code is accepted once: when an earlier run in the same 30 seconds has used
  * it, this waits for the next one. The sign-in is not time of the test: its whole duration is given
  * to the test on top of its own.
@@ -11,11 +19,12 @@ export async function signInAsAdministrator(
     page: Page,
     messages: Record<string, string>,
     origin = '',
+    username: Administrator = 'e2e-admin',
 ): Promise<void> {
     const started = Date.now();
     let given = 0;
     await page.goto(`${origin}/login`);
-    await page.getByLabel(messages['common.username']).fill('e2e-admin');
+    await page.getByLabel(messages['common.username']).fill(username);
     await page
         .getByLabel(messages['common.password'], { exact: true })
         .fill('parishioner-dev');

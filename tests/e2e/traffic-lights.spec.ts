@@ -11,7 +11,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
 test('a traffic light is made from the catalogue, stands in the bar of every page and opens its list @FR-LST-038 @FR-LST-066 @FR-LST-071 @FR-LST-072 @FR-LST-073 @FR-LST-074 @NFR-A11Y-002', async ({
     page,
 }) => {
-    await signInAsAdministrator(page, messages);
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-lights');
     const listName = messages['lists.builtin.everything_current'];
     const bar = page.locator('[data-test="traffic-light-bar"]');
     const countPrefix = messages['lists.light.count'].replace(':count', '');
