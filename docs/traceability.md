@@ -515,12 +515,20 @@ Phases in scope: P0, P1, P2. A requirement is `complete` when at least one test 
 | FR-SRC-015 | Should | Agreed | P3 | Lists | 2 | complete |
 | FR-SRC-016 | Should | Agreed | P3 | Lists | 3 | complete |
 | FR-SRC-017 | Should | Proposed | P3 | Lists | 1 | complete |
-| FR-SRC-018 | Must | Agreed | P3 | Lists | 11 | complete |
+| FR-SRC-018 | Must | Agreed | P3 | Lists | 12 | complete |
 | FR-SRC-019 | Must | Agreed | P3 | Lists | 72 | complete |
 | FR-SRC-020 | Must | Agreed | P3 | Lists | 88 | complete |
-| FR-SRC-021 | Should | Open | P3 | Lists | 2 | complete |
+| FR-SRC-021 | Should | Agreed | P3 | Lists | 6 | complete |
 | FR-SRC-022 | Must | Agreed | P3 | Lists | 1 | complete |
 | FR-SRC-023 | Must | Agreed | P3 | Lists | 87 | complete |
+| FR-SRC-024 | Must | Agreed | P3 | Lists | 11 | complete |
+| FR-SRC-025 | Must | Agreed | P3 | Lists | 25 | complete |
+| FR-SRC-026 | Must | Agreed | P3 | Lists | 12 | complete |
+| FR-SRC-027 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-028 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-029 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-030 | Must | Agreed | P3 | Lists | 6 | complete |
+| FR-SRC-031 | Should | Agreed | P3 | Lists | 2 | complete |
 | FR-USR-001 | Must | Agreed | P1 | Accounts | 5 | complete |
 | FR-USR-002 | Must | Agreed | P1 | Accounts | 3 | complete |
 | FR-USR-003 | Won't | Agreed | P1 | Accounts | 0 | not implemented |

@@ -1,13 +1,16 @@
 <script module lang="ts">
-    import { index } from '@/routes/search';
+    import { advanced as index, index as quick } from '@/routes/search';
 
     export const layout = {
-        breadcrumbs: [{ title: 'search.title', href: index() }],
+        breadcrumbs: [
+            { title: 'quick.title', href: quick() },
+            { title: 'search.title', href: index() },
+        ],
     };
 </script>
 
 <script lang="ts">
-    // The ad-hoc search (ADR-0078): the form edits a search, running it is a visit to the address
+    // The criteria search, the advanced search behind the quick one (ADR-0078, ADR-0082 item 2): the form edits a search, running it is a visit to the address
     // that names it, and the result below belongs to the search of the address.
     import { router } from '@inertiajs/svelte';
     import type { ComponentProps } from 'svelte';

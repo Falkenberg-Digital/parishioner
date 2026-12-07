@@ -206,7 +206,7 @@ final readonly class BookingsController
      */
     private static function wayBack(mixed $from): ?string
     {
-        return is_string($from) && strlen($from) <= 2000 && preg_match('#^/(lists/\d+|search|bookings)(\?[^\s\\\\]*)?$#', $from) === 1 ? $from : null;
+        return is_string($from) && strlen($from) <= 2000 && preg_match('#^/(lists/\d+|search|search/advanced|bookings)(\?[^\s\\\\]*)?$#', $from) === 1 ? $from : null;
     }
 
     /**

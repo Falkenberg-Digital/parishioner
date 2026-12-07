@@ -9,6 +9,7 @@ use App\Modules\Lists\Application\AttributeValues;
 use App\Modules\Lists\Application\DefinitionCompiler;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
+use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\Criterion;
@@ -83,6 +84,7 @@ use Tests\Support\Requirement;
 #[UsesClass(RegionalPreferences::class)]
 #[UsesClass(FrozenClock::class)]
 #[UsesClass(AccountSummary::class)]
+#[UsesClass(FullTextCondition::class)]
 final class DefinitionsTest extends TestCase
 {
     use ListCompiling;

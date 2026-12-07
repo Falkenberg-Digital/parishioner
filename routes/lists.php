@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Adapters\Http\Lists\ListsController;
 use App\Adapters\Http\Lists\SearchController;
+use App\Adapters\Http\Search\QuickSearchController;
 use Illuminate\Support\Facades\Route;
 
-// The ad-hoc search: one page whose address is the search, for every signed-in account (ADR-0078).
+// The quick search over every kind of content, and behind it the criteria search (ADR-0082,
+// ADR-0078): each one page whose address is the search, for every signed-in account.
 Route::middleware(['auth'])->group(function (): void {
-    Route::get('search', [SearchController::class, 'index'])->name('search.index');
+    Route::get('search', [QuickSearchController::class, 'index'])->name('search.index');
+    Route::get('search/advanced', [SearchController::class, 'index'])->name('search.advanced');
 });
 
 // Saved lists: every signed-in account sees the catalogue; the Lists module decides who sees and changes which list (ADR-0079).

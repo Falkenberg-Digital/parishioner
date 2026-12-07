@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Platform;
 
+use App\Adapters\Http\HttpServiceProvider;
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
@@ -103,6 +104,7 @@ use Tests\TestCase;
 #[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-OPS-011')]
+#[UsesClass(HttpServiceProvider::class)]
 final class PlatformServiceProviderTest extends TestCase
 {
     public function test_the_release_name_is_read_from_the_application_root_once(): void

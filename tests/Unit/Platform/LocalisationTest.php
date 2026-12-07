@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Platform;
 
+use App\Adapters\Http\HttpServiceProvider;
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
@@ -39,6 +40,7 @@ use Tests\TestCase;
 #[Requirement('NFR-I18N-001')]
 #[Requirement('NFR-I18N-002')]
 #[Requirement('NFR-I18N-003')]
+#[UsesClass(HttpServiceProvider::class)]
 final class LocalisationTest extends TestCase
 {
     /** @return iterable<string, array{string, string}> */

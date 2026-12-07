@@ -7,6 +7,7 @@ namespace App\Modules\Lists\Application;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\CalendarDays;
+use App\Modules\Lists\Contracts\FullText;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListSort;
@@ -70,8 +71,8 @@ final readonly class DefinitionCompiler
         'topic' => [BookingFact::Topic],
         'description' => [BookingFact::Description],
         'internal_remarks' => [BookingFact::InternalRemarks],
-        // The text attributes of the default assumption of OQ-049 that are stored.
-        'full_text' => [BookingFact::Title, BookingFact::ShortTitle, BookingFact::Topic, BookingFact::Description, BookingFact::InternalRemarks],
+        // The stored text attributes a full-text query covers; the names of rooms and persons join them (ADR-0082 item 3).
+        'full_text' => FullTextCondition::TEXTS,
     ];
 
     private const array INSTANTS = [
@@ -90,7 +91,7 @@ final readonly class DefinitionCompiler
     /** The obstacle types of a recorded conflict behind each value of the enumeration Conflict state. */
     private const array CONFLICTS = ['soft' => ['soft'], 'hard' => ['taken', 'coupled'], 'tight_turnaround' => ['tight']];
 
-    public function __construct(private LocalTime $time, private CalendarDays $days, private Accounts $accounts) {}
+    public function __construct(private LocalTime $time, private CalendarDays $days, private Accounts $accounts, private FullText $fullText) {}
 
     /** @throws InvalidArgumentException for an attribute or an operator the definition may not name */
     public function compile(ListDefinition $definition): BookingQuery
@@ -185,7 +186,7 @@ final readonly class DefinitionCompiler
 
         return match (true) {
             isset(self::MEMBERS[$name]) => $this->members($criterion, self::MEMBERS[$name]),
-            isset(self::TEXTS[$name]) => self::text($criterion, self::TEXTS[$name]),
+            isset(self::TEXTS[$name]) => $this->text($criterion, self::TEXTS[$name]),
             isset(self::INSTANTS[$name]) => $this->instant($criterion, self::INSTANTS[$name], $today),
             isset(self::FLAGS[$name]) => BookingCondition::test(self::FLAGS[$name], FactTest::Is, [$criterion->operator === Operator::IsTrue]),
             $name === 'duration' => self::duration($criterion),
@@ -278,7 +279,7 @@ final readonly class DefinitionCompiler
     }
 
     /** @param list<BookingFact> $facts */
-    private static function text(ListCriterion $criterion, array $facts): BookingCondition
+    private function text(ListCriterion $criterion, array $facts): BookingCondition
     {
         $value = trim((string) ($criterion->values[0] ?? ''));
         $any = static fn (FactTest $test, string $text): BookingCondition => BookingCondition::any(...array_map(
@@ -286,9 +287,9 @@ final readonly class DefinitionCompiler
             $facts,
         ));
         $empty = BookingCondition::all(...array_map(static fn (BookingFact $fact): BookingCondition => BookingCondition::test($fact, FactTest::IsEmpty), $facts));
-        // A full text is found when each of its words begins a word of one of the texts.
+        // A full text is found when each of its words begins a word of one of the texts or names (ADR-0082 item 3).
         $contains = $criterion->attribute === 'full_text'
-            ? static fn (): BookingCondition => BookingCondition::all(...array_map(static fn (string $word): BookingCondition => $any(FactTest::WordPrefix, $word), DefinitionRules::words($value)))
+            ? fn (): BookingCondition => $this->fullText->condition(DefinitionRules::words($value))
             : static fn (): BookingCondition => $any(FactTest::Contains, $value);
 
         return match ($criterion->operator) {

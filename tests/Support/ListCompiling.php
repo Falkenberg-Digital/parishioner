@@ -12,8 +12,11 @@ use App\Modules\Accounts\Contracts\CalendarDayKind;
 use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Lists\Application\AttributeValues;
 use App\Modules\Lists\Application\DefinitionCompiler;
+use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\LocalTime;
+use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BookingSearch;
+use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Platform\Localisation\Regional;
 use App\Platform\Localisation\RegionalPreferences;
 use App\Platform\Time\FrozenClock;
@@ -28,7 +31,8 @@ trait ListCompiling
     /** @param list<array{string, string, ?int}> $holidays kind, local day and parish of each calendar day entry */
     protected function compiler(array $holidays = [], string $now = '2026-12-31 10:00:00'): DefinitionCompiler
     {
-        return new DefinitionCompiler($this->localTime($now), self::calendarDays($holidays), self::accountsOfTwo());
+        // A tenant without rooms and without people, so that a full text is looked for in the texts alone.
+        return new DefinitionCompiler($this->localTime($now), self::calendarDays($holidays), self::accountsOfTwo(), new FullTextCondition(self::createStub(ResourceCatalog::class), self::createStub(People::class)));
     }
 
     /**
