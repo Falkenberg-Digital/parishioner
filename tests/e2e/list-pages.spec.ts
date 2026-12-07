@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -85,4 +85,57 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(pieceRow).toHaveCount(0);
     await page.locator('[data-test="show-deactivated"]').click();
     await expect(pieceRow).toContainText(messages['resources.deactivated']);
+
+    // List groups follow the pattern too; the group for lists without a group cannot be deactivated.
+    const group = `Group ${Date.now().toString(36)}`;
+    await page.goto('/admin/list-groups');
+    await page.locator('[data-test="add-group"]').click();
+    await dialog.locator('#group-name').fill(group);
+    await dialog.locator('[data-test="save-group"]').click();
+    await expect(dialog).toHaveCount(0);
+    const groupRow = page
+        .locator('[data-test="group-row"]')
+        .filter({ hasText: group });
+    await expect(groupRow).toHaveCount(1);
+    await page
+        .locator('[data-test="group-row"]')
+        .filter({ hasText: messages['list_groups.ungrouped'] })
+        .locator('[data-test="edit-group"]')
+        .click();
+    await expect(dialog.locator('[data-test="save-group"]')).toBeVisible();
+    await expect(dialog.locator('[data-test="toggle-group"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await groupRow.locator('[data-test="edit-group"]').click();
+    await dialog.locator('[data-test="toggle-group"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(groupRow).toHaveCount(0);
+
+    // The criteria catalog: an entry is narrowed to fewer operators, deactivated and brought back.
+    await page.goto('/admin/criteria');
+    const topic = page
+        .locator('[data-test="criterion"]')
+        .filter({ hasText: messages['criteria.attribute.topic'] });
+    const startsWith = dialog.getByRole('checkbox', {
+        name: messages['criteria.operator.starts_with'],
+    });
+    await topic.locator('[data-test="edit-criterion"]').click();
+    await startsWith.setChecked(false);
+    await dialog.locator('[data-test="save-criterion"]').click();
+    await expect(dialog).toHaveCount(0);
+    await topic.locator('[data-test="edit-criterion"]').click();
+    await expect(startsWith).not.toBeChecked();
+    await startsWith.setChecked(true);
+    await dialog.locator('[data-test="save-criterion"]').click();
+    await expect(dialog).toHaveCount(0);
+
+    await topic.locator('[data-test="edit-criterion"]').click();
+    await dialog.locator('[data-test="toggle-criterion"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(topic).toHaveCount(0);
+    await page.locator('[data-test="show-deactivated"]').click();
+    await expect(topic).toContainText(messages['catalogs.deactivated']);
+    await topic.locator('[data-test="edit-criterion"]').click();
+    await dialog.locator('[data-test="toggle-criterion"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(topic).not.toContainText(messages['catalogs.deactivated']);
 });

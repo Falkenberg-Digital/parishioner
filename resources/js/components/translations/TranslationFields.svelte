@@ -16,6 +16,8 @@
         original,
         maxlength,
         errors = {},
+        summary,
+        hint,
     }: {
         id: string;
         locales: string[];
@@ -23,14 +25,20 @@
         original: string;
         maxlength: number;
         errors?: Record<string, string | undefined>;
+        /** Said instead of the texts for names, when the fields are not names. */
+        summary?: string;
+        hint?: string;
     } = $props();
 </script>
 
 <details class="w-full text-sm" data-test="translations">
     <summary class="cursor-pointer py-1 text-muted-foreground">
-        {t('translations.summary', { count: String(translated(translations, locales)) })}
+        {summary ??
+            t('translations.summary', {
+                count: String(translated(translations, locales)),
+            })}
     </summary>
-    <p class="py-1 text-muted-foreground">{t('translations.hint')}</p>
+    <p class="py-1 text-muted-foreground">{hint ?? t('translations.hint')}</p>
     <div class="grid gap-3 py-2 sm:grid-cols-2">
         {#each locales as locale (locale)}
             {@const translation = translations[locale]}

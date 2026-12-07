@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Scheduling\Infrastructure;
+namespace App\Platform\Infrastructure\Database;
 
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;

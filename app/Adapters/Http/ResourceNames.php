@@ -11,7 +11,6 @@ use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomGroupSummary;
 use App\Modules\Scheduling\Contracts\RoomSummary;
-use App\Platform\Localisation\ContentTranslations;
 
 /**
  * The resource catalog as a reader sees it (ADR-0060 item 2, ADR-0062 item 4): every building, room
@@ -23,10 +22,7 @@ final class ResourceNames
 {
     public const string FIELD = 'name';
 
-    /** @var array<string, array<int, string>> the translations by kind and language, read once per request */
-    private array $translations = [];
-
-    public function __construct(private readonly ResourceCatalog $catalog, private readonly ContentTranslations $content) {}
+    public function __construct(private readonly ResourceCatalog $catalog, private readonly TranslatedNames $names) {}
 
     /** The type under which translations of a kind of resource are kept. */
     public static function type(ResourceKind $kind): string
@@ -107,25 +103,6 @@ final class ResourceNames
      */
     public function resolve(ResourceKind $kind, int $id, string $entered): array
     {
-        foreach (array_unique([app()->getLocale(), ...CatalogNames::FALLBACK]) as $locale) {
-            $text = $this->in(self::type($kind), $locale)[$id] ?? null;
-            if ($text !== null) {
-                return ['text' => $text, 'locale' => $locale];
-            }
-        }
-
-        return ['text' => $entered, 'locale' => null];
-    }
-
-    /** @return array<int, string> */
-    private function in(string $type, string $locale): array
-    {
-        if (count($this->translations) > 16) {
-            $this->translations = [];
-        }
-        // A controller outlives its request in a long-running process; the key starts anew with each request.
-        $key = spl_object_id(request()).":{$type}:{$locale}";
-
-        return $this->translations[$key] ??= $this->content->in($type, self::FIELD, $locale);
+        return $this->names->resolve(self::type($kind), $id, $entered, '', self::FIELD);
     }
 }

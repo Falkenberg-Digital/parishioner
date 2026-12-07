@@ -2,11 +2,12 @@
 
 The state of each phase of the catalog's plan, updated at every phase exit gate.
 
-| Phase                              | Milestone | State | Catalog commit | Tag |
-| ---------------------------------- | --------- | ----- | -------------- | --- |
-| P0 Foundation and walking skeleton | M0        | Done  | `96a1e7f`      | m0  |
-| P1 Platform core                   | M1        | Done  | `f44640e`      | m1  |
-| P2 Bookings and resources          | M2        | Done  | `4b65ccf`      | m2  |
+| Phase                              | Milestone | State   | Catalog commit | Tag |
+| ---------------------------------- | --------- | ------- | -------------- | --- |
+| P0 Foundation and walking skeleton | M0        | Done    | `96a1e7f`      | m0  |
+| P1 Platform core                   | M1        | Done    | `f44640e`      | m1  |
+| P2 Bookings and resources          | M2        | Done    | `4b65ccf`      | m2  |
+| P3 Lists, search and calendars     | M3        | Started |                |     |
 
 ## P0 — Foundation and walking skeleton
 
@@ -389,3 +390,16 @@ the commit of the milestone.
 Exit gate M2, met on 2026-12-06: `make check` and `make gate PHASE=2` pass, the nightly pipeline is
 green on main with the milestone's commit, and the tag `m2` is on that commit. The list pages of the
 resources above were finished after the tag.
+
+## Phase P3: lists, search and calendars
+
+- Criteria catalog and list groups (step 1, ADR-0076): the module `Lists` starts. The shipped
+  criteria catalog (FR-SRC-023) with the operator sets of each type (FR-SRC-003) and its sections is
+  code of its domain; a tenant's changes are stored per entry. On **Search criteria** an
+  administrator labels an entry per language, narrows its operators and booking kinds, and
+  deactivates it; nothing can be widened or added (default assumption of OQ-046), and a stored
+  criterion keeps its meaning when its entry is deactivated. On **List groups** the shipped groups
+  are renamed with names per language, reordered and deactivated; the group for lists without a
+  group stays active. Both pages follow the list pattern of ADR-0066 and ADR-0068. Names with
+  translations are resolved in one place for the catalogs, the resources and the list groups
+  (`TranslatedNames`).

@@ -1,7 +1,9 @@
 import { index as accounts } from '@/routes/admin/accounts';
 import { index as audit } from '@/routes/admin/audit';
 import { index as catalogs } from '@/routes/admin/catalogs';
+import { index as criteria } from '@/routes/admin/criteria';
 import { index as holidays } from '@/routes/admin/holidays';
+import { index as listGroups } from '@/routes/admin/list-groups';
 import { index as parishes } from '@/routes/admin/parishes';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
@@ -42,6 +44,8 @@ export function mainNavigationGroups(
             { title: 'nav.parishes', href: parishes() },
             { title: 'nav.catalogs', href: catalogs() },
             { title: 'nav.holidays', href: holidays() },
+            { title: 'nav.criteria', href: criteria() },
+            { title: 'nav.list_groups', href: listGroups() },
         );
     }
 
