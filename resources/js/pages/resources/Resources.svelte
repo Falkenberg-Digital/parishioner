@@ -26,6 +26,7 @@
         DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
+    import { ColourPalette } from '@/components/ui/colour-palette';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -322,18 +323,7 @@
 {#snippet colourField(value: string | null, error: string | undefined)}
     <div class="grid gap-1">
         <Label for="entry-colour">{t('resources.colour')}</Label>
-        <Input
-            id="entry-colour"
-            name="colour"
-            defaultValue={value ?? ''}
-            maxlength={7}
-            autocomplete="off"
-            class="w-28 font-mono"
-            aria-describedby="entry-colour-hint"
-        />
-        <span id="entry-colour-hint" class="text-xs text-muted-foreground">
-            {t('resources.colour_hint')}
-        </span>
+        <ColourPalette id="entry-colour" name="colour" label={t('resources.colour')} value={value ?? ''} />
         <InputError message={error} />
     </div>
 {/snippet}

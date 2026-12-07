@@ -467,12 +467,6 @@
         "date": "2026-12-06",
         "source": "3a9dfa58df63e0dd"
     },
-    "admin.holidays.colour_hint": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "09b87ed17f1e9583"
-    },
     "admin.holidays.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -4307,6 +4301,126 @@
         "date": "2026-12-06",
         "source": "a4fefb13843fce6e"
     },
+    "colour.custom": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "08edd2e4e2d5c58c"
+    },
+    "colour.hue.blue": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "ec7d56a01607001e"
+    },
+    "colour.hue.green": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d486dfbd5fb57834"
+    },
+    "colour.hue.orange": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "78e7771b8b46e11d"
+    },
+    "colour.hue.pink": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "bd38ed7732402b1a"
+    },
+    "colour.hue.red": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "ba19e9c3d5f49882"
+    },
+    "colour.hue.teal": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "fa15a5c1d6101055"
+    },
+    "colour.hue.violet": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "2a36428839a37e68"
+    },
+    "colour.hue.yellow": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "19dd83f117525b93"
+    },
+    "colour.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e22c63757aa59710"
+    },
+    "colour.neutral.black": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c6cfe6e4f129a346"
+    },
+    "colour.neutral.grey": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d4ac58091b024645"
+    },
+    "colour.neutral.light_grey": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8209d96ad8c307af"
+    },
+    "colour.neutral.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "b3bd22700cab79ad"
+    },
+    "colour.neutral.white": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "3495e757855a5c67"
+    },
+    "colour.shade.dark": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "e6bb5689beec52c4"
+    },
+    "colour.shade.darkest": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "60c10e968ee5f4e8"
+    },
+    "colour.shade.light": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "99a7026172d42714"
+    },
+    "colour.shade.lightest": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "0ca61d1c3553cbe2"
+    },
+    "colour.shade.medium": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c082456a7766e23a"
+    },
     "common.back": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -7912,12 +8026,6 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "1a61bf7afc453720"
-    },
-    "resources.colour_hint": {
-        "state": "machine",
-        "by": "Claude (AI draft)",
-        "date": "2026-12-06",
-        "source": "7d9a1cebdb97c9f4"
     },
     "resources.coupling_added": {
         "state": "machine",

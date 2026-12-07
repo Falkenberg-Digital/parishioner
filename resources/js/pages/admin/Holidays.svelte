@@ -15,6 +15,7 @@
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
+    import { ColourPalette } from '@/components/ui/colour-palette';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { formatting } from '@/lib/format';
@@ -75,18 +76,7 @@
     </div>
     <div class="grid gap-1">
         <Label for={`${id}-colour`}>{t('admin.holidays.colour')}</Label>
-        <Input
-            id={`${id}-colour`}
-            name="colour"
-            value={holiday?.colour ?? ''}
-            pattern={'#[0-9a-fA-F]{6}'}
-            maxlength={7}
-            autocomplete="off"
-            aria-describedby={`${id}-colour-hint`}
-        />
-        <p id={`${id}-colour-hint`} class="text-xs text-muted-foreground">
-            {t('admin.holidays.colour_hint')}
-        </p>
+        <ColourPalette id={`${id}-colour`} name="colour" label={t('admin.holidays.colour')} value={holiday?.colour ?? ''} />
         <InputError message={errors.colour} />
     </div>
 {/snippet}
