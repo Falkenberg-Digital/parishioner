@@ -5,6 +5,7 @@
     import AppSidebar from '@/components/AppSidebar.svelte';
     import AppSidebarHeader from '@/components/AppSidebarHeader.svelte';
     import SessionWarning from '@/components/SessionWarning.svelte';
+    import TrafficLightBar from '@/components/TrafficLightBar.svelte';
     import { Toaster } from '@/components/ui/sonner';
     import type { BreadcrumbItem } from '@/types';
 
@@ -21,6 +22,7 @@
     <AppSidebar />
     <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
         <AppSidebarHeader {breadcrumbs} />
+        <TrafficLightBar />
         {@render children?.()}
     </AppContent>
     <Toaster />

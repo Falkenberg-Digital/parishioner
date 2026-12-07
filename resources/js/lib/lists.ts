@@ -1,5 +1,6 @@
 // The list catalogue as its page narrows and folds it, and what the editor of a list sends
 // (ADR-0079 items 7 and 10).
+import type { ListLight } from '@/lib/lights';
 import { valueCount } from '@/lib/search';
 import type { SearchRow } from '@/lib/search';
 
@@ -20,6 +21,8 @@ export type CatalogueList = {
     changeable: boolean;
     favourite: boolean;
     main: boolean;
+    /** The reader's own traffic light on the list (FR-LST-071); null while they have none. */
+    light: ListLight | null;
 };
 
 export type CatalogueGroup = {

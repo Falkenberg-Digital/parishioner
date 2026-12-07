@@ -14,16 +14,15 @@ use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListDetails;
-use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\ListReader;
 use App\Modules\Lists\Contracts\ListSort;
-use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\ListVisibility;
 use App\Modules\Lists\Contracts\SavedList;
 use App\Modules\Lists\Contracts\SavedListProblem;
 use App\Modules\Lists\Contracts\SavedListRefusal;
 use App\Modules\Lists\Contracts\SavedLists;
+use App\Modules\Lists\Contracts\TrafficLights;
 use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Localisation\Regional;
@@ -34,7 +33,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -56,7 +54,8 @@ final readonly class ListsController
         private TranslatedNames $translations,
         private CriteriaForm $form,
         private ListDefinitions $definitions,
-        private ListEvaluation $evaluation,
+        private ListCounts $counts,
+        private TrafficLightViews $lights,
         private ListResults $results,
         private ListPresentation $presentation,
         private Accounts $accounts,
@@ -72,12 +71,15 @@ final readonly class ListsController
         $main = $this->marks->mainList($reader);
         $filed = [];
         foreach ($lists as $list) {
+            $count = $this->counts->of($list, $reader);
             $filed[$this->names->groupOf($list)][] = [
                 'id' => $list->id,
                 'name' => $this->names->of($list),
                 'description' => $list->description,
                 'kinds' => $list->definition === null ? [] : CriteriaForm::rows($list->definition)['kinds'],
-                'count' => $this->count($list, $reader),
+                'count' => $count,
+                // The reader's own traffic light on the list (FR-LST-071).
+                'light' => $this->lights->of($reader, $list, $count),
                 'changed' => $list->builtIn === null ? $list->changedAt->getTimestamp() : null,
                 'owner' => $this->names->owner($list),
                 'builtIn' => $list->builtIn !== null,
@@ -101,6 +103,8 @@ final readonly class ListsController
             'groups' => $groups,
             // Without a main list of their own, a user's views use "everything current" (FR-LST-022 criterion 3).
             'fallback' => $main === null ? $this->names->of($this->lists->fallback($reader)) : null,
+            'lightDefaults' => TrafficLightViews::defaults(),
+            'lightLimits' => self::lightLimits(),
             'administers' => $reader->administers,
         ]);
     }
@@ -110,7 +114,7 @@ final readonly class ListsController
         $reader = $this->readers->of($request);
         $found = $this->lists->find($reader, $list);
         if ($found === null) {
-            return $this->unavailable($request);
+            return $this->unavailable($request, $this->lights->kept($reader, $list) ? $list : null);
         }
         if (array_diff(array_map(strval(...), array_keys($request->query())), array_diff(ViewState::KEYS, ['cols'])) !== []) {
             throw new BadRequestHttpException;
@@ -132,7 +136,10 @@ final readonly class ListsController
                 'readable' => $definition !== null,
                 'favourite' => in_array($found->id, $this->marks->favourites($reader), true),
                 'main' => $this->marks->mainList($reader) === $found->id,
+                'light' => $this->lights->of($reader, $found, $this->counts->of($found, $reader)),
             ],
+            'lightDefaults' => TrafficLightViews::defaults(),
+            'lightLimits' => self::lightLimits(),
             'problems' => $definition === null ? [] : $this->faults($problems, $definition),
             'view' => $state->props(false),
             'result' => $definition === null || $problems !== [] ? null : $this->results->page(ListResults::inColumnsOf($definition, $columns), $reader, $state, $columns !== null),
@@ -356,18 +363,6 @@ final readonly class ListsController
     }
 
     /** How many bookings the list returns for this reader; null when its definition cannot be evaluated. */
-    private function count(SavedList $list, ListReader $reader): ?int
-    {
-        if ($list->definition === null) {
-            return null;
-        }
-        try {
-            return $this->evaluation->count($list->definition, new ListView($reader->person, past: false));
-        } catch (InvalidArgumentException) {
-            return null;
-        }
-    }
-
     /** @return array<string, mixed> what every page shows of a list */
     private function summary(SavedList $list): array
     {
@@ -513,9 +508,19 @@ final readonly class ListsController
         }, $problems);
     }
 
-    /** A list that does not exist, or not for this reader, says so and gives nothing away (FR-LST-020 criterion 3). */
-    private function unavailable(Request $request): HttpResponse
+    /**
+     * A list that does not exist, or not for this reader, says so and gives nothing away (FR-LST-020 criterion 3).
+     *
+     * @param  ?int  $light  the list the reader still has a traffic light on, which the page offers to remove (ADR-0083 item 10)
+     */
+    private function unavailable(Request $request, ?int $light = null): HttpResponse
     {
-        return Inertia::render('lists/Unavailable')->toResponse($request)->setStatusCode(404);
+        return Inertia::render('lists/Unavailable', ['light' => $light])->toResponse($request)->setStatusCode(404);
+    }
+
+    /** @return array{conditions: int, label: int, boundary: int} */
+    private static function lightLimits(): array
+    {
+        return ['conditions' => TrafficLights::MAX_CONDITIONS, 'label' => TrafficLights::LABEL_LENGTH, 'boundary' => TrafficLights::MAX_BOUNDARY];
     }
 }

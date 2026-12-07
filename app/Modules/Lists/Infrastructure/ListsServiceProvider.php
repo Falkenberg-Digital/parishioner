@@ -10,6 +10,7 @@ use App\Modules\Lists\Application\Evaluation;
 use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\ListKeeping;
 use App\Modules\Lists\Application\SavedListStore;
+use App\Modules\Lists\Application\TrafficLightKeeping;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\FullText;
 use App\Modules\Lists\Contracts\ListDefinitions;
@@ -17,6 +18,7 @@ use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
 use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\SavedLists;
+use App\Modules\Lists\Contracts\TrafficLights;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +38,7 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->singleton(ListKeeping::class);
         $this->app->alias(ListKeeping::class, SavedLists::class);
         $this->app->alias(ListKeeping::class, ListMarks::class);
+        $this->app->singleton(TrafficLights::class, TrafficLightKeeping::class);
     }
 
     public function boot(): void
