@@ -1441,6 +1441,8 @@
     "resources.title": "Salles et équipement",
     "resources.up": "Monter",
     "search.add.common": "Fréquemment utilisés",
+    "search.add.none": "Aucun critère trouvé.",
+    "search.add.search": "Rechercher un critère …",
     "search.add.title": "Ajouter un critère",
     "search.choices.none": "Il n’y a encore rien à choisir.",
     "search.conflict.hard": "Conflit dur",

@@ -1451,6 +1451,8 @@
     "resources.title": "Title of the resource catalog page.",
     "resources.up": "Resource catalog: button that moves an entry one place earlier.",
     "search.add.common": "Search page: heading of the criteria offered directly, above the sections.",
+    "search.add.none": "Criteria editor: shown in the add panel when the search finds nothing.",
+    "search.add.search": "Criteria editor: placeholder and accessible name of the search field in the panel that adds a criterion.",
     "search.add.title": "Search page: heading of the area from which a row of criteria is added.",
     "search.choices.none": "Search page: shown in place of the choices of a value when no record of that kind exists.",
     "search.conflict.hard": "Search page: value of the criteria on conflicts, the resource is taken by another booking.",
