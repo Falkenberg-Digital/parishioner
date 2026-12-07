@@ -35,7 +35,8 @@ final class AccountNamesAndContactTest extends TestCase
     private function account(string $given, string $family, array $permissions = [], ?string $email = null): Account
     {
         $person = PersonFactory::new()->create(['first_name' => $given, 'last_name' => $family, 'email' => $email]);
-        $account = AccountFactory::new()->withTwoFactor()->create(['person_id' => $person->id]);
+        // A fixed username: a random one can hold a name these tests search for.
+        $account = AccountFactory::new()->withTwoFactor()->create(['person_id' => $person->id, 'username' => 'user'.$person->id]);
         $this->app->make(Permissions::class)->replace($account->id, array_map(static fn (Permission $permission): Grant => new Grant($permission), $permissions));
 
         return $account;
