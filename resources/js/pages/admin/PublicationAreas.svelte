@@ -29,7 +29,7 @@
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
     import { t } from '@/lib/i18n';
-    import { visible as shown, wholeListSteps } from '@/lib/ordering';
+    import { siblingSteps, tree } from '@/lib/ordering';
     import type { Translations } from '@/lib/translations';
 
     type Area = {
@@ -39,6 +39,7 @@
         translations: Translations;
         layer: string;
         parent: string | null;
+        parentId: number | null;
         active: boolean;
     };
 
@@ -70,9 +71,12 @@
     let showOff = $state(false);
     const deactivated = $derived(areas.filter((area) => !area.active).length);
 
-    // The server moves an area one place per request; `steps` counts places in the list as shown.
+    const branches = $derived(tree(areas, showOff));
+
+    // The server moves an area one place per request; `steps` counts places among the siblings as shown,
+    // and the move is made in the whole list, so the order inside every branch stays as it was.
     async function move(area: Area, steps: number): Promise<void> {
-        const whole = wholeListSteps(areas, area, steps, showOff);
+        const whole = siblingSteps(areas, area, steps, showOff);
         const action = PublicationAreasController.move.form(area.id).action;
         for (let done = 0; done < Math.abs(whole); done++) {
             await new Promise<void>((resolve) =>
@@ -137,50 +141,7 @@
         {#if areas.length === 0}
             <p class="text-sm text-muted-foreground">{t('areas.none')}</p>
         {:else}
-            <ReorderList
-                items={shown(areas, showOff)}
-                label={(area) => area.name}
-                onmove={move}
-                test="area"
-            >
-                {#snippet row(area)}
-                    <div
-                        class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3"
-                    >
-                        <div>
-                            <p class="font-medium">{area.name}</p>
-                            <p
-                                class="text-sm text-muted-foreground"
-                                data-test="area-place"
-                            >
-                                {t(`catalogs.layer.${area.layer}`)}{#if area.parent !== null}
-                                    · {t('areas.below', {
-                                        name: area.parent,
-                                    })}{/if}
-                            </p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-3">
-                            {#if !area.active}
-                                <StatusBadge
-                                    label={t('catalogs.deactivated')}
-                                    tone="neutral"
-                                />
-                            {/if}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onclick={() => (editing = { area })}
-                                data-test="edit-area"
-                            >
-                                {t('common.edit')}<span class="sr-only">
-                                    {area.name}</span
-                                >
-                            </Button>
-                        </div>
-                    </div>
-                {/snippet}
-            </ReorderList>
+            {@render branch(branches.top, true)}
         {/if}
     </section>
     <InputError
@@ -188,6 +149,72 @@
             ?.active}
     />
 </div>
+
+{#snippet branch(items: Area[], root: boolean)}
+    <ReorderList
+        {items}
+        label={(area) => area.name}
+        onmove={move}
+        test={root ? 'area' : 'area-below'}
+        class={root
+            ? 'rounded-lg border border-border'
+            : 'mt-2 ml-4 border-l-2 border-border pl-3'}
+    >
+        {#snippet row(area)}
+            <div
+                class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3"
+            >
+                <div>
+                    <p class="font-medium">
+                        {area.name}
+                        {#if branches.below(area).length > 0}
+                            <span
+                                class="ml-1 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground"
+                                data-test="area-count"
+                                >{t('areas.sub', {
+                                    count: String(branches.below(area).length),
+                                })}</span
+                            >
+                        {/if}
+                    </p>
+                    <p
+                        class="text-sm text-muted-foreground"
+                        data-test="area-place"
+                    >
+                        {t(`catalogs.layer.${area.layer}`)}{#if area.parent !== null}
+                            · {t('areas.below', { name: area.parent })}{/if}
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    {#if !area.active}
+                        <StatusBadge
+                            label={t('catalogs.deactivated')}
+                            tone="neutral"
+                        />
+                    {/if}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onclick={() => (editing = { area })}
+                        data-test="edit-area"
+                    >
+                        {t('common.edit')}<span class="sr-only">
+                            {area.name}</span
+                        >
+                    </Button>
+                </div>
+            </div>
+        {/snippet}
+        {#snippet below(area)}
+            {#if branches.below(area).length > 0}
+                <div class="basis-full">
+                    {@render branch(branches.below(area), false)}
+                </div>
+            {/if}
+        {/snippet}
+    </ReorderList>
+{/snippet}
 
 <Dialog
     open={editing !== null}

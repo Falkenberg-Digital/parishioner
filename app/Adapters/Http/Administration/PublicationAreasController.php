@@ -42,6 +42,7 @@ final readonly class PublicationAreasController
             'areas' => array_map(static fn (CatalogEntry $entry): array => ($rows[$entry->id] ?? []) + [
                 'layer' => $entry->layer?->value,
                 'parent' => $entry->parent === null ? null : $name($entry->parent),
+                'parentId' => $entry->parent,
             ], $entries),
             'parents' => array_values(array_map(static fn (CatalogEntry $entry): array => [
                 'id' => $entry->id,

@@ -12,7 +12,9 @@
         label,
         onmove,
         row,
+        below = undefined,
         test = undefined,
+        class: className = 'rounded-lg border border-border',
     }: {
         items: T[];
         /** What a row is called, for the label of its handle. */
@@ -20,7 +22,11 @@
         /** Moves a row by `steps` places (negative is up) and resolves when it is saved. */
         onmove: (item: T, steps: number) => Promise<void>;
         row: Snippet<[T]>;
+        /** What stands under a row, inside it and moving with it, such as the areas below an area. */
+        below?: Snippet<[T]>;
         test?: string;
+        /** The frame of the list; a list inside a row has none. */
+        class?: string;
     } = $props();
 
     let pending = $state<T[] | null>(null);
@@ -146,7 +152,7 @@
 
 <ul
     bind:this={list}
-    class="reorder-list divide-y divide-border rounded-lg border border-border"
+    class="reorder-list divide-y divide-border {className}"
     data-test={test}
 >
     {#each shown as item, index (item.id)}
@@ -170,6 +176,9 @@
                 </button>
                 {@render row(item)}
             </div>
+            {#if below}
+                {@render below(item)}
+            {/if}
         </li>
     {/each}
 </ul>

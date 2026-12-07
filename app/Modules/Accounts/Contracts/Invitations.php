@@ -26,6 +26,9 @@ interface Invitations
      */
     public function inviteNewPerson(string $firstName, string $lastName, string $email, string $language, ?int $invitedBy): int;
 
+    /** How many days an invitation link can be used, as the invitation mail says. */
+    public function lifetimeDays(): int;
+
     /** @return list<InvitationSummary> the newest invitation of each person who holds no account, newest first */
     public function pending(): array;
 

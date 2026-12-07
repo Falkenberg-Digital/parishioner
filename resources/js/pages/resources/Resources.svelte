@@ -26,6 +26,9 @@
         DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
+    import CouplingForm from '@/components/resources/CouplingForm.svelte';
+    import CouplingTree from '@/components/resources/CouplingTree.svelte';
+    import { ColourPalette } from '@/components/ui/colour-palette';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -125,6 +128,23 @@
 
     // One kind of resource at a time (ADR-0066). A link to a room or a piece of equipment opens its kind.
     let tab = $state<Kind>('buildings');
+
+    // The room dialog: the building decides the first part of the short code (ADR-0047 item 3), so
+    // the code shows the parish code of the chosen building and asks only for the rest.
+    let pickedBuilding = $state('');
+    let codeRest = $state('');
+    const picked = $derived(buildings.find((building) => String(building.id) === pickedBuilding));
+    const pickedName = $derived(picked?.name ?? '');
+    const codePrefix = $derived(`${parishOf(picked)?.shortCode ?? ''}-`);
+    $effect(() => {
+        if (editing?.kind !== 'rooms') {
+            return;
+        }
+        const room = editing.entry;
+        pickedBuilding = String(room?.building ?? buildingsFor(null)[0]?.id ?? '');
+        const prefix = `${parishOf(buildings.find((building) => building.id === room?.building))?.shortCode ?? ''}-`;
+        codeRest = room === null ? '' : room.shortCode.startsWith(prefix) ? room.shortCode.slice(prefix.length) : room.shortCode;
+    });
     const tabs = $derived(
         (Object.keys(headings) as Kind[]).map((kind) => ({
             value: kind,
@@ -201,19 +221,12 @@
         );
     }
 
-    function removeCoupling(coupling: Coupling): void {
-        router.delete(ResourcesController.destroyCoupling.form(coupling.id).action, {
-            preserveScroll: true,
-            onSuccess: () => (editing = null),
-        });
-    }
-
     function groupName(group: Group): string {
         return group.name ?? t('resources.equipment_group');
     }
 
-    function parishOf(building: Building): Parish | undefined {
-        return parishes.find((parish) => parish.id === building.parish);
+    function parishOf(building: Building | undefined): Parish | undefined {
+        return parishes.find((parish) => parish.id === building?.parish);
     }
 
     function roomLabel(id: number | null): string {
@@ -322,18 +335,7 @@
 {#snippet colourField(value: string | null, error: string | undefined)}
     <div class="grid gap-1">
         <Label for="entry-colour">{t('resources.colour')}</Label>
-        <Input
-            id="entry-colour"
-            name="colour"
-            defaultValue={value ?? ''}
-            maxlength={7}
-            autocomplete="off"
-            class="w-28 font-mono"
-            aria-describedby="entry-colour-hint"
-        />
-        <span id="entry-colour-hint" class="text-xs text-muted-foreground">
-            {t('resources.colour_hint')}
-        </span>
+        <ColourPalette id="entry-colour" name="colour" label={t('resources.colour')} value={value ?? ''} />
         <InputError message={error} />
     </div>
 {/snippet}
@@ -483,26 +485,7 @@
                 {/snippet}
             </ReorderList>
         {:else if couplings.length > 0}
-            <ul class="divide-y divide-border rounded-lg border border-border">
-                {#each couplings as coupling (coupling.id)}
-                    <li class="flex flex-wrap items-center justify-between gap-3 p-3" data-test="coupling">
-                        <div class="text-sm">
-                            <p>
-                                {t('resources.coupling_rule', {
-                                    blocking: roomLabel(coupling.blocking),
-                                    blocked: roomLabel(coupling.blocked),
-                                })}
-                            </p>
-                            {#if coupling.reason !== null}
-                                <p class="text-muted-foreground">
-                                    {t('resources.reason')}: {coupling.reason}
-                                </p>
-                            {/if}
-                        </div>
-                        {@render editButton(roomLabel(coupling.blocking), () => (editing = { kind: 'couplings', entry: coupling }))}
-                    </li>
-                {/each}
-            </ul>
+            <CouplingTree {rooms} {buildings} {parishes} {couplings} />
         {/if}
     </section>
     <InputError message={(page.props.errors as Record<string, string> | undefined)?.active} />
@@ -602,35 +585,10 @@
                     onSuccess={() => (editing = null)}
                 >
                     {#snippet children({ errors, processing })}
-                        <div class="grid gap-1">
-                            <Label for="entry-code">{t('resources.short_code')}</Label>
-                            <Input
-                                id="entry-code"
-                                name="short_code"
-                                defaultValue={room?.shortCode ?? ''}
-                                required
-                                maxlength={limits.shortCode}
-                                autocomplete="off"
-                                class="w-40 font-mono uppercase"
-                                aria-describedby="entry-code-hint"
-                            />
-                            <span id="entry-code-hint" class="text-xs text-muted-foreground">
-                                {t('resources.short_code_hint')}
-                            </span>
-                            <InputError message={errors.short_code} />
-                        </div>
-                        {@render nameField(room?.name ?? '', errors.name)}
-                        {@render names(room, errors)}
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div class="grid gap-1">
                                 <Label for="entry-building">{t('resources.building')}</Label>
-                                <select
-                                    id="entry-building"
-                                    name="building"
-                                    required
-                                    value={room === null ? undefined : String(room.building)}
-                                    class={select}
-                                >
+                                <select id="entry-building" name="building" required bind:value={pickedBuilding} class={select}>
                                     {#each buildingsFor(room) as building (building.id)}
                                         <option value={String(building.id)}>{building.name}</option>
                                     {/each}
@@ -652,6 +610,30 @@
                                 </select>
                                 <InputError message={errors.group} />
                             </div>
+                        </div>
+                        {@render nameField(room?.name ?? '', errors.name)}
+                        {@render names(room, errors)}
+                        <div class="grid gap-1">
+                            <Label for="entry-code">{t('resources.short_code')}</Label>
+                            <div class="flex w-64 max-w-full">
+                                <span class="flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 font-mono text-sm" data-test="code-prefix">{codePrefix}</span>
+                                <Input
+                                    id="entry-code"
+                                    bind:value={codeRest}
+                                    required
+                                    maxlength={limits.shortCode - codePrefix.length}
+                                    autocomplete="off"
+                                    class="rounded-l-none font-mono uppercase"
+                                    aria-describedby="entry-code-hint"
+                                />
+                            </div>
+                            <input type="hidden" name="short_code" value={codePrefix + codeRest.trim()} />
+                            <span id="entry-code-hint" class="text-xs text-muted-foreground">
+                                {t('resources.short_code_hint', { building: pickedName })}
+                            </span>
+                            <InputError message={errors.short_code} />
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
                             <div class="grid gap-1">
                                 <Label for="entry-before">{t('resources.buffer_before')}</Label>
                                 <Input
@@ -720,75 +702,7 @@
                     {/snippet}
                 </Form>
             {:else}
-                {@const coupling = current.entry}
-                <Form
-                    {...coupling
-                        ? ResourcesController.updateCoupling.form(coupling.id)
-                        : ResourcesController.storeCoupling.form()}
-                    class="grid gap-4"
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => (editing = null)}
-                >
-                    {#snippet children({ errors, processing })}
-                        {#if coupling === null}
-                            <div class="grid gap-1">
-                                <Label for="entry-blocking">{t('resources.blocking_room')}</Label>
-                                <select id="entry-blocking" name="blocking" required class={select}>
-                                    {#each roomsFor(null) as room (room.id)}
-                                        <option value={String(room.id)}>{roomLabel(room.id)}</option>
-                                    {/each}
-                                </select>
-                                <InputError message={errors.blocking ?? errors.room} />
-                            </div>
-                            <div class="grid gap-1">
-                                <Label for="entry-blocked">{t('resources.blocked_room')}</Label>
-                                <select id="entry-blocked" name="blocked" required class={select}>
-                                    {#each roomsFor(null) as room (room.id)}
-                                        <option value={String(room.id)}>{roomLabel(room.id)}</option>
-                                    {/each}
-                                </select>
-                                <InputError message={errors.blocked} />
-                            </div>
-                        {:else}
-                            <p class="text-sm">
-                                {t('resources.coupling_rule', {
-                                    blocking: roomLabel(coupling.blocking),
-                                    blocked: roomLabel(coupling.blocked),
-                                })}
-                            </p>
-                        {/if}
-                        <div class="grid gap-1">
-                            <Label for="entry-reason">{t('resources.reason')}</Label>
-                            <Input
-                                id="entry-reason"
-                                name="reason"
-                                defaultValue={coupling?.reason ?? ''}
-                                maxlength={limits.reason}
-                                autocomplete="off"
-                            />
-                            <InputError message={errors.reason} />
-                        </div>
-                        <DialogFooter>
-                            {#if coupling}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    class="text-destructive-foreground sm:mr-auto"
-                                    onclick={() => removeCoupling(coupling)}
-                                    data-test="remove-coupling"
-                                >
-                                    {t('resources.remove_coupling')}
-                                </Button>
-                            {/if}
-                            <Button type="button" variant="outline" onclick={() => (editing = null)}>
-                                {t('common.cancel')}
-                            </Button>
-                            <Button type="submit" disabled={processing} data-test="save-entry">
-                                {t('common.save')}
-                            </Button>
-                        </DialogFooter>
-                    {/snippet}
-                </Form>
+                <CouplingForm {rooms} {buildings} reasonLimit={limits.reason} ondone={() => (editing = null)} />
             {/if}
         {/if}
     </DialogContent>
