@@ -20,6 +20,7 @@ use App\Modules\Scheduling\Contracts\RoomGroupSummary;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Domain\ResourceRules;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Database\DisplayOrder;
 use App\Platform\Time\Clock;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;

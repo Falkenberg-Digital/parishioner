@@ -6,8 +6,10 @@ use App\Adapters\Http\Administration\AccountsController;
 use App\Adapters\Http\Administration\AuditController;
 use App\Adapters\Http\Administration\CatalogsController;
 use App\Adapters\Http\Administration\ConflictSettingsController;
+use App\Adapters\Http\Administration\CriteriaController;
 use App\Adapters\Http\Administration\HolidaysController;
 use App\Adapters\Http\Administration\InvitationsController;
+use App\Adapters\Http\Administration\ListGroupsController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\PublicationAreasController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
@@ -62,6 +64,15 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('publication-areas/{area}', [PublicationAreasController::class, 'update'])->whereNumber('area')->name('publication-areas.update');
     Route::put('publication-areas/{area}/active', [PublicationAreasController::class, 'activate'])->whereNumber('area')->name('publication-areas.activate');
     Route::post('publication-areas/{area}/move', [PublicationAreasController::class, 'move'])->whereNumber('area')->name('publication-areas.move');
+    // The criteria catalog and the list groups (ADR-0076).
+    Route::get('criteria', [CriteriaController::class, 'index'])->name('criteria.index');
+    Route::patch('criteria/{criterion}', [CriteriaController::class, 'update'])->whereNumber('criterion')->name('criteria.update');
+    Route::put('criteria/{criterion}/active', [CriteriaController::class, 'activate'])->whereNumber('criterion')->name('criteria.activate');
+    Route::get('list-groups', [ListGroupsController::class, 'index'])->name('list-groups.index');
+    Route::post('list-groups', [ListGroupsController::class, 'store'])->name('list-groups.store');
+    Route::patch('list-groups/{group}', [ListGroupsController::class, 'update'])->whereNumber('group')->name('list-groups.update');
+    Route::put('list-groups/{group}/active', [ListGroupsController::class, 'activate'])->whereNumber('group')->name('list-groups.activate');
+    Route::post('list-groups/{group}/move', [ListGroupsController::class, 'move'])->whereNumber('group')->name('list-groups.move');
     // Public holidays and school holidays (ADR-0067 item 2).
     Route::get('holidays', [HolidaysController::class, 'index'])->name('holidays.index');
     Route::post('holidays', [HolidaysController::class, 'store'])->name('holidays.store');

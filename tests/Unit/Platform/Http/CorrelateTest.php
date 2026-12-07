@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Platform\Http;
 
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
+use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Http\Correlate;
@@ -24,6 +25,7 @@ use Tests\TestCase;
 #[Requirement('NFR-OPS-013')]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
 #[UsesClass(PlatformServiceProvider::class)]
 final class CorrelateTest extends TestCase

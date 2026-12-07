@@ -141,7 +141,7 @@ final class TranslationTableTest extends TestCase
         self::assertIsInt($resources->addRoom(new RoomDetails($building, $group, 'STM-SAAL', 'Saal')));
         self::assertIsInt($resources->addEquipment(new EquipmentDetails('Beamer')));
         $fields = $this->app->make(TranslatableFields::class)->all();
-        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
+        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name', 'criterion.label', 'list_group.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
 
         foreach ($fields as $field) {
             $originals = $field->originals();

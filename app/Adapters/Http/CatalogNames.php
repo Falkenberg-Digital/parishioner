@@ -6,7 +6,6 @@ namespace App\Adapters\Http;
 
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
-use App\Platform\Localisation\ContentTranslations;
 
 /**
  * The name a reader sees for a catalog entry (ADR-0060 item 2, ADR-0062 item 4): the translation into
@@ -17,13 +16,10 @@ final class CatalogNames
 {
     public const string FIELD = 'name';
 
-    /** @var array<string, array<int, string>> the translations by kind and language, read once per request */
-    private array $translations = [];
-
-    public function __construct(private readonly ContentTranslations $content) {}
+    public function __construct(private readonly TranslatedNames $names) {}
 
     /** The languages tried, in this order, when the reader's own has no translation (ADR-0062 item 4). */
-    public const array FALLBACK = ['en', 'de', 'fr', 'it'];
+    public const array FALLBACK = TranslatedNames::FALLBACK;
 
     public function of(CatalogEntry $entry): string
     {
@@ -38,27 +34,7 @@ final class CatalogNames
      */
     public function resolve(CatalogEntry $entry): array
     {
-        $own = app()->getLocale();
-        foreach ([$own, ...($entry->name === null ? [] : self::FALLBACK)] as $locale) {
-            $text = $this->in($entry->kind->value, $locale)[$entry->id] ?? null;
-            if ($text !== null) {
-                return ['text' => $text, 'locale' => $locale];
-            }
-        }
-
-        return ['text' => self::original($entry), 'locale' => null];
-    }
-
-    /** @return array<int, string> */
-    private function in(string $kind, string $locale): array
-    {
-        if (count($this->translations) > 16) {
-            $this->translations = [];
-        }
-        // A controller outlives its request in a long-running process; the key starts anew with each request.
-        $key = spl_object_id(request()).":{$kind}:{$locale}";
-
-        return $this->translations[$key] ??= $this->content->in($kind, self::FIELD, $locale);
+        return $this->names->resolve(self::type($entry->kind), $entry->id, $entry->name, self::original($entry), self::FIELD);
     }
 
     /** The entered name, or the shipped default in the reader's language. */
