@@ -43,8 +43,21 @@ final class EndToEndSeeder extends Seeder
     /** A development value in base32, shared with `tests/e2e/totp.ts`; never used outside the end-to-end suite. */
     public const string TOTP_KEY = 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5CQ';
 
-    /** The administrators of the journeys (`tests/e2e/administrator.ts`) by last name, all with this second factor. */
-    public const array ADMINISTRATORS = ['Administrator' => 'e2e-admin', 'Documents' => 'e2e-admin-documents', 'Lists' => 'e2e-admin-lists', 'Lights' => 'e2e-admin-lights', 'Personal' => 'e2e-admin-personal'];
+    /**
+     * The administrators of the journeys (`tests/e2e/administrator.ts`) by last name, each with a
+     * second factor of its own (`tests/e2e/totp.ts`): Fortify remembers a used code by the code
+     * alone, so accounts that shared a key would take each other's codes when they sign in at once.
+     */
+    public const array ADMINISTRATORS = [
+        'Administrator' => ['e2e-admin', self::TOTP_KEY],
+        'Documents' => ['e2e-admin-documents', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AA'],
+        'Lists' => ['e2e-admin-lists', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AB'],
+        'Lights' => ['e2e-admin-lights', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AC'],
+        'Personal' => ['e2e-admin-personal', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AD'],
+        'Calendar' => ['e2e-admin-calendar', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AE'],
+        'Calendar copy' => ['e2e-admin-calendar-copy', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AF'],
+        'Shell' => ['e2e-admin-shell', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AG'],
+    ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
     {
@@ -61,13 +74,13 @@ final class EndToEndSeeder extends Seeder
                 if ($tenant->key === 'tenant-b') {
                     $settings->putMany([RegionalPreferences::ENABLED => 'de']);
                 }
-                // Every journey that administers signs in with an account of its own: a code of the second
-                // factor is accepted once per account, and its attempts are limited per account.
-                foreach (self::ADMINISTRATORS as $journey => $username) {
+                // Every journey that administers signs in with an account and a key of its own: a code is
+                // accepted once, and the attempts are limited per account.
+                foreach (self::ADMINISTRATORS as $journey => [$username, $key]) {
                     $administrator = DatabaseSeeder::account($people, $accounts, $username, 'E2E', $journey);
                     $permissions->replace($administrator, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+                    DB::table('accounts')->where('id', $administrator)->update(['two_factor_secret' => encrypt($key)]);
                     DB::table('accounts')->where('id', $administrator)->whereNull('two_factor_confirmed_at')->update([
-                        'two_factor_secret' => encrypt(self::TOTP_KEY),
                         'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),
                         'two_factor_confirmed_at' => now(),
                     ]);
