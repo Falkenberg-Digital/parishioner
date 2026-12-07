@@ -5,6 +5,12 @@
         "date": "2026-12-06",
         "source": "ec5ba0abb717da87"
     },
+    "admin.accounts.all_permissions": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "dd208017852ec900"
+    },
     "admin.accounts.back": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -136,6 +142,48 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "e380920438b23488"
+    },
+    "admin.accounts.permission_allowed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "1bb201d188352e9b"
+    },
+    "admin.accounts.permission_group.administration": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4b42c6690ebeb867"
+    },
+    "admin.accounts.permission_group.approvals": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "2bfc3471571e5c00"
+    },
+    "admin.accounts.permission_group.bookings": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "4e5f81ada70c344e"
+    },
+    "admin.accounts.permission_group.other": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f97e9da0e3b879f0"
+    },
+    "admin.accounts.permission_group.people": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "7db20897053bb278"
+    },
+    "admin.accounts.permission_missing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "f0406a0e7eb17426"
     },
     "admin.accounts.permissions": {
         "state": "machine",

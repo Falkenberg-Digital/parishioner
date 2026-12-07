@@ -10,6 +10,7 @@
     import { Link, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import InvitationsController from '@/actions/App/Adapters/Http/Administration/InvitationsController';
+    import PermissionChips from '@/components/accounts/PermissionChips.svelte';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
@@ -139,7 +140,7 @@
             <tbody class="divide-y divide-border">
                 {#each accounts as account (account.id)}
                     <tr data-test="account">
-                        <td class="px-4 py-2">
+                        <td class="px-4 py-2 whitespace-nowrap">
                             <Link
                                 href={show(account.id)}
                                 class="inline-flex min-h-6 items-center font-medium underline-offset-4 hover:underline"
@@ -147,19 +148,15 @@
                                 {account.name ?? account.username}
                             </Link>
                         </td>
-                        <td class="px-4 py-2">{account.username}</td>
+                        <td class="px-4 py-2 whitespace-nowrap">{account.username}</td>
                         <td class="px-4 py-2">
                             <StatusBadge
                                 label={t(`admin.accounts.status.${account.status}`)}
                                 tone={tones[account.status]}
                             />
                         </td>
-                        <td class="px-4 py-2 text-muted-foreground">
-                            {account.permissions.length === 0
-                                ? t('admin.accounts.no_permissions')
-                                : account.permissions
-                                      .map((key) => t(`permission.${key}`))
-                                      .join(', ')}
+                        <td class="px-4 py-2">
+                            <PermissionChips id={`permissions-${account.id}`} permissions={account.permissions} />
                         </td>
                     </tr>
                 {/each}
