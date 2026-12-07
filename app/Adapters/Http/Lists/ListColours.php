@@ -5,28 +5,27 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Lists;
 
 use App\Adapters\Http\CriterionLabels;
+use App\Modules\Lists\Contracts\ColourAssignments;
+use App\Modules\Lists\Contracts\ColourPalette;
 use App\Modules\Lists\Contracts\Criterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListEvaluation;
 
 /**
  * The colour rule of a result (FR-LST-017, ADR-0080 item 11): each booking takes the colour of its
- * value for the attribute the definition names, the token at the position of the value in the order
- * bookings are ordered by it, repeating after the last. A booking without a value takes the neutral
- * token. The label of the value goes with every colour, so that colour never stands alone.
+ * value for the attribute the definition names: the colour the tenant assigned to the value or, for
+ * an automatic value, the next free colour in the order bookings are ordered by it (ADR-0088 item 2).
+ * A booking without a value takes the neutral token. The label of the value goes with every colour, so that colour never stands alone.
  *
  * @phpstan-type Colour array{token: int, label: string}
  */
 final readonly class ListColours
 {
-    /** The number of colour tokens `--value-1` to `--value-8`; the token 0 is the neutral one. */
-    public const int TOKENS = 8;
-
     /** The tenant's default assignment ships as the colour by booking kind. */
     private const string DEFAULT = 'booking_kind';
 
     /** The attribute whose values colour, where the rule is not about its own: a series colours by the position in it. */
-    private const array VALUES = ['series' => 'occurrence_position'];
+    public const array VALUES = ['series' => 'occurrence_position'];
 
     /** The attributes whose values are read with the gravest first, which colours the booking. */
     /** The rule a reader may choose beside the attributes: every series in its own colour (ADR-0081 item 4). */
@@ -34,7 +33,7 @@ final readonly class ListColours
 
     private const array GRAVEST_FIRST = ['room_conflict', 'equipment_conflict'];
 
-    public function __construct(private ListEvaluation $evaluation, private ListValues $values, private CriterionLabels $labels) {}
+    public function __construct(private ListEvaluation $evaluation, private ListValues $values, private CriterionLabels $labels, private ColourAssignments $assignments) {}
 
     /**
      * @param  array<string, Criterion>  $entries  the criteria catalog by name
@@ -62,6 +61,7 @@ final readonly class ListColours
             }
         }
         $positions = array_flip(array_keys($labels));
+        $tokens = ColourPalette::tokens(array_keys($labels), $this->assignments->of($valued->name));
         $none = ['token' => 0, 'label' => self::word('lists.colour.none')];
         $rows = [];
         $legend = [];
@@ -75,7 +75,8 @@ final readonly class ListColours
                 continue;
             }
             $position = min($known);
-            $rows[$booking] = $legend[$position] = ['token' => $position % self::TOKENS + 1, 'label' => $labels[array_search($position, $known, true)]];
+            $value = array_search($position, $known, true);
+            $rows[$booking] = $legend[$position] = ['token' => $tokens[$value], 'label' => $labels[$value]];
         }
         ksort($legend);
 
@@ -85,6 +86,32 @@ final readonly class ListColours
             'rows' => $rows,
             'legend' => [...array_values($legend), ...in_array($none, $rows, true) ? [$none] : []],
         ];
+    }
+
+    /**
+     * The colour of each booking kind, in the order of the kinds (FR-CAL-008, ADR-0088 item 2).
+     *
+     * @param  array<string, Criterion>  $entries  the criteria catalog by name
+     * @return array<int|string, int>
+     */
+    public function bookingKinds(array $entries): array
+    {
+        $entry = $entries[ColourPalette::BOOKING_KIND] ?? null;
+
+        return ColourPalette::tokens($entry === null ? [] : array_keys($this->values->ordered($entry)), $this->assignments->of(ColourPalette::BOOKING_KIND));
+    }
+
+    /**
+     * The colour of each kind of calendar day entry: the assigned one or the next that neither
+     * another kind nor a booking kind shows (FR-CAL-009, ADR-0088 item 3).
+     *
+     * @param  array<string, Criterion>  $entries  the criteria catalog by name
+     * @param  list<string>  $kinds  the kinds in their order
+     * @return array<int|string, int>
+     */
+    public function dayKinds(array $entries, array $kinds): array
+    {
+        return ColourPalette::tokens($kinds, $this->assignments->of(ColourPalette::CALENDAR_DAY), array_values($this->bookingKinds($entries)));
     }
 
     private static function word(string $key): string

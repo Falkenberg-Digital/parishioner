@@ -55,6 +55,7 @@
         parishes,
         toggles,
         dayKinds,
+        dayColours,
         entries,
         result,
         absences,
@@ -73,7 +74,8 @@
         parishes: { value: number; label: string }[];
         toggles: { parish: number | null; colour: string; cancelled: boolean; days: string[]; mode: string; threshold: number; labels: boolean };
         dayKinds: string[];
-        entries: Record<string, { kind: string; label: string }[]>;
+        dayColours: Record<string, number>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         result: Result | null;
         absences: { offered: { id: number; name: string }[]; shown: number[]; rows: { group: number; entries: Entry[] }[] };
     } = $props();
@@ -153,7 +155,7 @@
                         </li>
                     {/if}
                     {#each toggles.days as kind (kind)}
-                        <li data-test="legend-day">{t('calendar.year.legend.day', { kind: t(`calendar.day.${kind}`) })}</li>
+                        <li data-test="legend-day"><ValueMarker label={t(`calendar.day.${kind}`)} token={dayColours[kind] ?? 0} /></li>
                     {/each}
                     {#each absenceTypes as type (type)}
                         <li data-test="legend-absence">{t('calendar.year.absent', { types: type })}</li>

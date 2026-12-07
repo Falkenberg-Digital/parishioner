@@ -262,3 +262,75 @@ test('the year view counts the bookings of each day, shades a heat map and shows
     );
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('2027');
 });
+
+test('an administrator gives a booking kind its own colour and the calendar shows it with the day entries in theirs @FR-CAL-011 @FR-CAL-008 @FR-CAL-009 @NFR-A11Y-002', async ({
+    page,
+}) => {
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-colours');
+    await page.goto('/admin/colours');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        messages['admin.colours.title'],
+    );
+    const event = page.locator(
+        '[data-test="colour-value"][data-value="event"]',
+    );
+    await expect(event.locator('[data-slot="value-marker"]')).toHaveAttribute(
+        'data-token',
+        '1',
+    );
+    await expectNoAxeViolations(page);
+
+    await page.locator('[data-test="edit-colours"]').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(messages['bookings.kind.event']).selectOption('6');
+    await expectNoAxeViolations(page);
+    await dialog.locator('[data-test="save-colours"]').click();
+    await expect(dialog).toBeHidden();
+    await expect(event.locator('[data-slot="value-marker"]')).toHaveAttribute(
+        'data-token',
+        '6',
+    );
+
+    // Two kinds in one colour are refused, and the dialog says why.
+    await page.locator('[data-test="edit-colours"]').click();
+    await dialog.getByLabel(messages['bookings.kind.rental']).selectOption('6');
+    await dialog.locator('[data-test="save-colours"]').click();
+    await expect(dialog).toContainText(
+        messages['admin.colours.problem.same_colour'],
+    );
+    await dialog
+        .getByRole('button', { name: messages['common.cancel'] })
+        .click();
+
+    await page
+        .locator('[data-test="colours-attribute"]')
+        .selectOption('calendar_day');
+    await expect(page).toHaveURL(/attribute=calendar_day/);
+    await expect(
+        page.locator(
+            '[data-test="colour-value"][data-value="public_holiday"] [data-slot="value-marker"]',
+        ),
+    ).toHaveAttribute('data-token', '3');
+
+    await page.goto('/calendar/week?date=2026-12-20&list=all');
+    await expect(
+        page
+            .locator('[data-test="day-legend"] [data-slot="value-marker"]')
+            .first(),
+    ).toHaveAttribute('data-token', '3');
+    await expect(
+        page
+            .locator('[data-test="calendar-legend"] [data-slot="value-marker"]')
+            .first(),
+    ).toHaveAttribute('data-token', '6');
+
+    // The colours go back to automatic for the other journeys.
+    await page.goto('/admin/colours');
+    await page.locator('[data-test="edit-colours"]').click();
+    await dialog.getByLabel(messages['bookings.kind.event']).selectOption('0');
+    await dialog.locator('[data-test="save-colours"]').click();
+    await expect(event.locator('[data-slot="value-marker"]')).toHaveAttribute(
+        'data-token',
+        '1',
+    );
+});

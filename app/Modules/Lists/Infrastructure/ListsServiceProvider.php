@@ -12,6 +12,7 @@ use App\Modules\Lists\Application\ListKeeping;
 use App\Modules\Lists\Application\PersonalPageKeeping;
 use App\Modules\Lists\Application\SavedListStore;
 use App\Modules\Lists\Application\TrafficLightKeeping;
+use App\Modules\Lists\Contracts\ColourAssignments;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\FullText;
 use App\Modules\Lists\Contracts\ListDefinitions;
@@ -32,6 +33,7 @@ final class ListsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CriteriaCatalog::class, CriteriaTable::class);
         $this->app->singleton(ListGroups::class, ListGroupTable::class);
+        $this->app->singleton(ColourAssignments::class, ColourAssignmentTable::class);
         $this->app->singleton(ListDefinitions::class, Definitions::class);
         $this->app->singleton(ListEvaluation::class, Evaluation::class);
         $this->app->singleton(FullText::class, FullTextCondition::class);

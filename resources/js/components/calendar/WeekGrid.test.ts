@@ -80,7 +80,11 @@ function grid(more: Record<string, unknown> = {}) {
             approvals: false,
             entries: {
                 '2026-12-08': [
-                    { kind: 'public_holiday', label: 'Mariä Empfängnis' },
+                    {
+                        kind: 'public_holiday',
+                        label: 'Mariä Empfängnis',
+                        token: 4,
+                    },
                 ],
             },
             clock: {},
@@ -117,6 +121,13 @@ describe('WeekGrid', () => {
         expect(tuesday.textContent).toContain(
             'Public holidays: Mariä Empfängnis',
         );
+        // A day entry shows the colour of its kind beside its name (FR-CAL-009).
+        expect(
+            container
+                .querySelectorAll('[data-test="day-head"]')[1]
+                .querySelector('[data-slot="value-marker"]')
+                ?.getAttribute('data-token'),
+        ).toBe('4');
         const links = [...tuesday.querySelectorAll('a')];
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
             '/bookings/3',

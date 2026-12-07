@@ -12,6 +12,7 @@
     // not show as it was asked, the legend and the grid. The address holds the whole state.
     import { router } from '@inertiajs/svelte';
     import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import DayLegend from '@/components/calendar/DayLegend.svelte';
     import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import DayGrid from '@/components/calendar/DayGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
@@ -37,6 +38,7 @@
         parishes,
         toggles,
         dayKinds,
+        dayColours,
         entries,
         groups,
         group,
@@ -59,7 +61,8 @@
         parishes: { value: number; label: string }[];
         toggles: { parish: number | null; colour: string; cancelled: boolean; days: string[] };
         dayKinds: string[];
-        entries: Record<string, { kind: string; label: string }[]>;
+        dayColours: Record<string, number>;
+        entries: Record<string, { kind: string; label: string; token: number }[]>;
         groups: { value: string; name: string }[];
         group: { value: string; available: boolean };
         columns: { key: string; kind: string; id: number; name: string; active: boolean }[];
@@ -146,6 +149,7 @@
                     </ul>
                 </div>
             {/if}
+            <DayLegend kinds={toggles.days} colours={dayColours} />
         {/snippet}
     </CalendarBar>
 
@@ -195,7 +199,7 @@
                 <p data-test="calendar-list-shown">{t('calendar.list.reason.fallback', { name: list.name ?? '' })}</p>
             {/if}
             {#each entries[date] ?? [] as entry (entry.kind + entry.label)}
-                <p>{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</p>
+                <p><ValueMarker class="text-sm" label={t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })} token={entry.token} /></p>
             {/each}
             {#if clock[date]?.skipped}
                 <p>{t('calendar.clock.forward')}</p>

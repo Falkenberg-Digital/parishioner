@@ -118,10 +118,10 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-005 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-006 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-007 | Must | Agreed | P3 | Lists | complete |
-| FR-CAL-008 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-008 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-009 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-010 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-011 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-011 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-012 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-013 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-014 | Must | Open | P3 | Lists | complete |
@@ -173,7 +173,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-060 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-061 | Must | Open | P3 | Lists | not implemented |
 | FR-CAL-062 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-063 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
 | FR-DIR-001 | Must | Agreed | P4 | People | not implemented |
 | FR-DIR-002 | Must | Agreed | P4 | People | not implemented |
@@ -725,11 +725,11 @@ The build summary adds the number of passing tests per requirement.
 | NFR-OPS-018 | Should | Agreed | P6 | Repository | not implemented |
 | NFR-OPS-019 | Must | Agreed | P1 | Platform | complete |
 | NFR-OPS-020 | Must | Agreed | P1 | Platform | complete |
-| NFR-PERF-001 | Must | Agreed | P6 | Repository | not implemented |
-| NFR-PERF-002 | Must | Open | P3 | Lists | not implemented |
-| NFR-PERF-003 | Must | Open | P3 | Lists | not implemented |
+| NFR-PERF-001 | Must | Agreed | P6 | Repository | complete |
+| NFR-PERF-002 | Must | Open | P3 | Lists | complete |
+| NFR-PERF-003 | Must | Open | P3 | Lists | complete |
 | NFR-PERF-004 | Must | Open | P2 | Scheduling | complete |
-| NFR-PERF-005 | Must | Open | P3 | Lists | not implemented |
+| NFR-PERF-005 | Must | Open | P3 | Lists | complete |
 | NFR-PERF-006 | Must | Open | P2 | Scheduling | complete |
 | NFR-PERF-007 | Must | Open | P5 | Interfaces | not implemented |
 | NFR-PERF-008 | Must | Open | P4 | People | not implemented |
