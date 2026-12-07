@@ -38,3 +38,5 @@ export { default as TreePalm } from '@lucide/svelte/icons/tree-palm';
 export { default as ListFilter } from '@lucide/svelte/icons/list-filter';
 export { default as Folders } from '@lucide/svelte/icons/folders';
 export { default as IdCard } from '@lucide/svelte/icons/id-card';
+export { default as Ellipsis } from '@lucide/svelte/icons/ellipsis';
+export { default as Plus } from '@lucide/svelte/icons/plus';

@@ -365,16 +365,20 @@ test('areas and equipment are added with a name in another language in one dialo
 
     // Folded groups stay folded for the session.
     await page.locator('[data-test="list-search"]').fill('');
-    await page.locator('[data-test="collapse-all"]').click();
-    await expect(page.locator('[data-test="list-group"][open]')).toHaveCount(0);
+    await page.locator('[data-test="toggle-all"]').click();
+    await expect(
+        page.locator('[data-test="list-group"][aria-expanded="true"]'),
+    ).toHaveCount(0);
     await page.reload();
     await expect(
         page.locator('[data-test="list-group"]').first(),
     ).toBeVisible();
-    await expect(page.locator('[data-test="list-group"][open]')).toHaveCount(0);
-    await page.locator('[data-test="expand-all"]').click();
     await expect(
-        page.locator('[data-test="list-group"]:not([open])'),
+        page.locator('[data-test="list-group"][aria-expanded="true"]'),
+    ).toHaveCount(0);
+    await page.locator('[data-test="toggle-all"]').click();
+    await expect(
+        page.locator('[data-test="list-group"][aria-expanded="false"]'),
     ).toHaveCount(0);
 
     // Deleting selected lists asks first and names their number.
