@@ -6341,6 +6341,12 @@
         "date": "2026-12-07",
         "source": "7e9cec09414933f9"
     },
+    "lists.columns.move": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "276cb2e5cadc9e65"
+    },
     "lists.columns.not_offered": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -6616,6 +6622,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "c351e47a3862fd81"
+    },
+    "lists.form.general": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "c910d474dcd724bf"
     },
     "lists.form.new": {
         "state": "machine",
@@ -7186,6 +7198,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "9c8a9579abe55bdc"
+    },
+    "lists.sort.move": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "27421616496fa4ae"
     },
     "lists.sort.remove": {
         "state": "machine",
