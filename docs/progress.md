@@ -594,3 +594,10 @@ resources above were finished after the tag.
   so nothing changes without an assignment: booking kinds 1 to 3, public holidays 4, school
   holidays 5. Lists, the traffic lights' rows and the four calendar views use the assignments; day
   entries are drawn with their colour and name, with a legend of the calendar days in every view.
+- Response-time targets (step 8): `Tests\Support\ReferenceTenant` generates a tenant at the reference
+  scale (5 parishes, 6 buildings, 40 rooms, 30 pieces of equipment, 350 directory entries, about 70
+  saved lists and 20,000 bookings, 1,500 of them current and about 200 in the month measured).
+  `ListResponseTimeTest` holds the 95th percentile of a 200-row page with 20 columns over the whole
+  history, the list catalogue, the month, day-by-resource, year heat map and week views, and three
+  searches (many criteria, none found, more than a page) to the default targets of OQ-146. It runs
+  in stage 3 of every pipeline run, the nightly included, so that a slower change is seen at once.
