@@ -28,6 +28,18 @@ final class CalendarMonths
         return $days;
     }
 
+    /** @return list<string> the days of the year that holds a day, in order (FR-CAL-012) */
+    public static function year(string $day): array
+    {
+        $year = self::first($day)->format('Y');
+        $days = [];
+        for ($month = 1; $month <= 12; $month++) {
+            $days = [...$days, ...self::days(sprintf('%s-%02d-01', $year, $month))];
+        }
+
+        return $days;
+    }
+
     /** @return array{year: int, month: int} */
     public static function named(string $day): array
     {

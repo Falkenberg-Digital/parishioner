@@ -60,6 +60,19 @@ final class CalendarMonthsTest extends TestCase
         self::assertSame('2027-12-10', CalendarMonths::shifted('2026-12-10', 12));
     }
 
+    #[Requirement('FR-CAL-012')]
+    public function test_a_year_has_exactly_its_own_days_in_order(): void
+    {
+        $year = CalendarMonths::year('2026-07-15');
+        self::assertCount(365, $year);
+        self::assertSame('2026-01-01', $year[0]);
+        self::assertSame('2026-12-31', $year[364]);
+        self::assertSame(array_values(array_unique($year)), $year);
+        $leap = CalendarMonths::year('2028-12-31');
+        self::assertCount(366, $leap);
+        self::assertContains('2028-02-29', $leap);
+    }
+
     public function test_a_day_that_does_not_exist_is_refused(): void
     {
         $this->expectException(InvalidArgumentException::class);

@@ -7,6 +7,7 @@ import {
     day as dayRoute,
     month as monthRoute,
     week as weekRoute,
+    year as yearRoute,
 } from '@/routes/calendar';
 
 /** The rows of half an hour in a day. */
@@ -282,6 +283,9 @@ export function withChanges(
         days: 'public_holiday,school_holiday',
         titles: '1',
         by: 'list',
+        mode: 'calendar',
+        threshold: '3',
+        labels: '0',
     };
     const next: CalendarQuery = { ...query };
     for (const [key, value] of Object.entries(changes)) {
@@ -311,6 +315,7 @@ export function calendarAddress(view: string, query: CalendarQuery): string {
         week: weekRoute,
         month: monthRoute,
         day: dayRoute,
+        year: yearRoute,
     };
 
     return (routes[view] ?? weekRoute)({ query }).url;
@@ -457,4 +462,91 @@ export function slotTimes(
         row >= ROWS ? `${nextDay(day)}T00:00` : `${day}T${wallTime(row * 30)}`;
 
     return { start: at(run.top), end: at(run.bottom) };
+}
+
+/** The months of a year in the year view (FR-CAL-012): thirty-one positions each, null where the month has no such day. */
+export function yearMonths(
+    year: number,
+): { month: number; positions: (string | null)[] }[] {
+    return Array.from({ length: 12 }, (_, index) => {
+        const month = index + 1;
+        const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const prefix = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+
+        return {
+            month,
+            positions: Array.from({ length: 31 }, (_, day) =>
+                day < length
+                    ? `${prefix}-${String(day + 1).padStart(2, '0')}`
+                    : null,
+            ),
+        };
+    });
+}
+
+/** What the year view tells of a day: the bookings that occupy it, in order of start, and how many start on it. */
+export type DayTally = {
+    occupy: number;
+    start: number;
+    bookings: CalendarBooking[];
+};
+
+/** The tally of each day of `days` that has bookings (FR-CAL-015, default of OQ-050). */
+export function tallyYear(
+    bookings: CalendarBooking[],
+    days: string[],
+): Record<string, DayTally> {
+    const tally: Record<string, DayTally> = {};
+    const ordered = [...bookings].sort(
+        (a, b) => a.start.at - b.start.at || a.id - b.id,
+    );
+    for (const booking of ordered) {
+        for (const index of occupied(booking, days)) {
+            const day = days[index];
+            const entry = (tally[day] ??= {
+                occupy: 0,
+                start: 0,
+                bookings: [],
+            });
+            entry.occupy += 1;
+            entry.bookings.push(booking);
+            if (booking.start.day === day) {
+                entry.start += 1;
+            }
+        }
+    }
+
+    return tally;
+}
+
+/** The shade of a day in the heat map (FR-CAL-014): highlighted when at least `threshold` bookings start on it. */
+export function heatOf(
+    tally: DayTally | undefined,
+    threshold: number,
+): 'empty' | 'normal' | 'high' {
+    if (tally === undefined || tally.occupy === 0) {
+        return 'empty';
+    }
+
+    return tally.start >= threshold ? 'high' : 'normal';
+}
+
+/** The absence types of each day of `days` on which a member of a shown staff group is absent (FR-CAL-018), each type once. */
+export function absenceDays(
+    rows: { entries: { type: string; first: string; last: string }[] }[],
+    days: string[],
+): Record<string, string[]> {
+    const marks: Record<string, string[]> = {};
+    for (const entry of rows.flatMap((row) => row.entries)) {
+        for (const day of days) {
+            if (day >= entry.first && day <= entry.last) {
+                const types = (marks[day] ??= []);
+                if (!types.includes(entry.type)) {
+                    types.push(entry.type);
+                }
+            }
+        }
+    }
+
+    return marks;
 }

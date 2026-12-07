@@ -5,6 +5,7 @@ import {
     formatDateTime,
     formatTime,
     monthName,
+    monthOnly,
     weekDayName,
     weekDays,
     weekDayShort,
@@ -108,6 +109,11 @@ describe('weekDayShort and monthName @FR-CAL-024 @NFR-I18N-006', () => {
         expect(monthName(2027, 1, { ...zurich, locale: 'en-CH' })).toBe(
             'January 2027',
         );
+    });
+
+    it('names a month without its year @FR-CAL-012', () => {
+        expect(monthOnly(3, zurich)).toBe('März');
+        expect(monthOnly(12, { ...zurich, locale: 'en-CH' })).toBe('December');
     });
 });
 

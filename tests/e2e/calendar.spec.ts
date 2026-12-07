@@ -190,3 +190,52 @@ test('the day by resource shows a column per room, starts a booking from free ti
     await expect(page).toHaveURL(/date=2026-12-21&group=equipment/);
     await page.locator('[data-test="step-previous"]').click();
 });
+
+test('the year view counts the bookings of each day, shades a heat map and shows the summary of a day @FR-CAL-012 @FR-CAL-013 @FR-CAL-014 @FR-CAL-016 @FR-CAL-020 @FR-CAL-023 @NFR-A11Y-008', async ({
+    page,
+}) => {
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-calendar-year');
+    await page.goto('/calendar/year?date=2026-12-20&list=all');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026');
+    await expect(page.locator('a[data-test="year-day"]')).toHaveCount(365);
+    const twentieth = page.locator(
+        'a[data-test="year-day"][data-day="2026-12-20"]',
+    );
+    await expect(twentieth.locator('[data-test="year-count"]')).toBeVisible();
+    await expect(twentieth).toHaveAttribute('aria-current', 'date');
+    const summary = page.locator('[data-test="year-summary"]');
+    await expect(
+        summary.getByRole('link', { name: /E2E Concert/ }),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // The heat map highlights a day from the threshold on, all kept in the address.
+    await page.locator('[data-test="calendar-mode"]').selectOption('heat');
+    await expect(page).toHaveURL(/mode=heat/);
+    await page.locator('[data-test="calendar-threshold-value"]').fill('1');
+    await page
+        .locator('[data-test="calendar-threshold"] button[type="submit"]')
+        .click();
+    await expect(page).toHaveURL(/threshold=1/);
+    await expect(twentieth).toHaveAttribute('data-heat', 'high');
+    await page.locator('[data-test="toggle-labels"]').click();
+    await expect(page).toHaveURL(/labels=1/);
+    await expect(
+        twentieth.locator('[data-test="year-label"]').first(),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // A day selects its summary; the navigation keeps the state and the day.
+    await page
+        .locator('a[data-test="year-day"][data-day="2026-12-21"]')
+        .click();
+    await expect(page).toHaveURL(/date=2026-12-21/);
+    await expect(page.locator('[data-test="year-summary"] h2')).toContainText(
+        '21',
+    );
+    await page.locator('[data-test="step-next"]').click();
+    await expect(page).toHaveURL(
+        '/calendar/year?date=2027-12-21&labels=1&list=all&mode=heat&threshold=1',
+    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2027');
+});

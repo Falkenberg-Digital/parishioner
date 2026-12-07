@@ -144,7 +144,7 @@ final class MonthViewTest extends TestCase
         $props = $this->month(['list' => 'all', 'date' => '2026-12-24']);
 
         self::assertSame('month', $props['view']);
-        self::assertSame(['week', 'month', 'day'], $props['views']);
+        self::assertSame(['week', 'month', 'day', 'year'], $props['views']);
         self::assertSame(['year' => 2026, 'month' => 12], $props['month']);
         self::assertIsArray($props['days']);
         self::assertCount(31, $props['days']);

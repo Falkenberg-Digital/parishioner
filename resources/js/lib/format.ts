@@ -107,6 +107,14 @@ export function monthName(
     }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
 }
 
+/** The name of a month alone, as the head of its column in the year view. */
+export function monthOnly(month: number, format: Formatting): string {
+    return new Intl.DateTimeFormat(format.locale, {
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2026, month - 1, 15, 12)));
+}
+
 /** A file size in the formatting locale: bytes under a kilobyte, then KB and MB of 1,024 (ADR-0053). */
 export function formatBytes(bytes: number, format: Formatting): string {
     const units = [

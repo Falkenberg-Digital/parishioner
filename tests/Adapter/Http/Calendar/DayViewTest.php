@@ -173,7 +173,7 @@ final class DayViewTest extends TestCase
     {
         $props = $this->day(['list' => 'all']);
         self::assertSame('day', $props['view']);
-        self::assertSame(['week', 'month', 'day'], $props['views']);
+        self::assertSame(['week', 'month', 'day', 'year'], $props['views']);
         self::assertSame(['2026-12-10'], $props['days']);
         self::assertSame([['value' => (string) $this->zentrum, 'name' => 'Zentrum'], ['value' => (string) $this->kirche, 'name' => 'Kirche'], ['value' => 'equipment', 'name' => 'Equipment']], $props['groups']);
         self::assertSame(['value' => (string) $this->zentrum, 'available' => true], $props['group']);

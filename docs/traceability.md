@@ -122,18 +122,18 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-009 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-010 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-011 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-012 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-013 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-014 | Must | Open | P3 | Lists | not implemented |
-| FR-CAL-015 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-016 | Should | Agreed | P3 | Lists | not implemented |
-| FR-CAL-017 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-018 | Must | Open | P3 | Lists | not implemented |
+| FR-CAL-012 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-013 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-014 | Must | Open | P3 | Lists | complete |
+| FR-CAL-015 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-016 | Should | Agreed | P3 | Lists | complete |
+| FR-CAL-017 | Must | Agreed | P3 | Lists | complete |
+| FR-CAL-018 | Must | Open | P3 | Lists | complete |
 | FR-CAL-019 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-020 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-020 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-021 | Must | Agreed | P3 | Lists | not implemented |
 | FR-CAL-022 | Must | Agreed | P3 | Lists | not implemented |
-| FR-CAL-023 | Must | Agreed | P3 | Lists | not implemented |
+| FR-CAL-023 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-024 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-025 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-026 | Must | Open | P3 | Lists | complete |

@@ -27,8 +27,16 @@ final readonly class CalendarState
     /** The parameter of the day-by-resource view: a room group, or `equipment`. */
     public const array DAY = ['group'];
 
-    /** The parameters of the other views, kept as they are until their view reads them. */
-    public const array OTHERS = ['mode', 'threshold', 'labels'];
+    /** The parameters of the year view (ADR-0085 item 21). */
+    public const array YEAR = ['mode', 'threshold', 'labels'];
+
+    /** The modes of the year view (FR-CAL-013). */
+    public const string CALENDAR = 'calendar';
+
+    public const string HEAT = 'heat';
+
+    /** The threshold of the heat map unless the address names one (ADR-0085 item 21). */
+    public const int THRESHOLD = 3;
 
     /** The group of the day-by-resource view that holds every piece of equipment (FR-CAL-051). */
     public const string EQUIPMENT = 'equipment';
@@ -57,7 +65,7 @@ final readonly class CalendarState
      * @param  list<int|string>  $rows  the lists of the month view's rows after the first, each a list or `all`
      * @param  list<int>  $hidden  the hidden rows of the month view, by their number from 1
      * @param  int|string|null  $group  the room group of the day-by-resource view, `equipment`, or none for the first
-     * @param  array<string, string>  $others
+     * @param  int  $threshold  the bookings that start on a day from which the heat map highlights it
      */
     public function __construct(
         public ?string $date,
@@ -76,7 +84,9 @@ final readonly class CalendarState
         public bool $titles,
         public string $by,
         public int|string|null $group,
-        public array $others,
+        public string $mode,
+        public int $threshold,
+        public bool $labels,
     ) {}
 
     /**
@@ -86,7 +96,7 @@ final readonly class CalendarState
      */
     public static function read(array $query): self
     {
-        $known = [...self::SHARED, ...self::WEEK, ...self::MONTH, ...self::DAY, ...self::OTHERS];
+        $known = [...self::SHARED, ...self::WEEK, ...self::MONTH, ...self::DAY, ...self::YEAR];
         $given = [];
         foreach ($query as $key => $value) {
             if (! in_array((string) $key, $known, true) || ! is_string($value)) {
@@ -130,6 +140,14 @@ final readonly class CalendarState
         if ($group !== null && $group !== self::EQUIPMENT && ! self::isId($group)) {
             throw new BadRequestHttpException;
         }
+        $mode = $given['mode'] ?? self::CALENDAR;
+        if (! in_array($mode, [self::CALENDAR, self::HEAT], true)) {
+            throw new BadRequestHttpException;
+        }
+        $threshold = $given['threshold'] ?? (string) self::THRESHOLD;
+        if (preg_match('/^[1-9][0-9]{0,2}$/', $threshold) !== 1) {
+            throw new BadRequestHttpException;
+        }
 
         return new self(
             $date,
@@ -148,7 +166,9 @@ final readonly class CalendarState
             $flag('titles', true),
             $by,
             $group === null || $group === self::EQUIPMENT ? $group : (int) $group,
-            array_intersect_key($given, array_flip(self::OTHERS)),
+            $mode,
+            (int) $threshold,
+            $flag('labels', false),
         );
     }
 
@@ -177,6 +197,9 @@ final readonly class CalendarState
             'titles' => $this->titles,
             'by' => $this->by,
             'group' => $this->group,
+            'mode' => $this->mode,
+            'threshold' => $this->threshold,
+            'labels' => $this->labels,
         ];
         foreach ($changes as $key => $value) {
             $state[$key] = $value;
@@ -187,7 +210,7 @@ final readonly class CalendarState
                 $query[$key] = is_scalar($state[$key]) ? (string) $state[$key] : '';
             }
         }
-        foreach (['cancelled' => false, 'split' => true, 'own' => false, 'approvals' => false, 'dedupe' => true, 'titles' => true] as $key => $default) {
+        foreach (['cancelled' => false, 'split' => true, 'own' => false, 'approvals' => false, 'dedupe' => true, 'titles' => true, 'labels' => false] as $key => $default) {
             if ($state[$key] !== $default) {
                 $query[$key] = $state[$key] === true ? '1' : '0';
             }
@@ -216,9 +239,14 @@ final readonly class CalendarState
         if ($state['by'] !== self::BY_LIST) {
             $query['by'] = is_string($state['by']) ? $state['by'] : '';
         }
+        if ($state['mode'] !== self::CALENDAR) {
+            $query['mode'] = is_string($state['mode']) ? $state['mode'] : '';
+        }
+        if ($state['threshold'] !== self::THRESHOLD) {
+            $query['threshold'] = is_int($state['threshold']) ? (string) $state['threshold'] : '';
+        }
 
         // Sorted by name, as the browser writes it, so that one state has one address.
-        $query = [...$query, ...$this->others];
         ksort($query);
 
         return $query;
