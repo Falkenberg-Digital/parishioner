@@ -159,4 +159,22 @@ final class RecordsTest extends TestCase
     {
         self::assertSame($violations, (new Audit($failAt))->check($composer, $npm)->violations());
     }
+
+    /** @return iterable<string, array{?list<string>, bool}> */
+    public static function auditScopes(): iterable
+    {
+        yield 'no base: main, nightly, release' => [null, true];
+        yield 'composer lock changed' => [['app/X.php', 'composer.lock'], true];
+        yield 'npm lock changed' => [['package-lock.json'], true];
+        yield 'no lock file changed' => [['app/X.php', 'composer.json'], false];
+        yield 'nothing changed' => [[], false];
+    }
+
+    /** @param ?list<string> $changed */
+    #[DataProvider('auditScopes')]
+    #[Requirement('NFR-SEC-041')]
+    public function test_a_pull_request_audits_when_it_changes_a_lock_file(?array $changed, bool $runs): void
+    {
+        self::assertSame($runs, Audit::runs($changed));
+    }
 }

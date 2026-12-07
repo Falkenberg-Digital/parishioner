@@ -63,8 +63,8 @@ PHP
 expect_failure "a boundary violation" "SelftestPlanted" vendor/bin/deptrac analyse --config-file=deptrac.yaml --fail-on-uncovered --no-progress --no-cache
 rm -f "$planted_domain"
 
-# 2. A phase in scope whose Must requirements have no test (D1). bin/trace rewrites the matrix for
-#    the planted scope, so the matrix is restored with it.
+# 2. A phase in scope whose Must requirements have no test (D1). The committed matrix is restored
+#    with the scope, in case a gate rewrites it.
 cp scope.json "$scope_backup"
 cp docs/traceability.md "$trace_backup"
 #    The planted phase is the one after the last in scope, so the test holds as the scope grows.
