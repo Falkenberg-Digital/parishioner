@@ -85,7 +85,7 @@
         columns: (names: string[] | null) => void;
     } = $props();
 
-    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
+    const field = 'h-8 rounded-md border border-input bg-background px-3 text-sm';
     const widths: Record<string, string> = { narrow: 'min-w-24', medium: 'min-w-40', wide: 'min-w-64' };
 
     let text = $state('');
@@ -139,10 +139,10 @@
 </script>
 
 {#if result !== null}
-    <form class="flex flex-wrap items-end gap-3 rounded-lg border border-border p-3" aria-label={t('lists.filter.title')} onsubmit={narrow} data-test="result-filter">
+    <form class="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-lg border border-border px-3 py-2" aria-label={t('lists.filter.title')} onsubmit={narrow} data-test="result-filter">
         <div class="grid gap-1">
             <Label for="filter-text">{t('lists.filter.text')}</Label>
-            <Input id="filter-text" type="search" bind:value={text} maxlength={200} autocomplete="off" class="w-48 max-w-full" data-test="filter-text" />
+            <Input id="filter-text" type="search" bind:value={text} maxlength={200} autocomplete="off" class="h-8 w-40 max-w-full" data-test="filter-text" />
         </div>
         {#if result.parishes.length > 0}
             <div class="grid gap-1">
@@ -157,22 +157,22 @@
         {/if}
         <div class="grid gap-1">
             <Label for="filter-from">{t('lists.filter.from')}</Label>
-            <Input id="filter-from" type="date" bind:value={from} class="w-40" data-test="filter-from" />
+            <Input id="filter-from" type="date" bind:value={from} class="h-8 w-36" data-test="filter-from" />
         </div>
         <div class="grid gap-1">
             <Label for="filter-until">{t('lists.filter.until')}</Label>
-            <Input id="filter-until" type="date" bind:value={until} class="w-40" data-test="filter-until" />
+            <Input id="filter-until" type="date" bind:value={until} class="h-8 w-36" data-test="filter-until" />
         </div>
-        <label class="flex h-9 items-center gap-2 text-sm">
+        <label class="flex h-8 items-center gap-2 text-sm">
             {t('lists.filter.past')}
             <Switch bind:checked={past} data-test="filter-past" />
         </label>
         {#if result.separable}
-            <label class="flex h-9 items-center gap-2 text-sm">
+            <label class="flex h-8 items-center gap-2 text-sm">
                 {t('lists.separator.weeks')}
                 <Switch bind:checked={weeks} data-test="separate-weeks" />
             </label>
-            <label class="flex h-9 items-center gap-2 text-sm">
+            <label class="flex h-8 items-center gap-2 text-sm">
                 {t('lists.separator.months')}
                 <Switch bind:checked={months} data-test="separate-months" />
             </label>
@@ -188,9 +188,9 @@
                 {/if}
             </select>
         </div>
-        <Button type="submit" variant="outline" data-test="apply-filter">{t('lists.filter.apply')}</Button>
+        <Button type="submit" variant="outline" size="sm" data-test="apply-filter">{t('lists.filter.apply')}</Button>
         {#if narrowed(view)}
-            <Button type="button" variant="ghost" onclick={() => router.visit(address(unnarrowed(view)))} data-test="reset-filter">
+            <Button type="button" variant="ghost" size="sm" onclick={() => router.visit(address(unnarrowed(view)))} data-test="reset-filter">
                 {t('lists.filter.reset')}
             </Button>
         {/if}
@@ -219,15 +219,17 @@
         <p role="status" class="text-sm text-muted-foreground" data-test="colour-unavailable">{t('lists.colour.unavailable')}</p>
     {/if}
 
-    <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
-    <p class="text-sm" aria-live="polite" data-test="search-count">
-        {t('search.count', { count: result.total })}
-        {#if result.total > 0}
-            <span class="text-muted-foreground" data-test="result-range">
-                {t('lists.result.range', { first: result.first, last: result.last })}
-            </span>
-        {/if}
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm" aria-live="polite" data-test="search-count">
+            {t('search.count', { count: result.total })}
+            {#if result.total > 0}
+                <span class="text-muted-foreground" data-test="result-range">
+                    {t('lists.result.range', { first: result.first, last: result.last })}
+                </span>
+            {/if}
+        </p>
+        <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
+    </div>
     {#if result.total === 0}
         <p class="text-sm text-muted-foreground" data-test="nothing-found">{t('search.nothing')}</p>
     {:else}

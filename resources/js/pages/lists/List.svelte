@@ -88,7 +88,7 @@
 
 <AppHead title={list.name} />
 
-<div class="max-w-7xl space-y-6 p-4">
+<div class="max-w-7xl space-y-4 p-4">
     <Heading level={1} title={list.name} description={list.description ?? ''} />
 
     <div class="flex flex-wrap gap-1" data-test="list-badges">
@@ -111,16 +111,22 @@
         <p data-test="own-light"><TrafficLightMarker state={list.light.state} /></p>
     {/if}
 
-    <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-        <dt class="text-muted-foreground">{t('lists.field.group')}</dt>
-        <dd>{list.group}</dd>
+    <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div class="flex gap-2">
+            <dt class="text-muted-foreground">{t('lists.field.group')}</dt>
+            <dd>{list.group}</dd>
+        </div>
         {#if list.owner !== null}
-            <dt class="text-muted-foreground">{t('lists.field.owner')}</dt>
-            <dd>{list.owner}</dd>
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground">{t('lists.field.owner')}</dt>
+                <dd>{list.owner}</dd>
+            </div>
         {/if}
         {#if list.changed !== null}
-            <dt class="text-muted-foreground">{t('lists.column.changed')}</dt>
-            <dd>{formatDateTime(list.changed, formatting())}</dd>
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground">{t('lists.column.changed')}</dt>
+                <dd>{formatDateTime(list.changed, formatting())}</dd>
+            </div>
         {/if}
     </dl>
 
@@ -165,7 +171,7 @@
         {/if}
     </div>
 
-    <section class="space-y-3" aria-labelledby="list-definition">
+    <section class="space-y-2" aria-labelledby="list-definition">
         <h2 id="list-definition" class="text-base font-medium">{t('lists.definition.title')}</h2>
         {#if !list.readable}
             <p role="alert" class="text-sm text-destructive" data-test="list-unreadable">{t('lists.unreadable')}</p>
@@ -178,7 +184,7 @@
     </section>
 
     {#if result !== null}
-        <section class="space-y-4" aria-labelledby="list-result">
+        <section class="space-y-3" aria-labelledby="list-result">
             <h2 id="list-result" class="text-base font-medium">{t('search.result.title')}</h2>
             <ResultTable {result} {view} {address} columns={(names) => router.put(keepColumns(list.id).url, { columns: names }, { preserveScroll: true })} />
         </section>
