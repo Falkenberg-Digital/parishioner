@@ -2,8 +2,14 @@
 # checkout, then the gate self-test, the deploy rehearsal against the replica (ADR-0021) and the
 # exit gate of phase 0. The nightly run adds full mutation runs and 1,000 cases per property, and
 # checks catalog main in the job catalog (ADR-0086).
-# A change that touches only documentation or the deploy path runs less (ADR-0027, bin/ci-scope);
-# the job is still called check and still has to pass, so the deploy's ci gate is unchanged.
+#
+# The cheap stage gates the expensive ones, which run side by side (ADR-0087): the job static runs
+# stage 1; when it passes, tests (stages 2 and 4), database (stage 3), browser (stage 5) and rehearse
+# run in parallel; the job check collects their reports and runs stage 6, the self-test and the
+# phase gate. check fails when any job before it failed, so the deploy's ci gate, which reads the
+# check run named check, is unchanged.
+#
+# A change that touches only documentation or the deploy path runs less (ADR-0027, bin/ci-scope).
 name: ci
 
 on:
@@ -28,15 +34,20 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      # Pull requests mutate the lines changed against their base; main and nightly run in full.
-      GATE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
-      PROPERTY_RUNS: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1000' || '100' }}
+env:
+  # Pull requests mutate the lines changed against their base and audit only a changed lock file;
+  # main and the nightly run in full (ADR-0087).
+  GATE_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'none' }}
+  PROPERTY_RUNS: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1000' || '100' }}
+  # The reports of one run, handed from the jobs that write them to the job check.
+  REPORTS_KEY: reports-${{ github.run_id }}-${{ github.run_attempt }}
 
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,54 +66,54 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Pipeline scope: **$scope** (ADR-0027)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Read the pinned catalog commit
-        id: catalog
-        run: |
-          echo "repository=$(jq -r .repository catalog.lock)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(jq -r .commit catalog.lock)" >> "$GITHUB_OUTPUT"
+      - name: Set up the system
+        uses: ./.github/actions/setup
+        with:
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+          write-cache: 'true'
 
-      - name: Check out the pinned catalog
+      - name: make static
+        run: make static
+
+      - name: Hand the summary rows on
+        if: always()
+        # The containers write build/ as root.
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/summary
+          cp build/summary-rows.md build/summary/1-static.md 2>/dev/null || true
+
+      - name: Save the reports
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/summary/
+          key: ${{ env.REPORTS_KEY }}-static
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200 || true
+
+  tests:
+    needs: static
+    if: needs.static.outputs.scope == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ steps.catalog.outputs.repository }}
-          ref: ${{ steps.catalog.outputs.commit }}
-          ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
-          path: .catalog
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Export the catalog
-        run: python3 .catalog/scripts/check_catalog.py export --out .catalog/export.json
-
-      # The images are rebuilt only when their inputs change (ADR-0025): BuildKit keeps its layers
-      # in the GitHub Actions cache, so an unchanged Dockerfile is restored, not built. The images
-      # are loaded into Docker, and the builder keeps the layers for the `docker compose build` in
-      # the README setup block, which then finds every step cached.
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Build the images from the layer cache
-        # compose.yaml requires the database root value before .env exists; the build ignores it.
-        env:
-          DB_ROOT_PASSWORD: not-used-by-the-build
-        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+      - name: Set up the system
+        uses: ./.github/actions/setup
         with:
-          source: .
-          files: compose.yaml
-          targets: app,replica
-          load: true
-          set: |
-            app.cache-from=type=gha,scope=app
-            app.cache-to=type=gha,scope=app,mode=max
-            replica.cache-from=type=gha,scope=replica
-            replica.cache-to=type=gha,scope=replica,mode=max
-
-      - name: D6 run the README setup block
-        run: bin/readme-setup
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
 
       # Stryker runs incrementally from the result of this branch, else of main; a run without a
       # base (main, nightly) runs every mutant and refreshes it (ADR-0086).
       - name: Restore the Stryker incremental result
-        if: steps.scope.outputs.scope == 'full'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/cache/stryker-incremental.json
@@ -111,41 +122,123 @@ jobs:
             stryker-${{ github.ref }}-
             stryker-refs/heads/main-
 
-      - name: make check
-        if: steps.scope.outputs.scope == 'full'
-        run: make check
+      - name: make test-fast (stage 2)
+        run: make test-fast
+
+      - name: make mutation (stage 4)
+        run: make mutation
 
       - name: Save the Stryker incremental result
-        if: always() && steps.scope.outputs.scope == 'full' && hashFiles('build/cache/stryker-incremental.json') != ''
+        if: always() && hashFiles('build/cache/stryker-incremental.json') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/cache/stryker-incremental.json
           key: stryker-${{ github.ref }}-${{ github.sha }}
 
-      - name: make static (documentation or deploy path only)
-        if: steps.scope.outputs.scope != 'full'
-        run: make static
-
-      - name: make selftest
-        if: steps.scope.outputs.scope == 'full'
-        run: make selftest
-
-      - name: make rehearse (deploy, rollback and failed releases against the replica)
-        if: steps.scope.outputs.scope != 'docs'
-        run: make rehearse
-
-      - name: make gate PHASE=0
-        if: steps.scope.outputs.scope == 'full'
-        run: make gate PHASE=0
-
-      - name: Build summary
+      - name: Hand the reports on
         if: always()
         run: |
-          if [ -f build/summary.md ]; then cat build/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/summary build/handover/junit build/handover/coverage
+          cp build/summary-rows.md build/summary/2-tests.md 2>/dev/null || true
+          cp build/junit/phpunit-fast.xml build/junit/vitest.xml build/handover/junit/ 2>/dev/null || true
+          cp build/coverage/*.xml build/handover/coverage/ 2>/dev/null || true
+
+      - name: Save the reports
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-tests
 
       - name: Container logs on failure
         if: failure()
-        run: if [ -f .env ]; then docker compose logs --no-color --tail 200; fi
+        run: docker compose logs --no-color --tail 200 || true
+
+  database:
+    needs: static
+    if: needs.static.outputs.scope == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the system
+        uses: ./.github/actions/setup
+        with:
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+
+      - name: make test-db (stage 3)
+        run: make test-db
+
+      - name: Hand the reports on
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/summary build/handover/junit build/handover/coverage
+          cp build/summary-rows.md build/summary/3-database.md 2>/dev/null || true
+          cp build/junit/phpunit-integration.xml build/junit/phpunit-adapter.xml build/handover/junit/ 2>/dev/null || true
+          cp build/coverage/phpunit-integration.xml build/coverage/phpunit-adapter.xml build/handover/coverage/ 2>/dev/null || true
+
+      - name: Save the reports
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-database
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200 || true
+
+  browser:
+    needs: static
+    if: needs.static.outputs.scope == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the system
+        uses: ./.github/actions/setup
+        with:
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+
+      - name: make e2e (stage 5)
+        run: make e2e
+
+      - name: Hand the reports on
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/summary build/handover/junit
+          cp build/summary-rows.md build/summary/5-browser.md 2>/dev/null || true
+          cp build/junit/playwright.xml build/handover/junit/ 2>/dev/null || true
+
+      - name: Save the reports
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-browser
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200 || true
 
       # Seeded end-to-end accounts and test data only (ADR-0086).
       - name: Keep the traces of failed browser tests
@@ -156,6 +249,123 @@ jobs:
           path: build/playwright/
           if-no-files-found: ignore
           retention-days: 7
+
+  rehearse:
+    needs: static
+    if: needs.static.outputs.scope != 'docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the system
+        uses: ./.github/actions/setup
+        with:
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+
+      - name: make rehearse (deploy, rollback and failed releases against the replica)
+        run: make rehearse
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200 || true
+
+  # Named check: the deploy and the required check read this one (ADR-0026, ADR-0087).
+  check:
+    needs: [static, tests, database, browser, rehearse]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Every job before passed or was not needed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          failed=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$failed" ]; then echo "::error::Failed or cancelled: $failed"; exit 1; fi
+          if [ "${{ needs.static.result }}" != success ]; then echo "::error::static did not pass"; exit 1; fi
+
+      - name: Check out the code
+        if: needs.static.outputs.scope == 'full'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the system
+        if: needs.static.outputs.scope == 'full'
+        uses: ./.github/actions/setup
+        with:
+          catalog-deploy-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+
+      - name: Restore the reports of static
+        if: needs.static.outputs.scope == 'full'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/summary/
+          key: ${{ env.REPORTS_KEY }}-static
+          fail-on-cache-miss: true
+
+      - name: Restore the reports of tests
+        if: needs.static.outputs.scope == 'full'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-tests
+          fail-on-cache-miss: true
+
+      - name: Restore the reports of database
+        if: needs.static.outputs.scope == 'full'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-database
+          fail-on-cache-miss: true
+
+      - name: Restore the reports of browser
+        if: needs.static.outputs.scope == 'full'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/summary/
+            build/handover/
+          key: ${{ env.REPORTS_KEY }}-browser
+          fail-on-cache-miss: true
+
+      - name: Put the reports in place
+        if: needs.static.outputs.scope == 'full'
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/junit build/coverage
+          cp build/handover/junit/* build/junit/
+          cp build/handover/coverage/* build/coverage/
+          cat build/summary/*.md > build/summary-rows.md
+
+      - name: make report (stage 6)
+        if: needs.static.outputs.scope == 'full'
+        run: make report
+
+      - name: make selftest
+        if: needs.static.outputs.scope == 'full'
+        run: make selftest
+
+      - name: make gate PHASE=0
+        if: needs.static.outputs.scope == 'full'
+        run: make gate PHASE=0
+
+      - name: Build summary
+        if: always()
+        run: |
+          if [ -f build/summary.md ]; then cat build/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
 
   # The catalog's own ci has no Actions minutes; the nightly checks catalog main here (ADR-0086).
   catalog:

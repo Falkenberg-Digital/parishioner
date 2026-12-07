@@ -111,6 +111,66 @@ final class TraceTest extends TestCase
         self::assertStringContainsString('| NFR-MNT-012 | Should | Agreed | P0 |  | 0 | deferred |', $trace->markdown());
     }
 
+    #[Requirement('NFR-MNT-006')]
+    public function test_the_named_requirements_are_read_from_the_test_sources(): void
+    {
+        $root = $this->project([
+            'tests/Unit/SampleTest.php' => self::PHP_TEST,
+            'resources/js/lib/a.test.ts' => "it('works @FR-SCH-001', () => {});\nit('also @NFR-MNT-005', () => {});\n",
+        ]);
+
+        self::assertSame(
+            ['FR-SCH-001', 'NFR-MNT-005', 'NFR-MNT-012'],
+            Trace::namedIds($root, ['tests/Unit/SampleTest.php'], ['resources/js/lib/a.test.ts']),
+        );
+    }
+
+    #[Requirement('NFR-MNT-006')]
+    public function test_the_committed_table_gives_each_state_without_test_counts(): void
+    {
+        $table = (new Trace(self::REQUIREMENTS, ['P0'], ['NFR-MNT-012' => 'Later, see ADR-0016.']))->committed(['NFR-MNT-005']);
+
+        self::assertStringContainsString("| Requirement | Priority | Status | Phase | Owner | State |\n", $table);
+        self::assertStringContainsString("| NFR-MNT-005 | Must | Agreed | P0 |  | complete |\n", $table);
+        self::assertStringContainsString("| NFR-MNT-012 | Should | Agreed | P0 |  | deferred |\n", $table);
+        self::assertStringContainsString("| FR-SCH-001 | Must | Agreed | P2 | Owner | not implemented |\n", $table);
+        self::assertStringContainsString('Phases in scope: P0.', $table);
+    }
+
+    #[Requirement('NFR-MNT-006')]
+    public function test_the_run_agrees_with_the_named_requirements(): void
+    {
+        $trace = $this->trace('<testcase class="Tests\Unit\SampleTest" name="test_one" time="0.01"/>');
+
+        $result = $trace->agreement(['NFR-MNT-005', 'NFR-MNT-012', 'NFR-XYZ-001']);
+
+        self::assertTrue($result->passed(), $result->render());
+        self::assertSame(['NFR-MNT-005', 'NFR-MNT-012'], $trace->passedIds());
+    }
+
+    #[Requirement('NFR-MNT-006')]
+    public function test_a_named_requirement_whose_test_fails_or_does_not_run_disagrees(): void
+    {
+        $trace = $this->trace('<testcase class="Tests\Unit\SampleTest" name="test_one" time="0.01"><failure>x</failure></testcase>');
+
+        self::assertSame([
+            'NFR-MNT-005 is named by a test, but no test of the run names it or one that does failed or was skipped.',
+            'NFR-MNT-012 is named by a test, but no test of the run names it or one that does failed or was skipped.',
+            'FR-SCH-001 is named by a test, but no test of the run names it or one that does failed or was skipped.',
+        ], $trace->agreement(['NFR-MNT-005', 'NFR-MNT-012', 'FR-SCH-001'])->violations());
+    }
+
+    #[Requirement('NFR-MNT-006')]
+    public function test_a_passing_requirement_the_sources_do_not_show_disagrees(): void
+    {
+        $trace = $this->trace('', '<testcase classname="lib/a.test.ts" name="works @FR-SCH-001" time="0.01"/>');
+
+        self::assertSame(
+            ['FR-SCH-001 is named by a passing test of the run that its source tags do not show; run `make generate`.'],
+            $trace->agreement([])->violations(),
+        );
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function badReferences(): iterable
     {

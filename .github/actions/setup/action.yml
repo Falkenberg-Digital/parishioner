@@ -1,0 +1,67 @@
+# The set-up every ci job shares (ADR-0087): the pinned catalog, the images from the layer cache
+# (ADR-0025) and the README setup block (D6), which starts the system. The job checks out the code
+# first, with its full history.
+name: Set up the system
+description: Check out the pinned catalog, build the images from the layer cache and run the README setup block
+inputs:
+  catalog-deploy-key:
+    description: The deploy key that reads the catalog repository
+    required: true
+  write-cache:
+    description: Write the image layers back to the cache (one job per run does)
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned catalog commit
+      id: catalog
+      shell: bash
+      run: |
+        echo "repository=$(jq -r .repository catalog.lock)" >> "$GITHUB_OUTPUT"
+        echo "commit=$(jq -r .commit catalog.lock)" >> "$GITHUB_OUTPUT"
+
+    - name: Check out the pinned catalog
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: ${{ steps.catalog.outputs.repository }}
+        ref: ${{ steps.catalog.outputs.commit }}
+        ssh-key: ${{ inputs.catalog-deploy-key }}
+        path: .catalog
+        persist-credentials: false
+
+    - name: Export the catalog
+      shell: bash
+      run: python3 .catalog/scripts/check_catalog.py export --out .catalog/export.json
+
+    # BuildKit keeps its layers in the GitHub Actions cache, so an unchanged Dockerfile is restored,
+    # not built; the builder keeps the layers for the `docker compose build` of the README setup.
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Build the images from the layer cache
+      # compose.yaml requires the database root value before the settings file exists; the build ignores it.
+      env:
+        DB_ROOT_PASSWORD: not-used-by-the-build
+      uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+      with:
+        source: .
+        files: compose.yaml
+        targets: app,replica
+        load: true
+        set: |
+          app.cache-from=type=gha,scope=app
+          replica.cache-from=type=gha,scope=replica
+          ${{ inputs.write-cache == 'true' && 'app.cache-to=type=gha,scope=app,mode=max' || '' }}
+          ${{ inputs.write-cache == 'true' && 'replica.cache-to=type=gha,scope=replica,mode=max' || '' }}
+
+    - name: D6 run the README setup block
+      shell: bash
+      run: bin/readme-setup
+
+    # The containers write build/ as root; the runner restores caches into it.
+    - name: Let the runner write build/
+      shell: bash
+      run: |
+        mkdir -p build 2>/dev/null || sudo mkdir -p build
+        sudo chown -R "$(id -u):$(id -g)" build

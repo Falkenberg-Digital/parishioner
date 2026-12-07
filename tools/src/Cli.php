@@ -194,6 +194,7 @@ final class Cli
         foreach ($translations->generated() as $file => $messages) {
             $files[$file] = json_encode($messages, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
         }
+        $files['docs/traceability.md'] = $this->traceTable()->committed($this->namedIds());
         $logo = new Logo($this->root);
         $files['public/favicon.svg'] = $logo->svg();
         $rasters = $logo->rasters();
@@ -295,22 +296,56 @@ final class Cli
 
     private function audit(): bool
     {
+        $base = Files::env('GATE_BASE_REF', 'origin/main');
+        $changed = Git::refExists($this->root, $base)
+            ? array_values(array_filter(explode("\n", Git::run($this->root, ['diff', '--name-only', $base.'...HEAD']) ?? ''), static fn (string $file): bool => $file !== ''))
+            : null;
+        if (! Audit::runs($changed)) {
+            return $this->gate((new Result('NFR-SEC-041 dependency audit'))->metric('skipped', "no lock file changed against {$base}; main and the nightly audit (ADR-0087)"));
+        }
         $composer = $this->capture('composer audit --format=json --no-interaction --locked');
         $npm = $this->capture('npm audit --json --package-lock-only');
 
         return $this->gate((new Audit((int) $this->thresholds()['audit.failOnSeverity']))->check($composer, $npm));
     }
 
-    private function trace(): bool
+    /** The trace of the pinned catalog and scope.json, before any test report is read. */
+    private function traceTable(): Trace
     {
-        $catalog = $this->catalog();
         $scope = Json::read($this->root.'/scope.json');
         $deferred = [];
         foreach (Json::map($scope, 'deferred') as $id => $reason) {
             $deferred[$id] = is_string($reason) ? $reason : '';
         }
-        $trace = new Trace($catalog->requirements(), Json::strings($scope, 'phases'), $deferred);
-        $phpIds = Trace::phpAttributes($this->root, Files::find($this->root, ['tests'], '/Test\.php$/', ['tests/Gates/fixtures']));
+
+        return new Trace($this->catalog()->requirements(), Json::strings($scope, 'phases'), $deferred);
+    }
+
+    /** @return list<string> */
+    private function phpTestFiles(): array
+    {
+        return Files::find($this->root, ['tests'], '/Test\.php$/', ['tests/Gates/fixtures']);
+    }
+
+    /**
+     * Requirement identifiers named in the test sources (D1 in stage 1, ADR-0087).
+     *
+     * @return list<string>
+     */
+    private function namedIds(): array
+    {
+        $tagFiles = [
+            ...Files::find($this->root, ['resources/js'], '/\.test\.ts$/'),
+            ...Files::find($this->root, ['tests/e2e'], '/\.spec\.ts$/'),
+        ];
+
+        return Trace::namedIds($this->root, $this->phpTestFiles(), $tagFiles);
+    }
+
+    private function trace(): bool
+    {
+        $trace = $this->traceTable();
+        $phpIds = Trace::phpAttributes($this->root, $this->phpTestFiles());
         $runners = ['phpunit-fast' => 'phpunit', 'phpunit-integration' => 'phpunit', 'phpunit-adapter' => 'phpunit', 'vitest' => 'vitest', 'playwright' => 'playwright'];
         foreach ($runners as $file => $runner) {
             $path = "{$this->root}/build/junit/{$file}.xml";
@@ -323,13 +358,9 @@ final class Cli
         file_put_contents($this->root.'/build/traceability.md', $trace->markdown());
         $ok = $this->gate($trace->traceability());
         $ok = $this->gate($trace->shape($this->thresholds())) && $ok;
-        $committed = $this->root.'/docs/traceability.md';
-        if (! is_file($committed) || file_get_contents($committed) !== $trace->markdown()) {
-            copy($this->root.'/build/traceability.md', $committed);
-            $ok = $this->gate((new Result('D1 docs/traceability.md is current'))->fail('docs/traceability.md was out of date and has been regenerated; commit it.')) && $ok;
-        }
 
-        return $ok;
+        // The committed file itself is checked in stage 1 (D5, ADR-0087); here the run must agree with it.
+        return $this->gate($trace->agreement($this->namedIds())) && $ok;
     }
 
     // --- Helpers -----------------------------------------------------------------------------
