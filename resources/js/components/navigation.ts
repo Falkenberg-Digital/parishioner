@@ -1,24 +1,47 @@
 import {
+    Calendar,
+    CalendarPlus,
     Church,
     ClipboardCheck,
+    DoorOpen,
+    Folders,
+    IdCard,
+    Library,
+    List,
+    ListFilter,
+    Megaphone,
     ScrollText,
     Settings,
+    Star,
+    TreePalm,
     Users,
 } from '@/components/ui/icon';
 import { mainNavigation, mainNavigationGroups } from '@/lib/navigation';
 import type { FavouriteList, NavGroup } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
+// Every entry has an icon, so the menu reads evenly and the collapsed sidebar stays usable. The
+// favourite lists share one: their names are the user's own.
 const icons: Record<string, NavItem['icon']> = {
+    'nav.bookings': CalendarPlus,
+    'nav.calendar': Calendar,
+    'nav.lists': List,
     'nav.approvals': ClipboardCheck,
-    'nav.accounts': Users,
+    'nav.publication_areas': Megaphone,
+    'nav.resources': DoorOpen,
     'nav.parishes': Church,
+    'nav.catalogs': Library,
+    'nav.holidays': TreePalm,
+    'nav.criteria': ListFilter,
+    'nav.list_groups': Folders,
+    'nav.accounts': Users,
+    'nav.personal_pages': IdCard,
     'nav.audit': ScrollText,
     'nav.tenant_settings': Settings,
 };
 
 function withIcon(item: NavItem): NavItem {
-    return { ...item, icon: item.literal ? undefined : icons[item.title] };
+    return { ...item, icon: item.literal ? Star : icons[item.title] };
 }
 
 /** The main navigation with its icons as one flat list, for the header. */
