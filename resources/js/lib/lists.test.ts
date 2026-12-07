@@ -30,6 +30,7 @@ const list = (
     changeable: true,
     favourite: false,
     main: false,
+    light: null,
 });
 
 const groups: CatalogueGroup[] = [

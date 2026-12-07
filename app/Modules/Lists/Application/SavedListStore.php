@@ -70,4 +70,14 @@ interface SavedListStore
 
     /** @param ?list<string> $columns null takes the choice back */
     public function setColumns(int $account, int $list, ?array $columns): void;
+
+    /**
+     * The traffic lights of an account by their list (ADR-0083).
+     *
+     * @return array<int, array{conditions: list<array{from: int, colour: string, label: string}>, hideAtZero: bool}>
+     */
+    public function lights(int $account): array;
+
+    /** @param ?array{conditions: list<array{from: int, colour: string, label: string}>, hideAtZero: bool} $light null removes it */
+    public function setLight(int $account, int $list, ?array $light): void;
 }

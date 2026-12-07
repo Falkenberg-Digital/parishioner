@@ -15,17 +15,21 @@
     import Heading from '@/components/Heading.svelte';
     import DefinitionView from '@/components/lists/DefinitionView.svelte';
     import ResultTable from '@/components/lists/ResultTable.svelte';
+    import TrafficLightDialog from '@/components/lists/TrafficLightDialog.svelte';
+    import TrafficLightMarker from '@/components/lists/TrafficLightMarker.svelte';
     import { Button } from '@/components/ui/button';
     import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
+    import type { LightCondition, LightLimits, ListLight } from '@/lib/lights';
     import { joined, viewQuery } from '@/lib/results';
     import type { ViewState } from '@/lib/results';
     import type { Choice, SearchCriterion, SearchRow } from '@/lib/search';
     import { destroy, duplicate, edit, mark, show, state as setState,
         columns as keepColumns,
     } from '@/routes/lists';
+    import { destroy as removeLight, update as keepLight } from '@/routes/lists/light';
 
     let {
         criteria,
@@ -35,6 +39,8 @@
         view,
         result,
         administers,
+        lightDefaults,
+        lightLimits,
     }: {
         criteria: SearchCriterion[];
         choices: Record<string, Choice[]>;
@@ -56,14 +62,20 @@
             readable: boolean;
             favourite: boolean;
             main: boolean;
+            /** The reader's own traffic light on the list (FR-LST-071). */
+            light: ListLight | null;
         };
         problems: { row: number | null; fault: string; message: string }[];
         view: ViewState;
         result: ComponentProps<typeof ResultTable>['result'];
         administers: boolean;
+        lightDefaults: LightCondition[];
+        lightLimits: LightLimits;
     } = $props();
 
     let confirming = $state(false);
+    let lighting = $state(false);
+    let lightErrors = $state<Record<string, string>>({});
 
     function address(next: ViewState): string {
         return joined(show(list.id).url, viewQuery(next));
@@ -95,6 +107,10 @@
         {/if}
     </div>
 
+    {#if list.light?.state}
+        <p data-test="own-light"><TrafficLightMarker state={list.light.state} /></p>
+    {/if}
+
     <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
         <dt class="text-muted-foreground">{t('lists.field.group')}</dt>
         <dd>{list.group}</dd>
@@ -114,6 +130,17 @@
         </Button>
         <Button type="button" variant="outline" aria-pressed={list.main} onclick={() => post(mark(list.id).url, { main: !list.main })} data-test="toggle-main">
             {list.main ? t('lists.main.unset') : t('lists.main.set')}
+        </Button>
+        <Button
+            type="button"
+            variant="outline"
+            onclick={() => {
+                lightErrors = {};
+                lighting = true;
+            }}
+            data-test="edit-light"
+        >
+            {t('lists.light.action')}
         </Button>
         {#if list.changeable && list.readable}
             <Button type="button" variant="outline" onclick={() => router.visit(edit(list.id).url)} data-test="edit-list">{t('common.edit')}</Button>
@@ -168,3 +195,19 @@
         </DialogFooter>
     </DialogContent>
 </Dialog>
+
+<TrafficLightDialog
+    bind:open={lighting}
+    name={list.name}
+    light={list.light}
+    defaults={lightDefaults}
+    limits={lightLimits}
+    errors={lightErrors}
+    onsave={(data) =>
+        router.put(keepLight(list.id).url, data, {
+            preserveScroll: true,
+            onSuccess: () => (lighting = false),
+            onError: (errors) => (lightErrors = errors),
+        })}
+    onremove={() => router.delete(removeLight(list.id).url, { preserveScroll: true, onSuccess: () => (lighting = false) })}
+/>

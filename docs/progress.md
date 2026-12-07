@@ -503,3 +503,14 @@ resources above were finished after the tag.
   the criteria search, which moved to `/search/advanced`; its old addresses are redirected. The
   navigation entry "Search" is gone. Each kind is a `SearchSource` in the HTTP adapter, so a new
   kind of content joins the search with one class.
+- Traffic lights (step 6, first part, ADR-0083): the catalogue and the page of a list offer
+  **Traffic light**, one dialog with one to five conditions (a lower boundary on the number of
+  bookings, a colour or none, a label) and the setting to hide the light while the list finds
+  nothing. A new light is proposed with three conditions: from 0 green, from 1 amber, from 4 red.
+  A light is kept only when no boundary is used twice and one condition starts at 0; the refusal
+  names the conditions or the range. The light belongs to one account and one list, is counted
+  with the count of the catalogue when a page is built, and goes with its list or its account. It
+  stands in the row of its list and in a bar of the header on every page, where it links to its
+  list; a condition without a colour and a light hidden at zero stay out of the bar. A light on a
+  list its account may no longer see says so and can be removed there. An account has at most
+  twenty lights. The e-mail on a colour change follows with the notification package.
