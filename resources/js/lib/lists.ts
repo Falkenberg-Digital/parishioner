@@ -118,8 +118,44 @@ export type ListPayload = {
     owner: number | null;
     kinds: string[];
     rows: { a: string; o: string; l: string; v: string[]; r: string | null }[];
+    columns: ShownColumn[];
+    sort: SortRow[];
     translations: Record<string, string>;
 };
+
+/** A column of a list as its editor edits it: attribute, own heading and width, empty for none. */
+export type ShownColumn = { a: string; label: string; width: string };
+
+/** A sort criterion as the editor edits it: attribute and `asc` or `desc`. */
+export type SortRow = { a: string; d: string };
+
+/** An attribute a column or a sort criterion may name. */
+export type OfferedColumn = { name: string; label: string; sortable: boolean };
+
+/** The items with the one at `from` moved to `to`; a move out of the list changes nothing. */
+export function moved<T>(items: readonly T[], from: number, to: number): T[] {
+    const item = items[from];
+
+    if (item === undefined || to < 0 || to >= items.length) {
+        return [...items];
+    }
+
+    const rest = items.filter((_, index) => index !== from);
+
+    return [...rest.slice(0, to), item, ...rest.slice(to)];
+}
+
+/** The first of the offered attributes that is not used yet, or the first of all. */
+export function nextUnused(
+    offered: readonly OfferedColumn[],
+    used: readonly string[],
+): string {
+    return (
+        offered.find((column) => !used.includes(column.name))?.name ??
+        offered[0]?.name ??
+        ''
+    );
+}
 
 /**
  * The editor's form as one request (ADR-0079 item 10). A value left empty is not sent, and an
@@ -129,6 +165,8 @@ export function listPayload(
     form: FormData,
     kinds: readonly string[],
     rows: readonly SearchRow[],
+    columns: readonly ShownColumn[],
+    sort: readonly SortRow[],
 ): ListPayload {
     const text = (name: string): string => {
         const value = form.get(name);
@@ -166,6 +204,12 @@ export function listPayload(
                           .filter((value) => value !== ''),
             r: row.r === '' ? null : row.r,
         })),
+        columns: columns.map((column) => ({
+            a: column.a,
+            label: column.label.trim(),
+            width: column.width,
+        })),
+        sort: sort.map((level) => ({ a: level.a, d: level.d })),
         translations,
     };
 }

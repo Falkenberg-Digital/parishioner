@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Adapters\Http\Lists;
+
+use App\Adapters\Http\ResourceNames;
+use App\Modules\Accounts\Contracts\Accounts;
+use App\Modules\Lists\Contracts\Criterion;
+use App\Modules\Scheduling\Contracts\Booking;
+use App\Modules\Scheduling\Contracts\BookingAssignment;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\Bookings;
+use App\Platform\Localisation\Regional;
+use IntlDateFormatter;
+
+/**
+ * What the cells of a result show (FR-LST-012, FR-LST-051, ADR-0080 item 8): for each booking and
+ * each column a text, an instant, a state or the title. Names are the ones the criteria offer; a
+ * cell shows what the booking page shows the reader and nothing more.
+ *
+ * @phpstan-type Cell array{t: string, v: int|string}
+ */
+final readonly class ListCells
+{
+    public function __construct(
+        private SearchChoices $choices,
+        private ResourceNames $resources,
+        private Accounts $accounts,
+        private Bookings $bookings,
+        private Regional $regional,
+    ) {}
+
+    /**
+     * The cells of each booking, in the order of the columns.
+     *
+     * @param  list<Booking>  $bookings
+     * @param  list<Criterion>  $columns  the entry of each column
+     * @return array<int, list<Cell>> by booking
+     */
+    public function of(array $bookings, array $columns, int $account): array
+    {
+        $names = [];
+        foreach ($this->choices->of($columns) as $set => $choices) {
+            foreach ($choices as $choice) {
+                $names[$set][$choice['value']] = $choice['label'];
+            }
+        }
+        $attributes = array_map(static fn (Criterion $entry): string => $entry->name, $columns);
+        $rooms = [];
+        foreach (array_intersect($attributes, ['rooms', 'buildings', 'room_groups']) === [] ? [] : $this->resources->rooms() as $room) {
+            $rooms[$room->id] = $room;
+        }
+        $persons = [];
+        foreach (array_intersect($attributes, ['created_by', 'last_changed_by']) === [] ? [] : $this->accounts->all() as $known) {
+            $persons[$known->id] = $known->personId;
+        }
+        $weekday = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $this->regional->current()->timeZone, null, 'EEEE');
+        $cells = [];
+        foreach ($bookings as $booking) {
+            $internal = in_array('internal_remarks', $attributes, true) || in_array('organizer', $attributes, true) || in_array('involved_persons', $attributes, true)
+                ? $this->bookings->access($booking, $account)->internal
+                : false;
+            $organizer = $booking->organizer !== null && (! $booking->contactInternalOnly || $internal) ? [$booking->organizer] : [];
+            $named = static fn (string $set, array $ids): array => self::named($names[$set] ?? [], $ids);
+            $text = static fn (?string $value): array => ['t' => 'text', 'v' => $value ?? ''];
+            $flag = static fn (bool $value): array => ['t' => 'text', 'v' => self::word($value ? 'common.yes' : 'common.no')];
+            $event = $booking->kind === BookingKind::Event;
+            $minutes = intdiv($booking->endsAt->getTimestamp() - $booking->startsAt->getTimestamp(), 60);
+            $row = [];
+            foreach ($attributes as $attribute) {
+                $row[] = match ($attribute) {
+                    'start' => ['t' => 'instant', 'v' => $booking->startsAt->getTimestamp()],
+                    'end' => ['t' => 'instant', 'v' => $booking->endsAt->getTimestamp()],
+                    'created_at' => ['t' => 'instant', 'v' => $booking->createdAt->getTimestamp()],
+                    'last_changed_at' => ['t' => 'instant', 'v' => $booking->lastChangedAt->getTimestamp()],
+                    'title' => ['t' => 'title', 'v' => $booking->title],
+                    'status' => $event ? ['t' => 'state', 'v' => ''] : $text(null),
+                    'rental_status' => $booking->kind === BookingKind::Rental ? ['t' => 'state', 'v' => ''] : $text(null),
+                    'room_approval_state' => $event || $booking->kind === BookingKind::Rental ? ['t' => 'approval', 'v' => $booking->roomApproval->value] : $text(null),
+                    'equipment_approval_state' => $event || $booking->kind === BookingKind::Rental ? ['t' => 'approval', 'v' => $booking->equipmentApproval->value] : $text(null),
+                    'duration' => $event ? $text(sprintf('%d:%02d', intdiv($minutes, 60), $minutes % 60)) : $text(null),
+                    'weekday_of_start' => $text((string) $weekday->format($booking->startsAt)),
+                    'booking_kind' => $text(self::word('bookings.kind.'.$booking->kind->value)),
+                    'short_title' => $text($booking->shortTitle),
+                    'topic' => $text($booking->topic),
+                    'description' => $text($booking->description),
+                    'internal_remarks' => $text($internal ? $booking->internalRemarks : null),
+                    'internal_contact_only' => $event ? $flag($booking->contactInternalOnly) : $text(null),
+                    'notice_board' => $event ? $flag($booking->publishNoticeBoard) : $text(null),
+                    'local_press' => $event ? $flag($booking->publishLocalPress) : $text(null),
+                    'organizer' => $named('person', $organizer),
+                    'contributors' => $named('person', $booking->contributors),
+                    'involved_persons' => $named('person', [...$organizer, ...$booking->contributors, ...self::holders($booking->roles), ...self::holders($booking->services)]),
+                    'assigned_role' => $named('role', self::entries($booking->roles)),
+                    'role_assignment' => $text(implode(', ', array_map(
+                        static fn (BookingAssignment $assignment): string => trim(($names['role'][$assignment->entry] ?? '').': '.($assignment->person === null ? self::word('lists.cell.open') : ($names['person'][$assignment->person] ?? '')), ': '),
+                        $booking->roles,
+                    ))),
+                    'service_kind' => $named('service', self::entries($booking->services)),
+                    'service_responsible' => $named('person', self::holders($booking->services)),
+                    'parishes' => $named('parish', $booking->parishes),
+                    'rooms' => $text(implode(', ', array_map(static fn (int $id): string => isset($rooms[$id]) ? $rooms[$id]->shortCode : '', $booking->rooms))),
+                    'buildings' => $named('building', array_map(static fn (int $id): int => isset($rooms[$id]) ? $rooms[$id]->buildingId : 0, $booking->rooms)),
+                    'room_groups' => $named('room_group', array_map(static fn (int $id): int => isset($rooms[$id]) ? $rooms[$id]->groupId : 0, $booking->rooms)),
+                    'equipment' => $named('equipment', $booking->equipment),
+                    'renter' => $named('person', $booking->renter === null ? [] : [$booking->renter]),
+                    'blocked_reason' => $named('block_reason', $booking->blockReason === null ? [] : [$booking->blockReason]),
+                    'publication_areas' => $named('publication_area', $booking->publicationAreas),
+                    'series' => $named('series', $booking->series === null ? [] : [$booking->series]),
+                    'created_by' => $named('person', isset($persons[$booking->createdBy]) ? [$persons[$booking->createdBy]] : []),
+                    'last_changed_by' => $named('person', isset($persons[$booking->lastChangedBy]) ? [$persons[$booking->lastChangedBy]] : []),
+                    default => $text(null),
+                };
+            }
+            $cells[$booking->id] = $row;
+        }
+
+        return $cells;
+    }
+
+    /**
+     * @param  list<BookingAssignment>  $assignments
+     * @return list<int> the persons who hold them
+     */
+    private static function holders(array $assignments): array
+    {
+        $persons = [];
+        foreach ($assignments as $assignment) {
+            if ($assignment->person !== null) {
+                $persons[] = $assignment->person;
+            }
+        }
+
+        return $persons;
+    }
+
+    /**
+     * @param  list<BookingAssignment>  $assignments
+     * @return list<int> the catalog entries they name
+     */
+    private static function entries(array $assignments): array
+    {
+        return array_map(static fn (BookingAssignment $assignment): int => $assignment->entry, $assignments);
+    }
+
+    /**
+     * The names of records, each once, in the order given; a record without a name is left out.
+     *
+     * @param  array<int|string, string>  $names
+     * @param  array<mixed>  $ids
+     * @return Cell
+     */
+    private static function named(array $names, array $ids): array
+    {
+        $found = [];
+        foreach ($ids as $id) {
+            if (is_int($id) && isset($names[$id])) {
+                $found[$id] = $names[$id];
+            }
+        }
+
+        return ['t' => 'text', 'v' => implode(', ', $found)];
+    }
+
+    private static function word(string $key): string
+    {
+        $text = __($key);
+
+        return is_string($text) ? $text : $key;
+    }
+}

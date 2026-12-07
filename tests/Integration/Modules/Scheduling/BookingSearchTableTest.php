@@ -381,7 +381,8 @@ final class BookingSearchTableTest extends TestCase
         $byKind = new BookingQuery(BookingKind::cases(), BookingCondition::all(), [new BookingOrder(BookingFact::Kind, true)]);
         self::assertSame([$this->rental, $this->concert, $twin, $this->repeat, $this->block], $this->search->page($byKind, 0, 50));
         $byTitle = new BookingQuery([BookingKind::Event], BookingCondition::all(), [new BookingOrder(BookingFact::Status), new BookingOrder(BookingFact::Title, true)]);
-        self::assertSame([$twin, $this->concert, $this->repeat], $this->search->page($byTitle, 0, 50));
+        // The twin has no status: what is empty comes last (ADR-0080 item 3).
+        self::assertSame([$this->concert, $this->repeat, $twin], $this->search->page($byTitle, 0, 50));
     }
 
     #[Requirement('FR-SRC-020')]
@@ -439,9 +440,31 @@ final class BookingSearchTableTest extends TestCase
         BookingCondition::test(BookingFact::Rooms, FactTest::Is, [1], 3);
     }
 
-    public function test_bookings_are_not_ordered_by_a_set_the_series_position_or_the_weekday(): void
+    #[Requirement('FR-LST-003')]
+    public function test_a_ranking_orders_by_the_position_of_the_value_and_leaves_the_others_last(): void
     {
-        foreach ([BookingFact::Rooms, BookingFact::SeriesPosition, BookingFact::Weekday] as $fact) {
+        $page = fn (BookingOrder ...$order): array => $this->search->page(new BookingQuery(BookingKind::cases(), BookingCondition::all(), array_values($order)), 0, 50);
+
+        self::assertSame([$this->rental, $this->concert, $this->repeat, $this->block], $page(new BookingOrder(BookingFact::Kind, false, ['rental', 'event'])));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Kind, true, ['rental', 'event'])));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Kind, false, [])));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Organizer)));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Organizer, true)));
+
+        // Several values: the first of them in the ranking decides, in both directions.
+        DB::table('booking_rooms')->insert(['booking_id' => $this->repeat, 'room_id' => $this->keller]);
+        DB::table('booking_rooms')->insert(['booking_id' => $this->repeat, 'room_id' => $this->saal]);
+        $rooms = [$this->keller, $this->saal];
+        self::assertSame([$this->repeat, $this->rental, $this->concert, $this->block], $page(new BookingOrder(BookingFact::Rooms, false, $rooms)));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Rooms, true, $rooms)));
+        self::assertSame([$this->concert, $this->repeat, $this->rental, $this->block], $page(new BookingOrder(BookingFact::Rooms, false, [$this->saal])));
+        // A second level decides among bookings of one rank.
+        self::assertSame([$this->rental, $this->repeat, $this->concert, $this->block], $page(new BookingOrder(BookingFact::Rooms, false, $rooms), new BookingOrder(BookingFact::Start, true)));
+    }
+
+    public function test_bookings_are_not_ordered_by_what_is_worked_out_or_by_a_set_without_a_ranking(): void
+    {
+        foreach ([BookingFact::Rooms, BookingFact::SeriesPosition, BookingFact::Weekday, BookingFact::RoomConflicts, BookingFact::EquipmentConflicts] as $fact) {
             try {
                 new BookingOrder($fact);
                 self::fail($fact->value);
@@ -449,6 +472,13 @@ final class BookingSearchTableTest extends TestCase
                 self::assertStringContainsString($fact->value, $refusal->getMessage());
             }
         }
+        $this->expectException(InvalidArgumentException::class);
+        new BookingOrder(BookingFact::Weekday, false, [1]);
+    }
+
+    public function test_an_order_keeps_its_direction_and_its_ranking(): void
+    {
         self::assertTrue((new BookingOrder(BookingFact::Start, true))->descending);
+        self::assertSame([3, 1], (new BookingOrder(BookingFact::Rooms, false, [3, 1]))->ranking);
     }
 }

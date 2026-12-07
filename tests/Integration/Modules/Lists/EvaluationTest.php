@@ -12,11 +12,16 @@ use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
 use App\Modules\Lists\Application\LocalTime;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
+use App\Modules\Lists\Contracts\DefinitionFault;
+use App\Modules\Lists\Contracts\DefinitionProblem;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
+use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\Scheduling\Contracts\BookingKind;
@@ -188,19 +193,19 @@ final class EvaluationTest extends TestCase
         $mine = new ListDefinition([BookingKind::Event], [new ListCriterion('involved_persons', Operator::ContainsAnyOf, [ListCriterion::READER])]);
 
         self::assertSame([], $this->definitions->problemsOfSaving($mine));
-        self::assertSame([$this->concert], $this->evaluation->page($mine, 0, 50, $this->creatorPerson));
-        self::assertSame(1, $this->evaluation->count($mine, $this->creatorPerson));
-        self::assertSame([$this->rehearsal], $this->evaluation->page($mine, 0, 50, $other));
+        self::assertSame([$this->concert], $this->evaluation->page($mine, 0, 50, new ListView($this->creatorPerson)));
+        self::assertSame(1, $this->evaluation->count($mine, new ListView($this->creatorPerson)));
+        self::assertSame([$this->rehearsal], $this->evaluation->page($mine, 0, 50, new ListView($other)));
         // Nobody reads: the value matches no booking, and the definition does not name a person.
         self::assertSame([], $this->evaluation->page($mine, 0, 50));
-        self::assertSame(0, $this->evaluation->count($mine, 999_999));
+        self::assertSame(0, $this->evaluation->count($mine, new ListView(999_999)));
         self::assertStringContainsString('"values":["me"]', $this->definitions->write($mine));
         // Beside another person the reader is one of the set.
         $both = new ListDefinition([BookingKind::Event], [new ListCriterion('involved_persons', Operator::ContainsAnyOf, [ListCriterion::READER, $other])]);
-        self::assertSame([$this->rehearsal, $this->concert], $this->evaluation->page($both, 0, 50, $this->creatorPerson));
+        self::assertSame([$this->rehearsal, $this->concert], $this->evaluation->page($both, 0, 50, new ListView($this->creatorPerson)));
         // Who created a booking is asked by person, the reader included.
         $created = new ListDefinition(BookingKind::cases(), [new ListCriterion('created_by', Operator::IsOneOf, [ListCriterion::READER])]);
-        self::assertSame([$this->service], $this->evaluation->page($created, 0, 50, $this->creatorPerson));
+        self::assertSame([$this->service], $this->evaluation->page($created, 0, 50, new ListView($this->creatorPerson)));
     }
 
     #[Requirement('FR-LST-005')]
@@ -222,6 +227,81 @@ final class EvaluationTest extends TestCase
         self::assertSame([$this->rehearsal, $this->concert], $this->found($planned, new ListCriterion('weekday_of_start', Operator::IsOneOf, [5], Linkage::Or)));
     }
 
+    #[Requirement('FR-LST-046')]
+    #[Requirement('FR-LST-047')]
+    #[Requirement('FR-LST-048')]
+    #[Requirement('FR-LST-049')]
+    public function test_a_view_narrows_the_count_and_the_page_alike(): void
+    {
+        // It is 22 December 2026, 10:00 in Zurich.
+        $old = $this->booking(['title' => 'Alte Orgelweihe', 'starts_at' => '2026-12-20 17:00:00', 'ends_at' => '2026-12-20 18:00:00']);
+        $earlier = $this->booking(['title' => 'Morgenlob', 'starts_at' => '2026-12-22 06:00:00', 'ends_at' => '2026-12-22 06:30:00']);
+        DB::table('booking_parishes')->insert(['booking_id' => $old, 'parish_id' => $this->parish]);
+        $all = new ListDefinition(BookingKind::cases());
+        $found = function (ListView $view) use ($all): array {
+            $page = $this->evaluation->page($all, 0, 50, $view);
+            self::assertSame(count($page), $this->evaluation->count($all, $view));
+
+            return $page;
+        };
+
+        self::assertSame([$old, $earlier, $this->service, $this->rehearsal, $this->rental, $this->concert], $found(new ListView));
+        // What ended before today is left out; what ended earlier today is not.
+        self::assertSame([$earlier, $this->service, $this->rehearsal, $this->rental, $this->concert], $found(new ListView(past: false)));
+        self::assertSame([$old, $this->service, $this->rehearsal, $this->concert], $found(new ListView(text: 'orgel')));
+        self::assertSame([$this->service, $this->rehearsal], $found(new ListView(text: 'chor orgel')));
+        self::assertSame([$old, $this->service], $found(new ListView(parish: $this->parish)));
+        self::assertSame([], $found(new ListView(parish: 999_999)));
+        // The period is in local days: the rehearsal starts on the 25th in Zurich.
+        self::assertSame([$this->rehearsal, $this->rental, $this->concert], $found(new ListView(from: '2026-12-25')));
+        self::assertSame([$old, $earlier, $this->service], $found(new ListView(until: '2026-12-24')));
+        self::assertSame([$this->rehearsal, $this->rental], $found(new ListView(from: '2026-12-25', until: '2026-12-28')));
+        self::assertSame([$this->service], $found(new ListView(past: false, text: 'orgel', parish: $this->parish, from: '2026-12-01', until: '2026-12-31')));
+        // The narrowing joins the whole definition, an "or" in it included.
+        $either = new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::Contains, ['Probe']), new ListCriterion('title', Operator::Contains, ['Orgelweihe'], Linkage::Or)]);
+        self::assertSame([$old, $this->rehearsal], $this->evaluation->page($either, 0, 50));
+        self::assertSame([$this->rehearsal], $this->evaluation->page($either, 0, 50, new ListView(past: false)));
+        self::assertSame(1, $this->evaluation->count($either, new ListView(past: false)));
+    }
+
+    #[Requirement('FR-LST-014')]
+    #[Requirement('FR-LST-015')]
+    #[Requirement('FR-LST-043')]
+    #[Requirement('NFR-PERF-013')]
+    public function test_a_result_is_ordered_by_values_by_declared_sets_and_by_the_ranking_of_names(): void
+    {
+        $other = $this->app->make(Parishes::class)->add('Baden', 'BAD');
+        self::assertIsInt($other);
+        DB::table('booking_parishes')->insert([['booking_id' => $this->concert, 'parish_id' => $other], ['booking_id' => $this->rental, 'parish_id' => $other], ['booking_id' => $this->rental, 'parish_id' => $this->parish]]);
+        $all = static fn (ListSort ...$sort): ListDefinition => new ListDefinition(BookingKind::cases(), [], null, array_values($sort));
+        $page = fn (ListDefinition $definition, ?ListView $view = null): array => $this->evaluation->page($definition, 0, 50, $view);
+
+        // The order of the definition, each ending with the start.
+        self::assertSame([$this->service, $this->rental, $this->concert, $this->rehearsal], $page($all(new ListSort('title'))));
+        self::assertSame([$this->rehearsal, $this->concert, $this->rental, $this->service], $page($all(new ListSort('title', true))));
+        // A fixed set in its declared order: planned before confirmed; a booking without a status last in both directions.
+        self::assertSame([$this->rehearsal, $this->concert, $this->service, $this->rental], $page($all(new ListSort('status'))));
+        self::assertSame([$this->service, $this->rehearsal, $this->concert, $this->rental], $page($all(new ListSort('status', true))));
+        self::assertSame([$this->concert, $this->rehearsal, $this->service, $this->rental], $page($all(new ListSort('status'), new ListSort('start', true))));
+
+        // The order of the view replaces it. Names are ranked by the caller: Baden before St. Martin.
+        $byParish = new ListView(sort: [new ListSort('parishes')], rankings: ['parishes' => [$other, $this->parish]]);
+        self::assertSame([$this->rental, $this->concert, $this->service, $this->rehearsal], $page($all(new ListSort('title')), $byParish));
+        $down = new ListView(sort: [new ListSort('parishes', true)], rankings: ['parishes' => [$other, $this->parish]]);
+        self::assertSame([$this->service, $this->rental, $this->concert, $this->rehearsal], $page($all(new ListSort('title')), $down));
+        // The creator is ranked as a person and found as their account.
+        $byCreator = new ListView(sort: [new ListSort('created_by'), new ListSort('title', true)], rankings: ['created_by' => [$this->creatorPerson]]);
+        self::assertSame([$this->service, $this->rehearsal, $this->concert, $this->rental], $page($all(new ListSort('start')), $byCreator));
+        // Without a ranking the names order nothing and the start decides.
+        self::assertSame([$this->service, $this->rehearsal, $this->rental, $this->concert], $page($all(new ListSort('start')), new ListView(sort: [new ListSort('parishes')])));
+        // Pages of an order by names do not overlap.
+        self::assertSame([$this->rental, $this->concert], $this->evaluation->page($all(new ListSort('start')), 0, 2, $byParish));
+        self::assertSame([$this->service, $this->rehearsal], $this->evaluation->page($all(new ListSort('start')), 2, 2, $byParish));
+
+        $this->expectException(InvalidArgumentException::class);
+        $page($all(new ListSort('start')), new ListView(sort: [new ListSort('role_assignment')]));
+    }
+
     #[Requirement('FR-SRC-013')]
     #[Requirement('FR-SRC-020')]
     public function test_a_stored_definition_outlives_the_deactivation_of_its_entry_and_a_wrong_one_is_refused(): void
@@ -233,7 +313,9 @@ final class EvaluationTest extends TestCase
 
         self::assertSame([$this->service], $this->evaluation->page($definition, 0, 50));
         self::assertSame([], $this->definitions->problems($definition));
-        self::assertCount(1, $this->definitions->problemsOfSaving($definition));
+        // Saving refuses the row, and the default column of the same entry with it (ADR-0080 item 2).
+        self::assertSame([[null, DefinitionFault::UnknownColumn], [0, DefinitionFault::UnknownAttribute]], array_map(static fn (DefinitionProblem $problem): array => [$problem->row, $problem->fault], $this->definitions->problemsOfSaving($definition)));
+        self::assertSame([], $this->definitions->problemsOfSaving(new ListDefinition([BookingKind::Event], [], [new ListColumn('title')])));
         self::assertCount(1, $this->definitions->problemsOfSearching($definition));
 
         $this->expectException(InvalidArgumentException::class);

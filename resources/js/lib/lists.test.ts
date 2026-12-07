@@ -3,6 +3,8 @@ import {
     archivedCount,
     collapsedGroups,
     listPayload,
+    moved,
+    nextUnused,
     rememberCollapsed,
     shownGroups,
     toggled,
@@ -185,6 +187,14 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
                     r: '7',
                 },
             ],
+            [
+                { a: 'start', label: '', width: '' },
+                { a: 'title', label: ' Occasion ', width: 'wide' },
+            ],
+            [
+                { a: 'rooms', d: 'desc' },
+                { a: 'start', d: 'asc' },
+            ],
         );
 
         expect(payload).toEqual({
@@ -212,6 +222,14 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
                     r: '7',
                 },
             ],
+            columns: [
+                { a: 'start', label: '', width: '' },
+                { a: 'title', label: 'Occasion', width: 'wide' },
+            ],
+            sort: [
+                { a: 'rooms', d: 'desc' },
+                { a: 'start', d: 'asc' },
+            ],
             translations: { de: 'Adventszeit', fr: '' },
         });
     });
@@ -221,9 +239,13 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
             form({ name: 'Plain', group: '', visibility: 'all_users' }),
             [],
             [],
+            [],
+            [],
         );
 
         expect(payload).toMatchObject({
+            columns: [],
+            sort: [],
             description: '',
             group: null,
             owner: null,
@@ -231,5 +253,28 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
             rows: [],
             translations: {},
         });
+    });
+});
+
+describe('the columns of a list in its editor @FR-LST-012', () => {
+    it('moves a column and leaves the list alone for a move out of it', () => {
+        expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
+        expect(moved(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+        expect(moved(['a', 'b', 'c'], 1, 2)).toEqual(['a', 'c', 'b']);
+        expect(moved(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c']);
+        expect(moved(['a', 'b', 'c'], 2, 3)).toEqual(['a', 'b', 'c']);
+        expect(moved(['a', 'b', 'c'], 5, 0)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('proposes an attribute that is not used yet', () => {
+        const offered = [
+            { name: 'start', label: 'Start', sortable: true },
+            { name: 'title', label: 'Title', sortable: true },
+        ];
+
+        expect(nextUnused(offered, [])).toBe('start');
+        expect(nextUnused(offered, ['start'])).toBe('title');
+        expect(nextUnused(offered, ['start', 'title'])).toBe('start');
+        expect(nextUnused([], [])).toBe('');
     });
 });

@@ -15,8 +15,11 @@ use App\Modules\Lists\Contracts\CriterionType;
 use App\Modules\Lists\Contracts\DefinitionFault;
 use App\Modules\Lists\Contracts\DefinitionProblem;
 use App\Modules\Lists\Contracts\Linkage;
+use App\Modules\Lists\Contracts\ListColumn;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListSort;
+use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\CriteriaDefaults;
 use App\Modules\Lists\Domain\CriteriaValues;
@@ -24,9 +27,11 @@ use App\Modules\Lists\Domain\DateValue;
 use App\Modules\Lists\Domain\DefinitionDocument;
 use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Lists\Domain\LinkageGroups;
+use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\BookingOrder;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
 use App\Modules\Scheduling\Contracts\FactTest;
@@ -59,6 +64,11 @@ use Tests\Support\Requirement;
 #[UsesClass(DefinitionDocument::class)]
 #[UsesClass(DefinitionRules::class)]
 #[UsesClass(LinkageGroups::class)]
+#[UsesClass(PresentationRules::class)]
+#[UsesClass(BookingOrder::class)]
+#[CoversClass(ListColumn::class)]
+#[CoversClass(ListSort::class)]
+#[CoversClass(ListView::class)]
 #[UsesClass(BookingCondition::class)]
 #[UsesClass(BookingFact::class)]
 #[UsesClass(BookingQuery::class)]
@@ -100,9 +110,14 @@ final class DefinitionsTest extends TestCase
 
         $document = $definitions->write($definition);
 
-        self::assertSame('{"version":1,"kinds":["event","blocked_period"],"criteria":[{"attribute":"title","operator":"contains","values":["Chor"],"linkage":"and"},{"attribute":"role_assignment","operator":"contains_any_of","values":[4,7],"linkage":"prioritised_or","role":3},{"attribute":"never_heard_of","operator":"is_empty","values":[],"linkage":"or"}]}', $document);
+        self::assertSame('{"version":1,"kinds":["event","blocked_period"],"criteria":[{"attribute":"title","operator":"contains","values":["Chor"],"linkage":"and"},{"attribute":"role_assignment","operator":"contains_any_of","values":[4,7],"linkage":"prioritised_or","role":3},{"attribute":"never_heard_of","operator":"is_empty","values":[],"linkage":"or"}],"columns":[{"attribute":"start"},{"attribute":"title"},{"attribute":"booking_kind"},{"attribute":"status"},{"attribute":"rooms"},{"attribute":"parishes"}],"sort":[{"attribute":"start","direction":"asc"}],"colour":"default"}', $document);
         self::assertEquals($definition, $definitions->read($document));
         self::assertEquals(new ListDefinition([]), $definitions->read($definitions->write(new ListDefinition([]))));
+        // A document written before columns existed reads with the default ones (ADR-0080 item 1).
+        self::assertEquals(new ListDefinition([BookingKind::Rental]), $definitions->read('{"version":1,"kinds":["rental"],"criteria":[]}'));
+        $shown = new ListDefinition([BookingKind::Event], [], [new ListColumn('title', 'Anlass', 'wide'), new ListColumn('rooms')], [new ListSort('rooms', true), new ListSort('start')], 'status');
+        self::assertStringEndsWith('"columns":[{"attribute":"title","label":"Anlass","width":"wide"},{"attribute":"rooms"}],"sort":[{"attribute":"rooms","direction":"desc"},{"attribute":"start","direction":"asc"}],"colour":"status"}', $definitions->write($shown));
+        self::assertEquals($shown, $definitions->read($definitions->write($shown)));
     }
 
     #[Requirement('FR-LST-081')]
@@ -156,7 +171,8 @@ final class DefinitionsTest extends TestCase
             new Criterion(2, 'topic', $text, $text->operators(), $text->operators(), [BookingKind::Event], [BookingKind::Event], 'texts', null, false),
             new Criterion(3, 'short_title', $text, $text->operators(), $text->operators(), [BookingKind::Event], [BookingKind::Event], 'texts', null, true),
         ]);
-        $definition = static fn (array $kinds, ListCriterion ...$rows): ListDefinition => new ListDefinition($kinds, array_values($rows));
+        // The columns are among what this tenant offers.
+        $definition = static fn (array $kinds, ListCriterion ...$rows): ListDefinition => new ListDefinition($kinds, array_values($rows), [new ListColumn('title')]);
 
         self::assertSame([], $definitions->problemsOfSaving($definition([BookingKind::Event, BookingKind::Rental], new ListCriterion('title', Operator::Contains, ['a']))));
         self::assertSame([], $definitions->problemsOfSaving($definition([BookingKind::Event], new ListCriterion('short_title', Operator::Equals, ['a']))));
@@ -245,12 +261,12 @@ final class DefinitionsTest extends TestCase
             new ListCriterion('involved_persons', Operator::ContainsAnyOf, array_values($values), Linkage::Or),
         ]);
 
-        $evaluation->count($mine('me', 4), 9);
-        $evaluation->page($mine('me', 4), 0, 25, 9);
+        $evaluation->count($mine('me', 4), new ListView(9));
+        $evaluation->page($mine('me', 4), 0, 25, new ListView(9));
         // The reader named twice is asked once; without a reader the value is a person no booking names.
-        $evaluation->count($mine(9, 'me'), 9);
+        $evaluation->count($mine(9, 'me'), new ListView(9));
         $evaluation->count($mine('me'));
-        $evaluation->count($mine(4, 5), 9);
+        $evaluation->count($mine(4, 5), new ListView(9));
 
         self::assertSame([
             $this->text($mine(9, 4)),
@@ -261,6 +277,129 @@ final class DefinitionsTest extends TestCase
         ], $asked);
         self::assertStringContainsString('9', $asked[0]);
         self::assertNotSame($asked[2], $asked[3]);
+    }
+
+    #[Requirement('FR-LST-046')]
+    #[Requirement('FR-LST-047')]
+    #[Requirement('FR-LST-048')]
+    #[Requirement('FR-LST-049')]
+    #[Requirement('FR-LST-014')]
+    #[Requirement('FR-LST-043')]
+    public function test_a_view_narrows_the_definition_by_and_and_orders_it_for_a_count_and_a_page_alike(): void
+    {
+        $asked = [];
+        $search = new class($asked) implements BookingSearch
+        {
+            /** @param list<array{string, list<BookingOrder>}> $asked */
+            public function __construct(private array &$asked) {}
+
+            public function count(BookingQuery $query): int
+            {
+                $this->asked[] = [ConditionText::of($query->condition), $query->order];
+
+                return 0;
+            }
+
+            public function page(BookingQuery $query, int $offset, int $limit): array
+            {
+                $this->asked[] = [ConditionText::of($query->condition), $query->order];
+
+                return [];
+            }
+        };
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search);
+        $kinds = [BookingKind::Event, BookingKind::Rental];
+        $row = new ListCriterion('title', Operator::IsNotEmpty);
+        $definition = new ListDefinition($kinds, [$row], null, [new ListSort('status', true), new ListSort('title')]);
+        $narrowed = fn (ListCriterion ...$rows): string => ConditionText::of(BookingCondition::all(
+            $this->compiler()->compile(new ListDefinition($kinds, [$row]))->condition,
+            $this->compiler()->compile(new ListDefinition($kinds, array_values($rows)))->condition,
+        ));
+
+        // Without a view nothing is narrowed and the order is the definition's.
+        $evaluation->count($definition);
+        self::assertSame($this->text(new ListDefinition($kinds, [$row])), $asked[0][0]);
+        self::assertEquals([new BookingOrder(BookingFact::Status, true, ['planned', 'confirmed', 'cancelled']), new BookingOrder(BookingFact::Title)], $asked[0][1]);
+
+        // Today is 31 December 2026: what ended before today is left out.
+        $evaluation->count($definition, new ListView(past: false));
+        self::assertSame($narrowed(new ListCriterion('end', Operator::After, ['2026-12-30'])), $asked[1][0]);
+
+        $view = new ListView(9, [new ListSort('rooms', true), new ListSort('created_by')], ['rooms' => [3, 1], 'created_by' => [22, 99, 21]], false, 'Chor Orgel', 4, '2027-01-01', '2027-01-31');
+        $evaluation->count($definition, $view);
+        $evaluation->page($definition, 0, 25, $view);
+        self::assertSame($narrowed(
+            new ListCriterion('end', Operator::After, ['2026-12-30']),
+            new ListCriterion('full_text', Operator::Contains, ['Chor Orgel']),
+            new ListCriterion('parishes', Operator::ContainsAnyOf, [4]),
+            new ListCriterion('start', Operator::Between, ['2027-01-01', '2027-01-31']),
+        ), $asked[2][0]);
+        self::assertSame($asked[2][0], $asked[3][0]);
+        // A booking records an account: the persons are ranked as their accounts.
+        self::assertEquals([new BookingOrder(BookingFact::Rooms, true, [3, 1]), new BookingOrder(BookingFact::CreatedBy, false, [6, 5])], $asked[2][1]);
+        self::assertEquals($asked[2][1], $asked[3][1]);
+
+        // One end of the period alone, and a text without a word narrows nothing.
+        $evaluation->count($definition, new ListView(from: '2027-03-01', text: ' - '));
+        self::assertSame($narrowed(new ListCriterion('start', Operator::After, ['2027-02-28'])), $asked[4][0]);
+        $evaluation->count($definition, new ListView(until: '2027-02-28'));
+        self::assertSame($narrowed(new ListCriterion('start', Operator::Before, ['2027-03-01'])), $asked[5][0]);
+        $evaluation->count($definition, new ListView(text: ''));
+        self::assertSame($asked[0][0], $asked[6][0]);
+    }
+
+    #[Requirement('FR-LST-043')]
+    public function test_a_view_that_cannot_be_evaluated_is_refused(): void
+    {
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), self::createStub(BookingSearch::class));
+        $definition = new ListDefinition([BookingKind::Event]);
+
+        try {
+            $evaluation->count($definition, new ListView(sort: [new ListSort('involved_persons')]));
+            self::fail('A list was ordered by the persons involved.');
+        } catch (InvalidArgumentException $refusal) {
+            self::assertSame('Bookings cannot be ordered by involved_persons.', $refusal->getMessage());
+        }
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('value in row 0.');
+        $evaluation->count($definition, new ListView(from: 'soon'));
+    }
+
+    #[Requirement('FR-LST-012')]
+    public function test_the_columns_are_named_with_whether_bookings_can_be_ordered_by_them(): void
+    {
+        $columns = $this->definitions()->columns();
+
+        self::assertSame(PresentationRules::columns(), array_keys($columns));
+        self::assertTrue($columns['start']);
+        self::assertTrue($columns['rooms']);
+        self::assertFalse($columns['involved_persons']);
+        self::assertFalse($columns['role_assignment']);
+        self::assertFalse($columns['weekday_of_start']);
+    }
+
+    #[Requirement('FR-LST-013')]
+    #[Requirement('FR-LST-016')]
+    public function test_the_columns_the_order_and_the_colour_rule_are_judged_with_the_definition(): void
+    {
+        $text = CriterionType::Text;
+        $definitions = $this->definitions([new Criterion(1, 'title', $text, $text->operators(), $text->operators(), BookingKind::cases(), BookingKind::cases(), 'texts', null, true)]);
+        $shown = static fn (?array $columns = null, ?array $sort = null, string $colour = 'default'): ListDefinition => new ListDefinition([BookingKind::Event], [], $columns, $sort, $colour);
+
+        // A stored list keeps a column the tenant no longer offers; saving one is refused.
+        self::assertSame([], $definitions->problems($shown()));
+        self::assertSame([], $definitions->problemsOfSearching($shown()));
+        self::assertSame(['- unknown_column'], self::written($definitions->problemsOfSaving($shown())));
+        self::assertSame([], $definitions->problemsOfSaving($shown([new ListColumn('title')])));
+        foreach (['problems', 'problemsOfSearching', 'problemsOfSaving'] as $judge) {
+            self::assertSame(['- no_column', '- no_sort', '- unknown_colour'], self::written($definitions->{$judge}($shown([], [], 'title'))), $judge);
+            self::assertSame(['- too_many_columns', '- column_label', '- column_width', '- too_many_sorts', '- unknown_sort'], self::written($definitions->{$judge}($shown(
+                [new ListColumn('title', ' ', 'huge'), ...array_fill(0, 20, new ListColumn('title'))],
+                [new ListSort('title'), new ListSort('start'), new ListSort('end'), new ListSort('involved_persons')],
+            ))), $judge);
+        }
+        // The problems of the presentation stand before those of the rows.
+        self::assertSame(['- no_sort', '0 unknown_attribute'], self::written($definitions->problems(new ListDefinition([BookingKind::Event], [new ListCriterion('nothing', Operator::IsEmpty)], null, []))));
     }
 
     private function text(ListDefinition $definition): string

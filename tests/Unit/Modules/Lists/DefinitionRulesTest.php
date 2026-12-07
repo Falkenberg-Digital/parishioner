@@ -168,7 +168,8 @@ final class DefinitionRulesTest extends TestCase
         foreach ([DefinitionRules::NO_KIND, DefinitionRules::UNKNOWN_KIND, DefinitionRules::TOO_MANY_ROWS, DefinitionRules::UNKNOWN_ATTRIBUTE, DefinitionRules::UNKNOWN_LINKAGE, DefinitionRules::OPERATOR, DefinitionRules::VALUE_COUNT, DefinitionRules::VALUE, DefinitionRules::RANGE, DefinitionRules::ROLE, DefinitionRules::NOT_APPLICABLE] as $code) {
             self::assertNotNull(DefinitionFault::tryFrom($code), $code);
         }
-        self::assertCount(11, DefinitionFault::cases());
+        // With the nine faults of the columns, the order and the colour rule.
+        self::assertCount(20, DefinitionFault::cases());
     }
 
     #[Requirement('FR-LST-010')]

@@ -133,13 +133,11 @@ describe('the address of an ad-hoc search @FR-SRC-018', () => {
             searchQuery({
                 kinds: ['rental', 'event', 'blocked_period'],
                 rows: [],
-                page: 1,
-                size: 50,
             }),
         ).toBe('');
     });
 
-    it('names kinds, rows with their linkage, values and role, page and size @FR-SRC-005', () => {
+    it('names kinds, rows with their linkage, values and role @FR-SRC-005', () => {
         const query = searchQuery({
             kinds: ['rental', 'event'],
             rows: [
@@ -158,16 +156,13 @@ describe('the address of an ad-hoc search @FR-SRC-018', () => {
                     r: '2',
                 }),
             ],
-            page: 3,
-            size: 25,
         });
 
         expect(decoded(query)).toBe(
             'kinds=event,rental&c[0][a]=title&c[0][o]=contains&c[0][v][0]=Advent & more' +
                 '&c[1][a]=start&c[1][o]=between&c[1][l]=or&c[1][v][0]=2026-12-01&c[1][v][1]=today+7' +
                 '&c[2][a]=topic&c[2][o]=is_empty' +
-                '&c[3][a]=role_assignment&c[3][o]=contains_any_of&c[3][v][0]=4&c[3][v][1]=9&c[3][r]=2' +
-                '&page=3&size=25',
+                '&c[3][a]=role_assignment&c[3][o]=contains_any_of&c[3][v][0]=4&c[3][v][1]=9&c[3][r]=2',
         );
         // Nothing of the address can be mistaken for a separator.
         expect(query).toContain('Advent%20%26%20more');
@@ -182,8 +177,6 @@ describe('the address of an ad-hoc search @FR-SRC-018', () => {
                 searchQuery({
                     kinds: ['event', 'rental', 'blocked_period'],
                     rows: [blank],
-                    page: 1,
-                    size: 50,
                 }),
             ),
         ).toBe('c[0][a]=start&c[0][o]=between&c[0][v][0]=2026-12-01');
@@ -201,8 +194,6 @@ describe('the address of an ad-hoc search @FR-SRC-018', () => {
                 searchQuery({
                     kinds: ['event'],
                     rows: [typed],
-                    page: 1,
-                    size: 50,
                 }),
             ),
         ).toBe(

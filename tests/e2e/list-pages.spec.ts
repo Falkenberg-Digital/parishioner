@@ -7,7 +7,7 @@ const messages = JSON.parse(readFileSync('lang/en.json', 'utf8')) as Record<
     string
 >;
 
-test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034', async ({
+test('areas and equipment are added with a name in another language in one dialog, and a deactivated entry leaves the list @FR-ADM-018 @FR-BKG-006 @FR-ADM-017 @FR-ADM-019 @FR-ADM-020 @FR-SRC-012 @FR-SRC-004 @FR-SRC-005 @FR-SRC-007 @FR-SRC-016 @FR-SRC-018 @FR-SRC-019 @FR-SRC-009 @FR-LST-007 @FR-LST-021 @FR-LST-032 @FR-LST-033 @FR-LST-034 @FR-LST-012 @FR-LST-014 @FR-LST-043 @FR-LST-046 @FR-LST-062', async ({
     page,
 }) => {
     const name = `Area ${Date.now().toString(36)}`;
@@ -232,6 +232,25 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(
         page.locator('[data-test="priority-group"] [data-test="search-row"]'),
     ).toHaveCount(2);
+
+    // The list gets a column with a heading of its own and is ordered by title, descending.
+    const columns = page.locator('[data-test="column-row"]');
+    const defaults = await columns.count();
+    await page.locator('[data-test="add-column"]').click();
+    await expect(columns).toHaveCount(defaults + 1);
+    await columns
+        .last()
+        .locator('[data-test="column-attribute"]')
+        .selectOption('created_at');
+    await columns.last().locator('[data-test="column-label"]').fill('Entered');
+    await page
+        .locator('[data-test="sort-attribute"]')
+        .first()
+        .selectOption('title');
+    await page
+        .locator('[data-test="sort-direction"]')
+        .first()
+        .selectOption('desc');
     await page.locator('[data-test="save-list"]').click();
 
     // The list shows its definition in words, the group framed, and its result.
@@ -243,6 +262,34 @@ test('areas and equipment are added with a name in another language in one dialo
         ),
     ).toHaveCount(2);
     await expect(page.locator('[data-test="search-count"]')).toBeVisible();
+
+    // The result view: past bookings on request, the columns and the order of the list.
+    await page.locator('[data-test="filter-past"]').click();
+    await page.locator('[data-test="apply-filter"]').click();
+    await expect(page).toHaveURL(/past=1/);
+    const headings = page.locator('[data-test="result-column"]');
+    await expect(headings.last()).toHaveText('Entered');
+    await expect(
+        headings.filter({ hasText: messages['criteria.attribute.title'] }),
+    ).toHaveAttribute('aria-sort', 'descending');
+
+    // A heading sorts the result, and the address names the order.
+    await headings.first().locator('[data-test="sort-column"]').click();
+    await expect(page).toHaveURL(/sort=start/);
+    await expect(headings.first()).toHaveAttribute('aria-sort', 'ascending');
+    await page.reload();
+    await expect(headings.first()).toHaveAttribute('aria-sort', 'ascending');
+
+    // Narrowing keeps the order and is cleared in one step.
+    await page.locator('[data-test="filter-text"]').fill('zzzznothing');
+    await page.locator('[data-test="apply-filter"]').click();
+    await expect(page).toHaveURL(/q=zzzznothing/);
+    await expect(page.locator('[data-test="nothing-found"]')).toBeVisible();
+    await page.locator('[data-test="reset-filter"]').click();
+    await expect(page).not.toHaveURL(/q=/);
+    await expect(page).toHaveURL(/sort=start/);
+    await page.locator('[data-test="stored-order"]').click();
+    await expect(page).toHaveURL(/\/lists\/\d+$/);
 
     // The catalogue finds it by name; it starts private, and a favourite joins the navigation.
     await page.goto('/lists');

@@ -8,17 +8,13 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * The state of an ad-hoc search as its address writes it (FR-SRC-018, ADR-0078 item 2): `kinds`,
- * the rows `c` with attribute `a`, operator `o`, linkage `l`, values `v` and role `r`, `page` and
- * `size`. Everything is kept as the text the address holds; what it means is judged afterwards.
+ * the rows `c` with attribute `a`, operator `o`, linkage `l`, values `v` and role `r`; how the
+ * result is looked at is the view state beside them. Everything is kept as the text the address holds; what it means is judged afterwards.
  *
  * @phpstan-type Row array{a: string, o: string, l: string, v: list<string>, r: ?string}
  */
 final readonly class SearchState
 {
-    public const array SIZES = [25, 50, 100, 200];
-
-    public const int DEFAULT_SIZE = 50;
-
     /** More rows than a definition may have are not read at all. */
     private const int ROWS = 51;
 
@@ -30,7 +26,7 @@ final readonly class SearchState
      * @param  list<string>  $kinds
      * @param  list<Row>  $rows
      */
-    public function __construct(public array $kinds, public array $rows, public int $page, public int $size) {}
+    public function __construct(public array $kinds, public array $rows) {}
 
     /**
      * @param  array<array-key, mixed>  $query
@@ -39,14 +35,12 @@ final readonly class SearchState
      */
     public static function read(array $query): self
     {
-        if (array_diff(array_map(strval(...), array_keys($query)), ['kinds', 'c', 'page', 'size']) !== []) {
+        if (array_diff(array_map(strval(...), array_keys($query)), ['kinds', 'c', ...ViewState::KEYS]) !== []) {
             throw new BadRequestHttpException;
         }
         [$kinds, $rows] = self::parts($query['kinds'] ?? null, $query['c'] ?? null);
-        $page = self::number($query['page'] ?? null);
-        $size = self::number($query['size'] ?? null);
 
-        return new self($kinds, $rows, max(1, $page ?? 1), in_array($size, self::SIZES, true) ? $size : self::DEFAULT_SIZE);
+        return new self($kinds, $rows);
     }
 
     /**
@@ -78,10 +72,5 @@ final readonly class SearchState
     private static function text(mixed $value): string
     {
         return is_string($value) ? trim($value) : (is_int($value) ? (string) $value : '');
-    }
-
-    private static function number(mixed $value): ?int
-    {
-        return is_string($value) && ctype_digit($value) && strlen($value) < 10 ? (int) $value : null;
     }
 }

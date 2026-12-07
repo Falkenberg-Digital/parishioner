@@ -28,13 +28,9 @@ export type SearchRow = {
 export type SearchState = {
     kinds: string[];
     rows: SearchRow[];
-    page: number;
-    size: number;
 };
 
 export const ALL_KINDS = ['event', 'rental', 'blocked_period'];
-
-export const DEFAULT_SIZE = 50;
 
 const NO_VALUE = ['is_empty', 'is_not_empty', 'is_true', 'is_false'];
 
@@ -174,7 +170,7 @@ export function relativeDate(days: number): string {
 
 /**
  * The query of the address that names a search (ADR-0078 item 2). What equals the default is left
- * out: all three kinds, the linkage "and", the first page and the default page size.
+ * out: all three kinds and the linkage "and". How its result is looked at follows as the view.
  */
 export function searchQuery(state: SearchState): string {
     const parts: [string, string][] = [];
@@ -205,14 +201,6 @@ export function searchQuery(state: SearchState): string {
             parts.push([`c[${index}][r]`, row.r]);
         }
     });
-
-    if (state.page > 1) {
-        parts.push(['page', String(state.page)]);
-    }
-
-    if (state.size !== DEFAULT_SIZE) {
-        parts.push(['size', String(state.size)]);
-    }
 
     return parts
         .map(

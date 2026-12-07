@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\CatalogIds;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Requirement;
+use Tests\Support\ResultCells;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
@@ -41,6 +42,7 @@ use Tests\TestCase;
 final class SearchTest extends TestCase
 {
     use CatalogIds;
+    use ResultCells;
     use TenantDatabases;
 
     private int $martin;
@@ -116,7 +118,7 @@ final class SearchTest extends TestCase
         self::assertIsArray($result['bookings']);
         self::assertSame(count($result['bookings']), $result['total']);
 
-        return array_values(array_map(strval(...), array_column($result['bookings'], 'title')));
+        return self::titlesOf($result);
     }
 
     /**
@@ -149,8 +151,8 @@ final class SearchTest extends TestCase
     {
         $this->get(route('search.index'))->assertInertia(fn (Assert $page) => $page
             ->component('search/Search')
-            ->where('search', ['kinds' => ['event', 'rental', 'blocked_period'], 'rows' => [], 'page' => 1, 'size' => 50])
-            ->where('sizes', [25, 50, 100, 200])
+            ->where('search', ['kinds' => ['event', 'rental', 'blocked_period'], 'rows' => []])
+            ->where('view', ['sort' => '', 'page' => 1, 'size' => 50, 'past' => true, 'pastDefault' => true, 'q' => '', 'parish' => null, 'from' => null, 'until' => null, 'cols' => '', 'sizes' => [25, 50, 100, 200]])
             ->where('problems', [])
             // Without a row nothing is searched (FR-SRC-004 criterion 4).
             ->where('result', null)
@@ -203,7 +205,7 @@ final class SearchTest extends TestCase
             ['a' => 'rooms', 'o' => 'contains_any_of', 'l' => 'and', 'v' => [(string) $this->saal], 'r' => null],
             ['a' => 'status', 'o' => 'is_one_of', 'l' => 'or', 'v' => ['confirmed'], 'r' => null],
         ], is_array($props['search']) ? $props['search']['rows'] : null);
-        self::assertSame(25, is_array($props['search']) ? $props['search']['size'] : null);
+        self::assertSame(25, is_array($props['view']) ? $props['view']['size'] : null);
     }
 
     #[Requirement('FR-SRC-008')]
@@ -227,9 +229,16 @@ final class SearchTest extends TestCase
         self::assertIsArray($result['bookings']);
         $booking = $result['bookings'][0];
         self::assertIsArray($booking);
-        self::assertSame(['Geburtstag', 'rental', null, ['STM-SAAL']], [$booking['title'], $booking['kind'], $booking['status'], $booking['rooms']]);
+        self::assertSame(['rental', null], [$booking['kind'], $booking['status']]);
         self::assertSame(['key' => 'requested', 'name' => __('catalogs.default.rental_status.requested')], $booking['rentalStatus']);
-        self::assertSame(4 * 3600, (is_int($booking['end']) ? $booking['end'] : 0) - (is_int($booking['start']) ? $booking['start'] : 0));
+        // The default columns of a search (ADR-0080 item 2).
+        self::assertSame(['start', 'title', 'booking_kind', 'status', 'rooms', 'parishes'], array_column($result['columns'], 'attribute'));
+        self::assertSame(__('criteria.attribute.rooms'), $result['columns'][4]['label']);
+        self::assertSame(['Geburtstag'], self::titlesOf($result));
+        self::assertSame([__('bookings.kind.rental')], self::column($result, 'booking_kind'));
+        self::assertSame(['STM-SAAL'], self::column($result, 'rooms'));
+        self::assertSame(['St. Martin'], self::column($result, 'parishes'));
+        self::assertSame([1, 1], [$result['first'], $result['last']]);
     }
 
     #[Requirement('FR-SRC-007')]
@@ -328,15 +337,17 @@ final class SearchTest extends TestCase
             self::assertIsArray($result);
             self::assertIsArray($result['bookings']);
 
-            return [$result['total'], $result['pages'], count($result['bookings']), is_array($result['bookings'][0] ?? null) ? $result['bookings'][0]['title'] : null];
+            return [$result['total'], $result['pages'], $result['page'], $result['first'], $result['last'], self::titlesOf($result)[0] ?? null];
         };
 
-        self::assertSame([27, 1, 27, 'Adventskonzert'], $page([]));
-        self::assertSame([27, 2, 25, 'Adventskonzert'], $page(['size' => '25']));
-        self::assertSame([27, 2, 2, 'Sperre 23'], $page(['size' => '25', 'page' => '2']));
-        self::assertSame([27, 2, 0, null], $page(['size' => '25', 'page' => '9']));
-        // A size the page does not offer falls back to the default.
-        self::assertSame([27, 1, 27, 'Adventskonzert'], $page(['size' => '7', 'page' => '0']));
+        self::assertSame([27, 1, 1, 1, 27, 'Adventskonzert'], $page([]));
+        self::assertSame([27, 2, 1, 1, 25, 'Adventskonzert'], $page(['size' => '25']));
+        self::assertSame([27, 2, 2, 26, 27, 'Sperre 23'], $page(['size' => '25', 'page' => '2']));
+        // A page beyond the last shows the last (ADR-0080 item 7).
+        self::assertSame([27, 2, 2, 26, 27, 'Sperre 23'], $page(['size' => '25', 'page' => '9']));
+        self::assertSame([27, 1, 1, 1, 27, 'Adventskonzert'], $page(['page' => '0']));
+        // A size the page does not offer is refused (ADR-0080 item 5).
+        $this->get(route('search.index', ['c' => $rows, 'size' => '7']))->assertStatus(400);
     }
 
     #[Requirement('FR-SRC-018')]

@@ -17,7 +17,9 @@
     import ResultTable from '@/components/lists/ResultTable.svelte';
     import { Button } from '@/components/ui/button';
     import { t } from '@/lib/i18n';
-    import { DEFAULT_SIZE, rowSummary, searchQuery, without } from '@/lib/search';
+    import { DEFAULT_SIZE, joined, viewQuery } from '@/lib/results';
+    import type { ViewState } from '@/lib/results';
+    import { rowSummary, searchQuery, without } from '@/lib/search';
     import type { Choice, SearchCriterion, SearchRow, SearchState } from '@/lib/search';
     import { create } from '@/routes/lists';
 
@@ -27,7 +29,7 @@
         common,
         choices,
         search,
-        sizes,
+        view,
         problems,
         result,
     }: {
@@ -36,7 +38,7 @@
         common: string[];
         choices: Record<string, Choice[]>;
         search: SearchState;
-        sizes: number[];
+        view: ViewState;
         problems: { row: number | null; fault: string }[];
         result: ComponentProps<typeof ResultTable>['result'];
     } = $props();
@@ -51,19 +53,25 @@
 
     const byName = $derived(new Map(criteria.map((entry) => [entry.name, entry])));
 
+    // Another search starts on its first page and keeps how its result is looked at.
     function visit(state: SearchState) {
-        router.visit(address(state));
+        router.visit(address(state, { ...view, page: 1 }));
     }
 
-    function address(state: SearchState): string {
-        const query = searchQuery(state);
-
-        return query === '' ? index().url : `${index().url}?${query}`;
+    function address(state: SearchState, looked: ViewState): string {
+        return joined(index().url, searchQuery(state), viewQuery(looked));
     }
 
     function run(event: SubmitEvent) {
         event.preventDefault();
-        visit({ kinds, rows, page: 1, size: search.size });
+        visit({ kinds, rows });
+    }
+
+    // What a new list takes over from the search: its rows, its columns and its order.
+    function handedOver(): string {
+        const kept: ViewState = { ...view, page: 1, size: DEFAULT_SIZE, q: '', parish: null, from: null, until: null, past: view.pastDefault };
+
+        return joined(create().url, searchQuery(search), viewQuery(kept));
     }
 
     function problemText(problem: { row: number | null; fault: string }): string {
@@ -82,7 +90,7 @@
 
 <AppHead title={t('search.title')} />
 
-<div class="max-w-5xl space-y-6 p-4">
+<div class="max-w-7xl space-y-6 p-4">
     <Heading level={1} title={t('search.title')} description={t('search.description')} />
 
     <form class="space-y-6" onsubmit={run} data-test="search-form">
@@ -100,7 +108,7 @@
                 <Button
                     type="button"
                     variant="outline"
-                    onclick={() => router.visit(`${create().url}?${searchQuery({ ...search, page: 1, size: DEFAULT_SIZE })}`)}
+                    onclick={() => router.visit(handedOver())}
                     data-test="save-as-list"
                 >
                     {t('search.save_as_list')}
@@ -141,7 +149,7 @@
                             variant="ghost"
                             size="sm"
                             aria-label={t('search.summary.remove', { criterion: text })}
-                            onclick={() => visit({ ...search, rows: without(search.rows, position), page: 1 })}
+                            onclick={() => visit({ ...search, rows: without(search.rows, position) })}
                             data-test="remove-chip"
                         >
                             {t('search.row.remove')}
@@ -151,6 +159,6 @@
             </ul>
         {/if}
 
-        <ResultTable {result} page={search.page} size={search.size} {sizes} address={(page, size) => address({ ...search, page, size })} />
+        <ResultTable {result} {view} address={(next) => address(search, next)} />
     </section>
 </div>
