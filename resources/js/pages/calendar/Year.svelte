@@ -13,20 +13,17 @@
     // day and the absence layer. The address holds the whole state.
     import { router } from '@inertiajs/svelte';
     import AbsenceLayer from '@/components/calendar/AbsenceLayer.svelte';
-    import CalendarControls from '@/components/calendar/CalendarControls.svelte';
+    import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import YearGrid from '@/components/calendar/YearGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import Heading from '@/components/Heading.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
     import { bookingState } from '@/lib/bookings';
     import { absenceDays, calendarAddress, tallyYear, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
-    import { formatDate, formatDateTime, formatting } from '@/lib/format';
+    import { formatDate, formatDateTime, formatDayRange, formatting } from '@/lib/format';
     import { t, tc } from '@/lib/i18n';
     import type { Colour } from '@/lib/results';
     import { show } from '@/routes/bookings';
@@ -82,11 +79,9 @@
     } = $props();
 
     const format = formatting();
-    let target = $state('');
     let threshold = $state('');
 
     $effect.pre(() => {
-        target = date;
         threshold = String(toggles.threshold);
     });
 
@@ -106,13 +101,6 @@
         return at(withChanges(query, { date: day }));
     }
 
-    function go(event: SubmitEvent) {
-        event.preventDefault();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(target)) {
-            router.visit(moveTo(target));
-        }
-    }
-
     function setThreshold(event: SubmitEvent) {
         event.preventDefault();
         if (/^[1-9]\d{0,2}$/.test(threshold)) {
@@ -129,16 +117,58 @@
     const marks = $derived(absenceDays(absences.rows, days));
     const absenceTypes = $derived([...new Set(Object.values(marks).flat())]);
     const chosen = $derived(tally[date]?.bookings ?? []);
-    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
-    const step = 'rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent';
+    const field = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 </script>
 
 <AppHead title={t('calendar.title')} />
 
-<div class="space-y-4 p-4">
-    <Heading level={1} title={String(year)} description={t('calendar.week.period', { first: dateOf(days[0]), last: dateOf(days[days.length - 1]) })} />
+<div class="flex flex-col gap-3 p-4">
+    <CalendarBar
+        title={String(year)}
+        navigation={t('calendar.year.navigation')}
+        period={formatDayRange(days[0], days[days.length - 1], format)}
+        previous={{ href: moveTo(steps.previous), label: t('calendar.year.step.previous') }}
+        present={{ href: moveTo(null), label: t('calendar.today') }}
+        next={{ href: moveTo(steps.next), label: t('calendar.year.step.next') }}
+        {date}
+        address={(day) => moveTo(day)}
+    >
+        {#snippet aside()}
+            <section aria-labelledby="calendar-legend-heading" class="flex flex-wrap items-center gap-x-3 gap-y-1" data-test="calendar-legend">
+                <h2 id="calendar-legend-heading" class="sr-only">{t('calendar.year.legend')}</h2>
+                <ul class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {#if heat}
+                        <li class="flex items-center gap-1.5" data-test="legend-heat">
+                            <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-background"></span>{t('calendar.year.heat.empty')}
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-primary/10"></span>{t('calendar.year.heat.normal', { threshold: toggles.threshold })}
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <span aria-hidden="true" class="size-4 rounded-sm border-2 border-foreground bg-primary/30"></span>{t('calendar.year.heat.high', { threshold: toggles.threshold })}
+                        </li>
+                    {:else}
+                        <li class="flex items-center gap-1.5">
+                            <span aria-hidden="true" class="size-4 rounded-sm border border-dashed border-border bg-muted"></span>{t('calendar.year.legend.weekend')}
+                        </li>
+                    {/if}
+                    {#each toggles.days as kind (kind)}
+                        <li data-test="legend-day">{t('calendar.year.legend.day', { kind: t(`calendar.day.${kind}`) })}</li>
+                    {/each}
+                    {#each absenceTypes as type (type)}
+                        <li data-test="legend-absence">{t('calendar.year.absent', { types: type })}</li>
+                    {/each}
+                    {#if result !== null && result.colour !== null}
+                        {#each result.colour.legend as entry (entry.token + entry.label)}
+                            <li><ValueMarker label={entry.label} token={entry.token} /></li>
+                        {/each}
+                    {/if}
+                </ul>
+            </section>
+        {/snippet}
+    </CalendarBar>
 
-    <CalendarControls
+    <CalendarToolbar
         {view}
         {views}
         {query}
@@ -152,102 +182,55 @@
         cancelled={toggles.cancelled}
         {dayKinds}
         days={toggles.days}
-    />
-
-    <div class="flex flex-wrap items-end gap-3 print:hidden">
-        <nav aria-label={t('calendar.year.navigation')} class="flex flex-wrap gap-1" data-test="year-navigation">
-            <a href={moveTo(steps.previous)} class={step} data-test="step-previous">{t('calendar.year.step.previous')}</a>
-            <a href={moveTo(null)} class={step} data-test="step-today">{t('calendar.year.step.today')}</a>
-            <a href={moveTo(steps.next)} class={step} data-test="step-next">{t('calendar.year.step.next')}</a>
-        </nav>
-        <form class="flex items-end gap-2" onsubmit={go} data-test="calendar-go">
-            <div class="grid gap-1">
-                <Label for="calendar-date">{t('calendar.date')}</Label>
-                <Input id="calendar-date" type="date" min="2000-01-01" max="2099-12-31" bind:value={target} class="w-40" data-test="calendar-date" />
-            </div>
-            <Button type="submit" variant="outline">{t('calendar.go')}</Button>
-        </form>
-        <div class="grid gap-1">
-            <Label for="calendar-mode">{t('calendar.year.mode')}</Label>
-            <select id="calendar-mode" class={field} value={toggles.mode} onchange={(event) => visit(withChanges(query, { mode: event.currentTarget.value }))} data-test="calendar-mode">
+    >
+        {#snippet options()}
+            <label class="flex items-center justify-between gap-3">
+                {t('calendar.toggle.labels')}
+                <Switch checked={toggles.labels} onclick={() => visit(withChanges(query, { labels: toggles.labels ? '0' : '1' }))} data-test="toggle-labels" />
+            </label>
+        {/snippet}
+        {#snippet actions()}
+            <select aria-label={t('calendar.year.mode')} class={field} value={toggles.mode} onchange={(event) => visit(withChanges(query, { mode: event.currentTarget.value }))} data-test="calendar-mode">
                 <option value="calendar">{t('calendar.year.mode.calendar')}</option>
                 <option value="heat">{t('calendar.year.mode.heat')}</option>
             </select>
-        </div>
-        {#if heat}
-            <form class="flex items-end gap-2" onsubmit={setThreshold} data-test="calendar-threshold">
-                <div class="grid gap-1">
-                    <Label for="calendar-threshold-value">{t('calendar.year.threshold')}</Label>
-                    <Input id="calendar-threshold-value" type="number" min="1" max="999" bind:value={threshold} class="w-24" data-test="calendar-threshold-value" />
-                </div>
-                <Button type="submit" variant="outline">{t('calendar.year.threshold.apply')}</Button>
-            </form>
-        {/if}
-        <label class="flex h-9 items-center gap-2 text-sm">
-            {t('calendar.toggle.labels')}
-            <Switch checked={toggles.labels} onclick={() => visit(withChanges(query, { labels: toggles.labels ? '0' : '1' }))} data-test="toggle-labels" />
-        </label>
-        <Button type="button" variant="outline" onclick={() => window.print()} data-test="calendar-print">{t('calendar.print')}</Button>
-    </div>
-
-    <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
-        {#if moved}
-            <p data-test="calendar-moved">{t('calendar.year.moved', { date: dateOf(date) })}</p>
-        {/if}
-        {#if !list.available}
-            <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
-        {:else}
-            <p data-test="calendar-list-shown">{t(`calendar.list.reason.${list.reason}`, { name: list.name ?? '' })}</p>
-            {#if !list.shown}
-                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
-            {/if}
-        {/if}
-        {#if result !== null && result.complete !== null}
-            <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateOf(result.complete) })}</p>
-        {/if}
-        {#if result !== null && result.uncoloured}
-            <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
-        {/if}
-        <p class="text-muted-foreground print:hidden">{t('calendar.export.later')}</p>
-    </div>
-
-    <section aria-labelledby="calendar-legend-heading" class="space-y-1 text-sm" data-test="calendar-legend">
-        <h2 id="calendar-legend-heading" class="font-medium">{t('calendar.year.legend')}</h2>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
             {#if heat}
-                <li class="flex items-center gap-1.5" data-test="legend-heat">
-                    <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-background"></span>{t('calendar.year.heat.empty')}
-                </li>
-                <li class="flex items-center gap-1.5">
-                    <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-primary/10"></span>{t('calendar.year.heat.normal', { threshold: toggles.threshold })}
-                </li>
-                <li class="flex items-center gap-1.5">
-                    <span aria-hidden="true" class="size-4 rounded-sm border-2 border-foreground bg-primary/30"></span>{t('calendar.year.heat.high', { threshold: toggles.threshold })}
-                </li>
-            {:else}
-                <li class="flex items-center gap-1.5" data-test="legend-count">{t('calendar.year.legend.count')}</li>
-                <li class="flex items-center gap-1.5">
-                    <span aria-hidden="true" class="size-4 rounded-sm border border-dashed border-border bg-muted"></span>{t('calendar.year.legend.weekend')}
-                </li>
+                <form class="flex items-center gap-1" onsubmit={setThreshold} data-test="calendar-threshold">
+                    <label class="flex items-center gap-1 text-sm">
+                        {t('calendar.year.threshold')}
+                        <input type="number" min="1" max="999" bind:value={threshold} class={`${field} w-20`} data-test="calendar-threshold-value" />
+                    </label>
+                    <button type="submit" class="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent">{t('calendar.year.threshold.apply')}</button>
+                </form>
             {/if}
-            {#each toggles.days as kind (kind)}
-                <li data-test="legend-day">{t('calendar.year.legend.day', { kind: t(`calendar.day.${kind}`) })}</li>
-            {/each}
-            {#each absenceTypes as type (type)}
-                <li data-test="legend-absence">{t('calendar.year.absent', { types: type })}</li>
-            {/each}
-            {#if result !== null && result.colour !== null}
-                {#each result.colour.legend as entry (entry.token + entry.label)}
-                    <li><ValueMarker label={entry.label} token={entry.token} /></li>
-                {/each}
-            {/if}
-        </ul>
-        {#if heat}
-            <p class="text-muted-foreground">{t('calendar.year.heat.counts', { threshold: toggles.threshold })}</p>
-        {/if}
-    </section>
+        {/snippet}
+    </CalendarToolbar>
 
-    <section aria-labelledby="calendar-year" class="space-y-2">
+    {#if moved || !list.available || !list.shown || list.reason === 'fallback' || heat || (result !== null && (result.complete !== null || result.uncoloured))}
+        <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
+            {#if moved}
+                <p data-test="calendar-moved">{t('calendar.year.moved', { date: dateOf(date) })}</p>
+            {/if}
+            {#if !list.available}
+                <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
+            {:else if !list.shown}
+                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
+            {:else if list.reason === 'fallback'}
+                <p data-test="calendar-list-shown">{t('calendar.list.reason.fallback', { name: list.name ?? '' })}</p>
+            {/if}
+            {#if heat}
+                <p class="text-muted-foreground">{t('calendar.year.heat.counts', { threshold: toggles.threshold })}</p>
+            {/if}
+            {#if result !== null && result.complete !== null}
+                <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateOf(result.complete) })}</p>
+            {/if}
+            {#if result !== null && result.uncoloured}
+                <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
+            {/if}
+        </div>
+    {/if}
+
+    <section aria-labelledby="calendar-year">
         <h2 id="calendar-year" class="sr-only">{t('calendar.year.months')}</h2>
         <YearGrid
             {year}

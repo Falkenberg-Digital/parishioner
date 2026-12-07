@@ -583,3 +583,6 @@ resources above were finished after the tag.
   the larger steps and the legend on the right; the second has the view switcher, the list, the
   parish, **Display** with every switch and the colour rule, and **Print**. Only what needs notice
   stands below them. The day heads stay at the top of the scrolled grid, which fills the window.
+  The month, day and year views follow with the same two rows: their own switches (rows by list or
+  resource, titles on bars, labels in days) are in **Display**; the day view's group and the year
+  view's mode and threshold stand in the second row.

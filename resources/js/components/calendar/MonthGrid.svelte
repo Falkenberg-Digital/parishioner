@@ -24,6 +24,7 @@
     import { formatDateTime, formatting, weekDayName, weekDayShort } from '@/lib/format';
     import { t, tc } from '@/lib/i18n';
     import { cn } from '@/lib/utils';
+    import { fillViewport } from '@/lib/fill';
     import { show } from '@/routes/bookings';
 
     let {
@@ -81,11 +82,18 @@
     }
 </script>
 
-<!-- The month is wider than most screens: the grid scrolls sideways and takes the keyboard focus for it. -->
+<!-- The month is wider and taller than most screens: the grid scrolls in both directions under its day heads and takes the keyboard focus for it. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div role="region" aria-label={t('calendar.month.grid')} tabindex="0" class="overflow-x-auto rounded-lg border border-border" data-test="month-grid">
+<div
+    use:fillViewport
+    role="region"
+    aria-label={t('calendar.month.grid')}
+    tabindex="0"
+    class="overflow-auto rounded-lg border border-border print:max-h-none! print:overflow-visible"
+    data-test="month-grid"
+>
     <div class="min-w-max">
-        <div class="grid border-b border-border" style:grid-template-columns={columns}>
+        <div class="sticky top-0 z-20 grid border-b border-border bg-background" style:grid-template-columns={columns}>
             <div></div>
             <ol style:grid-column="2 / -1" class="grid grid-cols-subgrid" aria-label={t('calendar.month.days')}>
                 {#each days as day (day)}

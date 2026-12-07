@@ -152,6 +152,7 @@ test('the month view shows rows of lists or of resources and keeps them in the a
     await expect(page).not.toHaveURL(/rows=/);
 
     // Titles off keep the title as the bar's name; the navigation keeps the state.
+    await openOptions(page);
     await page.locator('[data-test="toggle-titles"]').click();
     await expect(page).toHaveURL(/titles=0/);
     await expect(first.locator('[data-test="month-bar-title"]')).toHaveCount(0);
@@ -165,6 +166,7 @@ test('the month view shows rows of lists or of resources and keeps them in the a
     await page.locator('[data-test="step-previous"]').click();
 
     // By resource, the concert stands in the row of its room.
+    await openOptions(page);
     await page.locator('[data-test="calendar-by"]').selectOption('resource');
     await expect(page).toHaveURL(/by=resource/);
     await expect(
@@ -238,6 +240,7 @@ test('the year view counts the bookings of each day, shades a heat map and shows
         .click();
     await expect(page).toHaveURL(/threshold=1/);
     await expect(twentieth).toHaveAttribute('data-heat', 'high');
+    await openOptions(page);
     await page.locator('[data-test="toggle-labels"]').click();
     await expect(page).toHaveURL(/labels=1/);
     await expect(
