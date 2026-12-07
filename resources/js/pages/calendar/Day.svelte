@@ -11,13 +11,10 @@
     // shared controls, the group, the navigation by day, week, month and year, what the view could
     // not show as it was asked, the legend and the grid. The address holds the whole state.
     import { router } from '@inertiajs/svelte';
-    import CalendarControls from '@/components/calendar/CalendarControls.svelte';
+    import CalendarBar from '@/components/calendar/CalendarBar.svelte';
+    import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import DayGrid from '@/components/calendar/DayGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import Heading from '@/components/Heading.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
     import { ValueMarker } from '@/components/ui/value-marker';
     import { calendarAddress, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
@@ -82,25 +79,12 @@
     } = $props();
 
     const format = formatting();
-    let target = $state('');
-
-    $effect.pre(() => {
-        target = date;
-    });
-
     function at(changed: CalendarQuery): string {
         return calendarAddress(view, changed);
     }
 
     function moveTo(day: string | null): string {
         return at(withChanges(query, { date: day }));
-    }
-
-    function go(event: SubmitEvent) {
-        event.preventDefault();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(target)) {
-            router.visit(moveTo(target));
-        }
     }
 
     function weekDay(day: string): number {
@@ -115,31 +99,57 @@
     const shown = $derived(columns.filter((column) => column.active || bookings.some((booking) => booking.resources.includes(column.key))));
     const dateText = $derived(formatDate(Date.parse(`${date}T12:00:00Z`) / 1000, format));
 
-    const navigation: [keyof Steps, string][] = [
+    const jumps: [keyof Steps, string][] = [
         ['previousYear', 'calendar.step.previous_year'],
         ['previousMonth', 'calendar.day.step.previous_month'],
         ['previousWeek', 'calendar.day.step.previous_week'],
-        ['previous', 'calendar.day.step.previous'],
-    ];
-    const forward: [keyof Steps, string][] = [
-        ['next', 'calendar.day.step.next'],
         ['nextWeek', 'calendar.day.step.next_week'],
         ['nextMonth', 'calendar.day.step.next_month'],
         ['nextYear', 'calendar.step.next_year'],
     ];
-    const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
+    const notices = $derived(
+        moved ||
+            !group.available ||
+            !list.available ||
+            !list.shown ||
+            list.reason === 'fallback' ||
+            (entries[date] ?? []).length > 0 ||
+            clock[date] !== undefined ||
+            (result !== null && (result.complete !== null || result.uncoloured)) ||
+            !mayCreate,
+    );
+    const field = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 </script>
 
 <AppHead title={t('calendar.title')} />
 
-<div class="space-y-4 p-4">
-    <Heading
-        level={1}
+<div class="flex flex-col gap-3 p-4">
+    <CalendarBar
         title={t('calendar.day.title', { weekday: weekDayName(weekDay(date), format), date: dateText })}
-        description={date === today ? t('calendar.day.group_today', { group: groupName }) : t('calendar.day.group', { group: groupName })}
-    />
+        navigation={t('calendar.day.navigation')}
+        period={date === today ? t('calendar.day.group_today', { group: groupName }) : t('calendar.day.group', { group: groupName })}
+        previous={{ href: moveTo(steps.previous), label: t('calendar.day.step.previous') }}
+        present={{ href: moveTo(null), label: t('calendar.today') }}
+        next={{ href: moveTo(steps.next), label: t('calendar.day.step.next') }}
+        jumps={jumps.map(([key, label]) => ({ key, label: t(label), href: moveTo(steps[key]) }))}
+        {date}
+        address={(day) => moveTo(day)}
+    >
+        {#snippet aside()}
+            {#if result !== null && result.colour !== null && result.colour.legend.length > 0}
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1" data-test="calendar-legend">
+                    <span id="calendar-legend-title" class="sr-only">{t('lists.colour.legend', { attribute: result.colour.label })}</span>
+                    <ul class="flex flex-wrap gap-x-3 gap-y-1" aria-labelledby="calendar-legend-title">
+                        {#each result.colour.legend as entry (entry.token + entry.label)}
+                            <li><ValueMarker label={entry.label} token={entry.token} /></li>
+                        {/each}
+                    </ul>
+                </div>
+            {/if}
+        {/snippet}
+    </CalendarBar>
 
-    <CalendarControls
+    <CalendarToolbar
         {view}
         {views}
         {query}
@@ -153,13 +163,10 @@
         cancelled={toggles.cancelled}
         {dayKinds}
         days={toggles.days}
-    />
-
-    <div class="flex flex-wrap items-end gap-3 print:hidden">
-        <div class="grid gap-1">
-            <Label for="calendar-group">{t('calendar.group')}</Label>
+    >
+        {#snippet actions()}
             <select
-                id="calendar-group"
+                aria-label={t('calendar.group')}
                 class={field}
                 value={group.value}
                 onchange={(event) => router.visit(at(withChanges(query, { group: event.currentTarget.value })), { preserveScroll: true })}
@@ -169,74 +176,46 @@
                     <option value={offered.value}>{offered.name}</option>
                 {/each}
             </select>
-        </div>
-        <nav aria-label={t('calendar.day.navigation')} class="flex flex-wrap gap-1" data-test="day-navigation">
-            {#each navigation as [step, key] (step)}
-                <a href={moveTo(steps[step])} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test={`step-${step}`}>{t(key)}</a>
-            {/each}
-            <a href={moveTo(null)} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test="step-today">{t('calendar.today')}</a>
-            {#each forward as [step, key] (step)}
-                <a href={moveTo(steps[step])} class="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-accent" data-test={`step-${step}`}>{t(key)}</a>
-            {/each}
-        </nav>
-        <form class="flex items-end gap-2" onsubmit={go} data-test="calendar-go">
-            <div class="grid gap-1">
-                <Label for="calendar-date">{t('calendar.date')}</Label>
-                <Input id="calendar-date" type="date" min="2000-01-01" max="2099-12-31" bind:value={target} class="w-40" data-test="calendar-date" />
-            </div>
-            <Button type="submit" variant="outline">{t('calendar.go')}</Button>
-        </form>
-        <Button type="button" variant="outline" onclick={() => window.print()} data-test="calendar-print">{t('calendar.print')}</Button>
-    </div>
+        {/snippet}
+    </CalendarToolbar>
 
-    <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
-        {#if moved}
-            <p data-test="calendar-moved">{t('calendar.day.moved', { date: dateText })}</p>
-        {/if}
-        {#if !group.available}
-            <p class="text-destructive" data-test="calendar-group-unavailable">{t('calendar.group.unavailable', { group: groupName })}</p>
-        {/if}
-        {#if !list.available}
-            <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
-        {:else}
-            <p data-test="calendar-list-shown">{t(`calendar.list.reason.${list.reason}`, { name: list.name ?? '' })}</p>
-            {#if !list.shown}
-                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
+    {#if notices}
+        <div class="space-y-1 text-sm" role="status" data-test="calendar-statements">
+            {#if moved}
+                <p data-test="calendar-moved">{t('calendar.day.moved', { date: dateText })}</p>
             {/if}
-        {/if}
-        {#each entries[date] ?? [] as entry (entry.kind + entry.label)}
-            <p>{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</p>
-        {/each}
-        {#if clock[date]?.skipped}
-            <p>{t('calendar.clock.forward')}</p>
-        {/if}
-        {#if clock[date]?.repeated}
-            <p>{t('calendar.clock.back')}</p>
-        {/if}
-        {#if result !== null && result.complete !== null}
-            <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateText })}</p>
-        {/if}
-        {#if result !== null && result.uncoloured}
-            <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
-        {/if}
-        {#if !mayCreate}
-            <p class="text-muted-foreground" data-test="calendar-may-not-create">{t('calendar.free.permission')}</p>
-        {/if}
-        <p class="text-muted-foreground print:hidden">{t('calendar.export.later')}</p>
-    </div>
-
-    {#if result !== null && result.colour !== null && result.colour.legend.length > 0}
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-test="calendar-legend">
-            <span id="calendar-legend-title" class="text-muted-foreground">{t('lists.colour.legend', { attribute: result.colour.label })}</span>
-            <ul class="flex flex-wrap gap-x-4 gap-y-1" aria-labelledby="calendar-legend-title">
-                {#each result.colour.legend as entry (entry.token + entry.label)}
-                    <li><ValueMarker label={entry.label} token={entry.token} /></li>
-                {/each}
-            </ul>
+            {#if !group.available}
+                <p class="text-destructive" data-test="calendar-group-unavailable">{t('calendar.group.unavailable', { group: groupName })}</p>
+            {/if}
+            {#if !list.available}
+                <p class="text-destructive" data-test="calendar-list-unavailable">{t('calendar.list.unavailable')}</p>
+            {:else if !list.shown}
+                <p class="text-destructive" data-test="calendar-list-invalid">{t('calendar.list.invalid')}</p>
+            {:else if list.reason === 'fallback'}
+                <p data-test="calendar-list-shown">{t('calendar.list.reason.fallback', { name: list.name ?? '' })}</p>
+            {/if}
+            {#each entries[date] ?? [] as entry (entry.kind + entry.label)}
+                <p>{t('calendar.entry', { kind: t(`calendar.day.${entry.kind}`), label: entry.label })}</p>
+            {/each}
+            {#if clock[date]?.skipped}
+                <p>{t('calendar.clock.forward')}</p>
+            {/if}
+            {#if clock[date]?.repeated}
+                <p>{t('calendar.clock.back')}</p>
+            {/if}
+            {#if result !== null && result.complete !== null}
+                <p data-test="calendar-bound">{t('calendar.bound', { count: result.bookings.length, day: dateText })}</p>
+            {/if}
+            {#if result !== null && result.uncoloured}
+                <p class="text-muted-foreground" data-test="calendar-uncoloured">{t('lists.colour.unavailable')}</p>
+            {/if}
+            {#if !mayCreate}
+                <p class="text-muted-foreground" data-test="calendar-may-not-create">{t('calendar.free.permission')}</p>
+            {/if}
         </div>
     {/if}
 
-    <section aria-labelledby="calendar-day" class="space-y-2">
+    <section aria-labelledby="calendar-day">
         <h2 id="calendar-day" class="sr-only">{t('calendar.day.columns')}</h2>
         {#if shown.length > 0}
             <DayGrid day={date} columns={shown} {bookings} {conflicts} {unavailable} {mayCreate} {clock} />

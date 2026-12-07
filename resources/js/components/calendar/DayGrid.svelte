@@ -12,6 +12,7 @@
     import type { Block, CalendarBooking, Rows } from '@/lib/calendar';
     import { formatTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
+    import { fillViewport } from '@/lib/fill';
     import { create, show } from '@/routes/bookings';
 
     type Column = { key: string; kind: string; id: number; name: string; active: boolean };
@@ -116,10 +117,21 @@
     const grid = $derived(`3.5rem repeat(${columns.length}, minmax(9rem, 1fr))`);
 </script>
 
-<div class="overflow-x-auto rounded-lg border border-border" data-test="day-grid">
+<!-- One scrolled area holds the column heads, the hours and the free time, so that a scrollbar never
+     shifts the columns against their heads; it takes the keyboard focus, so that a keyboard alone scrolls it. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+    bind:this={scroller}
+    use:fillViewport
+    role="region"
+    aria-label={t('calendar.day.hours')}
+    tabindex="0"
+    class="overflow-auto rounded-lg border border-border print:max-h-none! print:overflow-visible"
+    data-test="day-grid"
+>
     <div class="min-w-max">
         <!-- The head row is for the eye; each column region below carries its own heading. -->
-        <div class="grid border-b border-border" style:grid-template-columns={grid} aria-hidden="true">
+        <div class="sticky top-0 z-20 grid border-b border-border bg-background" style:grid-template-columns={grid} aria-hidden="true">
             <div></div>
             {#each columns as column (column.key)}
                 <div class="border-l border-border p-1.5 text-xs font-medium" data-test="column-head">
@@ -128,16 +140,7 @@
             {/each}
         </div>
 
-        <!-- The scrolled hours take the keyboard focus, so that a keyboard alone scrolls them. -->
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div
-            bind:this={scroller}
-            role="region"
-            aria-label={t('calendar.day.hours')}
-            tabindex="0"
-            class="max-h-144 overflow-y-auto print:max-h-none print:overflow-visible"
-            data-test="day-scroller"
-        >
+        <div data-test="day-scroller">
             <div class="relative grid" style:grid-template-columns={grid} style:height={`${ROWS * ROW}rem`}>
                 <div aria-hidden="true" class="relative">
                     {#each hours as hour (hour)}

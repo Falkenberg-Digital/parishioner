@@ -10,6 +10,7 @@
     import type { DayTally } from '@/lib/calendar';
     import { formatting, monthOnly, weekDayName, weekDayShort } from '@/lib/format';
     import { t, tc } from '@/lib/i18n';
+    import { fillViewport } from '@/lib/fill';
     import { cn } from '@/lib/utils';
 
     let {
@@ -67,13 +68,20 @@
     }
 </script>
 
-<!-- Twelve months are wider than most screens: the grid scrolls sideways and takes the keyboard focus for it. -->
+<!-- Twelve months are wider and taller than most screens: the grid scrolls under its month heads and takes the keyboard focus for it. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div role="region" aria-label={t('calendar.year.grid')} tabindex="0" class="overflow-x-auto rounded-lg border border-border" data-test="year-grid">
+<div
+    use:fillViewport
+    role="region"
+    aria-label={t('calendar.year.grid')}
+    tabindex="0"
+    class="overflow-auto rounded-lg border border-border print:max-h-none! print:overflow-visible"
+    data-test="year-grid"
+>
     <div class="grid min-w-max grid-cols-12" style:grid-template-rows="auto repeat(31, auto)">
         {#each months as { month, positions } (month)}
             <section aria-labelledby={`year-month-${month}`} class="row-span-full grid grid-rows-subgrid border-l border-border first:border-l-0" data-test="year-month">
-                <h3 id={`year-month-${month}`} class="border-b border-border p-1 text-center text-sm font-medium">{monthOnly(month, format)}</h3>
+                <h3 id={`year-month-${month}`} class="sticky top-0 z-10 border-b border-border bg-background p-1 text-center text-sm font-medium">{monthOnly(month, format)}</h3>
                 <ol class="row-span-31 grid grid-rows-subgrid" aria-labelledby={`year-month-${month}`}>
                     {#each positions as day, index (index)}
                         {#if day === null}
