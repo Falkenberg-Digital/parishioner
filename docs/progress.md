@@ -514,3 +514,16 @@ resources above were finished after the tag.
   list; a condition without a colour and a light hidden at zero stay out of the bar. A light on a
   list its account may no longer see says so and can be removed there. An account has at most
   twenty lights. The e-mail on a colour change follows with the notification package.
+- Personal pages (step 6, second part, ADR-0084): `/personal/{token}` shows one person their
+  assignments without a sign-in: the bookings of the current month and the three after it in which
+  the person is organizer, contributor, holder of a role or responsible for a service, each with
+  title, date, time, rooms and the person's own part, and nothing else. Cancelled events are left
+  out. The page states the period and the day up to which the address works, and offers nothing
+  to change or to follow. The address is a personal page token (ADR-0045) with the scope of the
+  person. A user issues, replaces and revokes the address of their own page under **Settings →
+  Personal page**; an administrator does so for any person under **Personal pages**, where the
+  addresses in use are listed. A person has one working address: a new one ends the previous one
+  at once, and the address is shown only when it is issued. An address works for the tenant's
+  number of days, 90 until an administrator sets 1 to 365. An unknown, revoked or expired address,
+  and one whose issuer is no longer active, answers 404 without saying why. The page is not
+  cached and not indexed, and the address is throttled.

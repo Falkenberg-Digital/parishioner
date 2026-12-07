@@ -7,9 +7,11 @@ namespace Tests\Integration\Modules\Accounts;
 use App\Modules\Accounts\Contracts\AccessTokens;
 use App\Modules\Accounts\Contracts\AccountStatus;
 use App\Modules\Accounts\Contracts\IssuedToken;
+use App\Modules\Accounts\Contracts\ScopedToken;
 use App\Modules\Accounts\Contracts\TokenKind;
 use App\Modules\Accounts\Contracts\TokenState;
 use App\Modules\Accounts\Contracts\TokenSummary;
+use App\Modules\Accounts\Contracts\TokenUse;
 use App\Modules\Accounts\Infrastructure\AccessTokenTable;
 use App\Modules\Accounts\Infrastructure\Account;
 use App\Platform\Audit\AuditFilter;
@@ -32,6 +34,8 @@ use Tests\TestCase;
 #[CoversClass(TokenKind::class)]
 #[CoversClass(IssuedToken::class)]
 #[CoversClass(TokenSummary::class)]
+#[CoversClass(TokenUse::class)]
+#[CoversClass(ScopedToken::class)]
 final class AccessTokenTableTest extends TestCase
 {
     use TenantDatabases;
@@ -232,5 +236,90 @@ final class AccessTokenTableTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->tokens()->issue($this->holder->id, TokenKind::Feed, str_repeat('s', 101), 'label');
+    }
+
+    #[Requirement('FR-LST-079')]
+    #[Requirement('NFR-SEC-018')]
+    public function test_a_presented_token_names_what_it_was_issued_for_and_nothing_for_another_kind(): void
+    {
+        $issued = $this->tokens()->issue($this->holder->id, TokenKind::PersonalPage, 'person:7', 'Page');
+
+        $use = $this->tokens()->identify($issued->value, TokenKind::PersonalPage);
+        self::assertEquals(new TokenUse($this->holder->id, 'person:7', $issued->expiresAt), $use);
+        self::assertNull($this->tokens()->identify($issued->value, TokenKind::Feed));
+        self::assertNull($this->tokens()->identify($issued->value.'x', TokenKind::PersonalPage));
+        self::assertNull($this->tokens()->identify('person:7', TokenKind::PersonalPage));
+        self::assertSame($this->clock->now()->getTimestamp(), $this->tokens()->of($this->holder->id)[0]->lastUsedAt);
+
+        $this->tokens()->revoke($this->holder->id, $issued->id);
+        self::assertNull($this->tokens()->identify($issued->value, TokenKind::PersonalPage));
+    }
+
+    #[Requirement('FR-LST-078')]
+    #[Requirement('FR-LST-080')]
+    #[Requirement('FR-USR-026')]
+    public function test_a_scope_has_one_working_token_when_it_is_issued_alone_and_is_revoked_whoever_issued_it(): void
+    {
+        $other = AccountFactory::new()->create();
+        $first = $this->tokens()->issueOnly($this->holder->id, TokenKind::PersonalPage, 'person:7', 'Page');
+        $elsewhere = $this->tokens()->issueOnly($this->holder->id, TokenKind::PersonalPage, 'person:8', 'Page');
+        $feed = $this->tokens()->issue($this->holder->id, TokenKind::Feed, 'person:7', 'Feed');
+        $this->forward('PT1M');
+        $second = $this->tokens()->issueOnly($other->id, TokenKind::PersonalPage, 'person:7', 'Page');
+
+        // The earlier token of the scope stops at once; other scopes and kinds are not touched.
+        self::assertNotSame($first->value, $second->value);
+        self::assertNull($this->tokens()->identify($first->value, TokenKind::PersonalPage));
+        self::assertSame($other->id, $this->tokens()->authenticate($second->value, TokenKind::PersonalPage, 'person:7'));
+        self::assertNotNull($this->tokens()->identify($elsewhere->value, TokenKind::PersonalPage));
+        self::assertNotNull($this->tokens()->identify($feed->value, TokenKind::Feed));
+
+        $working = $this->tokens()->working(TokenKind::PersonalPage);
+        self::assertSame([[$second->id, $other->id, 'person:7', true], [$elsewhere->id, $this->holder->id, 'person:8', true]], array_map(
+            static fn (ScopedToken $token): array => [$token->id, $token->account, $token->scope, $token->issuerActive],
+            $working,
+        ));
+        self::assertSame($second->expiresAt, $working[0]->expiresAt);
+        self::assertSame($this->clock->now()->getTimestamp(), $working[0]->createdAt);
+        self::assertSame([$elsewhere->id], array_map(static fn (ScopedToken $token): int => $token->id, $this->tokens()->working(TokenKind::PersonalPage, 'person:8')));
+
+        // A token whose issuer is not active is listed as one that does not work.
+        DB::table('accounts')->where('id', $other->id)->update(['status' => AccountStatus::Deactivated->value]);
+        self::assertFalse($this->tokens()->working(TokenKind::PersonalPage, 'person:7')[0]->issuerActive);
+
+        self::assertSame(1, $this->tokens()->revokeScope(TokenKind::PersonalPage, 'person:7'));
+        self::assertSame(0, $this->tokens()->revokeScope(TokenKind::PersonalPage, 'person:7'));
+        self::assertSame([], $this->tokens()->working(TokenKind::PersonalPage, 'person:7'));
+        self::assertNotNull($this->tokens()->identify($feed->value, TokenKind::Feed));
+        self::assertContains('tokens.revoked', $this->audited());
+    }
+
+    #[Requirement('FR-LST-080')]
+    #[Requirement('NFR-SEC-019')]
+    public function test_a_personal_page_token_lives_as_long_as_the_tenant_allows(): void
+    {
+        self::assertSame(90, $this->tokens()->personalPageDays());
+        self::assertFalse($this->tokens()->setPersonalPageDays(0));
+        self::assertFalse($this->tokens()->setPersonalPageDays(366));
+        self::assertSame(90, $this->tokens()->personalPageDays());
+        $before = $this->tokens()->issue($this->holder->id, TokenKind::PersonalPage, 'person:7', 'Page');
+
+        self::assertTrue($this->tokens()->setPersonalPageDays(365));
+        self::assertTrue($this->tokens()->setPersonalPageDays(10));
+        self::assertSame(10, $this->tokens()->personalPageDays());
+        $after = $this->tokens()->issue($this->holder->id, TokenKind::PersonalPage, 'person:8', 'Page');
+        $feed = $this->tokens()->issue($this->holder->id, TokenKind::Feed, 'list:1', 'Feed');
+
+        // The setting counts for tokens issued after it, and for personal pages only.
+        $now = $this->clock->now();
+        self::assertSame($now->modify('+90 days')->getTimestamp(), $before->expiresAt);
+        self::assertSame($now->modify('+10 days')->getTimestamp(), $after->expiresAt);
+        self::assertSame($now->modify('+12 months')->getTimestamp(), $feed->expiresAt);
+        $this->forward('P10D');
+        self::assertNull($this->tokens()->identify($after->value, TokenKind::PersonalPage));
+        self::assertNotNull($this->tokens()->identify($before->value, TokenKind::PersonalPage));
+        // A rotated personal page token takes the tenant's days too.
+        $rotated = $this->tokens()->rotate($this->holder->id, $before->id);
+        self::assertSame($this->clock->now()->modify('+10 days')->getTimestamp(), $rotated?->expiresAt);
     }
 }

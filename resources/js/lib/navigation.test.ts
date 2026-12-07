@@ -27,6 +27,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.criteria',
             'nav.list_groups',
             'nav.accounts',
+            'nav.personal_pages',
             'nav.audit',
             'nav.tenant_settings',
         ]);
@@ -42,6 +43,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             '/admin/criteria',
             '/admin/list-groups',
             '/admin/accounts',
+            '/admin/personal-pages',
             '/admin/audit',
             '/admin/settings',
         ]);
@@ -113,7 +115,12 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
             ],
             [
                 'nav.access',
-                ['nav.accounts', 'nav.audit', 'nav.tenant_settings'],
+                [
+                    'nav.accounts',
+                    'nav.personal_pages',
+                    'nav.audit',
+                    'nav.tenant_settings',
+                ],
             ],
         ]);
     });
