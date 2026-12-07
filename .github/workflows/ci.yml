@@ -77,7 +77,11 @@ jobs:
 
       - name: Hand the summary rows on
         if: always()
-        run: mkdir -p build/summary && cp build/summary-rows.md build/summary/1-static.md 2>/dev/null || true
+        # The containers write build/ as root.
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
+          mkdir -p build/summary
+          cp build/summary-rows.md build/summary/1-static.md 2>/dev/null || true
 
       - name: Save the reports
         if: always()
@@ -134,6 +138,7 @@ jobs:
       - name: Hand the reports on
         if: always()
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
           mkdir -p build/summary build/handover/junit build/handover/coverage
           cp build/summary-rows.md build/summary/2-tests.md 2>/dev/null || true
           cp build/junit/phpunit-fast.xml build/junit/vitest.xml build/handover/junit/ 2>/dev/null || true
@@ -175,6 +180,7 @@ jobs:
       - name: Hand the reports on
         if: always()
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
           mkdir -p build/summary build/handover/junit build/handover/coverage
           cp build/summary-rows.md build/summary/3-database.md 2>/dev/null || true
           cp build/junit/phpunit-integration.xml build/junit/phpunit-adapter.xml build/handover/junit/ 2>/dev/null || true
@@ -216,6 +222,7 @@ jobs:
       - name: Hand the reports on
         if: always()
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
           mkdir -p build/summary build/handover/junit
           cp build/summary-rows.md build/summary/5-browser.md 2>/dev/null || true
           cp build/junit/playwright.xml build/handover/junit/ 2>/dev/null || true
@@ -337,6 +344,7 @@ jobs:
       - name: Put the reports in place
         if: needs.static.outputs.scope == 'full'
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
           mkdir -p build/junit build/coverage
           cp build/handover/junit/* build/junit/
           cp build/handover/coverage/* build/coverage/

@@ -327,7 +327,11 @@ final class Cli
         return Files::find($this->root, ['tests'], '/Test\.php$/', ['tests/Gates/fixtures']);
     }
 
-    /** Requirement identifiers named in the test sources (D1 in stage 1, ADR-0087). @return list<string> */
+    /**
+     * Requirement identifiers named in the test sources (D1 in stage 1, ADR-0087).
+     *
+     * @return list<string>
+     */
     private function namedIds(): array
     {
         $tagFiles = [
@@ -354,6 +358,7 @@ final class Cli
         file_put_contents($this->root.'/build/traceability.md', $trace->markdown());
         $ok = $this->gate($trace->traceability());
         $ok = $this->gate($trace->shape($this->thresholds())) && $ok;
+
         // The committed file itself is checked in stage 1 (D5, ADR-0087); here the run must agree with it.
         return $this->gate($trace->agreement($this->namedIds())) && $ok;
     }

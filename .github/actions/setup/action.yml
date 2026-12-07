@@ -58,3 +58,10 @@ runs:
     - name: D6 run the README setup block
       shell: bash
       run: bin/readme-setup
+
+    # The containers write build/ as root; the runner restores caches into it.
+    - name: Let the runner write build/
+      shell: bash
+      run: |
+        mkdir -p build 2>/dev/null || sudo mkdir -p build
+        sudo chown -R "$(id -u):$(id -g)" build
