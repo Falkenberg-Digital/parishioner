@@ -13,6 +13,7 @@ use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\WebPublication;
 use App\Platform\Localisation\Regional;
 use IntlDateFormatter;
 
@@ -40,6 +41,7 @@ final readonly class ListCells
         private ListEvaluation $evaluation,
         private ListValues $values,
         private AbsentPersons $absent,
+        private WebPublication $publication,
     ) {}
 
     /**
@@ -89,6 +91,8 @@ final readonly class ListCells
             }
             $absent = $this->absent->of($bookings, $account, $hidden);
         }
+        // The website publication state under the tenant's rule (ADR-0098 item 10).
+        $published = in_array('web_publication', $attributes, true) ? $this->publication->states($bookings) : [];
         $weekday = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $this->regional->current()->timeZone, null, 'EEEE');
         $cells = [];
         foreach ($bookings as $booking) {
@@ -156,6 +160,9 @@ final readonly class ListCells
                     'renter' => $people($booking->renter === null ? [] : [$booking->renter]),
                     'blocked_reason' => $named('block_reason', $booking->blockReason === null ? [] : [$booking->blockReason]),
                     'publication_areas' => $named('publication_area', $booking->publicationAreas),
+                    'print_channel' => $named('print_channel', $booking->printChannels),
+                    'advertising_channel' => $named('advertising_channel', $booking->advertisingChannels),
+                    'web_publication' => $event ? $text(isset($published[$booking->id]) ? self::word('bookings.web_publication.'.$published[$booking->id]->value) : null) : $text(null),
                     'series' => $named('series', $booking->series === null ? [] : [$booking->series]),
                     'created_by' => $people(isset($persons[$booking->createdBy]) ? [$persons[$booking->createdBy]] : []),
                     'last_changed_by' => $people(isset($persons[$booking->lastChangedBy]) ? [$persons[$booking->lastChangedBy]] : []),

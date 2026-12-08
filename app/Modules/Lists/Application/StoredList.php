@@ -22,5 +22,6 @@ final readonly class StoredList
         public bool $hidden,
         public bool $archived,
         public DateTimeImmutable $changedAt,
+        public ?int $printChannel = null,
     ) {}
 }

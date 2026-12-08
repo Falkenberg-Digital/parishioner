@@ -46,3 +46,4 @@ export { default as CalendarOff } from '@lucide/svelte/icons/calendar-off';
 export { default as UserCog } from '@lucide/svelte/icons/user-cog';
 export { default as Inbox } from '@lucide/svelte/icons/inbox';
 export { default as Newspaper } from '@lucide/svelte/icons/newspaper';
+export { default as Printer } from '@lucide/svelte/icons/printer';

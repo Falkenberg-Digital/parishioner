@@ -11,6 +11,7 @@
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
+    import PublishingSettingsController from '@/actions/App/Adapters/Http/Administration/PublishingSettingsController';
     import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
     import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
     import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
@@ -43,6 +44,7 @@
         uploadTypes,
         uploadRanges,
         conflicts,
+        publishing,
         notices,
         startPage,
     }: {
@@ -57,6 +59,7 @@
         uploadTypes: { value: string; label: string }[];
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
+        publishing: { roomApproval: boolean };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
@@ -308,6 +311,36 @@
                 <InputError message={errors.period_days} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-conflicts">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...PublishingSettingsController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.publishing.title')}</h2>
+            <div class="grid max-w-xl gap-2">
+                <input type="hidden" name="room_approval" value="0" />
+                <label class="flex min-h-9 items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        name="room_approval"
+                        value="1"
+                        class="size-4 accent-primary"
+                        checked={publishing.roomApproval}
+                        aria-describedby="room_approval_hint"
+                        data-test="room-approval"
+                    />
+                    {t('admin.publishing.room_approval')}
+                </label>
+                <p id="room_approval_hint" class="text-sm text-muted-foreground">{t('admin.publishing.room_approval_hint')}</p>
+                <InputError message={errors.room_approval} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-publishing">
                 {t('common.save')}
             </Button>
         {/snippet}

@@ -39,6 +39,7 @@ const PAGES = [
     '/admin/audit',
     '/admin/parishes',
     '/admin/settings',
+    '/admin/print-channels',
     '/people',
     '/people?view=grouped&open=1,2',
     '/people/1',

@@ -6,7 +6,7 @@ namespace App\Modules\Accounts\Contracts;
 
 use App\Platform\Catalog\CatalogEnumeration;
 
-/** What a calendar day entry marks; only the two holiday kinds are maintained so far (ADR-0067 item 1). */
+/** What a calendar day entry marks: a holiday (ADR-0067 item 1) or a date of a print channel (ADR-0098 item 5). */
 #[CatalogEnumeration('Calendar day entry kind')]
 enum CalendarDayKind: string
 {
@@ -20,5 +20,16 @@ enum CalendarDayKind: string
     public static function holidays(): array
     {
         return [self::PublicHoliday, self::SchoolHoliday];
+    }
+
+    /** @return list<self> the kinds of a print channel date, which name their print channel */
+    public static function printDates(): array
+    {
+        return [self::PrintSubmissionDeadline, self::PrintIssueDate, self::PrintValidityDate];
+    }
+
+    public function isPrintDate(): bool
+    {
+        return in_array($this, self::printDates(), true);
     }
 }

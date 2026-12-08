@@ -11,6 +11,7 @@ use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\DocumentType;
 use App\Modules\Scheduling\Contracts\UploadLimits;
+use App\Modules\Scheduling\Contracts\WebPublication;
 use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantName;
@@ -31,7 +32,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication) {}
 
     public function edit(): Response
     {
@@ -67,6 +68,7 @@ final readonly class RegionalSettingsController
                 'periodDays' => $this->conflicts->period(),
                 'range' => [BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX],
             ],
+            'publishing' => ['roomApproval' => $this->publication->requiresRoomApproval()],
             'notices' => [
                 'digestTime' => $this->notices->digestTime(),
                 'maxAge' => $this->notices->maxAge(),

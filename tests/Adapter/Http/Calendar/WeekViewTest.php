@@ -20,6 +20,8 @@ use App\Modules\People\Contracts\AbsenceEntry;
 use App\Modules\People\Contracts\Absences;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\StaffGroup;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Time\Clock;
 use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
@@ -271,7 +273,27 @@ final class WeekViewTest extends TestCase
         self::assertSame([], $this->week(['days' => 'none'])['entries']);
         self::assertSame(['Anderswo'], $this->asTenantB(fn (): array => array_merge(...array_values($this->app->make(CalendarDays::class)->labels(['2026-12-08'], [CalendarDayKind::PublicHoliday], [])))));
         // Each kind in its colour, after the booking kinds' (ADR-0088 item 3).
-        self::assertSame(['public_holiday' => 4, 'school_holiday' => 5], $this->week()['dayColours']);
+        self::assertSame(['public_holiday' => 4, 'school_holiday' => 5, 'print_submission_deadline' => 6, 'print_issue_date' => 7, 'print_validity_date' => 8], $this->week()['dayColours']);
+    }
+
+    #[Requirement('FR-CAL-061')]
+    #[Requirement('FR-PUB-055')]
+    public function test_the_print_channel_dates_are_offered_not_shown_by_default_and_name_their_channel(): void
+    {
+        $channel = $this->app->make(BookingCatalogs::class)->addEntry(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        self::assertIsInt($channel);
+        $days = $this->app->make(CalendarDays::class);
+        $days->add(CalendarDayKind::PrintSubmissionDeadline, '2026-12-09', '2026-12-09', 'Januar', null, null, 1, $channel);
+        $days->add(CalendarDayKind::PrintIssueDate, '2026-12-11', '2026-12-11', 'Dezember', null, null, 1, $channel);
+
+        $week = $this->week();
+        self::assertSame(['public_holiday', 'school_holiday', 'print_submission_deadline', 'print_issue_date', 'print_validity_date'], $week['dayKinds']);
+        self::assertSame([], $week['entries'], 'The print kinds are not shown by default.');
+        self::assertSame([
+            '2026-12-09' => [['kind' => 'print_submission_deadline', 'label' => 'Pfarreiblatt: Januar', 'token' => 6]],
+            '2026-12-11' => [['kind' => 'print_issue_date', 'label' => 'Pfarreiblatt: Dezember', 'token' => 7]],
+        ], $this->week(['days' => 'print_submission_deadline,print_issue_date'])['entries']);
+        self::assertSame(['2026-12-11' => [['kind' => 'print_issue_date', 'label' => 'Pfarreiblatt: Dezember', 'token' => 7]]], $this->week(['days' => 'print_issue_date'])['entries']);
     }
 
     #[Requirement('FR-CAL-064')]

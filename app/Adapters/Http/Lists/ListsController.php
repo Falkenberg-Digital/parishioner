@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Lists;
 
+use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\TranslatedNames;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Lists\Contracts\DefinitionFault;
@@ -18,13 +19,17 @@ use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\ListReader;
 use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\ListVisibility;
+use App\Modules\Lists\Contracts\PrintChannelColumns;
 use App\Modules\Lists\Contracts\SavedList;
 use App\Modules\Lists\Contracts\SavedListProblem;
 use App\Modules\Lists\Contracts\SavedListRefusal;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Lists\Contracts\TrafficLights;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\CatalogEntry;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Localisation\Regional;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +66,9 @@ final readonly class ListsController
         private Accounts $accounts,
         private People $people,
         private Regional $regional,
+        private BookingCatalogs $catalogs,
+        private CatalogNames $catalogNames,
+        private PrintChannelColumns $channelColumns,
     ) {}
 
     public function index(Request $request): Response
@@ -70,9 +78,10 @@ final readonly class ListsController
         $favourites = $this->marks->favourites($reader);
         $main = $this->marks->mainList($reader);
         $filed = [];
+        $channelled = [];
         foreach ($lists as $list) {
             $count = $this->counts->of($list, $reader);
-            $filed[$this->names->groupOf($list)][] = [
+            $row = [
                 'id' => $list->id,
                 'name' => $this->names->of($list),
                 'description' => $list->description,
@@ -90,6 +99,10 @@ final readonly class ListsController
                 'favourite' => in_array($list->id, $favourites, true),
                 'main' => $list->id === $main,
             ];
+            $filed[$this->names->groupOf($list)][] = $row;
+            if ($list->printChannel !== null) {
+                $channelled[$list->printChannel][] = $row;
+            }
         }
         $groups = [];
         foreach ($this->names->groups() as $group) {
@@ -99,8 +112,17 @@ final readonly class ListsController
             }
         }
 
+        // Each active print channel with lists the reader may see has a section of its own (FR-PUB-054, ADR-0098 item 7).
+        $channels = [];
+        foreach ($this->catalogs->entries(CatalogKind::PrintChannel) as $channel) {
+            if ($channel->active && isset($channelled[$channel->id])) {
+                $channels[] = ['id' => $channel->id, 'name' => $this->catalogNames->of($channel), 'lists' => $channelled[$channel->id]];
+            }
+        }
+
         return Inertia::render('lists/Lists', [
             'groups' => $groups,
+            'channels' => $channels,
             // Without a main list of their own, a user's views use "everything current" (FR-LST-022 criterion 3).
             'fallback' => $main === null ? $this->names->of($this->lists->fallback($reader)) : null,
             'lightDefaults' => TrafficLightViews::defaults(),
@@ -126,6 +148,8 @@ final readonly class ListsController
         $problems = $definition === null ? [new DefinitionProblem(null, DefinitionFault::NoKind)] : $this->definitions->problems($definition);
         $shown = $definition === null ? ['kinds' => [], 'rows' => []] : CriteriaForm::rows($definition);
         $columns = $this->marks->columns($reader, $found->id);
+        // A list filed under a print channel shows the channel's columns, unless its reader chose their own (ADR-0098 item 7).
+        $channelColumns = $columns === null && $found->printChannel !== null ? $this->channelColumns->of($found->printChannel) : null;
 
         return Inertia::render('lists/List', [
             ...$this->form->props($this->form->entries(array_column($shown['rows'], 'a'))),
@@ -142,7 +166,7 @@ final readonly class ListsController
             'lightLimits' => self::lightLimits(),
             'problems' => $definition === null ? [] : $this->faults($problems, $definition),
             'view' => $state->props(false),
-            'result' => $definition === null || $problems !== [] ? null : $this->results->page(ListResults::inColumnsOf($definition, $columns), $reader, $state, $columns !== null),
+            'result' => $definition === null || $problems !== [] ? null : $this->results->page(ListResults::inColumnsOf($definition, $columns ?? $channelColumns), $reader, $state, $columns !== null),
             'administers' => $reader->administers,
         ]);
     }
@@ -166,6 +190,7 @@ final readonly class ListsController
             'name' => $this->lists->freeName(is_string($proposal) ? $proposal : ''),
             'description' => '',
             'group' => null,
+            'print_channel' => null,
             // A list saved from a search starts private (default of OQ-048), another one visible to all.
             'visibility' => ($state->rows === [] ? ListVisibility::AllUsers : ListVisibility::Private)->value,
             'owner' => $reader->account,
@@ -190,6 +215,7 @@ final readonly class ListsController
             'name' => $this->names->of($found),
             'description' => $found->description ?? '',
             'group' => $found->group,
+            'print_channel' => $found->printChannel,
             'visibility' => $found->visibility->value,
             'owner' => $found->owner,
             ...CriteriaForm::rows($found->definition),
@@ -203,7 +229,7 @@ final readonly class ListsController
     {
         $reader = $this->readers->of($request);
         $input = $this->input($request);
-        $added = $this->lists->add($reader, new ListDetails($input['name'], $input['description'], $input['group'], $input['visibility'], $this->entered($request, null)));
+        $added = $this->lists->add($reader, new ListDetails($input['name'], $input['description'], $input['group'], $input['visibility'], $this->entered($request, null), $input['print_channel']));
         if ($added instanceof SavedListRefusal) {
             $this->refuse($added, $this->entered($request, null));
 
@@ -225,7 +251,7 @@ final readonly class ListsController
         $before = $this->translations->stored(ListNames::TYPE, $list, $found->name);
         // The Name field holds the name as the editor reads it (ADR-0062).
         $name = $this->translations->entered($request, ListNames::TYPE, $list, $found->name, '', $input['name']) ?? ($found->name ?? $input['name']);
-        $refusal = $this->lists->change($reader, $list, new ListDetails($name, $input['description'], $input['group'], $input['visibility'], $definition));
+        $refusal = $this->lists->change($reader, $list, new ListDetails($name, $input['description'], $input['group'], $input['visibility'], $definition, $input['print_channel']));
         if ($refusal !== null) {
             $this->refuse($refusal, $definition);
         }
@@ -362,7 +388,17 @@ final readonly class ListsController
         return to_route('lists.index');
     }
 
-    /** How many bookings the list returns for this reader; null when its definition cannot be evaluated. */
+    private function channelName(int $channel): string
+    {
+        foreach ($this->catalogs->entries(CatalogKind::PrintChannel) as $entry) {
+            if ($entry->id === $channel) {
+                return $this->catalogNames->of($entry);
+            }
+        }
+
+        return '';
+    }
+
     /** @return array<string, mixed> what every page shows of a list */
     private function summary(SavedList $list): array
     {
@@ -373,6 +409,7 @@ final readonly class ListsController
             'name' => $this->names->of($list),
             'description' => $list->description,
             'group' => $groups[$this->names->groupOf($list)] ?? '',
+            'printChannel' => $list->printChannel === null ? null : $this->channelName($list->printChannel),
             'visibility' => $list->visibility->value,
             'owner' => $this->names->owner($list),
             'changed' => $list->builtIn === null ? $list->changedAt->getTimestamp() : null,
@@ -404,6 +441,11 @@ final readonly class ListsController
             'list' => $list,
             // A deactivated group takes no new list; the one a list is filed under stays on offer.
             'groups' => array_values(array_filter($this->names->groups(), static fn (array $group): bool => ! $group['other'] && ($group['active'] || $group['id'] === $stored?->group))),
+            // A deactivated print channel takes no new list either (ADR-0098 item 1).
+            'printChannels' => array_values(array_map(
+                fn (CatalogEntry $channel): array => ['id' => $channel->id, 'name' => $this->catalogNames->of($channel)],
+                array_filter($this->catalogs->entries(CatalogKind::PrintChannel), static fn (CatalogEntry $channel): bool => $channel->active || $channel->id === $stored?->printChannel),
+            )),
             'visibilities' => array_values(array_filter([
                 ListVisibility::AllUsers->value,
                 $owns ? ListVisibility::Private->value : null,
@@ -415,7 +457,7 @@ final readonly class ListsController
         ]);
     }
 
-    /** @return array{name: string, description: ?string, group: ?int, visibility: ListVisibility, owner: ?int} */
+    /** @return array{name: string, description: ?string, group: ?int, visibility: ListVisibility, owner: ?int, print_channel: ?int} */
     private function input(Request $request): array
     {
         $input = Validator::make($request->all(), [
@@ -424,6 +466,7 @@ final readonly class ListsController
             'group' => ['nullable', 'integer'],
             'visibility' => ['required', Rule::enum(ListVisibility::class)],
             'owner' => ['nullable', 'integer'],
+            'print_channel' => ['nullable', 'integer'],
         ])->validate();
 
         return [
@@ -432,6 +475,7 @@ final readonly class ListsController
             'group' => is_numeric($input['group'] ?? null) ? (int) $input['group'] : null,
             'visibility' => ListVisibility::from(is_string($input['visibility']) ? $input['visibility'] : ''),
             'owner' => is_numeric($input['owner'] ?? null) ? (int) $input['owner'] : null,
+            'print_channel' => is_numeric($input['print_channel'] ?? null) ? (int) $input['print_channel'] : null,
         ];
     }
 
@@ -468,6 +512,7 @@ final readonly class ListsController
         $field = match ($refusal->problem) {
             SavedListProblem::InvalidDescription => 'description',
             SavedListProblem::UnknownGroup => 'group',
+            SavedListProblem::UnknownPrintChannel => 'print_channel',
             SavedListProblem::NotAllowed => 'visibility',
             SavedListProblem::Definition => 'definition',
             default => 'name',

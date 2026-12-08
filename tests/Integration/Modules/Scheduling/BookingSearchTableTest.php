@@ -572,4 +572,36 @@ final class BookingSearchTableTest extends TestCase
         self::assertSame([], $this->search->values([], [BookingFact::Kind]));
         self::assertSame([], $this->search->values($asked, []));
     }
+
+    #[Requirement('FR-PUB-049')]
+    #[Requirement('FR-PUB-051')]
+    #[Requirement('FR-PUB-056')]
+    #[Requirement('FR-PUB-058')]
+    public function test_the_channels_and_the_website_publication_state_of_a_booking(): void
+    {
+        $catalogs = $this->app->make(BookingCatalogs::class);
+        $bulletin = $catalogs->addEntry(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        $poster = $catalogs->addEntry(CatalogKind::AdvertisingChannel, 'Plakat');
+        self::assertIsInt($bulletin);
+        self::assertIsInt($poster);
+        DB::table('booking_print_channels')->insert(['booking_id' => $this->concert, 'print_channel_id' => $bulletin]);
+        DB::table('booking_advertising_channels')->insert(['booking_id' => $this->rental, 'advertising_channel_id' => $poster]);
+        self::assertSame([$this->concert], $this->found(BookingFact::PrintChannels, FactTest::Is, [$bulletin]));
+        self::assertSame([$this->rental], $this->found(BookingFact::AdvertisingChannels, FactTest::Is, [$poster]));
+        self::assertSame([$this->concert, $this->repeat, $this->block], $this->found(BookingFact::AdvertisingChannels, FactTest::IsEmpty));
+
+        // The concert is ready, the repeat has no area, the rental waits for its room, the block is never published.
+        DB::table('bookings')->whereIn('id', [$this->concert, $this->repeat, $this->rental, $this->block])->update(['publish_website' => true]);
+        DB::table('bookings')->where('id', $this->rental)->update(['room_approval' => 'not_approved']);
+        DB::table('booking_publication_areas')->insert(['booking_id' => $this->rental, 'publication_area_id' => $this->area]);
+        $states = [$this->concert => ['ready'], $this->repeat => ['no_area'], $this->rental => ['approval_outstanding'], $this->block => ['not_flagged']];
+        self::assertSame($states, $this->search->values(array_keys($states), [BookingFact::WebPublication]));
+        self::assertSame([$this->rental], $this->found(BookingFact::WebPublication, FactTest::Is, ['approval_outstanding']));
+
+        // The rule applies from the moment it is turned off (FR-ADM-028 criterion 3).
+        DB::table('settings')->insert(['key' => 'publishing.room_approval_required', 'value' => '0', 'updated_at' => '2026-12-01 08:00:00']);
+        self::assertSame([$this->rental => ['ready']], $this->search->values([$this->rental], [BookingFact::WebPublication]));
+        DB::table('bookings')->where('id', $this->concert)->update(['status' => 'cancelled']);
+        self::assertSame([$this->concert => ['not_flagged']], $this->search->values([$this->concert], [BookingFact::WebPublication]));
+    }
 }

@@ -87,7 +87,10 @@ final class CalendarDayTableTest extends TestCase
     {
         $add = fn (array $changes): int|CalendarDayProblem => $this->days->add(...array_replace([CalendarDayKind::PublicHoliday, '2027-03-26', '2027-03-26', 'Karfreitag', null, null, 7], $changes));
 
-        self::assertSame(CalendarDayProblem::InvalidKind, $add([0 => CalendarDayKind::PrintIssueDate]));
+        // A print channel date needs its channel and no parish; a holiday takes no channel (ADR-0098 item 5).
+        self::assertSame(CalendarDayProblem::InvalidChannel, $add([0 => CalendarDayKind::PrintIssueDate]));
+        self::assertSame(CalendarDayProblem::InvalidChannel, $add([0 => CalendarDayKind::PrintIssueDate, 5 => $this->martin, 7 => 3]));
+        self::assertSame(CalendarDayProblem::InvalidChannel, $add([7 => 3]));
         self::assertSame(CalendarDayProblem::InvalidDate, $add([1 => '2027-02-30']));
         self::assertSame(CalendarDayProblem::EndBeforeStart, $add([2 => '2027-03-25']));
         self::assertSame(CalendarDayProblem::TooManyDays, $add([2 => '2027-12-31']));
@@ -150,5 +153,33 @@ final class CalendarDayTableTest extends TestCase
         self::assertSame(['2027-03-27' => ['Sportferien']], $this->days->labels(['2027-03-27'], [CalendarDayKind::SchoolHoliday], [$this->baden]));
         self::assertSame([], $this->days->labels([], $both, [$this->martin]));
         self::assertSame([], $this->days->labels(['2027-03-26'], [], [$this->martin]));
+    }
+
+    #[Requirement('FR-PUB-055')]
+    #[Requirement('FR-CAL-061')]
+    public function test_a_print_channel_date_names_its_channel_and_is_audited_apart_from_the_holidays(): void
+    {
+        self::assertSame(2, $this->days->add(CalendarDayKind::PrintValidityDate, '2027-03-01', '2027-03-02', 'März', null, null, 7, 3));
+        self::assertSame(1, $this->days->add(CalendarDayKind::PrintIssueDate, '2027-03-01', '2027-03-01', 'Woche 9', null, null, 7, 4));
+        self::assertSame(1, $this->days->add(CalendarDayKind::PublicHoliday, '2027-03-01', '2027-03-01', 'Feiertag', null, null, 7));
+
+        $all = $this->days->all();
+        self::assertSame([4, 3, null, 3], array_map(static fn (CalendarDay $day): ?int => $day->printChannel, $all));
+        $on = $this->days->on(['2027-03-01'], [CalendarDayKind::PrintValidityDate, CalendarDayKind::PrintIssueDate], []);
+        self::assertSame([['print_issue_date', 'Woche 9', 4], ['print_validity_date', 'März', 3]], array_map(static fn (CalendarDay $day): array => [$day->kind->value, $day->label, $day->printChannel], $on));
+        self::assertSame([], $this->days->on([], [CalendarDayKind::PrintIssueDate], []));
+        self::assertSame([], $this->days->on(['2027-03-01'], [], []));
+        self::assertSame(['holidays.added'], $this->audited());
+
+        $issue = $all[0]->id;
+        self::assertSame(CalendarDayProblem::InvalidChannel, $this->days->change($issue, 'Woche 9', null, $this->martin, 7));
+        self::assertNull($this->days->change($issue, 'Ausgabe 9', '#00aa00', null, 7));
+        $this->days->remove($issue);
+        $actions = array_map(static fn (AuditRecord $record): string => $record->action, $this->app->make(AuditTrail::class)->search(new AuditFilter, 1, 100)->records);
+        self::assertSame([3, 1, 1], [
+            count(array_keys($actions, 'print_dates.added', true)),
+            count(array_keys($actions, 'print_dates.changed', true)),
+            count(array_keys($actions, 'print_dates.removed', true)),
+        ]);
     }
 }

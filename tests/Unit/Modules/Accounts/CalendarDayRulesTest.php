@@ -86,16 +86,39 @@ final class CalendarDayRulesTest extends TestCase
     }
 
     #[Requirement('FR-SER-007')]
-    public function test_the_kinds_a_series_skips_are_the_two_holiday_kinds(): void
+    #[Requirement('FR-CAL-061')]
+    public function test_the_kinds_a_series_skips_are_the_two_holiday_kinds_and_the_print_kinds_name_a_channel(): void
     {
         self::assertSame([CalendarDayKind::PublicHoliday, CalendarDayKind::SchoolHoliday], CalendarDayKind::holidays());
-        self::assertSame(CalendarDayRules::KINDS, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()));
+        self::assertSame([CalendarDayKind::PrintSubmissionDeadline, CalendarDayKind::PrintIssueDate, CalendarDayKind::PrintValidityDate], CalendarDayKind::printDates());
+        self::assertSame(CalendarDayRules::KINDS, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::cases()));
+        self::assertSame(CalendarDayRules::PRINT_KINDS, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::printDates()));
+        self::assertTrue(CalendarDayKind::PrintIssueDate->isPrintDate());
+        self::assertFalse(CalendarDayKind::SchoolHoliday->isPrintDate());
+    }
+
+    /** @return iterable<string, array{string, ?int, ?int, bool}> */
+    public static function scopes(): iterable
+    {
+        yield 'a holiday of every parish' => ['public_holiday', null, null, true];
+        yield 'a holiday of one parish' => ['school_holiday', 4, null, true];
+        yield 'a holiday of a print channel' => ['public_holiday', null, 2, false];
+        yield 'a print date of its channel' => ['print_issue_date', null, 2, true];
+        yield 'a print date without a channel' => ['print_submission_deadline', null, null, false];
+        yield 'a print date of a parish' => ['print_validity_date', 4, 2, false];
+    }
+
+    #[DataProvider('scopes')]
+    #[Requirement('FR-PUB-055')]
+    public function test_a_print_date_belongs_to_its_channel_and_to_no_parish_and_a_holiday_to_no_channel(string $kind, ?int $parish, ?int $channel, bool $scoped): void
+    {
+        self::assertSame($scoped, CalendarDayRules::scoped($kind, $parish, $channel));
     }
 
     public function test_every_problem_names_its_text_and_its_field(): void
     {
         self::assertSame(
-            ['kind', 'from', 'until', 'until', 'label', 'colour', 'parish'],
+            ['kind', 'from', 'until', 'until', 'label', 'colour', 'parish', 'channel'],
             array_map(static fn (CalendarDayProblem $problem): string => $problem->field(), CalendarDayProblem::cases()),
         );
         self::assertSame('admin.holidays.problem.too_many_days', CalendarDayProblem::TooManyDays->message());

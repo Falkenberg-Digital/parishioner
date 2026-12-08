@@ -16,7 +16,11 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
 
-/** The `calendar_day_entries` table of the current tenant (FR-ADM-025, ADR-0067); every change is audited (ADR-0035). */
+/**
+ * The `calendar_day_entries` table of the current tenant (FR-ADM-025, ADR-0067); every change is
+ * audited (ADR-0035), a holiday as `holidays.*` and a print channel date as `print_dates.*`
+ * (ADR-0098 item 5).
+ */
 final readonly class CalendarDayTable implements CalendarDays
 {
     private const string TABLE = 'calendar_day_entries';
@@ -25,8 +29,26 @@ final readonly class CalendarDayTable implements CalendarDays
 
     public function all(): array
     {
+        return $this->entries($this->db()->table(self::TABLE));
+    }
+
+    public function on(array $dates, array $kinds, array $parishes): array
+    {
+        if ($dates === [] || $kinds === []) {
+            return [];
+        }
+
+        return $this->entries($this->db()->table(self::TABLE)
+            ->whereIn('day', $dates)
+            ->whereIn('kind', array_map(static fn (CalendarDayKind $kind): string => $kind->value, $kinds))
+            ->where(static fn (Builder $query): Builder => $query->whereNull('parish_id')->orWhereIn('parish_id', $parishes)));
+    }
+
+    /** @return list<CalendarDay> by date, kind, label and number */
+    private function entries(Builder $query): array
+    {
         $entries = [];
-        foreach ($this->db()->table(self::TABLE)->orderBy('day')->orderBy('kind')->orderBy('label')->orderBy('id')->get() as $row) {
+        foreach ($query->orderBy('day')->orderBy('kind')->orderBy('label')->orderBy('id')->get() as $row) {
             $entries[] = new CalendarDay(
                 self::int($row->id ?? null),
                 CalendarDayKind::from(self::text($row->kind ?? null)),
@@ -34,6 +56,7 @@ final readonly class CalendarDayTable implements CalendarDays
                 self::text($row->label ?? null),
                 is_string($row->colour ?? null) ? $row->colour : null,
                 is_numeric($row->parish_id ?? null) ? (int) $row->parish_id : null,
+                is_numeric($row->print_channel_id ?? null) ? (int) $row->print_channel_id : null,
             );
         }
 
@@ -63,10 +86,10 @@ final readonly class CalendarDayTable implements CalendarDays
         return $labels;
     }
 
-    public function add(CalendarDayKind $kind, string $from, string $until, string $label, ?string $colour, ?int $parish, int $account): int|CalendarDayProblem
+    public function add(CalendarDayKind $kind, string $from, string $until, string $label, ?string $colour, ?int $parish, int $account, ?int $printChannel = null): int|CalendarDayProblem
     {
-        if (! in_array($kind->value, CalendarDayRules::KINDS, true)) {
-            return CalendarDayProblem::InvalidKind;
+        if (! CalendarDayRules::scoped($kind->value, $parish, $printChannel)) {
+            return CalendarDayProblem::InvalidChannel;
         }
         $days = CalendarDayRules::span($from, $until);
         if (is_string($days)) {
@@ -77,18 +100,19 @@ final readonly class CalendarDayTable implements CalendarDays
             return $values;
         }
 
-        return $this->db()->transaction(function () use ($kind, $days, $values, $account): int {
+        return $this->db()->transaction(function () use ($kind, $days, $values, $account, $printChannel): int {
             $now = $this->clock->now();
             foreach ($days as $day) {
                 $id = self::int($this->db()->table(self::TABLE)->insertGetId($values + [
                     'kind' => $kind->value,
                     'day' => $day,
+                    'print_channel_id' => $printChannel,
                     'created_by' => $account,
                     'created_at' => $now,
                     'last_changed_by' => $account,
                     'last_changed_at' => $now,
                 ]));
-                $this->audit->record('holidays.added', 'calendar_day', $id, null, ['kind' => $kind->value, 'day' => $day, 'label' => $values['label'], 'colour' => $values['colour'], 'parish' => $values['parish_id']]);
+                $this->audit->record(self::action($kind->value, 'added'), 'calendar_day', $id, null, ['kind' => $kind->value, 'day' => $day, 'label' => $values['label'], 'colour' => $values['colour'], 'parish' => $values['parish_id']] + ($printChannel === null ? [] : ['print_channel' => $printChannel]));
             }
 
             return count($days);
@@ -104,13 +128,17 @@ final readonly class CalendarDayTable implements CalendarDays
             return $values;
         }
 
-        return $this->db()->transaction(function () use ($entry, $values, $account): null {
+        return $this->db()->transaction(function () use ($entry, $values, $account): ?CalendarDayProblem {
             $row = $this->row($entry);
+            $channel = is_numeric($row['print_channel_id'] ?? null) ? (int) $row['print_channel_id'] : null;
+            if (! CalendarDayRules::scoped(self::text($row['kind']), $values['parish_id'], $channel)) {
+                return CalendarDayProblem::InvalidChannel;
+            }
             $before = ['label' => $row['label'], 'colour' => $row['colour'], 'parish' => $row['parish_id'] === null ? null : self::int($row['parish_id'])];
             $after = ['label' => $values['label'], 'colour' => $values['colour'], 'parish' => $values['parish_id']];
             if ($before !== $after) {
                 $this->db()->table(self::TABLE)->where('id', $entry)->update($values + ['last_changed_by' => $account, 'last_changed_at' => $this->clock->now()]);
-                $this->audit->record('holidays.changed', 'calendar_day', $entry, $before, $after);
+                $this->audit->record(self::action(self::text($row['kind']), 'changed'), 'calendar_day', $entry, $before, $after);
             }
 
             return null;
@@ -122,8 +150,14 @@ final readonly class CalendarDayTable implements CalendarDays
         $this->db()->transaction(function () use ($entry): void {
             $row = $this->row($entry);
             $this->db()->table(self::TABLE)->where('id', $entry)->delete();
-            $this->audit->record('holidays.removed', 'calendar_day', $entry, ['kind' => $row['kind'], 'day' => substr(self::text($row['day']), 0, 10), 'label' => $row['label']], null);
+            $this->audit->record(self::action(self::text($row['kind']), 'removed'), 'calendar_day', $entry, ['kind' => $row['kind'], 'day' => substr(self::text($row['day']), 0, 10), 'label' => $row['label']], null);
         });
+    }
+
+    /** The audit action of a change of an entry of the kind: a holiday or a print channel date. */
+    private static function action(string $kind, string $change): string
+    {
+        return (in_array($kind, CalendarDayRules::PRINT_KINDS, true) ? 'print_dates.' : 'holidays.').$change;
     }
 
     /** @return array{label: string, colour: ?string, parish_id: ?int}|CalendarDayProblem */

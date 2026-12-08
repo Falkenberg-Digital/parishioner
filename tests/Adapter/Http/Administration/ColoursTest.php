@@ -75,6 +75,9 @@ final class ColoursTest extends TestCase
             ->where('values', [
                 ['value' => 'public_holiday', 'label' => __('calendar.day.public_holiday'), 'token' => 4, 'assigned' => null],
                 ['value' => 'school_holiday', 'label' => __('calendar.day.school_holiday'), 'token' => 5, 'assigned' => null],
+                ['value' => 'print_submission_deadline', 'label' => __('calendar.day.print_submission_deadline'), 'token' => 6, 'assigned' => null],
+                ['value' => 'print_issue_date', 'label' => __('calendar.day.print_issue_date'), 'token' => 7, 'assigned' => null],
+                ['value' => 'print_validity_date', 'label' => __('calendar.day.print_validity_date'), 'token' => 8, 'assigned' => null],
             ]));
         $this->get(route('admin.colours.index', ['attribute' => 'duration']))->assertNotFound();
         $this->put(route('admin.colours.update'), ['attribute' => 'title', 'tokens' => []])->assertNotFound();
@@ -93,7 +96,7 @@ final class ColoursTest extends TestCase
         self::assertSame(['event' => 4], $this->assigned('booking_kind'));
         // The automatic kinds and calendar days move to the colours still free.
         $this->get($back)->assertInertia(fn (Assert $page) => $page->where('values.1.token', 1)->where('values.2.token', 2));
-        self::assertSame(['public_holiday' => 3, 'school_holiday' => 5], $this->app->make(CalendarContent::class)->dayColours());
+        self::assertSame(['public_holiday' => 3, 'school_holiday' => 5, 'print_submission_deadline' => 6, 'print_issue_date' => 7, 'print_validity_date' => 8], $this->app->make(CalendarContent::class)->dayColours());
 
         $this->from($back)->put(route('admin.colours.update'), ['attribute' => 'booking_kind', 'tokens' => ['event' => '2', 'rental' => '2']])
             ->assertRedirect($back)->assertSessionHasErrors(['tokens' => __('admin.colours.problem.same_colour')]);
@@ -108,6 +111,6 @@ final class ColoursTest extends TestCase
         $this->put(route('admin.colours.update'), ['attribute' => 'calendar_day', 'tokens' => ['public_holiday' => '7']])->assertSessionHasNoErrors();
         $this->from($back)->put(route('admin.colours.update'), ['attribute' => 'booking_kind', 'tokens' => ['rental' => '7']])
             ->assertSessionHasErrors(['tokens' => __('admin.colours.problem.calendar_day')]);
-        self::assertSame(['public_holiday' => 7, 'school_holiday' => 3], $this->app->make(CalendarContent::class)->dayColours());
+        self::assertSame(['public_holiday' => 7, 'school_holiday' => 3, 'print_submission_deadline' => 5, 'print_issue_date' => 6, 'print_validity_date' => 8], $this->app->make(CalendarContent::class)->dayColours());
     }
 }

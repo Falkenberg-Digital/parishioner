@@ -36,6 +36,7 @@
         colours,
         list,
         groups,
+        printChannels = [],
         visibilities,
         accounts,
         limits,
@@ -54,6 +55,7 @@
             name: string;
             description: string;
             group: number | null;
+            print_channel?: number | null;
             visibility: string;
             owner: number | null;
             kinds: string[];
@@ -65,6 +67,8 @@
             original: string;
         };
         groups: { id: number; name: string }[];
+        /** The print channels a list may be filed under (FR-PUB-054). */
+        printChannels?: { id: number; name: string }[];
         visibilities: string[];
         /** The accounts an administrator may move the list to; empty for everybody else. */
         accounts: { id: number; name: string }[];
@@ -160,6 +164,26 @@
                     </select>
                     <InputError message={errors.group} />
                 </div>
+                {#if printChannels.length > 0}
+                    <div class="grid gap-1">
+                        <Label for="list-print-channel">{t('lists.field.print_channel')}</Label>
+                        <select
+                            id="list-print-channel"
+                            name="print_channel"
+                            class={field}
+                            value={list.print_channel == null ? '' : String(list.print_channel)}
+                            aria-describedby="list-print-channel-hint"
+                            data-test="list-print-channel"
+                        >
+                            <option value="">{t('lists.print_channel.none')}</option>
+                            {#each printChannels as channel (channel.id)}
+                                <option value={String(channel.id)}>{channel.name}</option>
+                            {/each}
+                        </select>
+                        <p id="list-print-channel-hint" class="text-xs text-muted-foreground">{t('lists.print_channel.hint')}</p>
+                        <InputError message={errors.print_channel} />
+                    </div>
+                {/if}
                 <div class="grid gap-1">
                     <Label for="list-visibility">{t('lists.field.visibility')}</Label>
                     <select id="list-visibility" name="visibility" class={field} value={list.visibility}>

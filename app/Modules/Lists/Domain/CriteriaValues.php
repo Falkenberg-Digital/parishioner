@@ -28,6 +28,8 @@ final class CriteriaValues
         'equipment_conflict' => self::CONFLICT,
         'document_type' => ['pdf', 'jpeg', 'png', 'webp', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'],
         'occurrence_position' => ['first', 'member', 'none'],
+        // The website publication state (ADR-0098 item 10).
+        'web_publication' => ['ready', 'approval_outstanding', 'no_area', 'not_flagged'],
     ];
 
     /** @return ?list<int|string> the values an enumeration attribute takes, or null when it names catalog entries */

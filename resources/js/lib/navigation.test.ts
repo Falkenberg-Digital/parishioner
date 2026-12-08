@@ -37,6 +37,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.directory',
             'nav.absences',
             'nav.publication_areas',
+            'nav.print_channels',
             'nav.parishes',
             'nav.person_groups',
             'nav.staff_groups',
@@ -58,6 +59,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             '/people',
             '/absences',
             '/admin/publication-areas',
+            '/admin/print-channels',
             '/admin/parishes',
             '/admin/person-groups',
             '/admin/staff-groups',
@@ -138,7 +140,7 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
         expect(grouped(['tenant.administer', 'resources.maintain'])).toEqual([
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
-            ['nav.publishing', ['nav.publication_areas']],
+            ['nav.publishing', ['nav.publication_areas', 'nav.print_channels']],
             [
                 'nav.setup',
                 [

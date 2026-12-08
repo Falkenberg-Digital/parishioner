@@ -63,6 +63,9 @@
         services: Shown[];
         publication: string[];
         publicationAreas: string[];
+        printChannels: string[];
+        advertisingChannels: string[];
+        webPublication: string;
     };
     type Shown = { name: string; key: string | null; person: string | null; note: string | null; personId: number | null };
 
@@ -325,12 +328,24 @@
                     ? t('bookings.publication_none')
                     : booking.publication.map((flag) => t(`bookings.publication.${flag}`)).join(', ')}
             </p>
-            {#if booking.publicationAreas.length > 0}
-                <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm" data-test="publication-areas">
+            <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm" data-test="publication-areas">
+                {#if booking.publication.includes('website')}
+                    <dt class="text-muted-foreground">{t('bookings.field.web_publication')}</dt>
+                    <dd data-test="web-publication">{t(`bookings.web_publication.${booking.webPublication}`)}</dd>
+                {/if}
+                {#if booking.publicationAreas.length > 0}
                     <dt class="text-muted-foreground">{t('bookings.field.publication_areas')}</dt>
                     <dd>{booking.publicationAreas.join(', ')}</dd>
-                </dl>
-            {/if}
+                {/if}
+                {#if booking.printChannels.length > 0}
+                    <dt class="text-muted-foreground">{t('bookings.field.print_channels')}</dt>
+                    <dd data-test="print-channels">{booking.printChannels.join(', ')}</dd>
+                {/if}
+                {#if booking.advertisingChannels.length > 0}
+                    <dt class="text-muted-foreground">{t('bookings.field.advertising_channels')}</dt>
+                    <dd data-test="advertising-channels">{booking.advertisingChannels.join(', ')}</dd>
+                {/if}
+            </dl>
         </section>
     {/if}
 

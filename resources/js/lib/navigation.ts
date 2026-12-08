@@ -8,6 +8,7 @@ import { index as listGroups } from '@/routes/admin/list-groups';
 import { index as parishes } from '@/routes/admin/parishes';
 import { index as personGroups } from '@/routes/admin/person-groups';
 import { index as personalPages } from '@/routes/admin/personal-pages';
+import { index as printChannels } from '@/routes/admin/print-channels';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
 import { index as staffGroups } from '@/routes/admin/staff-groups';
@@ -79,7 +80,10 @@ export function mainNavigationGroups(
     }
 
     const publishing: NavItem[] = administers
-        ? [{ title: 'nav.publication_areas', href: publicationAreas() }]
+        ? [
+              { title: 'nav.publication_areas', href: publicationAreas() },
+              { title: 'nav.print_channels', href: printChannels() },
+          ]
         : [];
 
     const access: NavItem[] = administers

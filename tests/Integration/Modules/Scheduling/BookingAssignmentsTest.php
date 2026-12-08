@@ -361,4 +361,58 @@ final class BookingAssignmentsTest extends TestCase
 
         self::assertSame([$services], $rental->publicationAreas);
     }
+
+    private function channel(CatalogKind $kind, string $name): int
+    {
+        $id = $this->catalogs->addEntry($kind, $name);
+        self::assertIsInt($id);
+
+        return $id;
+    }
+
+    #[Requirement('FR-EVT-020')]
+    #[Requirement('FR-PUB-052')]
+    #[Requirement('FR-PUB-058')]
+    public function test_an_event_or_a_rental_carries_any_number_of_print_and_advertising_channels(): void
+    {
+        $bulletin = $this->channel(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        $letter = $this->channel(CatalogKind::PrintChannel, 'Wochenbrief');
+        $poster = $this->channel(CatalogKind::AdvertisingChannel, 'Plakat');
+
+        $event = $this->created($this->draft(['title' => 'Firmung', 'printChannels' => [$letter, $bulletin, $letter], 'advertisingChannels' => [$poster]]));
+        self::assertSame([[$bulletin, $letter], [$poster]], [$event->printChannels, $event->advertisingChannels]);
+        $rental = $this->created($this->draft(['kind' => BookingKind::Rental, 'title' => 'Basar', 'rentalStatus' => $this->catalogId(RentalStatus::Requested), 'externalPartyName' => 'Frauenverein', 'printChannels' => [$bulletin]]));
+        self::assertSame([$bulletin], $rental->printChannels);
+
+        self::assertNull($this->bookings->update($event->id, $this->draft(['title' => 'Firmung', 'printChannels' => [$bulletin]]), $this->account));
+        self::assertSame([[$bulletin], []], [$this->bookings->find($event->id)?->printChannels, $this->bookings->find($event->id)?->advertisingChannels]);
+    }
+
+    #[Requirement('FR-PUB-052')]
+    #[Requirement('FR-PUB-058')]
+    public function test_an_unknown_or_deactivated_channel_is_refused_unless_the_booking_carries_it(): void
+    {
+        $bulletin = $this->channel(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        $poster = $this->channel(CatalogKind::AdvertisingChannel, 'Plakat');
+        $held = $this->created($this->draft(['printChannels' => [$bulletin], 'advertisingChannels' => [$poster]]));
+        self::assertNull($this->catalogs->setActive(CatalogKind::PrintChannel, $bulletin, false));
+        self::assertNull($this->catalogs->setActive(CatalogKind::AdvertisingChannel, $poster, false));
+
+        self::assertSame(['print_channels' => BookingProblem::UnknownEntry], $this->problems($this->bookings->create($this->draft(['title' => 'Vesper', 'printChannels' => [9999]]), $this->account)));
+        self::assertSame(['print_channels' => BookingProblem::InactiveEntry], $this->problems($this->bookings->create($this->draft(['title' => 'Vesper', 'printChannels' => [$bulletin]]), $this->account)));
+        self::assertSame(['advertising_channels' => BookingProblem::InactiveEntry], $this->problems($this->bookings->create($this->draft(['title' => 'Vesper', 'advertisingChannels' => [$poster]]), $this->account)));
+        self::assertNull($this->bookings->update($held->id, $this->draft(['title' => 'Hochamt', 'printChannels' => [$bulletin], 'advertisingChannels' => [$poster]]), $this->account));
+        self::assertSame([$bulletin], $this->bookings->find($held->id)?->printChannels);
+    }
+
+    #[Requirement('FR-EVT-020')]
+    public function test_a_blocked_period_carries_no_channel(): void
+    {
+        $bulletin = $this->channel(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        $beamer = $this->app->make(ResourceCatalog::class)->addEquipment(new EquipmentDetails('Beamer'));
+        self::assertIsInt($beamer);
+        $blocked = $this->created($this->draft(['kind' => BookingKind::BlockedPeriod, 'blockReason' => $this->catalogId(BlockReason::Repair), 'equipment' => [$beamer], 'printChannels' => [$bulletin]]));
+
+        self::assertSame([[], []], [$blocked->printChannels, $blocked->advertisingChannels]);
+    }
 }

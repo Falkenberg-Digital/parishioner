@@ -34,6 +34,7 @@ final readonly class SearchChoices
         'room_approval_state' => 'bookings.approval.state.',
         'equipment_approval_state' => 'bookings.approval.state.',
         'occurrence_position' => 'series.position.',
+        'web_publication' => 'bookings.web_publication.',
         'start_date_holiday' => 'search.holiday.',
         'room_conflict' => 'search.conflict.',
         'equipment_conflict' => 'search.conflict.',

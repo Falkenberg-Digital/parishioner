@@ -103,7 +103,7 @@ final readonly class ColourSettings
     {
         if ($attribute === ColourPalette::CALENDAR_DAY) {
             $labels = [];
-            foreach (CalendarDayKind::holidays() as $kind) {
+            foreach (CalendarDayKind::cases() as $kind) {
                 $labels[$kind->value] = self::word("calendar.day.{$kind->value}");
             }
 

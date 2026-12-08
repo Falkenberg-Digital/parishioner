@@ -30,18 +30,26 @@
     import { destroy as removeLight, update as keepLight } from '@/routes/lists/light';
 
     let {
-        groups,
+        groups: filed,
+        channels = [],
         fallback,
         lightDefaults,
         lightLimits,
     }: {
         groups: CatalogueGroup[];
+        /** The active print channels with lists, each a section after the groups (FR-PUB-054); a list stands under its group too. */
+        channels?: CatalogueGroup[];
         /** The list the reader's views use while they have no main list, by name. */
         fallback: string | null;
         lightDefaults: LightCondition[];
         lightLimits: LightLimits;
     } = $props();
 
+    // A print channel's section has a negative number, so that it is folded apart from the groups.
+    const groups = $derived([
+        ...filed,
+        ...channels.map((channel) => ({ ...channel, id: -channel.id, name: t('lists.channel_section', { name: channel.name }) })),
+    ]);
     let term = $state('');
     let showArchived = $state(false);
     let collapsed = $state<number[]>([]);
@@ -54,9 +62,9 @@
     const archived = $derived(archivedCount(groups));
     const shown = $derived(shownGroups(groups, term, showArchived));
     // Only what is on the page can be acted on: a list hidden by the search is not selected.
-    const chosen = $derived(
-        shown.flatMap((group) => group.lists.filter((list) => selected.includes(list.id)).map((list) => list.id)),
-    );
+    const chosen = $derived([
+        ...new Set(shown.flatMap((group) => group.lists.filter((list) => selected.includes(list.id)).map((list) => list.id))),
+    ]);
 
     const litList = $derived(groups.flatMap((group) => group.lists).find((list) => list.id === lit) ?? null);
 
@@ -92,10 +100,10 @@
     }
 
     const everyGroupFolded = $derived(shown.length > 0 && shown.every((group) => collapsed.includes(group.id)));
-    const allChosen = $derived(chosen.length > 0 && chosen.length === shown.reduce((sum, group) => sum + group.lists.length, 0));
+    const allChosen = $derived(chosen.length > 0 && chosen.length === new Set(shown.flatMap((group) => group.lists.map((list) => list.id))).size);
 
     function selectAll(on: boolean) {
-        selected = on ? shown.flatMap((group) => group.lists.map((list) => list.id)) : [];
+        selected = on ? [...new Set(shown.flatMap((group) => group.lists.map((list) => list.id)))] : [];
     }
 
     function light(list: CatalogueList) {

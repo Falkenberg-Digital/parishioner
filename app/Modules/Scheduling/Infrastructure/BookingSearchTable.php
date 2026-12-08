@@ -68,6 +68,11 @@ final readonly class BookingSearchTable implements BookingSearch
         'contact_internal_only' => 'b.contact_internal_only',
         'notice_board' => 'b.publish_notice_board',
         'local_press' => 'b.publish_local_press',
+        // The website publication state of PublicationRules::state() with the tenant's rule (ADR-0098 item 10).
+        'web_publication' => "CASE WHEN b.publish_website = 0 OR b.kind = 'blocked_period' OR b.deleted_at IS NOT NULL OR b.status <=> 'cancelled' THEN 'not_flagged'"
+            ." WHEN NOT EXISTS (SELECT 1 FROM booking_publication_areas pa WHERE pa.booking_id = b.id) THEN 'no_area'"
+            ." WHEN b.room_approval = 'not_approved' AND COALESCE((SELECT s.value FROM settings s WHERE s.`key` = 'publishing.room_approval_required'), '1') <> '0' THEN 'approval_outstanding'"
+            ." ELSE 'ready' END",
     ];
 
     /**
@@ -87,6 +92,8 @@ final readonly class BookingSearchTable implements BookingSearch
         'room_groups' => ['booking_rooms x JOIN rooms r ON r.id = x.room_id WHERE x.booking_id = b.id AND r.room_group_id IS NOT NULL', 'r.room_group_id'],
         'equipment' => ['booking_equipment x WHERE x.booking_id = b.id', 'x.equipment_id'],
         'publication_areas' => ['booking_publication_areas x WHERE x.booking_id = b.id', 'x.publication_area_id'],
+        'print_channels' => ['booking_print_channels x WHERE x.booking_id = b.id', 'x.print_channel_id'],
+        'advertising_channels' => ['booking_advertising_channels x WHERE x.booking_id = b.id', 'x.advertising_channel_id'],
         'document_types' => ['booking_documents x WHERE x.booking_id = b.id', 'x.type'],
     ];
 

@@ -19,6 +19,7 @@ use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomGroupSummary;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Contracts\Series;
+use App\Modules\Scheduling\Contracts\WebPublication;
 use App\Platform\Localisation\TranslatableField;
 use App\Platform\Localisation\TranslatableFields;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +39,7 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(ConflictTrace::class);
         $this->app->singleton(BookingConflicts::class, ConflictTrace::class);
         $this->app->singleton(BookingSearch::class, BookingSearchTable::class);
+        $this->app->singleton(WebPublication::class, WebPublicationRule::class);
         // Other modules listen to booking changes by tag, so Scheduling names none of them (ADR-0059 item 5).
         $this->app->when(DeliverBookingChange::class)->needs('$listeners')->giveTagged(BookingChangeListener::TAG);
     }

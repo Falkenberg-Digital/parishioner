@@ -29,7 +29,9 @@ use App\Modules\Lists\Contracts\WeeklyAgenda;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\Lists\Infrastructure\SavedListTable;
 use App\Modules\Lists\Infrastructure\ShippedListNames;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
@@ -91,9 +93,9 @@ final class SavedListsTest extends TestCase
         return new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::Contains, [$title])]);
     }
 
-    private function details(string $name, ListVisibility $visibility = ListVisibility::AllUsers, ?ListDefinition $definition = null, ?string $description = null, ?int $group = null): ListDetails
+    private function details(string $name, ListVisibility $visibility = ListVisibility::AllUsers, ?ListDefinition $definition = null, ?string $description = null, ?int $group = null, ?int $printChannel = null): ListDetails
     {
-        return new ListDetails($name, $description, $group, $visibility, $definition ?? self::definition());
+        return new ListDetails($name, $description, $group, $visibility, $definition ?? self::definition(), $printChannel);
     }
 
     private function added(ListReader $reader, string $name, ListVisibility $visibility = ListVisibility::AllUsers): int
@@ -538,5 +540,28 @@ final class SavedListsTest extends TestCase
         $accounts->delete($this->ben->account);
         $this->lists->visible($this->anna);
         self::assertSame(0, DB::table('list_columns')->count());
+    }
+
+    #[Requirement('FR-PUB-054')]
+    public function test_a_list_is_filed_under_an_active_print_channel_and_keeps_a_deactivated_one(): void
+    {
+        $catalogs = $this->app->make(BookingCatalogs::class);
+        $bulletin = $catalogs->addEntry(CatalogKind::PrintChannel, 'Pfarreiblatt');
+        $letter = $catalogs->addEntry(CatalogKind::PrintChannel, 'Wochenbrief');
+        self::assertIsInt($bulletin);
+        self::assertIsInt($letter);
+
+        $id = $this->lists->add($this->anna, $this->details('Advent', printChannel: $bulletin));
+        self::assertIsInt($id);
+        self::assertSame($bulletin, $this->lists->find($this->anna, $id)?->printChannel);
+        self::assertSame(SavedListProblem::UnknownPrintChannel, self::problem($this->lists->add($this->anna, $this->details('Fremd', printChannel: 999_999))));
+
+        self::assertNull($catalogs->setActive(CatalogKind::PrintChannel, $bulletin, false));
+        self::assertSame(SavedListProblem::UnknownPrintChannel, self::problem($this->lists->add($this->anna, $this->details('Neu', printChannel: $bulletin))), 'A deactivated channel takes no new list.');
+        self::assertNull($this->lists->change($this->anna, $id, $this->details('Advent', printChannel: $bulletin)), 'The list keeps the channel it is filed under.');
+        self::assertNull($this->lists->change($this->anna, $id, $this->details('Advent', printChannel: $letter)));
+        self::assertSame($letter, $this->lists->find($this->anna, $id)?->printChannel);
+        self::assertNull($this->lists->change($this->anna, $id, $this->details('Advent')));
+        self::assertNull($this->lists->find($this->anna, $id)?->printChannel);
     }
 }

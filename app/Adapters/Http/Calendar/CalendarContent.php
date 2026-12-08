@@ -184,10 +184,25 @@ final readonly class CalendarContent
         $tokens = $this->dayColours();
         $entries = [];
         foreach ($kinds as $kind) {
+            if ($kind->isPrintDate()) {
+                continue;
+            }
             foreach ($this->calendarDays->labels($days, [$kind], $parishes) as $day => $labels) {
                 foreach ($labels as $label) {
                     $entries[$day][] = ['kind' => $kind->value, 'label' => $label, 'token' => $tokens[$kind->value] ?? 0];
                 }
+            }
+        }
+        // A print channel date names its channel before its label (ADR-0098 item 6).
+        $printKinds = array_values(array_filter($kinds, static fn (CalendarDayKind $kind): bool => $kind->isPrintDate()));
+        $channels = [];
+        foreach ($printKinds === [] ? [] : $this->catalogs->entries(CatalogKind::PrintChannel) as $channel) {
+            $channels[$channel->id] = $this->catalogNames->of($channel);
+        }
+        foreach ($this->calendarDays->on($days, $printKinds, []) as $entry) {
+            $label = ($channels[$entry->printChannel ?? 0] ?? '').': '.$entry->label;
+            if (! in_array($label, array_column(array_filter($entries[$entry->day] ?? [], static fn (array $shown): bool => $shown['kind'] === $entry->kind->value), 'label'), true)) {
+                $entries[$entry->day][] = ['kind' => $entry->kind->value, 'label' => $label, 'token' => $tokens[$entry->kind->value] ?? 0];
             }
         }
 
@@ -317,7 +332,7 @@ final readonly class CalendarContent
             $entries[$entry->name] = $entry;
         }
 
-        return $this->colours->dayKinds($entries, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()));
+        return $this->colours->dayKinds($entries, array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::cases()));
     }
 
     private static function word(string $key): string

@@ -375,6 +375,8 @@ final readonly class SeriesTable implements Series
             publishLocalPress: $booking->publishLocalPress,
             publishNoticeBoard: $booking->publishNoticeBoard,
             publicationAreas: $booking->publicationAreas,
+            printChannels: $booking->printChannels,
+            advertisingChannels: $booking->advertisingChannels,
             renter: $booking->renter,
             series: $series,
             seriesDate: $seriesDate,
@@ -395,6 +397,7 @@ final readonly class SeriesTable implements Series
             $draft->parishes, $draft->rooms, $draft->equipment, $draft->contributors, $draft->roles, $draft->services,
             $draft->publishWebsite, $draft->publishLocalPress, $draft->publishNoticeBoard,
             $confirmed, $draft->renter, $draft->series, $draft->seriesDate, $draft->publicationAreas,
+            $draft->printChannels, $draft->advertisingChannels,
         );
     }
 

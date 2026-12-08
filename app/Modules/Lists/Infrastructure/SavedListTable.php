@@ -235,6 +235,7 @@ final readonly class SavedListTable implements SavedListStore
             (bool) ($row['hidden'] ?? false),
             ($row['archived_at'] ?? null) !== null,
             new DateTimeImmutable($text('updated_at') ?? 'now', new DateTimeZone('UTC')),
+            self::id($row['print_channel_id'] ?? null),
         );
     }
 

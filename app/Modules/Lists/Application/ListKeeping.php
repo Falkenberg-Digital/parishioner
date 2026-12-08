@@ -24,7 +24,9 @@ use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Lists\Contracts\WeeklyAgenda;
 use App\Modules\Lists\Domain\PresentationRules;
 use App\Modules\Lists\Domain\SavedListRules;
+use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Audit\AuditTrail;
 use LogicException;
 
@@ -48,6 +50,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
         private Accounts $accounts,
         private BuiltInNames $names,
         private AuditTrail $audit,
+        private BookingCatalogs $catalogs,
     ) {}
 
     public function visible(ListReader $reader): array
@@ -93,7 +96,8 @@ final readonly class ListKeeping implements ListMarks, SavedLists
                 return $values;
             }
             $id = $this->store->insert([...$values, 'owner_account_id' => $reader->account, 'definition' => $this->definitions->write($details->definition)]);
-            $this->audit->record('lists.added', self::TYPE, $id, null, $values);
+            // A list filed under no print channel is audited as before the channels (ADR-0098 item 7).
+            $this->audit->record('lists.added', self::TYPE, $id, null, $values['print_channel_id'] === null ? array_diff_key($values, ['print_channel_id' => true]) : $values);
 
             return $id;
         });
@@ -114,7 +118,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
                 return $values;
             }
             $document = $this->definitions->write($details->definition);
-            $before = ['name' => $stored->name, 'description' => $stored->description, 'list_group_id' => $stored->group, 'visibility' => $stored->visibility];
+            $before = ['name' => $stored->name, 'description' => $stored->description, 'list_group_id' => $stored->group, 'visibility' => $stored->visibility, 'print_channel_id' => $stored->printChannel];
             $changed = array_diff_assoc(array_map(strval(...), $values), array_map(strval(...), $before));
             if ($changed !== [] || $document !== $stored->document) {
                 $this->store->update($id, [...$values, 'definition' => $document], true);
@@ -140,6 +144,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
                 'description' => $stored->description,
                 'list_group_id' => $stored->group,
                 'visibility' => ListVisibility::Private->value,
+                'print_channel_id' => $stored->printChannel,
             ];
             $copy = $this->store->insert([...$values, 'owner_account_id' => $reader->account, 'definition' => $this->definitions->write($definition)]);
             $this->audit->record('lists.duplicated', self::TYPE, $copy, null, ['source' => $id]);
@@ -376,6 +381,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
             $stored->archived,
             $stored->changedAt,
             $this->changeProblem($reader, $stored) === null,
+            $stored->printChannel,
         );
     }
 
@@ -403,7 +409,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
     /**
      * The columns a user's entries become, or why they are refused.
      *
-     * @return array{name: string, description: ?string, list_group_id: ?int, visibility: string}|SavedListRefusal
+     * @return array{name: string, description: ?string, list_group_id: ?int, visibility: string, print_channel_id: ?int}|SavedListRefusal
      */
     private function values(ListReader $reader, ListDetails $details, ?StoredList $stored): array|SavedListRefusal
     {
@@ -419,6 +425,8 @@ final readonly class ListKeeping implements ListMarks, SavedLists
         $problem = match (true) {
             SavedListRules::taken($name, $this->taken($stored?->id)) => SavedListProblem::NameTaken,
             $details->group !== null && $details->group !== $stored?->group && ! $this->offers($details->group) => SavedListProblem::UnknownGroup,
+            // A list is filed under an active print channel; one it is filed under stays (ADR-0098 item 7).
+            $details->printChannel !== null && $details->printChannel !== $stored?->printChannel && ! $this->channel($details->printChannel) => SavedListProblem::UnknownPrintChannel,
             // Only its owner makes a list private, and only an administrator keeps one for administrators.
             $details->visibility === ListVisibility::Private && ! $owns => SavedListProblem::NotAllowed,
             $details->visibility === ListVisibility::AdministratorsOnly && ! $reader->administers => SavedListProblem::NotAllowed,
@@ -435,7 +443,7 @@ final readonly class ListKeeping implements ListMarks, SavedLists
             }
         }
 
-        return ['name' => $name, 'description' => $description, 'list_group_id' => $details->group, 'visibility' => $details->visibility->value];
+        return ['name' => $name, 'description' => $description, 'list_group_id' => $details->group, 'visibility' => $details->visibility->value, 'print_channel_id' => $details->printChannel];
     }
 
     /** @return list<string> the names no other list may take: those in use and those of the built-in lists */
@@ -447,6 +455,17 @@ final readonly class ListKeeping implements ListMarks, SavedLists
         }
 
         return [...$this->store->names($except), ...$this->names->all($parishes)];
+    }
+
+    private function channel(int $channel): bool
+    {
+        foreach ($this->catalogs->entries(CatalogKind::PrintChannel) as $entry) {
+            if ($entry->id === $channel) {
+                return $entry->active;
+            }
+        }
+
+        return false;
     }
 
     private function offers(int $group): bool
