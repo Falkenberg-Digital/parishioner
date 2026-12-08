@@ -197,8 +197,8 @@ final readonly class DefinitionCompiler
     {
         $any = BookingCondition::any(...array_map(fn (array $span): BookingCondition => BookingCondition::all(
             BookingCondition::any(...array_map(static fn (BookingFact $fact): BookingCondition => BookingCondition::test($fact, FactTest::Is, $span['persons']), self::ASSIGNED)),
-            BookingCondition::test(BookingFact::Start, FactTest::Before, [$this->time->utc($span['last'].' 00:00', 0, 1)]),
-            BookingCondition::test(BookingFact::End, FactTest::After, [$this->time->utc($span['first'].' 00:00')]),
+            BookingCondition::test(BookingFact::Start, FactTest::Before, [$this->time->utc($span['last'], 0, 1)]),
+            BookingCondition::test(BookingFact::End, FactTest::After, [$this->time->utc($span['first'])]),
         ), $absent));
 
         return match ($criterion->operator) {

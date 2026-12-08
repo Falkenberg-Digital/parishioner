@@ -75,6 +75,8 @@ final class AbsenceRulesTest extends TestCase
         self::assertSame('2027-01-04..2027-01-04,2027-02-01..2027-02-03', AbsenceRules::key([['2027-01-04', '2027-01-04'], ['2027-02-01', '2027-02-03']]));
         self::assertTrue(AbsenceRules::day('2028-02-29'));
         self::assertFalse(AbsenceRules::day('2027-02-29'));
+        self::assertFalse(AbsenceRules::day('x2027-02-01'));
+        self::assertFalse(AbsenceRules::day('2027-02-01x'));
     }
 
     #[Requirement('FR-ABS-003')]

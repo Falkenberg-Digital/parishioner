@@ -109,7 +109,6 @@ final readonly class Evaluation implements ListEvaluation
         foreach ($reader === null ? [] : $this->accounts->all() as $known) {
             if ($known->personId === $reader) {
                 $account = $known->id;
-                break;
             }
         }
         if ($account === null) {
@@ -118,12 +117,14 @@ final readonly class Evaluation implements ListEvaluation
         $groups = array_map(static fn (StaffGroup $group): int => $group->id, $this->absences->groups($account));
         $spans = [];
         foreach ($groups === [] ? [] : $this->absences->during($groups, self::ALWAYS[0], self::ALWAYS[1], $account) as $entry) {
-            $spans[$entry->first.'|'.$entry->last]['first'] = $entry->first;
-            $spans[$entry->first.'|'.$entry->last]['last'] = $entry->last;
-            $spans[$entry->first.'|'.$entry->last]['persons'][$entry->person] = $entry->person;
+            $span = $entry->first.'|'.$entry->last;
+            $spans[$span] ??= ['persons' => [], 'first' => $entry->first, 'last' => $entry->last];
+            if (! in_array($entry->person, $spans[$span]['persons'], true)) {
+                $spans[$span]['persons'][] = $entry->person;
+            }
         }
 
-        return array_values(array_map(static fn (array $span): array => ['persons' => array_values($span['persons']), 'first' => $span['first'], 'last' => $span['last']], $spans));
+        return array_values($spans);
     }
 
     /**
