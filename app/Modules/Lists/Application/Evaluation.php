@@ -115,16 +115,20 @@ final readonly class Evaluation implements ListEvaluation
             return [];
         }
         $groups = array_map(static fn (StaffGroup $group): int => $group->id, $this->absences->groups($account));
-        $spans = [];
+        $persons = [];
         foreach ($groups === [] ? [] : $this->absences->during($groups, self::ALWAYS[0], self::ALWAYS[1], $account) as $entry) {
-            $span = $entry->first.'|'.$entry->last;
-            $spans[$span] ??= ['persons' => [], 'first' => $entry->first, 'last' => $entry->last];
-            if (! in_array($entry->person, $spans[$span]['persons'], true)) {
-                $spans[$span]['persons'][] = $entry->person;
+            if (! in_array($entry->person, $persons[$entry->first][$entry->last] ?? [], true)) {
+                $persons[$entry->first][$entry->last][] = $entry->person;
+            }
+        }
+        $spans = [];
+        foreach ($persons as $first => $lasts) {
+            foreach ($lasts as $last => $held) {
+                $spans[] = ['persons' => $held, 'first' => $first, 'last' => $last];
             }
         }
 
-        return array_values($spans);
+        return $spans;
     }
 
     /**
