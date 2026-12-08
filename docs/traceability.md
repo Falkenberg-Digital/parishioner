@@ -583,7 +583,7 @@ The build summary adds the number of passing tests per requirement.
 | INT-AI-016 | Should | Agreed | P6 | Mcp | not implemented |
 | INT-CAL-001 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-002 | Must | Agreed | P5 | Interfaces | complete |
-| INT-CAL-003 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-CAL-003 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-004 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-005 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-006 | Must | Agreed | P5 | Interfaces | complete |
@@ -594,7 +594,7 @@ The build summary adds the number of passing tests per requirement.
 | INT-CAL-011 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-012 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-013 | Must | Agreed | P5 | Interfaces | complete |
-| INT-CAL-014 | Must | Open | P5 | Interfaces | not implemented |
+| INT-CAL-014 | Must | Open | P5 | Interfaces | complete |
 | INT-CAL-015 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-016 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-017 | Must | Agreed | P5 | Interfaces | complete |
