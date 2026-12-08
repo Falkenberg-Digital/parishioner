@@ -14,7 +14,10 @@ use DateTimeImmutable;
  */
 final readonly class NewsPost
 {
-    /** @param list<int> $areas */
+    /**
+     * @param  list<int>  $areas
+     * @param  list<ContentBlock>  $blocks  in their order; filled when one post is read (find)
+     */
     public function __construct(
         public int $id,
         public string $title,
@@ -33,5 +36,6 @@ final readonly class NewsPost
         public DateTimeImmutable $createdAt,
         public int $changedBy,
         public DateTimeImmutable $changedAt,
+        public array $blocks = [],
     ) {}
 }

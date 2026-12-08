@@ -52,6 +52,14 @@ interface BookingDocuments
     /** Sets the tenant's limits; values outside the ranges above are refused with false. */
     public function setLimits(UploadLimits $limits): bool;
 
+    /**
+     * The type of the file at the path by its content, after the checks every upload passes: the
+     * tenant's largest file, its permitted types and the content check (ADR-0053 items 2 to 4). Used
+     * for files that are not documents of a booking, such as the files of news posts (ADR-0099
+     * item 9); the tenant's total is not counted.
+     */
+    public function inspect(string $path): DocumentType|UploadProblem;
+
     /** The bytes the tenant's documents take. */
     public function usedBytes(): int;
 }

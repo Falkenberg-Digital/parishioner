@@ -400,15 +400,15 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-016 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-017 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-018 | Should | Proposed | P5 | Communication | not implemented |
-| FR-PUB-019 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-020 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-021 | Must | Proposed | P5 | Communication | not implemented |
-| FR-PUB-022 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-023 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-024 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-025 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-026 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-027 | Must | Agreed | P5 | Communication | not implemented |
+| FR-PUB-019 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-020 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-021 | Must | Proposed | P5 | Communication | complete |
+| FR-PUB-022 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-023 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-024 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-025 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-026 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-027 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-028 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-029 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-030 | Must | Agreed | P5 | Communication | complete |
@@ -797,7 +797,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-SEC-025 | Must | Agreed | P1 | Http | complete |
 | NFR-SEC-026 | Must | Agreed | P1 | Http | complete |
 | NFR-SEC-027 | Must | Agreed | P1 | Http | complete |
-| NFR-SEC-028 | Must | Agreed | P5 | Communication | not implemented |
+| NFR-SEC-028 | Must | Agreed | P5 | Communication | complete |
 | NFR-SEC-029 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-SEC-030 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-SEC-031 | Must | Open | P2 | Scheduling | complete |

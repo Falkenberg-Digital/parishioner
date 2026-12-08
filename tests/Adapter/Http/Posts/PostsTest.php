@@ -10,8 +10,12 @@ use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
+use App\Modules\Communication\Contracts\MapLocation;
+use App\Modules\Communication\Contracts\MapLookup;
 use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\Communication\Contracts\PostStatus;
+use App\Modules\Communication\Contracts\VideoLookup;
+use App\Modules\Communication\Contracts\VideoReference;
 use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Platform\Time\Clock;
@@ -169,5 +173,82 @@ final class PostsTest extends TestCase
             ->assertSessionHasErrors(['home_slots' => __('admin.publishing.slots_held', ['posts' => '«Pfarreifest» (5)'])]);
         $this->put(route('admin.settings.home-slots'), ['home_slots' => 8])->assertSessionHasNoErrors()->assertRedirect(route('admin.settings.edit'));
         $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing.homeSlots', 8));
+    }
+
+    #[Requirement('FR-PUB-019')]
+    #[Requirement('FR-PUB-022')]
+    #[Requirement('FR-PUB-023')]
+    #[Requirement('FR-PUB-027')]
+    public function test_the_blocks_are_saved_with_the_post_in_one_form_and_a_refusal_names_the_block(): void
+    {
+        $this->app->instance(VideoLookup::class, new class implements VideoLookup
+        {
+            public function resolve(string $reference): ?VideoReference
+            {
+                return $reference === 'dQw4w9WgXcQ' ? new VideoReference('youtube', $reference) : null;
+            }
+        });
+        $this->app->instance(MapLookup::class, new class implements MapLookup
+        {
+            public function resolve(string $address): ?MapLocation
+            {
+                return new MapLocation('Kirchweg 1, 5600 Lenzburg', 47.3877, 8.1802);
+            }
+        });
+        $this->actingAs($this->account([Permission::ManageNews]));
+        $this->get(route('posts.create'))->assertInertia(fn (Assert $page) => $page
+            ->where('blockTypes', ['paragraph', 'image', 'file', 'video', 'map', 'gallery'])->where('placements', ['large', 'inline']));
+
+        $this->post(route('posts.store'), $this->form(['blocks' => [
+            ['type' => 'paragraph', 'text' => '<p>Hallo</p>'],
+            ['type' => 'video', 'text' => 'unbekannt'],
+        ]]))->assertSessionHasErrors(['blocks.1' => __('posts.block_problem.video_not_found', ['block' => '2'])]);
+
+        $this->post(route('posts.store'), $this->form(['blocks' => [
+            ['type' => 'file', 'file' => UploadedFile::fake()->createWithContent('Programm.pdf', (string) file_get_contents(SampleFiles::pdf())), 'label' => ''],
+            ['type' => 'video', 'text' => 'dQw4w9WgXcQ'],
+            ['type' => 'gallery', 'gallery' => [['image' => UploadedFile::fake()->createWithContent('a.png', (string) file_get_contents(SampleFiles::image('png', 8, 4))), 'crop' => ['x' => 0, 'y' => 0, 'width' => 0.5, 'height' => 1], 'credit' => 'Foto A']]],
+            ['type' => 'map', 'text' => 'Kirchweg 1, Lenzburg'],
+        ]]))->assertSessionHasNoErrors();
+        $id = $this->last();
+        $post = $this->app->make(NewsPosts::class)->find($id);
+        self::assertNotNull($post);
+        self::assertSame(['file', 'video', 'gallery', 'map'], array_map(static fn ($block): string => $block->type->value, $post->blocks));
+        self::assertSame(4, $post->blocks[2]->gallery[0]->file->width, 'The gallery image is cropped as chosen.');
+
+        $file = $post->blocks[0]->file;
+        self::assertNotNull($file);
+        $this->get(route('posts.file', [$id, $file->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename=Programm.pdf')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get(route('posts.file', [$id, 999]))->assertNotFound();
+        $this->get(route('posts.show', $id))->assertInertia(fn (Assert $page) => $page
+            ->where('post.blocks.0.file.name', 'Programm.pdf')
+            ->where('post.blocks.1.text', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+            ->where('post.blocks.3.map.address', 'Kirchweg 1, 5600 Lenzburg')
+            ->where('post.blocks.3.text', 'Kirchweg 1, Lenzburg'));
+
+        // A saved form sends its blocks again; a form that sends none keeps them only when it says so.
+        $video = $post->blocks[1]->id;
+        $this->put(route('posts.update', $id), $this->form(['blocks_sent' => '1', 'blocks' => [['type' => 'video', 'id' => $video, 'text' => 'dQw4w9WgXcQ']]]))->assertSessionHasNoErrors();
+        self::assertCount(1, $this->app->make(NewsPosts::class)->find($id)->blocks ?? []);
+        $this->put(route('posts.update', $id), $this->form())->assertSessionHasNoErrors();
+        self::assertCount(1, $this->app->make(NewsPosts::class)->find($id)->blocks ?? []);
+        $this->put(route('posts.update', $id), $this->form(['blocks_sent' => '1']))->assertSessionHasNoErrors();
+        self::assertSame([], $this->app->make(NewsPosts::class)->find($id)->blocks ?? null);
+    }
+
+    #[Requirement('FR-PUB-026')]
+    #[Requirement('NFR-SEC-028')]
+    public function test_only_an_administrator_is_offered_and_may_send_raw_html(): void
+    {
+        $this->actingAs($this->account([Permission::ManageNews]));
+        $this->post(route('posts.store'), $this->form(['blocks' => [['type' => 'raw_html', 'text' => '<p>x</p>']]]))
+            ->assertSessionHasErrors(['blocks.0' => __('posts.block_problem.raw_html_not_allowed', ['block' => '1'])]);
+        self::assertSame([], $this->app->make(NewsPosts::class)->all());
+
+        $this->actingAs($this->account([Permission::ManageNews, Permission::AdministerTenant]));
+        $this->get(route('posts.create'))->assertInertia(fn (Assert $page) => $page->where('blockTypes.6', 'raw_html'));
+        $this->post(route('posts.store'), $this->form(['blocks' => [['type' => 'raw_html', 'text' => '<p onclick="x()">x</p><script>y()</script>']]]))->assertSessionHasNoErrors();
+        $this->get(route('posts.show', $this->last()))->assertInertia(fn (Assert $page) => $page->where('post.blocks.0.html', '<p>x</p>'));
     }
 }

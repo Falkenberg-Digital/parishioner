@@ -18,6 +18,20 @@ interface NewsPosts
 
     public const int CREDIT_LENGTH = 200;
 
+    /** Characters of a paragraph's rich text, as the editor sends it. */
+    public const int PARAGRAPH_LENGTH = 20_000;
+
+    /** Characters of a raw HTML block. */
+    public const int RAW_HTML_LENGTH = 50_000;
+
+    public const int LABEL_LENGTH = 200;
+
+    public const int REFERENCE_LENGTH = 300;
+
+    public const int GALLERY_IMAGES = 50;
+
+    public const int BLOCKS = 100;
+
     public const int MIN_SLOTS = 1;
 
     public const int MAX_SLOTS = 24;
@@ -30,15 +44,15 @@ interface NewsPosts
     public function find(int $post): ?NewsPost;
 
     /** Saves a new draft; its id, or why not. */
-    public function add(PostDraft $draft, int $account): int|PostProblem;
+    public function add(PostDraft $draft, int $account): int|PostProblem|BlockRefusal;
 
-    /** Saves the post's new values; null when saved. */
-    public function change(int $post, PostDraft $draft, int $account): ?PostProblem;
+    /** Saves the post's new values and blocks; null when saved. */
+    public function change(int $post, PostDraft $draft, int $account): PostProblem|BlockRefusal|null;
 
     /** Sets the status to draft or finished (FR-PUB-008, FR-PUB-014); a post whose period has ended cannot be finished. */
     public function setStatus(int $post, PostStatus $status, int $account): ?PostProblem;
 
-    /** A new draft with the post's values and a copy of its image (FR-PUB-017); its id, or null when the post does not exist. */
+    /** A new draft with the post's values, a copy of its image and its blocks with copies of their files (FR-PUB-017); its id, or null when the post does not exist. */
     public function duplicate(int $post, int $account): ?int;
 
     /** Removes the post and its files (FR-PUB-004 criterion 3). */
@@ -46,6 +60,9 @@ interface NewsPosts
 
     /** The stored image of the post. */
     public function image(int $post): ?PostFile;
+
+    /** A file of one of the post's blocks (FR-PUB-021, FR-PUB-022, FR-PUB-025); null when the post holds no such file. */
+    public function file(int $post, int $file): ?PostFile;
 
     /** Archives every finished post whose period has ended (FR-PUB-013); the number archived. */
     public function archiveEnded(): int;

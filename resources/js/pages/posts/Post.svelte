@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-    // One news post (FR-PUB-001, FR-PUB-002, FR-PUB-012, ADR-0099 items 1 to 6): its content, its
+    // One news post (FR-PUB-001, FR-PUB-002, FR-PUB-012, ADR-0099 items 1 to 6, 9 and 10): its content and blocks, its
     // state and period, who created and last changed it. A holder of manage news edits it, finishes
     // it or sets it back to draft, duplicates it or removes it.
     import { Form, Link } from '@inertiajs/svelte';
@@ -15,11 +15,12 @@
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import PostBlocks from '@/components/posts/PostBlocks.svelte';
     import PostSummary from '@/components/posts/PostSummary.svelte';
     import { Button } from '@/components/ui/button';
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import type { PostRow } from '@/lib/posts';
+    import type { PostRow, StoredBlock } from '@/lib/posts';
     import { edit } from '@/routes/posts';
 
     type Detail = PostRow & {
@@ -29,6 +30,7 @@
         changedBy: string | null;
         changedAt: number;
         imageCredit: string | null;
+        blocks: StoredBlock[];
     };
 
     let { post, canManage }: { post: Detail; canManage: boolean } = $props();
@@ -52,6 +54,8 @@
     {/if}
 
     <p class="max-w-prose text-base whitespace-pre-line">{post.lead}</p>
+
+    <PostBlocks blocks={post.blocks} />
 
     <p class="text-sm text-muted-foreground">
         {t('posts.created', { name: post.createdBy ?? t('posts.unknown_account'), at: formatDateTime(post.createdAt, format) })}

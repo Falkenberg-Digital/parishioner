@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Communication\Infrastructure;
 
+use App\Modules\Communication\Contracts\BlockFile;
+use App\Modules\Communication\Contracts\FileUpload;
 use App\Modules\Communication\Contracts\ImageUpload;
 use App\Modules\Communication\Contracts\PostFile;
 use App\Modules\Communication\Contracts\PostProblem;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
+use App\Modules\Scheduling\Contracts\DocumentType;
+use App\Modules\Scheduling\Contracts\UploadProblem;
 use App\Platform\Time\Clock;
 use finfo;
 use GdImage;
@@ -20,7 +24,8 @@ use Illuminate\Database\DatabaseManager;
  * The files of posts on the tenant's disk, beside the documents of bookings and outside the
  * document root (FR-PUB-002 to FR-PUB-004, ADR-0099 item 8). An image is read as JPEG, PNG or WebP
  * by its content, cropped to the region the editor chose, narrowed to at most 2400 pixels and
- * written again, so only the crop is kept and its metadata is gone.
+ * written again, so only the crop is kept and its metadata is gone. The file of a file block passes the
+ * checks of every upload and is kept as it came.
  */
 final readonly class PostImages
 {
@@ -31,6 +36,9 @@ final readonly class PostImages
     private const string FOLDER = 'posts/';
 
     private const array TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    /** The most pixels an image may have, so that decoding it stays within memory (as for documents). */
+    private const int PIXELS = 25_000_000;
 
     public function __construct(
         private DatabaseManager $databases,
@@ -50,6 +58,10 @@ final readonly class PostImages
             return PostProblem::ImageTooLarge;
         }
         $type = (new finfo(FILEINFO_MIME_TYPE))->file($upload->path);
+        $size = @getimagesize($upload->path);
+        if ($size === false || $size[0] * $size[1] > self::PIXELS) {
+            return PostProblem::ImageNotAccepted;
+        }
         $content = @file_get_contents($upload->path);
         $image = in_array($type, self::TYPES, true) && is_string($content) && $upload->crop->valid() ? @imagecreatefromstring($content) : false;
         if (! $image instanceof GdImage) {
@@ -61,6 +73,58 @@ final readonly class PostImages
         }
 
         return $this->write($cropped, $type === 'image/png' ? 'image/png' : 'image/jpeg', $upload->fileName, $account);
+    }
+
+    /**
+     * Stores the file of a file block as it came, after the checks of every upload against the
+     * tenant's limits (FR-PUB-022, ADR-0099 item 9); its file id, or why not.
+     */
+    public function storeFile(FileUpload $upload, int $account): int|PostProblem
+    {
+        $type = $this->documents->inspect($upload->path);
+        if ($type === UploadProblem::TooLarge) {
+            return PostProblem::FileTooLarge;
+        }
+        $content = $type instanceof DocumentType ? @file_get_contents($upload->path) : false;
+        if (! $type instanceof DocumentType || ! is_string($content)) {
+            return PostProblem::FileNotAccepted;
+        }
+        $name = self::storedName($type->mediaType());
+        $this->disk()->put(self::FOLDER.$name, $content);
+
+        return $this->db()->table(self::TABLE)->insertGetId([
+            'kind' => 'file',
+            'stored_name' => $name,
+            'original_name' => mb_substr(basename($upload->fileName), 0, 255),
+            'mime_type' => $type->mediaType(),
+            'bytes' => strlen($content),
+            'created_by' => $account,
+            'created_at' => $this->clock->now(),
+        ]);
+    }
+
+    /**
+     * What is shown of the files, by id.
+     *
+     * @param  list<int>  $files
+     * @return array<int, BlockFile>
+     */
+    public function describe(array $files): array
+    {
+        $described = [];
+        foreach ($files === [] ? [] : $this->db()->table(self::TABLE)->whereIn('id', $files)->get() as $row) {
+            $id = is_numeric($row->id ?? null) ? (int) $row->id : 0;
+            $described[$id] = new BlockFile(
+                $id,
+                is_string($row->original_name ?? null) ? $row->original_name : '',
+                is_string($row->mime_type ?? null) ? $row->mime_type : '',
+                is_numeric($row->bytes ?? null) ? (int) $row->bytes : 0,
+                is_numeric($row->width ?? null) ? (int) $row->width : null,
+                is_numeric($row->height ?? null) ? (int) $row->height : null,
+            );
+        }
+
+        return $described;
     }
 
     /** A copy of the file under a new id, or null when it does not exist. */
@@ -159,6 +223,8 @@ final readonly class PostImages
         return bin2hex(random_bytes(16)).match ($mimeType) {
             'image/png' => '.png',
             'image/jpeg' => '.jpg',
+            'image/webp' => '.webp',
+            'application/pdf' => '.pdf',
             default => '.bin',
         };
     }

@@ -10,6 +10,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('posts', [PostsController::class, 'index'])->name('posts.index');
     Route::get('posts/{post}', [PostsController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('posts/{post}/image', [PostsController::class, 'image'])->whereNumber('post')->name('posts.image');
+    Route::get('posts/{post}/files/{file}', [PostsController::class, 'file'])->whereNumber(['post', 'file'])->name('posts.file');
 });
 
 Route::middleware(['auth', 'can:news.manage'])->group(function (): void {

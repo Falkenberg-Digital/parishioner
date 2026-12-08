@@ -8,7 +8,15 @@ use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\Permission;
+use App\Modules\Communication\Contracts\BlockDraft;
+use App\Modules\Communication\Contracts\BlockRefusal;
+use App\Modules\Communication\Contracts\BlockType;
+use App\Modules\Communication\Contracts\ContentBlock;
 use App\Modules\Communication\Contracts\CropRegion;
+use App\Modules\Communication\Contracts\FileUpload;
+use App\Modules\Communication\Contracts\GalleryImage;
+use App\Modules\Communication\Contracts\GalleryImageDraft;
+use App\Modules\Communication\Contracts\ImagePlacement;
 use App\Modules\Communication\Contracts\ImageUpload;
 use App\Modules\Communication\Contracts\NewsPost;
 use App\Modules\Communication\Contracts\NewsPosts;
@@ -27,17 +35,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response as FileResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The news posts in the staff interface (FR-PUB-001 to FR-PUB-018, FR-PUB-028 to FR-PUB-033,
- * ADR-0099 items 1 to 8, 12 and 14). Every signed-in account reads the editorial views and the
- * posts; the routes that change a post need manage news (FR-PUB-016).
+ * ADR-0099 items 1 to 12 and 14). Every signed-in account reads the editorial views and the posts;
+ * the routes that change a post need manage news (FR-PUB-016), and only administer tenant adds,
+ * changes or removes a raw HTML block (FR-PUB-026). The blocks are sent with the post in one form.
  */
 final readonly class PostsController
 {
@@ -91,6 +102,7 @@ final readonly class PostsController
                 'changedBy' => $this->accountName($record->changedBy),
                 'changedAt' => $record->changedAt->getTimestamp(),
                 'imageCredit' => $record->image?->credit,
+                'blocks' => array_map(fn (ContentBlock $block): array => $this->block($record->id, $block), $record->blocks),
             ],
             'canManage' => $this->manages($request),
         ]);
@@ -108,20 +120,34 @@ final readonly class PostsController
         ]);
     }
 
-    public function create(): Response
+    /** A file of one of the post's blocks; a file block's file is downloaded under its own name (FR-PUB-022). */
+    public function file(int $post, int $file): FileResponse
     {
-        return $this->form(null);
+        $found = $this->posts->file($post, $file) ?? throw new NotFoundHttpException;
+        $image = str_starts_with($found->mimeType, 'image/');
+
+        return response($found->content, 200, [
+            'Content-Type' => $found->mimeType,
+            'Content-Disposition' => self::disposition($image, $found->name),
+            'Cache-Control' => 'private, max-age=300',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
-    public function edit(int $post): Response
+    public function create(Request $request): Response
     {
-        return $this->form($this->post($post));
+        return $this->form(null, $request);
+    }
+
+    public function edit(Request $request, int $post): Response
+    {
+        return $this->form($this->post($post), $request);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $added = $this->posts->add($this->draft($request, false), SignedIn::account($request));
-        if ($added instanceof PostProblem) {
+        if (! is_int($added)) {
             self::refuse($added);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('posts.saved')]);
@@ -167,7 +193,7 @@ final readonly class PostsController
         return to_route('posts.index');
     }
 
-    private function form(?NewsPost $post): Response
+    private function form(?NewsPost $post, Request $request): Response
     {
         $held = $post === null ? [] : $post->areas;
         $areas = [];
@@ -191,10 +217,13 @@ final readonly class PostsController
                 'areas' => $post->areas,
                 'image_credit' => $post->image->credit ?? '',
                 'image' => $post->image === null ? null : ['width' => $post->image->width, 'height' => $post->image->height],
+                'blocks' => array_map(fn (ContentBlock $block): array => $this->block($post->id, $block), $post->blocks),
             ],
+            'blockTypes' => array_map(static fn (BlockType $type): string => $type->value, array_filter(BlockType::cases(), fn (BlockType $type): bool => $type !== BlockType::RawHtml || $this->rawHtml($request))),
+            'placements' => array_map(static fn (ImagePlacement $placement): string => $placement->value, ImagePlacement::cases()),
             'areas' => $areas,
             'slots' => $this->posts->slotCount(),
-            'limits' => ['title' => NewsPosts::TITLE_LENGTH, 'lead' => NewsPosts::LEAD_LENGTH, 'author' => NewsPosts::AUTHOR_LENGTH, 'credit' => NewsPosts::CREDIT_LENGTH],
+            'limits' => ['title' => NewsPosts::TITLE_LENGTH, 'lead' => NewsPosts::LEAD_LENGTH, 'author' => NewsPosts::AUTHOR_LENGTH, 'credit' => NewsPosts::CREDIT_LENGTH, 'label' => NewsPosts::LABEL_LENGTH, 'reference' => NewsPosts::REFERENCE_LENGTH, 'rawHtml' => NewsPosts::RAW_HTML_LENGTH, 'blocks' => NewsPosts::BLOCKS, 'gallery' => NewsPosts::GALLERY_IMAGES],
         ]);
     }
 
@@ -219,6 +248,24 @@ final readonly class PostsController
             'crop.height' => ['required_with:crop', 'numeric', 'gt:0', 'max:1'],
             'keep_image' => ['nullable', 'boolean'],
             'image_credit' => ['nullable', 'string'],
+            'blocks_sent' => ['nullable', 'boolean'],
+            'blocks' => ['nullable', 'array', 'max:'.NewsPosts::BLOCKS],
+            'blocks.*.type' => ['required', Rule::enum(BlockType::class)],
+            'blocks.*.id' => ['nullable', 'integer'],
+            'blocks.*.text' => ['nullable', 'string'],
+            'blocks.*.image' => ['nullable', 'file'],
+            'blocks.*.file' => ['nullable', 'file'],
+            'blocks.*.crop' => ['nullable', 'array'],
+            'blocks.*.crop.*' => ['numeric', 'between:0,1'],
+            'blocks.*.credit' => ['nullable', 'string'],
+            'blocks.*.placement' => ['nullable', Rule::enum(ImagePlacement::class)],
+            'blocks.*.label' => ['nullable', 'string'],
+            'blocks.*.gallery' => ['nullable', 'array', 'max:'.NewsPosts::GALLERY_IMAGES],
+            'blocks.*.gallery.*.file' => ['nullable', 'integer'],
+            'blocks.*.gallery.*.image' => ['nullable', 'file'],
+            'blocks.*.gallery.*.crop' => ['nullable', 'array'],
+            'blocks.*.gallery.*.crop.*' => ['numeric', 'between:0,1'],
+            'blocks.*.gallery.*.credit' => ['nullable', 'string'],
         ])->validate();
         $start = PostMoment::parse(self::text($input['start_date']), self::text($input['start_time'] ?? ''));
         $endDate = self::text($input['end_date'] ?? '');
@@ -244,7 +291,120 @@ final readonly class PostsController
             ) : null,
             $editing && (bool) ($input['keep_image'] ?? false),
             self::text($input['image_credit'] ?? ''),
+            (bool) ($input['blocks_sent'] ?? false) || ! $editing ? $this->blocks($request, is_array($input['blocks'] ?? null) ? $input['blocks'] : []) : null,
+            $this->rawHtml($request),
         );
+    }
+
+    /**
+     * The blocks of the form in their order, with their uploads.
+     *
+     * @param  array<mixed>  $input
+     * @return list<BlockDraft>
+     */
+    private function blocks(Request $request, array $input): array
+    {
+        $blocks = [];
+        foreach (array_values($input) as $index => $block) {
+            $block = is_array($block) ? $block : [];
+            $gallery = [];
+            foreach (array_values(is_array($block['gallery'] ?? null) ? $block['gallery'] : []) as $position => $image) {
+                $image = is_array($image) ? $image : [];
+                $gallery[] = new GalleryImageDraft(
+                    self::text($image['credit'] ?? ''),
+                    self::upload($request->file("blocks.{$index}.gallery.{$position}.image"), $image['crop'] ?? null),
+                    is_numeric($image['file'] ?? null) ? (int) $image['file'] : null,
+                );
+            }
+            $file = $request->file("blocks.{$index}.file");
+            $blocks[] = new BlockDraft(
+                BlockType::from(self::text($block['type'] ?? '')),
+                is_numeric($block['id'] ?? null) ? (int) $block['id'] : null,
+                is_scalar($block['text'] ?? null) ? (string) $block['text'] : '',
+                self::upload($request->file("blocks.{$index}.image"), $block['crop'] ?? null),
+                $file instanceof UploadedFile ? new FileUpload((string) $file->getRealPath(), $file->getClientOriginalName()) : null,
+                self::text($block['credit'] ?? ''),
+                ImagePlacement::tryFrom(self::text($block['placement'] ?? '')),
+                self::text($block['label'] ?? ''),
+                $gallery,
+            );
+        }
+
+        return $blocks;
+    }
+
+    private static function upload(mixed $file, mixed $crop): ?ImageUpload
+    {
+        if (! $file instanceof UploadedFile) {
+            return null;
+        }
+        $crop = is_array($crop) ? $crop : null;
+
+        return new ImageUpload(
+            (string) $file->getRealPath(),
+            $file->getClientOriginalName(),
+            $crop === null ? CropRegion::whole() : new CropRegion(self::number($crop['x'] ?? 0), self::number($crop['y'] ?? 0), self::number($crop['width'] ?? 1), self::number($crop['height'] ?? 1)),
+        );
+    }
+
+    /**
+     * What the post's view and form show of a block.
+     *
+     * @return array<string, mixed>
+     */
+    private function block(int $post, ContentBlock $block): array
+    {
+        $file = $block->file === null ? null : [
+            'id' => $block->file->id,
+            'name' => $block->file->name,
+            'bytes' => $block->file->bytes,
+            'url' => route('posts.file', [$post, $block->file->id]),
+            'width' => $block->file->width,
+            'height' => $block->file->height,
+        ];
+
+        return [
+            'id' => $block->id,
+            'type' => $block->type->value,
+            'text' => $block->type === BlockType::Map ? $block->text : ($block->type === BlockType::Video ? self::videoAddress($block) : $block->text),
+            'html' => in_array($block->type, [BlockType::Paragraph, BlockType::RawHtml], true) ? $block->text : null,
+            'file' => $file,
+            'credit' => $block->credit,
+            'placement' => $block->placement?->value,
+            'label' => $block->label,
+            'video' => $block->video === null ? null : ['platform' => $block->video->platform, 'id' => $block->video->id],
+            'map' => $block->map === null ? null : ['address' => $block->map->address, 'latitude' => $block->map->latitude, 'longitude' => $block->map->longitude],
+            'gallery' => array_map(static fn (GalleryImage $image): array => [
+                'file' => $image->file->id,
+                'url' => route('posts.file', [$post, $image->file->id]),
+                'credit' => $image->credit,
+                'width' => $image->file->width,
+                'height' => $image->file->height,
+            ], $block->gallery),
+        ];
+    }
+
+    private static function videoAddress(ContentBlock $block): ?string
+    {
+        return match ($block->video?->platform) {
+            null => null,
+            'vimeo' => 'https://vimeo.com/'.$block->video->id,
+            default => 'https://www.youtube.com/watch?v='.$block->video->id,
+        };
+    }
+
+    /** The header that names a downloaded file, with an ASCII fallback for older browsers. */
+    private static function disposition(bool $inline, string $name): string
+    {
+        $name = str_replace(['/', '\\'], '_', $name === '' ? 'file' : $name);
+        $fallback = str_replace('%', '_', Str::ascii($name));
+
+        return HeaderUtils::makeDisposition($inline ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT, $name, $fallback === '' ? 'file' : $fallback);
+    }
+
+    private function rawHtml(Request $request): bool
+    {
+        return Gate::forUser($request->user())->allows(Permission::AdministerTenant->value);
     }
 
     /**
@@ -300,8 +460,11 @@ final readonly class PostsController
         return $person === null ? null : ($this->people->names([$person])[$person] ?? null)?->display();
     }
 
-    private static function refuse(?PostProblem $problem): void
+    private static function refuse(PostProblem|BlockRefusal|null $problem): void
     {
+        if ($problem instanceof BlockRefusal) {
+            throw ValidationException::withMessages(['blocks.'.$problem->block => __('posts.block_problem.'.$problem->problem->value, ['block' => (string) ($problem->block + 1)])]);
+        }
         if ($problem === PostProblem::NotFound) {
             throw new NotFoundHttpException;
         }

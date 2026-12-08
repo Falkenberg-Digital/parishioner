@@ -16,7 +16,8 @@
         "laravel/fortify": "v1.44.0",
         "laravel/framework": "v13.45.0",
         "laravel/tinker": "v3.2.0",
-        "laravel/wayfinder": "v0.1.23"
+        "laravel/wayfinder": "v0.1.23",
+        "symfony/html-sanitizer": "v7.4.25"
     },
     "require-dev": {
         "deptrac/deptrac": "4.7.3",

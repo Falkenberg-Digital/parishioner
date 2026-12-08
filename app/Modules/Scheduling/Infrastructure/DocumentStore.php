@@ -218,6 +218,22 @@ final readonly class DocumentStore implements BookingDocuments
         return true;
     }
 
+    public function inspect(string $path): DocumentType|UploadProblem
+    {
+        $limits = $this->limits();
+        $mediaType = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        $type = DocumentType::tryFrom(UploadCheck::type(is_string($mediaType) ? $mediaType : '') ?? '');
+        if ((int) @filesize($path) > $limits->fileBytes()) {
+            return UploadProblem::TooLarge;
+        }
+        if ($type === null || ! in_array($type, $limits->types, true)) {
+            return UploadProblem::TypeNotAllowed;
+        }
+        $refusal = UploadCheck::refusal($type->value, $path);
+
+        return $refusal === null ? $type : UploadProblem::from($refusal);
+    }
+
     public function usedBytes(): int
     {
         return (int) $this->db()->table('booking_documents')->sum('bytes');

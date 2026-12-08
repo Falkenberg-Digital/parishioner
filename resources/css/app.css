@@ -104,6 +104,37 @@
     }
 }
 
+/* The rich text of a post's paragraph blocks, in the editor and on the post (ADR-0099 item 10). */
+@layer components {
+    .prose-post h2 {
+        @apply mt-4 text-xl font-semibold;
+    }
+
+    .prose-post h3 {
+        @apply mt-3 text-lg font-semibold;
+    }
+
+    .prose-post h4 {
+        @apply mt-2 text-base font-semibold;
+    }
+
+    .prose-post ul {
+        @apply list-disc pl-6;
+    }
+
+    .prose-post ol {
+        @apply list-decimal pl-6;
+    }
+
+    .prose-post a {
+        @apply text-primary underline underline-offset-4;
+    }
+
+    .prose-post p + p {
+        @apply mt-2;
+    }
+}
+
 /*
  * Outside the layers on purpose, so no utility can take it away: every focused control shows the
  * ring (NFR-A11Y-005, ADR-0041 item 5). An element focused only by script (tabindex -1, such as the
