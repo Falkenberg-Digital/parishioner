@@ -157,7 +157,7 @@
                 {#each columns as column (column)}
                     <th scope="col" class="py-2 pr-4 font-medium" aria-sort={sortable[column] !== undefined && sort === sortable[column] ? (descending ? 'descending' : 'ascending') : undefined}>
                         {#if sortable[column] !== undefined}
-                            <button type="button" class="inline-flex min-h-6 items-center underline-offset-4 hover:underline" onclick={() => sortBy(sortable[column])}>
+                            <button type="button" class="inline-flex min-h-6 min-w-6 items-center underline-offset-4 hover:underline" onclick={() => sortBy(sortable[column])}>
                                 {t(`directory.column.${column}`)}
                                 {#if sort === sortable[column]}<span aria-hidden="true">{descending ? '↓' : '↑'}</span>{/if}
                             </button>

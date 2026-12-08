@@ -239,7 +239,7 @@
                 {#if booking.organizer !== null}
                     <dt class="text-muted-foreground">{t('bookings.field.organizer')}</dt>
                     <dd>
-                        <a href={card(booking.organizer.id)} class="underline-offset-4 hover:underline" data-test="person-link">{booking.organizer.name}</a>
+                        <a href={card(booking.organizer.id)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline" data-test="person-link">{booking.organizer.name}</a>
                         {#if booking.contactInternalOnly}
                             <span class="text-muted-foreground">({t('bookings.contact_internal_only')})</span>
                         {/if}
@@ -249,7 +249,7 @@
                     <dt class="text-muted-foreground">{t('bookings.field.renter')}</dt>
                     <dd>
                         {#if booking.renterId !== null}
-                            <a href={card(booking.renterId)} class="underline-offset-4 hover:underline">{booking.renter}</a>
+                            <a href={card(booking.renterId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{booking.renter}</a>
                         {:else}
                             {booking.renter}
                         {/if}
@@ -275,7 +275,7 @@
                     <dt class="text-muted-foreground">{role.name}</dt>
                     <dd>
                         {#if role.person !== null && role.personId !== null}
-                            <a href={card(role.personId)} class="underline-offset-4 hover:underline">{role.person}</a>
+                            <a href={card(role.personId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{role.person}</a>
                         {:else}
                             {role.person ?? t('bookings.unfilled')}
                         {/if}
@@ -286,7 +286,7 @@
                     <dt class="text-muted-foreground">{t('bookings.field.contributors')}</dt>
                     <dd>
                         {#each booking.contributors as contributor, index (index)}
-                            {#if index > 0}, {/if}<a href={card(booking.contributorIds[index])} class="underline-offset-4 hover:underline">{contributor}</a>
+                            {#if index > 0}, {/if}<a href={card(booking.contributorIds[index])} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{contributor}</a>
                         {/each}
                     </dd>
                 {/if}
@@ -302,7 +302,7 @@
                     <dt class="text-muted-foreground">{service.name}</dt>
                     <dd>
                         {#if service.person !== null && service.personId !== null}
-                            <a href={card(service.personId)} class="underline-offset-4 hover:underline">{service.person}</a>
+                            <a href={card(service.personId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{service.person}</a>
                         {:else}
                             {service.person ?? t('bookings.unassigned')}
                         {/if}
