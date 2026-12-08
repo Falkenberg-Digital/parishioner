@@ -100,7 +100,7 @@ final class CriteriaTableTest extends TestCase
         self::assertSame(BookingKind::cases(), $this->entry('rooms')->kinds);
 
         $this->catalog->entries();
-        self::assertSame(44, DB::table('list_criteria')->count());
+        self::assertSame(47, DB::table('list_criteria')->count());
         self::assertSame([], $this->audited(), 'Shipping the catalog is no change of an administrator.');
     }
 

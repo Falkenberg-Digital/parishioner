@@ -220,7 +220,9 @@ final class DefinitionRulesTest extends TestCase
         self::assertSame(CriteriaValues::HOLIDAY, CriteriaValues::of('start_date_holiday'));
         self::assertSame([CalendarDayKind::PublicHoliday->value, CalendarDayKind::SchoolHoliday->value, 'both', 'neither'], CriteriaValues::HOLIDAY);
         self::assertNull(CriteriaValues::of('rental_status'));
-        self::assertCount(10, CriteriaValues::fixed());
+        // The website publication state, ready first (ADR-0098 item 8).
+        self::assertSame(['ready', 'approval_outstanding', 'no_area', 'not_flagged'], CriteriaValues::of('web_publication'));
+        self::assertCount(11, CriteriaValues::fixed());
         foreach (CriteriaValues::fixed() as $attribute) {
             self::assertSame('enum', $shipped[$attribute]['type'] ?? null, $attribute);
         }

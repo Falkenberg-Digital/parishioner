@@ -325,12 +325,12 @@
             <h2 class="text-base font-medium">{t('admin.publishing.title')}</h2>
             <div class="grid max-w-xl gap-2">
                 <input type="hidden" name="room_approval" value="0" />
-                <label class="flex items-start gap-2 text-sm">
+                <label class="flex min-h-9 items-center gap-2 text-sm">
                     <input
                         type="checkbox"
                         name="room_approval"
                         value="1"
-                        class="mt-0.5"
+                        class="size-4 accent-primary"
                         checked={publishing.roomApproval}
                         aria-describedby="room_approval_hint"
                         data-test="room-approval"

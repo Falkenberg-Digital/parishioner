@@ -158,7 +158,7 @@ final class PrintChannelsTest extends TestCase
             ->assertInertiaFlash('toast.message', trans_choice('admin.print_channels.dates_added', 3, ['count' => 3]));
         $this->post(route('admin.print-channels.dates.store', $letter), ['kind' => 'print_issue_date', 'from' => '2027-02-19', 'label' => 'Woche 8'])->assertSessionHasNoErrors();
 
-        $deadline = $this->dates()[0];
+        $deadline = array_values(array_filter($this->dates(), static fn (CalendarDay $day): bool => $day->kind === CalendarDayKind::PrintSubmissionDeadline))[0];
         self::assertSame([CalendarDayKind::PrintSubmissionDeadline, $bulletin, null, '#00aa00'], [$deadline->kind, $deadline->printChannel, $deadline->parish, $deadline->colour]);
         $this->get(route('admin.print-channels.index'))->assertInertia(fn (Assert $page) => $page
             ->has('channels.0.dates', 4)
@@ -174,7 +174,8 @@ final class PrintChannelsTest extends TestCase
 
         $this->patch(route('admin.print-channels.dates.update', [$bulletin, $deadline->id]), ['label' => 'Ausgabe März', 'colour' => ''])
             ->assertInertiaFlash('toast.message', __('catalogs.saved'));
-        self::assertSame(['Ausgabe März', null], [$this->dates()[0]->label, $this->dates()[0]->colour]);
+        $changed = array_values(array_filter($this->dates(), static fn (CalendarDay $day): bool => $day->id === $deadline->id))[0];
+        self::assertSame(['Ausgabe März', null], [$changed->label, $changed->colour]);
         // A date of another channel is not found under this one.
         $this->patch(route('admin.print-channels.dates.update', [$letter, $deadline->id]), ['label' => 'Fremd'])->assertNotFound();
         $this->delete(route('admin.print-channels.dates.destroy', [$letter, $deadline->id]))->assertNotFound();

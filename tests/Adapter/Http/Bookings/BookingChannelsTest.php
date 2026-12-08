@@ -176,7 +176,7 @@ final class BookingChannelsTest extends TestCase
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('booking.webPublication', 'ready'));
 
         // Without the website flag nothing waits.
-        $this->post(route('bookings.store'), $this->form(['title' => 'Probe', 'rooms' => [$this->kirche]]))
+        $this->post(route('bookings.store'), $this->form(['title' => 'Probe', 'start' => '2027-05-17T10:00', 'end' => '2027-05-17T11:00', 'rooms' => [$this->kirche]]))
             ->assertInertiaFlash('toast.message', __('bookings.created'));
     }
 

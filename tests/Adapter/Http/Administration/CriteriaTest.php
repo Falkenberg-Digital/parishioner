@@ -66,7 +66,7 @@ final class CriteriaTest extends TestCase
         $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
         $this->get(route('admin.criteria.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('admin/Criteria')
-            ->has('criteria', 44)
+            ->has('criteria', 47)
             ->where('criteria.1', [
                 'id' => $status->id,
                 'name' => 'status',

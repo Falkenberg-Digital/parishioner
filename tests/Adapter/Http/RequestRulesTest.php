@@ -40,7 +40,7 @@ final class RequestRulesTest extends TestCase
     use TenantDatabases;
 
     /** Route parameters that hold a number or an opaque value, never a name, an address or a session. */
-    private const array OPAQUE_PARAMETERS = ['account', 'accessToken', 'invitation', 'parish', 'region', 'building', 'group', 'room', 'equipment', 'coupling', 'role', 'service', 'blockReason', 'rentalStatus', 'area', 'criterion', 'list', 'holiday', 'booking', 'series', 'document', 'person', 'entry', 'kind', 'absence', 'handle', 'token', 'signature', 'notice', 'key'];
+    private const array OPAQUE_PARAMETERS = ['account', 'accessToken', 'invitation', 'parish', 'region', 'building', 'group', 'room', 'equipment', 'coupling', 'role', 'service', 'blockReason', 'rentalStatus', 'area', 'criterion', 'list', 'holiday', 'booking', 'series', 'document', 'person', 'entry', 'kind', 'absence', 'handle', 'token', 'signature', 'notice', 'key', 'channel', 'advertisingChannel', 'date'];
 
     private function administrator(): Account
     {
@@ -287,8 +287,10 @@ final class RequestRulesTest extends TestCase
         }
 
         self::assertGreaterThan(20, $routes);
-        $refusals = $this->audited('access.refused');
-        self::assertCount($routes, $refusals);
+        // More refusals than one page holds: count them by the total of the search.
+        $page = $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'access.refused'), 1, 100);
+        self::assertSame($routes, $page->total);
+        $refusals = $page->records;
         self::assertSame(['permission', 'tenant.administer', $account->id], [$refusals[0]->subjectType, $refusals[0]->subjectId, $refusals[0]->actorAccount]);
     }
 }

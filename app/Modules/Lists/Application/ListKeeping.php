@@ -96,7 +96,8 @@ final readonly class ListKeeping implements ListMarks, SavedLists
                 return $values;
             }
             $id = $this->store->insert([...$values, 'owner_account_id' => $reader->account, 'definition' => $this->definitions->write($details->definition)]);
-            $this->audit->record('lists.added', self::TYPE, $id, null, $values);
+            // A list filed under no print channel is audited as before the channels (ADR-0098 item 7).
+            $this->audit->record('lists.added', self::TYPE, $id, null, $values['print_channel_id'] === null ? array_diff_key($values, ['print_channel_id' => true]) : $values);
 
             return $id;
         });

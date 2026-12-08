@@ -139,6 +139,9 @@ final class TranslationTableTest extends TestCase
     {
         // Publication areas have no shipped entries (ADR-0063 item 4).
         self::assertIsInt($this->app->make(BookingCatalogs::class)->addArea('Gottesdienste', AreaLayer::Website, null));
+        // Nor have print channels and advertising channels (ADR-0098).
+        self::assertIsInt($this->app->make(BookingCatalogs::class)->addEntry(CatalogKind::PrintChannel, 'Pfarreiblatt'));
+        self::assertIsInt($this->app->make(BookingCatalogs::class)->addEntry(CatalogKind::AdvertisingChannel, 'Plakat'));
         // The resource catalog starts empty but for the equipment group, which has no name of its own.
         $parish = $this->app->make(Parishes::class)->add('St. Martin', 'STM');
         self::assertIsInt($parish);
@@ -154,7 +157,7 @@ final class TranslationTableTest extends TestCase
         $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::Contains, ['Advent'])]);
         self::assertIsInt($this->app->make(SavedLists::class)->add(new ListReader($owner->id, $owner->person_id, false), new ListDetails('Advent', null, null, ListVisibility::AllUsers, $definition)));
         $fields = $this->app->make(TranslatableFields::class)->all();
-        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name', 'criterion.label', 'saved_list.name', 'list_group.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
+        self::assertSame(['role.name', 'service.name', 'block_reason.name', 'rental_status.name', 'publication_area.name', 'print_channel.name', 'advertising_channel.name', 'building.name', 'room_group.name', 'room.name', 'equipment.name', 'criterion.label', 'saved_list.name', 'list_group.name'], array_map(static fn ($field): string => $field->type.'.'.$field->field, $fields));
 
         foreach ($fields as $field) {
             $originals = $field->originals();
