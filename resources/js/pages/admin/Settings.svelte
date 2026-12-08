@@ -10,6 +10,7 @@
     import { Form } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
+    import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
     import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
     import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
     import AppHead from '@/components/AppHead.svelte';
@@ -41,6 +42,7 @@
         uploadTypes,
         uploadRanges,
         conflicts,
+        notices,
     }: {
         name: string;
         nameLength: number;
@@ -53,6 +55,7 @@
         uploadTypes: { value: string; label: string }[];
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
+        notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
     } = $props();
 
     // Only zones the browser knows too can be chosen (ADR-0038, consequences).
@@ -302,6 +305,46 @@
                 <InputError message={errors.period_days} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-conflicts">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...NoticeScheduleController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.notices.title')}</h2>
+            <div class="grid max-w-sm gap-2">
+                <Label for="digest_time">{t('admin.notices.digest_time')}</Label>
+                <Input
+                    id="digest_time"
+                    name="digest_time"
+                    type="time"
+                    value={notices.digestTime}
+                    required
+                    aria-describedby="digest_time_hint"
+                />
+                <p id="digest_time_hint" class="text-sm text-muted-foreground">{t('admin.notices.digest_time_hint')}</p>
+                <InputError message={errors.digest_time} />
+            </div>
+            <div class="grid max-w-sm gap-2">
+                <Label for="max_age">{t('admin.notices.max_age')}</Label>
+                <Input
+                    id="max_age"
+                    name="max_age"
+                    type="number"
+                    min="1"
+                    max={notices.maxAgeLimit}
+                    value={notices.maxAge === null ? '' : String(notices.maxAge)}
+                    aria-describedby="max_age_hint"
+                />
+                <p id="max_age_hint" class="text-sm text-muted-foreground">{t('admin.notices.max_age_hint')}</p>
+                <InputError message={errors.max_age} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-notices">
                 {t('common.save')}
             </Button>
         {/snippet}

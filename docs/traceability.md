@@ -95,7 +95,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-BKG-021 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-022 | Should | Open | P5 | Scheduling | not implemented |
 | FR-BKG-023 | Must | Agreed | P2 | Scheduling | complete |
-| FR-BKG-024 | Should | Open | P4 | Scheduling | not implemented |
+| FR-BKG-024 | Should | Open | P4 | Scheduling | complete |
 | FR-BKG-025 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-026 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-027 | Should | Agreed | P2 | Scheduling | deferred |
@@ -252,7 +252,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-EVT-039 | Should | Agreed | P2 | Scheduling | complete |
 | FR-EVT-040 | Must | Agreed | P2 | Scheduling | complete |
 | FR-EVT-041 | Must | Agreed | P2 | Scheduling | complete |
-| FR-EVT-042 | Must | Agreed | P4 | Scheduling | not implemented |
+| FR-EVT-042 | Must | Agreed | P4 | Scheduling | complete |
 | FR-EVT-043 | Must | Agreed | P2 | Scheduling | complete |
 | FR-EVT-044 | Must | Agreed | P2 | Scheduling | complete |
 | FR-EVT-045 | Must | Agreed | P2 | Scheduling | complete |
@@ -354,33 +354,33 @@ The build summary adds the number of passing tests per requirement.
 | FR-MET-015 | Could | Proposed | P6 | Metrics | not implemented |
 | FR-MET-016 | Could | Proposed | P6 | Metrics | not implemented |
 | FR-NTF-001 | Must | Agreed | P4 | Communication | complete |
-| FR-NTF-002 | Must | Agreed | P4 | Communication | not implemented |
+| FR-NTF-002 | Must | Agreed | P4 | Communication | complete |
 | FR-NTF-003 | Must | Agreed | P4 | Communication | complete |
-| FR-NTF-004 | Must | Open | P4 | Communication | not implemented |
+| FR-NTF-004 | Must | Open | P4 | Communication | complete |
 | FR-NTF-005 | Must | Open | P4 | Communication | complete |
 | FR-NTF-006 | Could | Open | P4 | Communication | not implemented |
-| FR-NTF-007 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-008 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-009 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-010 | Must | Open | P4 | Communication | not implemented |
-| FR-NTF-011 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-012 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-013 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-014 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-015 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-016 | Should | Agreed | P4 | Communication | not implemented |
-| FR-NTF-017 | Must | Open | P4 | Communication | not implemented |
-| FR-NTF-018 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-019 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-020 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-021 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-022 | Should | Agreed | P4 | Communication | not implemented |
-| FR-NTF-023 | Should | Agreed | P4 | Communication | not implemented |
-| FR-NTF-024 | Should | Agreed | P4 | Communication | not implemented |
+| FR-NTF-007 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-008 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-009 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-010 | Must | Open | P4 | Communication | complete |
+| FR-NTF-011 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-012 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-013 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-014 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-015 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-016 | Should | Agreed | P4 | Communication | complete |
+| FR-NTF-017 | Must | Open | P4 | Communication | complete |
+| FR-NTF-018 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-019 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-020 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-021 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-022 | Should | Agreed | P4 | Communication | complete |
+| FR-NTF-023 | Should | Agreed | P4 | Communication | complete |
+| FR-NTF-024 | Should | Agreed | P4 | Communication | complete |
 | FR-NTF-025 | Could | Proposed | P4 | Communication | not implemented |
-| FR-NTF-026 | Must | Agreed | P4 | Communication | not implemented |
-| FR-NTF-027 | Should | Agreed | P4 | Communication | not implemented |
-| FR-NTF-028 | Must | Agreed | P4 | Communication | not implemented |
+| FR-NTF-026 | Must | Agreed | P4 | Communication | complete |
+| FR-NTF-027 | Should | Agreed | P4 | Communication | complete |
+| FR-NTF-028 | Must | Agreed | P4 | Communication | complete |
 | FR-NTF-029 | Must | Agreed | P4 | Communication | not implemented |
 | FR-PUB-001 | Must | Agreed | P5 | Communication | not implemented |
 | FR-PUB-002 | Must | Agreed | P5 | Communication | not implemented |
@@ -542,9 +542,9 @@ The build summary adds the number of passing tests per requirement.
 | FR-USR-010 | Should | Agreed | P1 | Accounts | complete |
 | FR-USR-011 | Must | Agreed | P1 | Accounts | complete |
 | FR-USR-012 | Must | Agreed | P1 | Accounts | complete |
-| FR-USR-013 | Must | Agreed | P4 | Accounts | not implemented |
-| FR-USR-014 | Must | Agreed | P4 | Accounts | not implemented |
-| FR-USR-015 | Must | Agreed | P4 | Accounts | not implemented |
+| FR-USR-013 | Must | Agreed | P4 | Accounts | complete |
+| FR-USR-014 | Must | Agreed | P4 | Accounts | complete |
+| FR-USR-015 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-016 | Must | Agreed | P4 | Accounts | not implemented |
 | FR-USR-017 | Must | Agreed | P4 | Accounts | not implemented |
 | FR-USR-018 | Must | Agreed | P5 | Interfaces | not implemented |
@@ -685,7 +685,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-I18N-013 | Must | Agreed | P1 | Platform | complete |
 | NFR-I18N-014 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-I18N-015 | Could | Proposed | P6 | Http | not implemented |
-| NFR-I18N-016 | Must | Agreed | P4 | Communication | not implemented |
+| NFR-I18N-016 | Must | Agreed | P4 | Communication | complete |
 | NFR-I18N-017 | Must | Agreed | P1 | Platform | complete |
 | NFR-MNT-001 | Must | Agreed | P0 | Repository | complete |
 | NFR-MNT-002 | Must | Agreed | P0 | Repository | complete |
@@ -754,8 +754,8 @@ The build summary adds the number of passing tests per requirement.
 | NFR-PRIV-007 | Must | Agreed | P1 | Repository | complete |
 | NFR-PRIV-008 | Must | Agreed | P1 | Repository | complete |
 | NFR-PRIV-009 | Must | Agreed | P1 | Http | complete |
-| NFR-PRIV-010 | Must | Agreed | P4 | Communication | not implemented |
-| NFR-PRIV-011 | Must | Agreed | P4 | Communication | not implemented |
+| NFR-PRIV-010 | Must | Agreed | P4 | Communication | complete |
+| NFR-PRIV-011 | Must | Agreed | P4 | Communication | complete |
 | NFR-PRIV-012 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-PRIV-013 | Must | Open | P6 | Repository | not implemented |
 | NFR-PRIV-014 | Must | Open | P6 | Repository | not implemented |

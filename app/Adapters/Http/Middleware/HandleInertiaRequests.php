@@ -13,6 +13,8 @@ use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
+use App\Modules\Communication\Contracts\Notices;
+use App\Modules\Communication\Contracts\ReleaseNotes;
 use App\Modules\People\Contracts\People;
 use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\Messages;
@@ -31,7 +33,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites, private readonly TrafficLightViews $lights) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites, private readonly TrafficLightViews $lights, private readonly Notices $notices, private readonly ReleaseNotes $releaseNotes) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -55,10 +57,20 @@ final class HandleInertiaRequests extends Middleware
             'favourites' => fn (): array => $this->tenant->find() === null ? [] : $this->favourites->of($request),
             // The traffic lights of the account stand in a bar of the header (FR-LST-071).
             'trafficLights' => fn (): array => $this->tenant->find() === null ? [] : $this->lights->bar($request),
+            // The unread notices and the release notes not yet seen stand beside their entries of the navigation (FR-NTF-013, FR-NTF-027).
+            'waiting' => fn (): ?array => $this->waiting($request),
             'formatting' => $this->formatting(),
             'session' => $this->session($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /** @return array{notices: int, releaseNotes: int}|null */
+    private function waiting(Request $request): ?array
+    {
+        $id = $request->user()?->getAuthIdentifier();
+
+        return $this->tenant->find() === null || ! is_int($id) ? null : ['notices' => $this->notices->unread($id), 'releaseNotes' => $this->releaseNotes->unseen($id)];
     }
 
     /**

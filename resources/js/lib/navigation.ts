@@ -16,7 +16,9 @@ import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as calendar } from '@/routes/calendar';
 import { index as lists, show as list } from '@/routes/lists';
+import { index as inbox } from '@/routes/inbox';
 import { index as people } from '@/routes/people';
+import { index as releaseNotes } from '@/routes/release-notes';
 import { index as resources } from '@/routes/resources';
 import type { NavItem } from '@/types';
 
@@ -114,4 +116,29 @@ export function mainNavigation(
     return mainNavigationGroups(permissions, favourites).flatMap(
         (group) => group.items,
     );
+}
+
+/** What waits for the account: unread notices and unseen release notes (ADR-0096 items 7 and 14). */
+export type Waiting = { notices: number; releaseNotes: number };
+
+/**
+ * The account's messages, for every signed-in account: the inbox with the number of unread notices
+ * (FR-NTF-013) and the release notes with the number not yet seen (FR-NTF-027). A count of zero is
+ * left out rather than shown as zero.
+ */
+export function messageNavigation(waiting: Waiting | null): NavGroup {
+    const counted = (count: number | undefined): { count?: number } =>
+        count !== undefined && count > 0 ? { count } : {};
+
+    return {
+        label: 'nav.messages',
+        items: [
+            { title: 'nav.inbox', href: inbox(), ...counted(waiting?.notices) },
+            {
+                title: 'nav.release_notes',
+                href: releaseNotes(),
+                ...counted(waiting?.releaseNotes),
+            },
+        ],
+    };
 }

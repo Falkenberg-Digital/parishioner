@@ -9,6 +9,7 @@
     import { toUrl } from '@/lib/utils';
     import { edit as editAppearance } from '@/routes/appearance';
     import { edit as editContact } from '@/routes/contact';
+    import { edit as editNotices } from '@/routes/notice-settings';
     import { edit as editPersonalPage } from '@/routes/personal-page';
     import { edit as editProfile } from '@/routes/profile';
     import { edit as editSecurity } from '@/routes/security';
@@ -51,6 +52,10 @@
         {
             title: 'settings.nav.weekly_agenda',
             href: editWeeklyAgenda(),
+        },
+        {
+            title: 'settings.nav.notices',
+            href: editNotices(),
         },
         {
             title: 'settings.nav.appearance',

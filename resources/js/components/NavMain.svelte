@@ -45,6 +45,9 @@
                                         <item.icon class="size-4 shrink-0" />
                                     {/if}
                                     <span>{item.literal ? item.title : t(item.title)}</span>
+                                    {#if item.count}
+                                        <span class="ms-auto text-xs font-medium tabular-nums" data-test="nav-count">{t('nav.count', { count: String(item.count) })}</span>
+                                    {/if}
                                 </Link>
                             {/snippet}
                         </SidebarMenuButton>

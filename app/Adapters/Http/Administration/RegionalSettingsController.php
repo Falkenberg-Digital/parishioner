@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Modules\Communication\Contracts\NoticeSchedule;
 use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\DocumentType;
@@ -28,7 +29,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices) {}
 
     public function edit(): Response
     {
@@ -63,6 +64,11 @@ final readonly class RegionalSettingsController
             'conflicts' => [
                 'periodDays' => $this->conflicts->period(),
                 'range' => [BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX],
+            ],
+            'notices' => [
+                'digestTime' => $this->notices->digestTime(),
+                'maxAge' => $this->notices->maxAge(),
+                'maxAgeLimit' => NoticeSchedule::MAX_AGE,
             ],
         ]);
     }

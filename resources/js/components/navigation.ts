@@ -8,10 +8,12 @@ import {
     DoorOpen,
     Folders,
     IdCard,
+    Inbox,
     Library,
     List,
     ListFilter,
     Megaphone,
+    Newspaper,
     ScrollText,
     Settings,
     Star,
@@ -20,8 +22,12 @@ import {
     Users,
     UsersRound,
 } from '@/components/ui/icon';
-import { mainNavigation, mainNavigationGroups } from '@/lib/navigation';
-import type { FavouriteList, NavGroup } from '@/lib/navigation';
+import {
+    mainNavigation,
+    mainNavigationGroups,
+    messageNavigation,
+} from '@/lib/navigation';
+import type { FavouriteList, NavGroup, Waiting } from '@/lib/navigation';
 import type { NavItem } from '@/types';
 
 // Every entry has an icon, so the menu reads evenly and the collapsed sidebar stays usable. The
@@ -46,6 +52,8 @@ const icons: Record<string, NavItem['icon']> = {
     'nav.personal_pages': IdCard,
     'nav.audit': ScrollText,
     'nav.tenant_settings': Settings,
+    'nav.inbox': Inbox,
+    'nav.release_notes': Newspaper,
 };
 
 function withIcon(item: NavItem): NavItem {
@@ -56,16 +64,24 @@ function withIcon(item: NavItem): NavItem {
 export function mainNavItems(
     permissions: readonly string[],
     favourites: readonly FavouriteList[] = [],
+    waiting: Waiting | null = null,
 ): NavItem[] {
-    return mainNavigation(permissions, favourites).map(withIcon);
+    return [
+        ...mainNavigation(permissions, favourites),
+        ...messageNavigation(waiting).items,
+    ].map(withIcon);
 }
 
 /** The main navigation with its icons, in groups, for the sidebar. */
 export function mainNavGroups(
     permissions: readonly string[],
     favourites: readonly FavouriteList[] = [],
+    waiting: Waiting | null = null,
 ): NavGroup[] {
-    return mainNavigationGroups(permissions, favourites).map((group) => ({
+    return [
+        messageNavigation(waiting),
+        ...mainNavigationGroups(permissions, favourites),
+    ].map((group) => ({
         ...group,
         items: group.items.map(withIcon),
     }));

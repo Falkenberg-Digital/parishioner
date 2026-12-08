@@ -33,3 +33,4 @@ require __DIR__.'/personal-pages.php';
 require __DIR__.'/calendar.php';
 require __DIR__.'/directory.php';
 require __DIR__.'/absences.php';
+require __DIR__.'/notices.php';

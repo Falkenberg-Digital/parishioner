@@ -59,6 +59,7 @@
         navigation(
             page.props.auth.user?.permissions ?? [],
             page.props.favourites ?? [],
+            page.props.waiting ?? null,
         ),
     );
 
@@ -111,6 +112,9 @@
                                             <item.icon class="h-5 w-5" />
                                         {/if}
                                         {titleOf(item)}
+                                        {#if item.count}
+                                            <span class="ms-auto text-xs tabular-nums">{t('nav.count', { count: String(item.count) })}</span>
+                                        {/if}
                                     </Link>
                                 {/each}
                             </nav>
@@ -161,6 +165,9 @@
                                         <item.icon class="mr-2 h-4 w-4" />
                                     {/if}
                                     {titleOf(item)}
+                                    {#if item.count}
+                                        <span class="ms-2 text-xs tabular-nums">{t('nav.count', { count: String(item.count) })}</span>
+                                    {/if}
                                 </Link>
                                 {#if url.isCurrentUrl(item.href, url.currentUrl)}
                                     <div
