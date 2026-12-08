@@ -45,6 +45,7 @@
         uploadRanges,
         conflicts,
         publishing,
+        publicOutput,
         notices,
         startPage,
     }: {
@@ -60,6 +61,7 @@
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
         publishing: { roomApproval: boolean; homeSlots: number; minSlots: number; maxSlots: number };
+        publicOutput: { origins: string[]; clientLimit: number; tenantLimit: number; range: [number, number]; maxOrigins: number; address: string };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
@@ -370,6 +372,52 @@
                 <InputError message={errors.home_slots} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-home-slots">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...PublishingSettingsController.output.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.public_output.title')}</h2>
+            <p class="text-sm text-muted-foreground">
+                {t('admin.public_output.address')} <code class="break-all" data-test="public-address">{publicOutput.address}</code>
+            </p>
+            <div class="grid max-w-lg gap-1">
+                <Label for="public_origins">{t('admin.public_output.origins')}</Label>
+                <textarea
+                    id="public_origins"
+                    name="origins"
+                    rows="4"
+                    maxlength="4000"
+                    class="rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+                    aria-describedby="public_origins_hint"
+                    data-test="public-origins"
+                    value={publicOutput.origins.join('\n')}
+                ></textarea>
+                <p id="public_origins_hint" class="text-sm text-muted-foreground">
+                    {t('admin.public_output.origins_hint', { count: publicOutput.maxOrigins })}
+                </p>
+                <InputError message={errors.origins} />
+            </div>
+            <div class="grid max-w-lg gap-4 sm:grid-cols-2">
+                <div class="grid gap-1">
+                    <Label for="limit_client">{t('admin.public_output.limit_client')}</Label>
+                    <Input id="limit_client" name="limit_client" type="number" min={publicOutput.range[0]} max={publicOutput.range[1]} value={publicOutput.clientLimit} required data-test="limit-client" />
+                    <InputError message={errors.limit_client} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="limit_tenant">{t('admin.public_output.limit_tenant')}</Label>
+                    <Input id="limit_tenant" name="limit_tenant" type="number" min={publicOutput.range[0]} max={publicOutput.range[1]} value={publicOutput.tenantLimit} required data-test="limit-tenant" />
+                    <InputError message={errors.limit_tenant} />
+                </div>
+            </div>
+            <p class="text-sm text-muted-foreground">{t('admin.public_output.limits_hint')}</p>
+            <Button type="submit" disabled={processing} data-test="save-public-output">
                 {t('common.save')}
             </Button>
         {/snippet}

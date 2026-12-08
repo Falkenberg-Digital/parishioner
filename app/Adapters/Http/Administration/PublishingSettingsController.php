@@ -7,6 +7,7 @@ namespace App\Adapters\Http\Administration;
 use App\Modules\Communication\Contracts\NewsPost;
 use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\Scheduling\Contracts\WebPublication;
+use App\Platform\Publication\PublicAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -16,11 +17,12 @@ use Inertia\Inertia;
 /**
  * The publishing settings of the tenant, for holders of administer tenant: whether room approval is
  * required before a booking is published on the website (FR-ADM-028, ADR-0098 item 9) and the
- * number of home-page slots (FR-ADM-027, ADR-0099 item 7).
+ * number of home-page slots (FR-ADM-027, ADR-0099 item 7), and who may read the public output and how
+ * often (INT-WEB-012, INT-WEB-013, NFR-TEN-006, ADR-0100 items 9 and 10).
  */
 final readonly class PublishingSettingsController
 {
-    public function __construct(private WebPublication $publication, private NewsPosts $posts) {}
+    public function __construct(private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access) {}
 
     public function update(Request $request): RedirectResponse
     {
@@ -43,6 +45,36 @@ final readonly class PublishingSettingsController
         }
 
         return $this->saved();
+    }
+
+    /** One origin a line; a line that is not an origin is refused, naming it. */
+    public function output(Request $request): RedirectResponse
+    {
+        $limit = ['required', 'integer', 'between:'.PublicAccess::LIMIT_MIN.','.PublicAccess::LIMIT_MAX];
+        $input = Validator::make($request->all(), ['origins' => ['nullable', 'string', 'max:4000'], 'limit_client' => $limit, 'limit_tenant' => $limit])->validate();
+        $lines = array_values(array_filter(array_map(trim(...), self::lines($input['origins'] ?? null)), static fn (string $line): bool => $line !== ''));
+        if (count($lines) > PublicAccess::ORIGINS) {
+            throw ValidationException::withMessages(['origins' => __('admin.public_output.too_many', ['count' => PublicAccess::ORIGINS])]);
+        }
+        $refused = $this->access->change($lines, self::number($input['limit_client']), self::number($input['limit_tenant']));
+        if ($refused !== null) {
+            throw ValidationException::withMessages(['origins' => __('admin.public_output.not_an_origin', ['origin' => $refused])]);
+        }
+
+        return $this->saved();
+    }
+
+    /** @return list<string> */
+    private static function lines(mixed $value): array
+    {
+        $lines = is_string($value) ? preg_split('/\R/', $value) : [];
+
+        return $lines === false ? [] : $lines;
+    }
+
+    private static function number(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 
     private function saved(): RedirectResponse

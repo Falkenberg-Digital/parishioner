@@ -17,6 +17,7 @@ use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\RegionalPreferences;
+use App\Platform\Publication\PublicAccess;
 use App\Platform\Tenancy\TenantNames;
 use App\Platform\Time\Zones;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +34,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access) {}
 
     public function edit(): Response
     {
@@ -70,6 +71,14 @@ final readonly class RegionalSettingsController
                 'range' => [BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX],
             ],
             'publishing' => ['roomApproval' => $this->publication->requiresRoomApproval(), 'homeSlots' => $this->posts->slotCount(), 'minSlots' => NewsPosts::MIN_SLOTS, 'maxSlots' => NewsPosts::MAX_SLOTS],
+            'publicOutput' => [
+                'origins' => $this->access->origins(),
+                'clientLimit' => $this->access->clientLimit(),
+                'tenantLimit' => $this->access->tenantLimit(),
+                'range' => [PublicAccess::LIMIT_MIN, PublicAccess::LIMIT_MAX],
+                'maxOrigins' => PublicAccess::ORIGINS,
+                'address' => url('/public/v1'),
+            ],
             'notices' => [
                 'digestTime' => $this->notices->digestTime(),
                 'maxAge' => $this->notices->maxAge(),

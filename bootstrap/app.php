@@ -9,6 +9,7 @@ use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
 use App\Platform\Http\Correlate;
 use App\Platform\Http\ErrorResponses;
 use App\Platform\Http\LimitRequests;
+use App\Platform\Http\PublicOutput;
 use App\Platform\Http\RefuseCredentialsInAddress;
 use App\Platform\Http\SecurityHeaders;
 use App\Platform\Infrastructure\Audit\RecordAuditSource;
@@ -30,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             Route::group([], __DIR__.'/../routes/release.php');
+            // Public output (ADR-0100): the tenant from the host name, no cookies and no session.
+            Route::middleware([ResolveTenant::class, RecordAuditSource::class, PublicOutput::class])->group(__DIR__.'/../routes/public.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -57,7 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*') || $request->is('public/*') || $request->expectsJson(),
         );
         // A JSON error names the correlation identifier the user can quote (ADR-0040 item 5).
         $exceptions->respond(fn (Response $response): Response => ErrorResponses::withCorrelation($response));

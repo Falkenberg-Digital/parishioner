@@ -9,18 +9,20 @@ use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Outbox\MessageHandler;
+use App\Platform\Publication\PublicationVersion;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 
 /**
  * Consumes a booking change event (ADR-0059 item 5): turns its payload into a `BookingChange` and
- * passes it to every registered listener, in registration order.
+ * passes it to every registered listener, in registration order. A change may change what public
+ * output shows, so it raises the publication version (ADR-0100 item 8).
  */
 final readonly class DeliverBookingChange implements MessageHandler
 {
     /** @param iterable<BookingChangeListener> $listeners */
-    public function __construct(private iterable $listeners) {}
+    public function __construct(private iterable $listeners, private PublicationVersion $version) {}
 
     public function handle(string $key, array $payload): void
     {
@@ -28,6 +30,7 @@ final readonly class DeliverBookingChange implements MessageHandler
         foreach ($this->listeners as $listener) {
             $listener->changed($change);
         }
+        $this->version->raise();
     }
 
     /** @param array<string, mixed> $payload */
