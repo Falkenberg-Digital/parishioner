@@ -320,7 +320,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-LST-062 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-063 | Should | Open | P3 | Lists | complete |
 | FR-LST-064 | Must | Agreed | P3 | Lists | complete |
-| FR-LST-065 | Should | Proposed | P3 | Lists | deferred |
+| FR-LST-065 | Should | Proposed | P3 | Lists | complete |
 | FR-LST-066 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-067 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-068 | Must | Agreed | P3 | Lists | complete |
@@ -440,7 +440,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-056 | Should | Agreed | P5 | Communication | complete |
 | FR-PUB-057 | Should | Agreed | P5 | Communication | not implemented |
 | FR-PUB-058 | Should | Open | P5 | Communication | complete |
-| FR-PUB-059 | Should | Open | P5 | Communication | not implemented |
+| FR-PUB-059 | Should | Open | P5 | Communication | complete |
 | FR-PUB-060 | Must | Open | P5 | Communication | complete |
 | FR-PUB-061 | Could | Open | P5 | Communication | not implemented |
 | FR-PUB-062 | Should | Open | P5 | Communication | not implemented |

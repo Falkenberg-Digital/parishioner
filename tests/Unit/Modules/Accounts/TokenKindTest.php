@@ -22,6 +22,7 @@ final class TokenKindTest extends TestCase
         yield 'a feed, over a leap day' => [TokenKind::Feed, '2027-03-01T00:00:00Z', '2028-03-01T00:00:00Z'];
         yield 'a personal page' => [TokenKind::PersonalPage, '2027-03-01T00:00:00Z', '2027-05-30T00:00:00Z'];
         yield 'a machine client' => [TokenKind::Machine, '2027-03-01T00:00:00Z', '2027-03-31T00:00:00Z'];
+        yield 'an info monitor' => [TokenKind::InfoMonitor, '2027-03-01T00:00:00Z', '2028-03-01T00:00:00Z'];
     }
 
     #[DataProvider('lifetimes')]
@@ -37,6 +38,7 @@ final class TokenKindTest extends TestCase
         yield 'a feed' => [TokenKind::Feed, 86_400];
         yield 'a personal page' => [TokenKind::PersonalPage, 0];
         yield 'a machine client' => [TokenKind::Machine, 86_400];
+        yield 'an info monitor' => [TokenKind::InfoMonitor, 0];
     }
 
     #[DataProvider('overlaps')]
@@ -48,7 +50,7 @@ final class TokenKindTest extends TestCase
 
     public function test_each_kind_is_named_by_an_interface_text(): void
     {
-        self::assertSame(['tokens.kind.feed', 'tokens.kind.personal_page', 'tokens.kind.machine'], array_map(static fn (TokenKind $kind): string => $kind->label(), TokenKind::cases()));
+        self::assertSame(['tokens.kind.feed', 'tokens.kind.personal_page', 'tokens.kind.machine', 'tokens.kind.info_monitor'], array_map(static fn (TokenKind $kind): string => $kind->label(), TokenKind::cases()));
     }
 
     #[Requirement('NFR-SEC-017')]

@@ -32,6 +32,7 @@ require __DIR__.'/bookings.php';
 require __DIR__.'/lists.php';
 require __DIR__.'/traffic-lights.php';
 require __DIR__.'/personal-pages.php';
+require __DIR__.'/info-monitors.php';
 require __DIR__.'/calendar.php';
 require __DIR__.'/directory.php';
 require __DIR__.'/absences.php';
