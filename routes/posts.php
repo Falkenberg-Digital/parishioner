@@ -21,4 +21,7 @@ Route::middleware(['auth', 'can:news.manage'])->group(function (): void {
     Route::put('posts/{post}/status', [PostsController::class, 'status'])->whereNumber('post')->name('posts.status');
     Route::post('posts/{post}/duplicate', [PostsController::class, 'duplicate'])->whereNumber('post')->name('posts.duplicate');
     Route::delete('posts/{post}', [PostsController::class, 'destroy'])->whereNumber('post')->name('posts.destroy');
+    // The event post of a booking; the controller also checks the right to edit the booking (FR-PUB-041).
+    Route::get('bookings/{booking}/event-post', [PostsController::class, 'createEvent'])->whereNumber('booking')->name('posts.event.create');
+    Route::post('bookings/{booking}/event-post', [PostsController::class, 'storeEvent'])->whereNumber('booking')->name('posts.event.store');
 });

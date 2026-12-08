@@ -21,6 +21,7 @@
     import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import type { PostRow, StoredBlock } from '@/lib/posts';
+    import { show as showBooking } from '@/routes/bookings';
     import { edit } from '@/routes/posts';
 
     type Detail = PostRow & {
@@ -31,6 +32,8 @@
         changedAt: number;
         imageCredit: string | null;
         blocks: StoredBlock[];
+        /** The booking of an event post (FR-PUB-034 criterion 2). */
+        event: { booking: number; title: string; startsAt: number } | null;
     };
 
     let { post, canManage }: { post: Detail; canManage: boolean } = $props();
@@ -45,6 +48,14 @@
     <Heading level={1} title={post.title} description={post.author === null ? undefined : t('posts.by', { author: post.author })} />
 
     <PostSummary {post} />
+
+    {#if post.event !== null}
+        <p class="text-sm" data-test="post-event">
+            {t('posts.event.booking')}
+            <Link href={showBooking(post.event.booking)} class="underline underline-offset-4">{post.event.title}</Link>,
+            {formatDateTime(post.event.startsAt, format)}
+        </p>
+    {/if}
 
     {#if post.image !== null}
         <figure class="space-y-1">

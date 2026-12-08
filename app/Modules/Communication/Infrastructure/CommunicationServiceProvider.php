@@ -33,6 +33,7 @@ final class CommunicationServiceProvider extends ServiceProvider
         $this->app->singleton(PostImages::class);
         $this->app->singleton(PostHtml::class);
         $this->app->singleton(PostBlocks::class);
+        $this->app->singleton(EventPosts::class);
         $this->app->singleton(VideoLookup::class, OEmbedVideos::class);
         $this->app->singleton(MapLookup::class, GeoAdminMaps::class);
         $this->app->singleton(PostTable::class);
@@ -40,7 +41,7 @@ final class CommunicationServiceProvider extends ServiceProvider
         $this->app->singleton(ReleaseNoteTable::class);
         $this->app->alias(ReleaseNoteTable::class, ReleaseNotes::class);
         // Every booking change writes the notices of its recipients (ADR-0059 item 5).
-        $this->app->tag([NoticeTable::class], BookingChangeListener::TAG);
+        $this->app->tag([NoticeTable::class, EventPostFollower::class], BookingChangeListener::TAG);
         $this->app->tag([DigestTask::class, NoticeRetention::class, PostArchiving::class], ScheduledTasks::TAG);
     }
 }

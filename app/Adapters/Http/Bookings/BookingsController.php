@@ -12,6 +12,7 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\PersonName;
 use App\Modules\Scheduling\Contracts\ApprovalGroup;
@@ -82,6 +83,7 @@ final readonly class BookingsController
         private BookingConflicts $conflicts,
         private AbsentPersons $absent,
         private WebPublication $publication,
+        private NewsPosts $news,
     ) {}
 
     public function create(Request $request): Response
@@ -225,6 +227,11 @@ final readonly class BookingsController
                 'id' => $record->series,
                 'position' => self::positions($this->bookings->all())[$record->id] ?? 'member',
                 'date' => $record->seriesDate,
+            ],
+            // The booking's event post, and whether the account may write it (FR-PUB-034, FR-PUB-041).
+            'eventPost' => [
+                'id' => $this->news->eventPostOf($record->id),
+                'may' => $record->deletedAt === null && $access->edit && $this->permissions->allows($account, Permission::ManageNews),
             ],
             'approvals' => $this->approvalsOf($record, $account),
             'conflicts' => $this->conflictsOf($record),

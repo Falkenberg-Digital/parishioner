@@ -16,6 +16,7 @@ final readonly class PostDraft
      * @param  list<int>  $areas
      * @param  list<BlockDraft>|null  $blocks  the blocks in their order; null leaves a stored post's blocks as they are
      * @param  bool  $rawHtmlAllowed  whether the editor may add, change or remove raw HTML blocks (FR-PUB-026)
+     * @param  EventTiming|null  $timing  the period of an event post, in place of start and end (FR-PUB-036, FR-PUB-037)
      */
     public function __construct(
         public string $title,
@@ -30,5 +31,6 @@ final readonly class PostDraft
         public ?string $imageCredit = null,
         public ?array $blocks = null,
         public bool $rawHtmlAllowed = false,
+        public ?EventTiming $timing = null,
     ) {}
 }

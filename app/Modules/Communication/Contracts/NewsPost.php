@@ -10,7 +10,8 @@ use DateTimeImmutable;
  * A news post as it is read (FR-PUB-001, ADR-0099 item 1): its content, its period as the editor gave
  * it and as instants (`endsAt` is the first instant after it, twelve months after the start when no
  * end is given), its stored status and its state at the moment it was read, its fixed position and
- * areas, and who created and last changed it.
+ * areas, and who created and last changed it. The title and lead of an event post fall back to its
+ * booking's (FR-PUB-035); `event` holds what the editor gave.
  */
 final readonly class NewsPost
 {
@@ -37,5 +38,6 @@ final readonly class NewsPost
         public int $changedBy,
         public DateTimeImmutable $changedAt,
         public array $blocks = [],
+        public ?EventLink $event = null,
     ) {}
 }

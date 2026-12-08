@@ -28,6 +28,8 @@
     import { show as showPerson } from '@/routes/people';
     import { show as showSeries } from '@/routes/series';
     import { download } from '@/routes/bookings/documents';
+    import { show as showPost } from '@/routes/posts';
+    import { create as createEventPost } from '@/routes/posts/event';
 
     type Detail = {
         id: number;
@@ -123,6 +125,7 @@
         approvals,
         conflicts,
         links,
+        eventPost,
         back,
     }: {
         booking: Detail;
@@ -132,6 +135,8 @@
         series: { id: number; position: string; date: string | null } | null;
         approvals: { groups: Approval[]; history: Decision[]; remarkLength: number };
         conflicts: Conflict[];
+        /** The booking's event post, and whether this account may write it (FR-PUB-034, FR-PUB-041). */
+        eventPost: { id: number | null; may: boolean };
         links: {
             resources: { kind: string; id: number; label: string }[];
             maintain: boolean;
@@ -346,6 +351,13 @@
                     <dd data-test="advertising-channels">{booking.advertisingChannels.join(', ')}</dd>
                 {/if}
             </dl>
+            {#if eventPost.id !== null}
+                <p class="text-sm">
+                    <Link href={showPost(eventPost.id)} class="underline underline-offset-4" data-test="event-post-link">{t('bookings.event_post.open')}</Link>
+                </p>
+            {:else if eventPost.may}
+                <Button variant="outline" size="sm" onclick={() => router.visit(createEventPost(booking.id))} data-test="event-post-create">{t('bookings.event_post.create')}</Button>
+            {/if}
         </section>
     {/if}
 
