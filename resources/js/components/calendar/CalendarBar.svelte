@@ -20,6 +20,7 @@
         date,
         address,
         aside,
+        scope,
     }: {
         title: string;
         /** The accessible name of the steps, such as "Move the week". */
@@ -33,6 +34,8 @@
         /** The address of the view at another date. */
         address: (date: string) => string;
         aside?: Snippet;
+        /** What the view covers, the list and the parish, said only on paper where the controls are left out (FR-CAL-022). */
+        scope?: string;
     } = $props();
 
     let target = $state('');
@@ -56,6 +59,9 @@
         <h1 class="text-lg leading-8 font-semibold">{title}</h1>
         <span class="text-sm leading-8 text-muted-foreground" data-test="calendar-period">{period}</span>
     </div>
+    {#if scope}
+        <p class="hidden text-sm print:block" data-test="print-scope">{scope}</p>
+    {/if}
     <nav aria-label={navigation} class="flex items-center gap-1 print:hidden" data-test="calendar-steps">
         <a href={previous.href} class={step} aria-label={previous.label} title={previous.label} data-test="step-previous"><span aria-hidden="true">‹</span></a>
         <a href={present.href} class={step} data-test="step-today">{present.label}</a>

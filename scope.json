@@ -1,13 +1,18 @@
 {
     "comment": "Phases in scope for the traceability gate (D1) and the deferrals of Should requirements, each with a reason. Read by bin/trace.",
-    "phases": ["P0", "P1", "P2"],
+    "phases": ["P0", "P1", "P2", "P3"],
     "deferred": {
         "FR-ADM-016": "The colours of buildings and rooms are set and stored since the resource catalog (FR-BKG-005). Its criteria are about calendar views and exports, which arrive in phase P3; traced when the first of them shows a colour.",
         "FR-BKG-027": "A blocked period is a kind of its own with its reason and its target and holds none of the fields of an event. The colour semantics a tenant may change and the distinction in calendar, search, export and public output need the views of phases P3 and P5.",
         "FR-EVT-035": "Editing one field in place needs the tenant's choice of fields and the change notices of FR-EVT-042, which arrive with notices in phase P4. Until then every change goes through the full form with the same checks.",
+        "FR-LST-055": "Editing a field in a result row needs the in-place editing and the change notices of FR-EVT-035 and FR-EVT-042, which arrive with notices in phase P4. Until then a row opens the booking, whose form makes every change with the same checks.",
+        "FR-LST-065": "An info monitor is a public output; the form it consumes and its designation belong with the publishing interfaces of phase P5. The list evaluation it would read is in place.",
+        "FR-LST-070": "A message on a colour change needs the notification address and the mail of change notices, which arrive in phase P4. The traffic light and its colour are in place (FR-LST-066).",
+        "FR-SRC-014": "Entries derived from booking data are Open in the catalog: what may be derived and how it is evaluated in search, lists and exports needs the owner's decision, and exports arrive in phase P5. The catalog of shipped entries and its deactivation are in place.",
         "FR-USR-035": "Its criteria are the start page, the weekly agenda list and notices, which arrive with lists (P3) and notices (P4). The personal settings of P1, the language among them, already apply on the next request. Traced when those settings exist.",
+        "NFR-A11Y-017": "Nothing in phases P0 to P3 is reordered by dragging: list columns are reordered with buttons (FR-LST-063), and content blocks arrive in phase P5. Traced when the first drag-to-reorder control is built.",
         "NFR-SEC-010": "Federated sign-in is Open in the catalog and no identity provider has been chosen; it needs the owner's decision first.",
-        "NFR-SEC-039": "The export formats come with the export interface in phase P3; the audit trail it exports is in place and searchable."
+        "NFR-SEC-039": "The export formats come with the export interface in phase P5 (ADR-0090); the audit trail it exports is in place and searchable."
     },
     "openAssumptions": {},
     "domainModelDifferences": {}

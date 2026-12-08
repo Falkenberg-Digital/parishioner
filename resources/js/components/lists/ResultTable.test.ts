@@ -321,6 +321,27 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         await expectNoAxeViolations(container);
     });
 
+    it('@NFR-A11Y-007 heads each column and names the booking of each row by its title', () => {
+        const { container } = render(ResultTable, {
+            props: { result: result(), view, address, columns },
+        });
+        const table = container.querySelector('table')!;
+        const heads = [...table.querySelectorAll('thead th')];
+        const row = table.querySelector('[data-test="found-booking"]')!;
+        const cells = [...row.querySelectorAll('[data-test="result-cell"]')];
+
+        expect(table.querySelector('caption')?.textContent).toBeTruthy();
+        expect(
+            heads.every((head) => head.getAttribute('scope') === 'col'),
+        ).toBe(true);
+        // Every cell sits under the heading of its column.
+        expect(cells).toHaveLength(heads.length);
+        // The title is the heading of its row, so a cell is announced with its booking.
+        const header = row.querySelector('th[scope="row"]');
+        expect(header?.textContent).toContain('Adventskonzert');
+        expect(row.querySelectorAll('th')).toHaveLength(1);
+    });
+
     it('sorts by a column heading and names the columns without sorting @FR-LST-043', () => {
         const { container } = render(ResultTable, {
             props: {
@@ -355,6 +376,24 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             container.querySelector('[data-test="unsortable-columns"]')
                 ?.textContent,
         ).toContain('Persons involved');
+    });
+
+    it('says when the address asked for more rows than a page holds @NFR-PERF-012', () => {
+        const plain = render(ResultTable, {
+            props: { result: result(), view, address, columns },
+        }).container;
+        expect(plain.querySelector('[data-test="size-limited"]')).toBeNull();
+        const limited = render(ResultTable, {
+            props: {
+                result: result(),
+                view: { ...view, size: 200, limited: true },
+                address,
+                columns,
+            },
+        }).container;
+        expect(
+            limited.querySelector('[data-test="size-limited"]')?.textContent,
+        ).toBe('A page shows at most 200 rows.');
     });
 
     it('marks a descending order and says what the address could not be given', () => {

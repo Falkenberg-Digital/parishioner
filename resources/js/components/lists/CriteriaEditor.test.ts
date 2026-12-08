@@ -230,7 +230,7 @@ describe('CriteriaEditor @FR-SRC-006 @FR-SRC-007 @FR-LST-005 @FR-LST-007', () =>
         expect(all('search-row')[1].textContent).toContain('Until');
     });
 
-    it('chooses several values, a role, and offers only what applies to a selected kind', async () => {
+    it('@FR-LST-009 chooses several values, a role, and offers only what applies to a selected kind', async () => {
         const { one, all, state, container } = editor([
             row('status', 'is_one_of', ['planned']),
             row('role_assignment', 'contains_any_of', []),

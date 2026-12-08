@@ -16,12 +16,12 @@
     import CalendarBar from '@/components/calendar/CalendarBar.svelte';
     import CalendarToolbar from '@/components/calendar/CalendarToolbar.svelte';
     import YearGrid from '@/components/calendar/YearGrid.svelte';
+    import YearLegend from '@/components/calendar/YearLegend.svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
-    import { ValueMarker } from '@/components/ui/value-marker';
     import { bookingState } from '@/lib/bookings';
-    import { absenceDays, calendarAddress, tallyYear, withChanges } from '@/lib/calendar';
+    import { absenceDays, calendarAddress, printScope, tallyYear, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
     import { formatDate, formatDateTime, formatDayRange, formatting } from '@/lib/format';
     import { t, tc } from '@/lib/i18n';
@@ -126,6 +126,7 @@
 
 <div class="flex flex-col gap-3 p-4">
     <CalendarBar
+        scope={printScope(t, list.name, parishes, toggles.parish)}
         title={String(year)}
         navigation={t('calendar.year.navigation')}
         period={formatDayRange(days[0], days[days.length - 1], format)}
@@ -136,37 +137,14 @@
         address={(day) => moveTo(day)}
     >
         {#snippet aside()}
-            <section aria-labelledby="calendar-legend-heading" class="flex flex-wrap items-center gap-x-3 gap-y-1" data-test="calendar-legend">
-                <h2 id="calendar-legend-heading" class="sr-only">{t('calendar.year.legend')}</h2>
-                <ul class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {#if heat}
-                        <li class="flex items-center gap-1.5" data-test="legend-heat">
-                            <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-background"></span>{t('calendar.year.heat.empty')}
-                        </li>
-                        <li class="flex items-center gap-1.5">
-                            <span aria-hidden="true" class="size-4 rounded-sm border border-border bg-primary/10"></span>{t('calendar.year.heat.normal', { threshold: toggles.threshold })}
-                        </li>
-                        <li class="flex items-center gap-1.5">
-                            <span aria-hidden="true" class="size-4 rounded-sm border-2 border-foreground bg-primary/30"></span>{t('calendar.year.heat.high', { threshold: toggles.threshold })}
-                        </li>
-                    {:else}
-                        <li class="flex items-center gap-1.5">
-                            <span aria-hidden="true" class="size-4 rounded-sm border border-dashed border-border bg-muted"></span>{t('calendar.year.legend.weekend')}
-                        </li>
-                    {/if}
-                    {#each toggles.days as kind (kind)}
-                        <li data-test="legend-day"><ValueMarker label={t(`calendar.day.${kind}`)} token={dayColours[kind] ?? 0} /></li>
-                    {/each}
-                    {#each absenceTypes as type (type)}
-                        <li data-test="legend-absence">{t('calendar.year.absent', { types: type })}</li>
-                    {/each}
-                    {#if result !== null && result.colour !== null}
-                        {#each result.colour.legend as entry (entry.token + entry.label)}
-                            <li><ValueMarker label={entry.label} token={entry.token} /></li>
-                        {/each}
-                    {/if}
-                </ul>
-            </section>
+            <YearLegend
+                {heat}
+                threshold={toggles.threshold}
+                days={toggles.days}
+                {dayColours}
+                {absenceTypes}
+                colours={result?.colour?.legend ?? []}
+            />
         {/snippet}
     </CalendarBar>
 

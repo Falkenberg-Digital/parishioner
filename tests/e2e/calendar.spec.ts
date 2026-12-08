@@ -334,3 +334,67 @@ test('an administrator gives a booking kind its own colour and the calendar show
         '1',
     );
 });
+
+test('a calendar view and a list result print without their controls and with what they cover as text @FR-CAL-022 @FR-CAL-019 @NFR-A11Y-012', async ({
+    page,
+}) => {
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-print');
+    await page.goto('/calendar/year?date=2026-12-20&list=all');
+    const twentieth = page.locator(
+        'a[data-test="year-day"][data-day="2026-12-20"]',
+    );
+    const count = await twentieth
+        .locator('[data-test="year-count"]')
+        .textContent();
+    await page.emulateMedia({ media: 'print' });
+
+    // The year on paper: the same days and counts, the legend, what it covers, and no control.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026');
+    await expect(page.locator('[data-test="print-scope"]')).toHaveText(
+        `List ${messages['calendar.list.all']}, ${messages['calendar.parish.all']}`,
+    );
+    await expect(page.locator('a[data-test="year-day"]')).toHaveCount(365);
+    await expect(twentieth.locator('[data-test="year-count"]')).toHaveText(
+        count ?? '',
+    );
+    await expect(page.locator('[data-test="calendar-legend"]')).toBeVisible();
+    await expect(page.locator('[data-test="calendar-legend"] h2')).toHaveText(
+        messages['calendar.year.legend'],
+    );
+    for (const control of ['button', 'select', 'input', '[role="switch"]']) {
+        await expect(page.locator(`main ${control}:visible`)).toHaveCount(0);
+    }
+    await expect(page.locator('[data-slot="sidebar"]')).toBeHidden();
+
+    // A week on paper names its bookings and their state as text.
+    await page.goto('/calendar/week?date=2026-12-20&list=all');
+    const concert = page
+        .locator('a[data-booking]')
+        .filter({ hasText: 'E2E Concert' })
+        .first();
+    // Other journeys change its state, so any state will do, as long as it is said in words.
+    await expect(concert).toContainText(
+        new RegExp(
+            ['planned', 'confirmed', 'cancelled']
+                .map((state) => messages[`bookings.status.${state}`])
+                .join('|'),
+        ),
+    );
+    await expect(page.locator('[data-test="print-scope"]')).toBeVisible();
+    await expect(page.locator('[data-test="calendar-controls"]')).toBeHidden();
+
+    // A list result on paper: every column with its heading, and no filter or paging controls.
+    await page.goto('/lists/1?past=1');
+    const headings = page.locator('[data-test="result-column"]');
+    await expect(headings.first()).toBeVisible();
+    await expect(page.locator('thead')).toHaveCSS(
+        'display',
+        'table-header-group',
+    );
+    await expect(page.locator('[data-test="result-filter"]')).toBeHidden();
+    await expect(page.locator('[data-test="page-size"]')).toBeHidden();
+    await expect(page.locator('[data-test="export-unavailable"]')).toBeHidden();
+    await expect(
+        page.locator('[data-test="found-booking"]').first(),
+    ).toBeVisible();
+});

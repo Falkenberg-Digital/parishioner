@@ -50,7 +50,7 @@ const groups: CatalogueGroup[] = [
 const names = (shown: CatalogueGroup[]): [string, string[]][] =>
     shown.map((group) => [group.name, group.lists.map((entry) => entry.name)]);
 
-describe('shownGroups @FR-LST-032 @FR-LST-033 @FR-LST-040', () => {
+describe('shownGroups @FR-LST-032 @FR-LST-033 @FR-LST-039 @FR-LST-040', () => {
     it('hides archived lists, and a group that has no other', () => {
         expect(names(shownGroups(groups, '', false))).toEqual([
             ['Liturgy', ['Masses', 'Vespers']],
@@ -71,6 +71,10 @@ describe('shownGroups @FR-LST-032 @FR-LST-033 @FR-LST-040', () => {
             ['Liturgy', ['Masses', 'Old masses']],
         ]);
         expect(shownGroups(groups, 'nothing', true)).toEqual([]);
+        // Clearing the search gives back the whole catalogue.
+        expect(shownGroups(groups, ' ', false)).toEqual(
+            shownGroups(groups, '', false),
+        );
     });
 
     it('keeps every list of a group whose name matches', () => {

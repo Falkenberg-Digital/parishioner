@@ -15,6 +15,7 @@ use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
+use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\People\Contracts\AbsenceEntry;
 use App\Modules\People\Contracts\Absences;
 use App\Modules\People\Contracts\People;
@@ -159,6 +160,34 @@ final class WeekViewTest extends TestCase
         self::assertSame(['cancelled' => '1', 'own' => '1'], $this->week(['own' => '1', 'cancelled' => '1'])['state']);
     }
 
+    #[Requirement('FR-CAL-037')]
+    #[Requirement('FR-CAL-040')]
+    public function test_the_colour_rule_and_the_cancelled_setting_are_shared_state_of_the_address(): void
+    {
+        $props = $this->week(['list' => 'all', 'colour' => 'status', 'cancelled' => '1']);
+        $result = $props['result'];
+        self::assertIsArray($result);
+        // Every colour rule of lists is offered, and the view names the rule it shows.
+        self::assertIsArray($result['colours']);
+        $offered = array_column($result['colours'], 'name');
+        foreach ($this->app->make(ListDefinitions::class)->colours() as $rule) {
+            self::assertContains($rule, $offered);
+        }
+        self::assertIsArray($result['colour']);
+        self::assertSame(['status', __('criteria.attribute.status')], [$result['colour']['attribute'], $result['colour']['label']]);
+        self::assertIsArray($result['bookings']);
+        $labels = array_map(static fn (mixed $booking): mixed => is_array($booking) && is_array($booking['colour']) ? $booking['colour']['label'] : null, $result['bookings']);
+        self::assertContains(__('bookings.status.cancelled'), $labels);
+        self::assertSame(['cancelled' => '1', 'colour' => 'status', 'list' => 'all'], $props['state']);
+        // The other views read the same state from the same address.
+        $this->get(route('calendar.month', ['list' => 'all', 'colour' => 'status', 'cancelled' => '1']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.result.colour.attribute', 'status')
+            ->where('toggles.cancelled', true));
+        $this->get(route('calendar.day', ['list' => 'all', 'colour' => 'status', 'cancelled' => '1']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('result.colour.attribute', 'status')
+            ->where('toggles.cancelled', true));
+    }
+
     #[Requirement('FR-CAL-003')]
     public function test_an_address_with_an_unknown_parameter_or_a_malformed_value_is_refused(): void
     {
@@ -228,8 +257,11 @@ final class WeekViewTest extends TestCase
 
     #[Requirement('FR-CAL-009')]
     #[Requirement('FR-CAL-045')]
+    #[Requirement('NFR-I18N-011')]
     public function test_the_days_show_the_holidays_of_the_kinds_asked_for(): void
     {
+        // Each tenant keeps its own holidays: another tenant's holiday on the same day is not shown here.
+        $this->asTenantB(fn (): mixed => $this->app->make(CalendarDays::class)->add(CalendarDayKind::PublicHoliday, '2026-12-08', '2026-12-08', 'Anderswo', null, null, 1));
         $days = $this->app->make(CalendarDays::class);
         $days->add(CalendarDayKind::PublicHoliday, '2026-12-08', '2026-12-08', 'Mariä Empfängnis', null, null, 1);
         $days->add(CalendarDayKind::SchoolHoliday, '2026-12-12', '2027-01-03', 'Weihnachtsferien', null, $this->martin, 1);
@@ -237,6 +269,7 @@ final class WeekViewTest extends TestCase
         self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis', 'token' => 4]], '2026-12-12' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien', 'token' => 5]], '2026-12-13' => [['kind' => 'school_holiday', 'label' => 'Weihnachtsferien', 'token' => 5]]], $this->week()['entries']);
         self::assertSame(['2026-12-08' => [['kind' => 'public_holiday', 'label' => 'Mariä Empfängnis', 'token' => 4]]], $this->week(['days' => 'public_holiday'])['entries']);
         self::assertSame([], $this->week(['days' => 'none'])['entries']);
+        self::assertSame(['Anderswo'], $this->asTenantB(fn (): array => array_merge(...array_values($this->app->make(CalendarDays::class)->labels(['2026-12-08'], [CalendarDayKind::PublicHoliday], [])))));
         // Each kind in its colour, after the booking kinds' (ADR-0088 item 3).
         self::assertSame(['public_holiday' => 4, 'school_holiday' => 5], $this->week()['dayColours']);
     }
@@ -252,6 +285,7 @@ final class WeekViewTest extends TestCase
     #[Requirement('FR-CAL-038')]
     #[Requirement('FR-CAL-044')]
     #[Requirement('FR-CAL-046')]
+    #[Requirement('FR-CAL-060')]
     public function test_the_absence_layer_shows_the_chosen_staff_groups_once_or_per_group(): void
     {
         $this->app->instance(Absences::class, new class implements Absences
@@ -288,6 +322,17 @@ final class WeekViewTest extends TestCase
         self::assertIsArray($twice);
         self::assertIsArray($twice['rows']);
         self::assertCount(1, $twice['rows'][1]['entries']);
+        // One filter, part of the address, chooses the groups of every view that shows absences.
+        self::assertIsArray($this->week(['groups' => '1,2'])['state']);
+        self::assertSame('1,2', $this->week(['groups' => '1,2'])['state']['groups'] ?? null);
+        $this->get(route('calendar.year', ['groups' => '1,2', 'date' => '2026-12-07']))->assertOk()->assertInertia(fn (Assert $page): Assert => $page
+            ->component('calendar/Year')
+            ->where('absences.shown', [1, 2])
+            ->where('state.groups', '1,2')
+            ->where('absences.rows.0.entries.0.name', 'Anna Muster')
+            ->where('absences.rows.0.entries.0.type', 'Ferien')
+            ->where('absences.rows.0.entries.0.first', '2026-12-01')
+            ->has('absences.rows.1.entries', 0));
         $none = $this->week(['groups' => 'none'])['absences'];
         self::assertIsArray($none);
         self::assertSame([], $none['rows']);

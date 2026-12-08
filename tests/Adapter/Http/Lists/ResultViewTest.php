@@ -377,12 +377,32 @@ final class ResultViewTest extends TestCase
         self::assertCount(5, $titles(['q' => ' - ']));
 
         $props = $this->search(['q' => ' Orgel ', 'parish' => (string) $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'past' => '0', 'size' => '25', 'page' => '3']);
-        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sep' => '', 'stat' => '', 'colour' => '', 'sizes' => [25, 50, 100, 200]], $props['view']);
+        self::assertSame(['sort' => '', 'page' => 3, 'size' => 25, 'past' => false, 'pastDefault' => true, 'q' => 'Orgel', 'parish' => $this->martin, 'from' => '2026-12-01', 'until' => '2026-12-31', 'cols' => '', 'sep' => '', 'stat' => '', 'colour' => '', 'sizes' => [25, 50, 100, 200], 'limited' => false], $props['view']);
         self::assertIsArray($props['result']);
         // A page beyond the last shows the last.
         self::assertSame([1, 1, 1, 1], [$props['result']['total'], $props['result']['page'], $props['result']['first'], $props['result']['last']]);
         self::assertSame([['value' => $this->baden, 'label' => 'Baden'], ['value' => $this->martin, 'label' => 'St. Martin']], collect($props['result']['parishes'])->sortBy('label')->values()->all());
         self::assertSame([0, 0], [$this->found(['q' => 'nirgends'])['first'], $this->found(['q' => 'nirgends'])['last']]);
+    }
+
+    #[Requirement('NFR-PERF-012')]
+    public function test_a_result_is_paged_by_fifty_up_to_two_hundred_with_its_total(): void
+    {
+        // Fifty rows by default, every page with the total.
+        $plain = $this->search();
+        self::assertIsArray($plain['view']);
+        self::assertSame([50, false], [$plain['view']['size'], $plain['view']['limited']]);
+        self::assertSame(5, $this->found()['total']);
+        // More than the largest page is read as the largest, and the page says so.
+        $more = $this->search(['size' => '500']);
+        self::assertIsArray($more['view']);
+        self::assertSame([200, true], [$more['view']['size'], $more['view']['limited']]);
+        self::assertIsArray($more['result']);
+        self::assertSame(5, $more['result']['total']);
+        $id = $this->saved('Everything');
+        $this->get(route('lists.show', ['list' => $id, 'size' => '1000']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('view.size', 200)
+            ->where('view.limited', true));
     }
 
     #[Requirement('FR-LST-062')]

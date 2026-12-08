@@ -22,7 +22,7 @@
     import { Label } from '@/components/ui/label';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
-    import { calendarAddress, withChanges, withRowAdded, withRowHidden, withRowList, withRowRemoved } from '@/lib/calendar';
+    import { calendarAddress, printScope, withChanges, withRowAdded, withRowHidden, withRowList, withRowRemoved } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
     import { formatDate, formatDayRange, formatting, monthName } from '@/lib/format';
     import { t } from '@/lib/i18n';
@@ -180,6 +180,7 @@
 
 <div class="flex flex-col gap-3 p-4">
     <CalendarBar
+        scope={printScope(t, list.name, parishes, toggles.parish)}
         title={monthName(month.year, month.month, format)}
         navigation={t('calendar.month.navigation')}
         period={formatDayRange(days[0], days[days.length - 1], format)}

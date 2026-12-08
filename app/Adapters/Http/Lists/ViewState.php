@@ -45,6 +45,7 @@ final readonly class ViewState
         public array $separators = [],
         public string $statistic = '',
         public string $colour = '',
+        public bool $limited = false,
     ) {}
 
     /**
@@ -69,7 +70,8 @@ final readonly class ViewState
         $valid = ($given['sort'] === '' || $names($given['sort']))
             && ($given['cols'] === '' || ($names($given['cols']) && ! str_contains($given['cols'], '-')))
             && ($given['page'] === '' || $number($given['page']))
-            && ($given['size'] === '' || in_array((int) $given['size'], self::SIZES, true) && $number($given['size']))
+            // A size above the largest is read as the largest, and the page says so (NFR-PERF-012).
+            && ($given['size'] === '' || $number($given['size']) && (in_array((int) $given['size'], self::SIZES, true) || (int) $given['size'] > max(self::SIZES)))
             && in_array($given['past'], ['', '0', '1'], true)
             && mb_strlen($given['q']) <= self::TEXT
             && ($given['parish'] === '' || $number($given['parish']))
@@ -89,7 +91,7 @@ final readonly class ViewState
         return new self(
             $sort,
             max(1, (int) $given['page']),
-            $given['size'] === '' ? self::DEFAULT_SIZE : (int) $given['size'],
+            $given['size'] === '' ? self::DEFAULT_SIZE : min((int) $given['size'], max(self::SIZES)),
             $given['past'] === '' ? $past : $given['past'] === '1',
             $given['q'],
             $given['parish'] === '' ? null : (int) $given['parish'],
@@ -99,6 +101,7 @@ final readonly class ViewState
             array_values(array_intersect(['week', 'month'], explode(',', $given['sep']))),
             $given['stat'],
             $given['colour'],
+            $given['size'] !== '' && (int) $given['size'] > max(self::SIZES),
         );
     }
 
@@ -125,6 +128,7 @@ final readonly class ViewState
             'stat' => $this->statistic,
             'colour' => $this->colour,
             'sizes' => self::SIZES,
+            'limited' => $this->limited,
         ];
     }
 }

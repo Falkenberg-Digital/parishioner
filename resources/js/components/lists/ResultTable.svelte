@@ -140,7 +140,7 @@
 
 {#if result !== null}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border px-3 py-2" data-test="result-toolbar">
-        <form class="contents" aria-label={t('lists.filter.title')} onsubmit={narrow} data-test="result-filter">
+        <form class="contents print:hidden" aria-label={t('lists.filter.title')} onsubmit={narrow} data-test="result-filter">
             <Input
                 id="filter-text"
                 type="search"
@@ -212,7 +212,9 @@
                 </span>
             {/if}
         </p>
-        <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
+        <div class="print:hidden">
+            <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
+        </div>
     </div>
 
     {#if view.sort !== '' && !result.fallback}
@@ -241,10 +243,11 @@
     {#if result.total === 0}
         <p class="text-sm text-muted-foreground" data-test="nothing-found">{t('search.nothing')}</p>
     {:else}
-        <div class="overflow-x-auto">
+        <!-- On paper the table shows every column and repeats its headings on each page (NFR-A11Y-012). -->
+        <div class="overflow-x-auto print:overflow-visible">
             <table class="w-full text-left text-sm">
                 <caption class="sr-only">{t('search.result.title')}</caption>
-                <thead class="border-b border-border">
+                <thead class="border-b border-border print:table-header-group">
                     <tr>
                         {#if result.colour !== null}
                             <th scope="col" class="py-2 pr-4 align-bottom font-medium" data-test="colour-column">{t('lists.colour.column')}</th>
@@ -284,13 +287,15 @@
                             </th>
                         {/each}
                         {#if leading}
-                            <th scope="col" class="py-2 align-bottom font-medium" data-test="actions-column">{t('lists.result.actions')}</th>
+                            <th scope="col" class="py-2 align-bottom font-medium print:hidden" data-test="actions-column">{t('lists.result.actions')}</th>
                         {/if}
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
                     {#each result.bookings as booking (booking.id)}
                         {@const state = bookingState(booking, t)}
+                        <!-- The title, or else the first cell, heads its row, so that a cell is announced with its booking (NFR-A11Y-007). -->
+                        {@const leader = Math.max(0, booking.cells.findIndex((held) => held.t === 'title'))}
                         {#each booking.before as named (named)}
                             <tr data-test="separator">
                                 <td colspan={result.columns.length + (result.colour === null ? 0 : 1) + (leading ? 1 : 0)} class="bg-muted px-2 py-1 text-xs font-medium">
@@ -307,7 +312,8 @@
                                 </td>
                             {/if}
                             {#each booking.cells as cell, position (position)}
-                                <td class="py-2 pr-4 align-top" data-test="result-cell">
+                                {@const heads = position === leader}
+                                <svelte:element this={heads ? 'th' : 'td'} scope={heads ? 'row' : undefined} class="py-2 pr-4 align-top font-normal" data-test="result-cell">
                                     {#if cell.t === 'instant'}
                                         <span class="whitespace-nowrap">{formatDateTime(Number(cell.v), formatting())}</span>
                                     {:else if cell.t === 'title'}
@@ -340,10 +346,10 @@
                                     {:else}
                                         {cell.v}
                                     {/if}
-                                </td>
+                                </svelte:element>
                             {/each}
                             {#if leading}
-                                <td class="py-2 align-top whitespace-nowrap" data-test="row-actions">
+                                <td class="py-2 align-top whitespace-nowrap print:hidden" data-test="row-actions">
                                     {#if booking.resources}
                                         <Link
                                             href={availability(booking.id)}
@@ -432,9 +438,12 @@
         </section>
     {/if}
     <!-- Export and feed arrive with their interfaces; until then they are named, not shown as dead controls (FR-LST-056, FR-LST-061). -->
-    <p class="text-sm text-muted-foreground" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
+    <p class="text-sm text-muted-foreground print:hidden" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
+    {#if view.limited}
+        <p class="text-sm" role="status" data-test="size-limited">{t('lists.result.size_limited', { size: view.size })}</p>
+    {/if}
     <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 print:hidden">
             <label for="page-size">{t('search.page_size')}</label>
             <select
                 id="page-size"
@@ -450,18 +459,18 @@
         </div>
         <nav class="flex flex-wrap items-center gap-4" aria-label={t('search.pagination')}>
             {#if result.page > 1}
-                <Link href={address({ ...view, page: result.page - 1 })} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="previous-page">
+                <Link href={address({ ...view, page: result.page - 1 })} class="inline-flex min-h-6 items-center underline underline-offset-4 print:hidden" data-test="previous-page">
                     {t('search.page.previous')}
                 </Link>
             {/if}
             <span data-test="page-of">{t('search.page.of', { page: result.page, pages: result.pages })}</span>
             {#if result.page < result.pages}
-                <Link href={address({ ...view, page: result.page + 1 })} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="next-page">
+                <Link href={address({ ...view, page: result.page + 1 })} class="inline-flex min-h-6 items-center underline underline-offset-4 print:hidden" data-test="next-page">
                     {t('search.page.next')}
                 </Link>
             {/if}
             {#if result.pages > 1}
-                <form class="flex items-center gap-2" onsubmit={go} data-test="go-to-page">
+                <form class="flex items-center gap-2 print:hidden" onsubmit={go} data-test="go-to-page">
                     <label for="page-target">{t('lists.result.go_to')}</label>
                     <Input id="page-target" type="number" min={1} max={result.pages} bind:value={target} required class="w-20" data-test="page-target" />
                     <Button type="submit" variant="outline" size="sm">{t('lists.result.go')}</Button>

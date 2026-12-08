@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    printScope,
     absenceDays,
     calendarAddress,
     freeRuns,
@@ -474,5 +475,25 @@ describe('calendar geometry', () => {
             '2026-12-31': ['Holiday'],
         });
         expect(absenceDays([], year)).toEqual({});
+    });
+});
+
+describe('printScope', () => {
+    const translate = (
+        key: string,
+        replacements: Record<string, string | number> = {},
+    ) => `${key}(${Object.values(replacements).join('|')})`;
+    const parishes = [{ value: 4, label: 'St. Martin' }];
+
+    it('@FR-CAL-022 names the list and the parish, or all parishes', () => {
+        expect(printScope(translate, 'Gottesdienste', parishes, 4)).toBe(
+            'calendar.print.scope(Gottesdienste|St. Martin)',
+        );
+        expect(printScope(translate, 'Gottesdienste', parishes, null)).toBe(
+            'calendar.print.scope(Gottesdienste|calendar.parish.all())',
+        );
+        expect(printScope(translate, null, parishes, 9)).toBe(
+            'calendar.print.scope(calendar.list.unknown()|calendar.parish.all())',
+        );
     });
 });

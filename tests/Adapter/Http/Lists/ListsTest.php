@@ -21,6 +21,7 @@ use App\Platform\Time\Clock;
 use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -258,6 +259,7 @@ final class ListsTest extends TestCase
 
     #[Requirement('FR-SRC-009')]
     #[Requirement('FR-LST-020')]
+    #[Requirement('FR-ADM-008')]
     public function test_a_search_is_saved_as_a_private_list(): void
     {
         $query = ['kinds' => 'event', 'c' => [['a' => 'title', 'o' => 'contains', 'v' => ['Advent']], ['a' => 'status', 'o' => 'is_one_of', 'l' => 'or', 'v' => ['planned']]]];
@@ -325,8 +327,29 @@ final class ListsTest extends TestCase
         self::assertSame(['Advent', 'Grouped'], array_values(array_diff(array_keys($this->catalogue()), array_keys(array_filter($this->catalogue(), static fn (array $list): bool => $list['builtIn'] === true)))));
     }
 
+    #[Requirement('NFR-PERF-017')]
+    public function test_a_changed_booking_is_in_the_result_and_the_hit_count_at_once(): void
+    {
+        $id = $this->saved('Advent');
+        $total = fn (): mixed => $this->props('lists.show', ['list' => $id])['result']['total'] ?? null;
+        self::assertSame([2, 2], [$this->catalogue()['Advent']['count'], $total()]);
+
+        $organizer = $this->app->make(People::class)->register('Olga', 'Muster', null);
+        $parish = $this->app->make(Parishes::class)->all()[0]->id;
+        $this->post(route('bookings.store'), ['kind' => 'event', 'organizer' => $organizer, 'status' => 'planned', 'parishes' => [$parish], 'title' => 'Adventssingen', 'start' => '2026-12-23T17:00', 'end' => '2026-12-23T18:00'])->assertSessionHasNoErrors();
+        // The next request after the save counts it: results and hit counts are not cached.
+        self::assertSame([3, 3], [$this->catalogue()['Advent']['count'], $total()]);
+
+        $booking = DB::table('bookings')->where('title', 'Adventssingen')->value('id');
+        self::assertIsInt($booking);
+        $this->app->make(Permissions::class)->replace($this->id($this->anna), [new Grant(Permission::CreateBookings), new Grant(Permission::EditOwnBookings), new Grant(Permission::DeleteBookings)]);
+        $this->delete(route('bookings.destroy', ['booking' => $booking]), ['confirm' => '1'])->assertSessionHasNoErrors()->assertRedirect(route('bookings.index'));
+        self::assertSame([2, 2], [$this->catalogue()['Advent']['count'], $total()]);
+    }
+
     #[Requirement('FR-LST-024')]
     #[Requirement('FR-LST-027')]
+    #[Requirement('FR-ADM-008')]
     public function test_the_owner_changes_a_list_and_only_an_administrator_moves_it(): void
     {
         $id = $this->saved('Advent');

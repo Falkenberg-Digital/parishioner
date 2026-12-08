@@ -85,10 +85,27 @@ describe('the rows of an ad-hoc search', () => {
         ).toEqual(['planned']);
     });
 
-    it('offers an attribute for at least one of the selected kinds @FR-SRC-007', () => {
+    it('offers an attribute for at least one of the selected kinds @FR-SRC-007 @FR-LST-009', () => {
+        const fee = entry('fee', 'money', ['equals'], ['rental']);
+        const reason = entry(
+            'reason',
+            'text',
+            ['contains'],
+            ['blocked_period'],
+        );
         const all = [title, status, rooms];
 
         expect(offeredFor(all, ['rental'])).toEqual([title, rooms]);
+        expect(offeredFor([...all, fee, reason], ['rental'])).toEqual([
+            title,
+            rooms,
+            fee,
+        ]);
+        expect(offeredFor([...all, fee, reason], ['blocked_period'])).toEqual([
+            title,
+            rooms,
+            reason,
+        ]);
         expect(offeredFor(all, ['rental', 'event'])).toEqual(all);
         expect(offeredFor(all, [])).toEqual([]);
     });
