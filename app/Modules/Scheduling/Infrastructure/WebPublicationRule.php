@@ -37,7 +37,7 @@ final readonly class WebPublicationRule implements WebPublication
         $required = $this->requiresRoomApproval();
         $states = [];
         foreach ($bookings as $booking) {
-            $states[$booking->id] = PublicationRules::state($booking->kind, $booking->status, $booking->deletedAt !== null, $booking->publishWebsite, $booking->publicationAreas, $booking->roomApproval, $required);
+            $states[$booking->id] = WebPublicationState::from(PublicationRules::state($booking->kind->value, $booking->status?->value, $booking->deletedAt !== null, $booking->publishWebsite, $booking->publicationAreas !== [], $booking->roomApproval->value, $required));
         }
 
         return $states;

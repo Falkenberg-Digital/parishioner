@@ -88,9 +88,6 @@ final readonly class CalendarDayTable implements CalendarDays
 
     public function add(CalendarDayKind $kind, string $from, string $until, string $label, ?string $colour, ?int $parish, int $account, ?int $printChannel = null): int|CalendarDayProblem
     {
-        if (! in_array($kind->value, CalendarDayRules::KINDS, true)) {
-            return CalendarDayProblem::InvalidKind;
-        }
         if (! CalendarDayRules::scoped($kind->value, $parish, $printChannel)) {
             return CalendarDayProblem::InvalidChannel;
         }

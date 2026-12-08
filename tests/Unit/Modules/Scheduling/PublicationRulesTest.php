@@ -40,7 +40,15 @@ final class PublicationRulesTest extends TestCase
     #[Requirement('FR-PUB-049')]
     public function test_the_state_follows_the_flag_the_area_and_the_room_approval_the_tenant_requires(BookingKind $kind, ?EventStatus $status, bool $deleted, bool $flagged, array $areas, ApprovalState $rooms, bool $required, WebPublicationState $state): void
     {
-        self::assertSame($state, PublicationRules::state($kind, $status, $deleted, $flagged, $areas, $rooms, $required));
+        self::assertSame($state->value, PublicationRules::state($kind->value, $status?->value, $deleted, $flagged, $areas !== [], $rooms->value, $required));
+    }
+
+    public function test_the_states_are_those_of_the_contract(): void
+    {
+        self::assertSame(
+            array_map(static fn (WebPublicationState $state): string => $state->value, WebPublicationState::cases()),
+            [PublicationRules::NOT_FLAGGED, PublicationRules::NO_AREA, PublicationRules::APPROVAL_OUTSTANDING, PublicationRules::READY],
+        );
     }
 
     #[Requirement('FR-ADM-028')]
