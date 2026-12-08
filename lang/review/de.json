@@ -1853,6 +1853,102 @@
         "date": "2026-12-06",
         "source": "c8add8d36426ae90"
     },
+    "admin.website.address": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "418d7838a9d1429f"
+    },
+    "admin.website.address_example": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "12426445d0602548"
+    },
+    "admin.website.address_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8534b4962df9d220"
+    },
+    "admin.website.address_not_https": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "69390e22b4957a7d"
+    },
+    "admin.website.areas": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0c1da77ebee1a8e1"
+    },
+    "admin.website.delivery": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0ca05da798cf6cce"
+    },
+    "admin.website.key_missing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e641056d89bae3a9"
+    },
+    "admin.website.key_once": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "422fa3c81de08861"
+    },
+    "admin.website.key_present": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ffefcbef80cb0fb5"
+    },
+    "admin.website.kind.booking": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "948e03e7054b919e"
+    },
+    "admin.website.kind.post": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9e24f9c19d50f037"
+    },
+    "admin.website.new_key": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d45133cc3922390a"
+    },
+    "admin.website.no_records": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4017ee75d5eccf07"
+    },
+    "admin.website.record": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bfdd510698ef3ccb"
+    },
+    "admin.website.records": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "26a97ab6b8a99aab"
+    },
+    "admin.website.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "52684eef10076591"
+    },
     "appearance.dark": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3010,6 +3106,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "87880ba6a81558c4"
+    },
+    "audit.action.website.key_created": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "59afcfd1c84a5ebf"
     },
     "auth.failed": {
         "state": "machine",
@@ -14134,5 +14236,29 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "2f4e29ce8632d32a"
+    },
+    "website.state.delivered": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "316ca554f0733987"
+    },
+    "website.state.failed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "65fc989b2f6fbd9d"
+    },
+    "website.state.given_up": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0417adeec00455bf"
+    },
+    "website.state.pending": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f1fcb037b01a2d1b"
     }
 }

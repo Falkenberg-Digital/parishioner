@@ -8,8 +8,13 @@ use App\Modules\Scheduling\Contracts\BookingChange;
 use App\Modules\Scheduling\Contracts\BookingChangeKind;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
 use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\Bookings;
+use App\Modules\Scheduling\Contracts\WebPublication;
+use App\Modules\Scheduling\Contracts\WebPublicationState;
 use App\Platform\Outbox\MessageHandler;
 use App\Platform\Publication\PublicationVersion;
+use App\Platform\Publication\PublicIdentifiers;
+use App\Platform\Publication\WebsiteNotices;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -22,7 +27,13 @@ use InvalidArgumentException;
 final readonly class DeliverBookingChange implements MessageHandler
 {
     /** @param iterable<BookingChangeListener> $listeners */
-    public function __construct(private iterable $listeners, private PublicationVersion $version) {}
+    public function __construct(
+        private iterable $listeners,
+        private PublicationVersion $version,
+        private WebsiteNotices $notices,
+        private Bookings $bookings,
+        private WebPublication $publication,
+    ) {}
 
     public function handle(string $key, array $payload): void
     {
@@ -31,6 +42,9 @@ final readonly class DeliverBookingChange implements MessageHandler
             $listener->changed($change);
         }
         $this->version->raise();
+        // The website hears of a published booking, and of one that left publication (ADR-0100 item 12).
+        $booking = $this->bookings->find($change->booking);
+        $this->notices->changed(PublicIdentifiers::BOOKING, $change->booking, $booking !== null && $this->publication->state($booking) === WebPublicationState::Ready);
     }
 
     /** @param array<string, mixed> $payload */

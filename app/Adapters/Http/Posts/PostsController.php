@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Posts;
 
+use App\Adapters\Http\Administration\WebsiteStatus;
 use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
@@ -34,6 +35,7 @@ use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Localisation\Regional;
+use App\Platform\Publication\PublicIdentifiers;
 use App\Platform\Time\Zones;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,6 +72,7 @@ final readonly class PostsController
         private People $people,
         private Regional $regional,
         private Bookings $bookings,
+        private WebsiteStatus $website,
     ) {}
 
     /** One editorial view by state (FR-PUB-015), the home-page preview first (FR-PUB-033). */
@@ -113,6 +116,8 @@ final readonly class PostsController
                 'imageCredit' => $record->image?->credit,
                 'blocks' => array_map(fn (ContentBlock $block): array => $this->block($record->id, $block), $record->blocks),
                 'event' => $this->eventOf($record),
+                // The last change notice to the website (FR-PUB-060 criterion 2).
+                'delivery' => $this->website->delivery(PublicIdentifiers::POST, $record->id),
             ],
             'canManage' => $this->manages($request) && ($record->event === null || $this->editable($record->event->booking, $request) !== null),
         ]);

@@ -441,7 +441,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-057 | Should | Agreed | P5 | Communication | not implemented |
 | FR-PUB-058 | Should | Open | P5 | Communication | complete |
 | FR-PUB-059 | Should | Open | P5 | Communication | not implemented |
-| FR-PUB-060 | Must | Open | P5 | Communication | not implemented |
+| FR-PUB-060 | Must | Open | P5 | Communication | complete |
 | FR-PUB-061 | Could | Open | P5 | Communication | not implemented |
 | FR-PUB-062 | Should | Open | P5 | Communication | not implemented |
 | FR-PUB-063 | Won't | Agreed | P5 | Communication | not implemented |
@@ -633,7 +633,7 @@ The build summary adds the number of passing tests per requirement.
 | INT-EXP-025 | Should | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-026 | Should | Agreed | P5 | Interfaces | not implemented |
 | INT-WEB-001 | Must | Agreed | P5 | Interfaces | complete |
-| INT-WEB-002 | Must | Open | P5 | Interfaces | not implemented |
+| INT-WEB-002 | Must | Open | P5 | Interfaces | complete |
 | INT-WEB-003 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-004 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-005 | Must | Agreed | P5 | Interfaces | complete |
@@ -650,7 +650,7 @@ The build summary adds the number of passing tests per requirement.
 | INT-WEB-016 | Must | Open | P5 | Interfaces | complete |
 | INT-WEB-017 | Could | Open | P5 | Interfaces | not implemented |
 | INT-WEB-018 | Should | Open | P5 | Interfaces | complete |
-| INT-WEB-019 | Should | Agreed | P5 | Interfaces | not implemented |
+| INT-WEB-019 | Should | Agreed | P5 | Interfaces | complete |
 | INT-WEB-020 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-A11Y-001 | Must | Agreed | P8 | Http | not implemented |
 | NFR-A11Y-002 | Must | Agreed | P1 | Http | complete |

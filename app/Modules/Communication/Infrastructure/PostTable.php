@@ -28,6 +28,8 @@ use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Localisation\Regional;
 use App\Platform\Publication\PublicationVersion;
+use App\Platform\Publication\PublicIdentifiers;
+use App\Platform\Publication\WebsiteNotices;
 use App\Platform\Time\Clock;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -64,6 +66,7 @@ final readonly class PostTable implements NewsPosts
         private PostBlocks $blocks,
         private EventPosts $events,
         private PublicationVersion $version,
+        private WebsiteNotices $notices,
     ) {}
 
     public function all(): array
@@ -117,6 +120,7 @@ final readonly class PostTable implements NewsPosts
         if ($post !== null) {
             $this->rederive($post);
             $this->version->raise();
+            $this->announce($post, onlyFinished: true);
         }
     }
 
@@ -216,6 +220,8 @@ final readonly class PostTable implements NewsPosts
         $this->blocks->discard($plan['obsolete'] ?? []);
         $this->audit->record('posts.changed', 'news_post', $post, $before, self::summary($values + ['image_file_id' => $image, 'status' => $row['status']], $draft->areas) + ['blocks' => $this->blocks->types($post)]);
         $this->version->raise();
+        // Saving a draft sends nothing (FR-PUB-060 criterion 3).
+        $this->announce($post, onlyFinished: true);
 
         return null;
     }
@@ -237,6 +243,7 @@ final readonly class PostTable implements NewsPosts
             }
             $this->audit->record('posts.status', 'news_post', $post, ['status' => $current->status->value], ['status' => $status->value]);
             $this->version->raise();
+            $this->announce($post, onlyFinished: false);
         }
 
         return null;
@@ -288,6 +295,7 @@ final readonly class PostTable implements NewsPosts
         $this->blocks->discard($files);
         $this->audit->record('posts.removed', 'news_post', $post, $before);
         $this->version->raise();
+        $this->notices->changed(PublicIdentifiers::POST, $post, false);
 
         return true;
     }
@@ -416,6 +424,15 @@ final readonly class PostTable implements NewsPosts
     }
 
     /** Derives the period of an event post again from its modes and its booking, as the system, not an editor. */
+    /** A change notice to the website: for a finished post, or for one leaving publication that the website may know (ADR-0100 item 12). */
+    private function announce(int $post, bool $onlyFinished): void
+    {
+        $finished = $this->db()->table(self::TABLE)->where('id', $post)->value('status') === PostStatus::Finished->value;
+        if ($finished || ! $onlyFinished) {
+            $this->notices->changed(PublicIdentifiers::POST, $post, $finished);
+        }
+    }
+
     private function rederive(int $post): void
     {
         $link = $this->events->of($post);

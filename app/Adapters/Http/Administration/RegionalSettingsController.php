@@ -18,6 +18,7 @@ use App\Platform\Infrastructure\Settings\RegionalSettings;
 use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\RegionalPreferences;
 use App\Platform\Publication\PublicAccess;
+use App\Platform\Publication\WebsiteEndpoint;
 use App\Platform\Tenancy\TenantNames;
 use App\Platform\Time\Zones;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access, private WebsiteEndpoint $endpoint, private WebsiteStatus $website) {}
 
     public function edit(): Response
     {
@@ -78,6 +79,11 @@ final readonly class RegionalSettingsController
                 'range' => [PublicAccess::LIMIT_MIN, PublicAccess::LIMIT_MAX],
                 'maxOrigins' => PublicAccess::ORIGINS,
                 'address' => url('/public/v1'),
+            ],
+            'website' => [
+                'address' => $this->endpoint->address(),
+                'hasKey' => $this->endpoint->keyCreatedAt() !== null,
+                'records' => $this->website->records(),
             ],
             'notices' => [
                 'digestTime' => $this->notices->digestTime(),

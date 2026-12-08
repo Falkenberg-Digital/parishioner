@@ -34,15 +34,15 @@ use DateTimeZone;
  */
 final readonly class PublishedFields
 {
-    public const string BOOKING = 'booking';
+    public const string BOOKING = PublicIdentifiers::BOOKING;
 
-    public const string POST = 'post';
+    public const string POST = PublicIdentifiers::POST;
 
-    public const string AREA = 'area';
+    public const string AREA = PublicIdentifiers::AREA;
 
-    public const string POST_FILE = 'post_file';
+    public const string POST_FILE = PublicIdentifiers::POST_FILE;
 
-    public const string DOCUMENT = 'document';
+    public const string DOCUMENT = PublicIdentifiers::DOCUMENT;
 
     public function __construct(
         private PublicIdentifiers $ids,
