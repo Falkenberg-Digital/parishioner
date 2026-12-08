@@ -102,7 +102,8 @@ final class EndToEndSeeder extends Seeder
                 }
                 self::resources($parishes, $resources);
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
-                self::absences($admin, (int) $accounts->find($admin)?->personId);
+                // Both administrators whose journeys open the absence form keep the group.
+                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id]);
             });
         }
     }
@@ -138,10 +139,12 @@ final class EndToEndSeeder extends Seeder
     }
 
     /**
-     * The administrator keeps the first staff group and is a member with one absence in the current
-     * month, so the absence view and the form show their content (ADR-0093).
+     * The administrators keep the first staff group and the first is a member with one absence in
+     * the current month, so the absence view and the form show their content (ADR-0093).
+     *
+     * @param  list<int>  $keepers
      */
-    private static function absences(int $admin, int $person): void
+    private static function absences(int $admin, int $person, array $keepers): void
     {
         $setup = app(AbsenceSetup::class);
         $group = $setup->entries(SetupKind::StaffGroup)[0]->id;
@@ -149,7 +152,7 @@ final class EndToEndSeeder extends Seeder
             return;
         }
         $setup->setMembers($group, [$person], $admin);
-        $setup->setKeepers($group, [$admin], $admin);
+        $setup->setKeepers($group, $keepers, $admin);
         $first = date('Y-m-01');
         app(AbsenceBook::class)->record(new AbsenceDraft($person, $group, $setup->entries(SetupKind::AbsenceType)[0]->id, [[$first, date('Y-m-d', (int) strtotime($first.' +2 days'))]]), $admin);
     }

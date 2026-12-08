@@ -114,7 +114,7 @@ rehearse: ## Rehearse deploy, rollback and failed releases against the container
 deploy-settings: ## Write the hosting's settings file over SSH (docs/deploy.md, first set-up, step 5, without GitHub)
 	$(COMPOSE) exec -it -e DEPLOY_HOST -e DEPLOY_USER -e DEPLOY_PORT -e DEPLOY_KNOWN_HOSTS app bin/deploy settings
 
-hooks: ## Turn on the versioned git hooks in .githooks: the static gates before every push (ADR-0086)
+hooks: ## Turn on the versioned git hooks in .githooks: the static gates before every push (ADR-0094)
 	git config core.hooksPath .githooks
 
 catalog: ## Check out the pinned catalog commit into .catalog (needs read access to the catalog)
