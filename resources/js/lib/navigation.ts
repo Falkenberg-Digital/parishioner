@@ -19,6 +19,7 @@ import { index as calendar } from '@/routes/calendar';
 import { index as lists, show as list } from '@/routes/lists';
 import { index as inbox } from '@/routes/inbox';
 import { index as people } from '@/routes/people';
+import { index as posts } from '@/routes/posts';
 import { index as releaseNotes } from '@/routes/release-notes';
 import { index as resources } from '@/routes/resources';
 import type { NavItem } from '@/types';
@@ -79,12 +80,16 @@ export function mainNavigationGroups(
         );
     }
 
-    const publishing: NavItem[] = administers
-        ? [
-              { title: 'nav.publication_areas', href: publicationAreas() },
-              { title: 'nav.print_channels', href: printChannels() },
-          ]
-        : [];
+    // The news posts for every account, which reads them; only manage news changes them (ADR-0099 item 6).
+    const publishing: NavItem[] = [
+        { title: 'nav.posts', href: posts() },
+        ...(administers
+            ? [
+                  { title: 'nav.publication_areas', href: publicationAreas() },
+                  { title: 'nav.print_channels', href: printChannels() },
+              ]
+            : []),
+    ];
 
     const access: NavItem[] = administers
         ? [

@@ -22,6 +22,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.lists',
             'nav.directory',
             'nav.absences',
+            'nav.posts',
         ]);
         expect(titles(['bookings.create'])).toEqual([
             'nav.bookings',
@@ -29,6 +30,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.lists',
             'nav.directory',
             'nav.absences',
+            'nav.posts',
         ]);
         expect(titles(['tenant.administer'])).toEqual([
             'nav.bookings',
@@ -36,6 +38,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.lists',
             'nav.directory',
             'nav.absences',
+            'nav.posts',
             'nav.publication_areas',
             'nav.print_channels',
             'nav.parishes',
@@ -58,6 +61,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
         expect(urls.slice(3)).toEqual([
             '/people',
             '/absences',
+            '/posts',
             '/admin/publication-areas',
             '/admin/print-channels',
             '/admin/parishes',
@@ -86,9 +90,10 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.lists',
             'nav.directory',
             'nav.absences',
+            'nav.posts',
             'nav.resources',
         ]);
-        expect(mainNavigation(['resources.maintain'])[5].href).toMatchObject({
+        expect(mainNavigation(['resources.maintain'])[6].href).toMatchObject({
             url: '/resources',
         });
     });
@@ -102,6 +107,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
                 'nav.approvals',
                 'nav.directory',
                 'nav.absences',
+                'nav.posts',
             ]);
         }
         expect(mainNavigation(['rooms.approve'])[3].href).toMatchObject({
@@ -115,6 +121,7 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
         expect(grouped([])).toEqual([
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
+            ['nav.publishing', ['nav.posts']],
         ]);
     });
 
@@ -125,6 +132,7 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
                 ['nav.bookings', 'nav.calendar', 'nav.lists', 'nav.approvals'],
             ],
             ['nav.people', ['nav.directory', 'nav.absences']],
+            ['nav.publishing', ['nav.posts']],
         ]);
     });
 
@@ -132,6 +140,7 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
         expect(grouped(['resources.maintain'])).toEqual([
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
+            ['nav.publishing', ['nav.posts']],
             ['nav.setup', ['nav.resources']],
         ]);
     });
@@ -140,7 +149,10 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
         expect(grouped(['tenant.administer', 'resources.maintain'])).toEqual([
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
-            ['nav.publishing', ['nav.publication_areas', 'nav.print_channels']],
+            [
+                'nav.publishing',
+                ['nav.posts', 'nav.publication_areas', 'nav.print_channels'],
+            ],
             [
                 'nav.setup',
                 [
@@ -181,19 +193,21 @@ describe('favourite lists in the navigation @FR-LST-021', () => {
             'nav.schedule',
             'nav.favourites',
             'nav.people',
+            'nav.publishing',
         ]);
         expect(groups[1].items).toMatchObject([
             { title: 'Advent', literal: true, href: { url: '/lists/7' } },
             // A name is never read as a translation key.
             { title: 'nav.search', literal: true, href: { url: '/lists/9' } },
         ]);
-        expect(mainNavigation([], favourites)).toHaveLength(7);
+        expect(mainNavigation([], favourites)).toHaveLength(8);
     });
 
     it('add no group for an account without a favourite', () => {
         expect(grouped([])).toEqual([
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
+            ['nav.publishing', ['nav.posts']],
         ]);
     });
 });

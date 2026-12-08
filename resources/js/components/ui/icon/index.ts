@@ -47,3 +47,4 @@ export { default as UserCog } from '@lucide/svelte/icons/user-cog';
 export { default as Inbox } from '@lucide/svelte/icons/inbox';
 export { default as Newspaper } from '@lucide/svelte/icons/newspaper';
 export { default as Printer } from '@lucide/svelte/icons/printer';
+export { default as NotebookPen } from '@lucide/svelte/icons/notebook-pen';

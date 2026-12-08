@@ -59,7 +59,7 @@
         uploadTypes: { value: string; label: string }[];
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
-        publishing: { roomApproval: boolean };
+        publishing: { roomApproval: boolean; homeSlots: number; minSlots: number; maxSlots: number };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
@@ -341,6 +341,35 @@
                 <InputError message={errors.room_approval} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-publishing">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...PublishingSettingsController.slots.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.publishing.slots_title')}</h2>
+            <div class="grid max-w-xs gap-1">
+                <Label for="home_slots">{t('admin.publishing.slots')}</Label>
+                <Input
+                    id="home_slots"
+                    name="home_slots"
+                    type="number"
+                    min={publishing.minSlots}
+                    max={publishing.maxSlots}
+                    value={publishing.homeSlots}
+                    required
+                    aria-describedby="home_slots_hint"
+                    data-test="home-slots"
+                />
+                <p id="home_slots_hint" class="text-sm text-muted-foreground">{t('admin.publishing.slots_hint')}</p>
+                <InputError message={errors.home_slots} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-home-slots">
                 {t('common.save')}
             </Button>
         {/snippet}
