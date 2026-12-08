@@ -6,6 +6,7 @@ namespace Tests\Unit\Platform;
 
 use App\Adapters\Http\HttpServiceProvider;
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
+use App\Modules\Communication\Infrastructure\CommunicationServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
@@ -36,6 +37,7 @@ use Tests\TestCase;
 #[UsesClass(RegionalPreferences::class)]
 #[UsesClass(PeopleServiceProvider::class)]
 #[UsesClass(ListsServiceProvider::class)]
+#[UsesClass(CommunicationServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-I18N-001')]
 #[Requirement('NFR-I18N-002')]
