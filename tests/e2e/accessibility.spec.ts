@@ -51,6 +51,10 @@ const PAGES = [
     '/absences?view=year',
     '/absences/create',
     '/absences/1/edit',
+    '/inbox',
+    '/settings/notices',
+    '/release-notes',
+    '/release-notes/notices',
 ];
 
 const INTERACTIVE =

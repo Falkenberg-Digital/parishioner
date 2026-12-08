@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mainNavigation, mainNavigationGroups } from './navigation';
+import {
+    mainNavigation,
+    mainNavigationGroups,
+    messageNavigation,
+} from './navigation';
 
 const titles = (permissions: string[]) =>
     mainNavigation(permissions).map((item) => item.title);
@@ -189,5 +193,32 @@ describe('favourite lists in the navigation @FR-LST-021', () => {
             ['nav.schedule', ['nav.bookings', 'nav.calendar', 'nav.lists']],
             ['nav.people', ['nav.directory', 'nav.absences']],
         ]);
+    });
+});
+
+describe('messageNavigation @FR-NTF-013 @FR-NTF-024 @FR-NTF-027', () => {
+    it('leads to the inbox and the release notes, with the counts above zero only', () => {
+        const group = messageNavigation({ notices: 3, releaseNotes: 0 });
+
+        expect(group.label).toBe('nav.messages');
+        expect(
+            group.items.map((item) => [
+                item.title,
+                (item.href as { url: string }).url,
+                item.count,
+            ]),
+        ).toEqual([
+            ['nav.inbox', '/inbox', 3],
+            ['nav.release_notes', '/release-notes', undefined],
+        ]);
+        expect('count' in group.items[1]).toBe(false);
+        expect(messageNavigation(null).items.map((item) => item.count)).toEqual(
+            [undefined, undefined],
+        );
+        expect(
+            messageNavigation({ notices: 0, releaseNotes: 1 }).items.map(
+                (item) => item.count,
+            ),
+        ).toEqual([undefined, 1]);
     });
 });

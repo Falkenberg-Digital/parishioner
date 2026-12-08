@@ -18,4 +18,6 @@ export type NavItem = {
     href: NonNullable<LinkComponentBaseProps['href']>;
     icon?: NavIcon;
     isActive?: boolean;
+    /** A number of things waiting behind the entry, shown as text and left out at zero (FR-NTF-013, FR-NTF-024). */
+    count?: number;
 };

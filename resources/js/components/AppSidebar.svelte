@@ -28,6 +28,7 @@
         navigation(
             page.props.auth.user?.permissions ?? [],
             page.props.favourites ?? [],
+            page.props.waiting ?? null,
         ),
     );
 
