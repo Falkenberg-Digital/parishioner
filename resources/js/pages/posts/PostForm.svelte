@@ -12,6 +12,8 @@
     // credit, the publication period as dates with or without a time, a fixed home-page position and
     // the publication areas, then its content blocks in their order (FR-PUB-019 to FR-PUB-027, items
     // 9 to 11), all saved in one request. A new post is a draft; it is finished on its own page.
+    // An event post (FR-PUB-034 to FR-PUB-037, item 13) is written from its booking: its period is a
+    // start and an end mode, and an empty title or lead stands for the booking's.
     import { Form, Link } from '@inertiajs/svelte';
     import PostsController from '@/actions/App/Adapters/Http/Posts/PostsController';
     import AppHead from '@/components/AppHead.svelte';
@@ -22,10 +24,24 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { formatDateTime, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
     import { entryOf, freshKey, moved } from '@/lib/posts';
     import type { BlockEntry, BlockType, StoredBlock } from '@/lib/posts';
     import { show } from '@/routes/posts';
+    import { show as showBooking } from '@/routes/bookings';
+
+    type Event = {
+        booking: { id: number; title: string; startsAt: number };
+        standIns: { title: string; lead: string };
+        start_mode: string;
+        offset_days: number;
+        end_mode: string;
+        start_date: string;
+        start_time: string;
+        end_date: string;
+        end_time: string;
+    };
 
     type Stored = {
         id: number;
@@ -50,6 +66,9 @@
         limits,
         blockTypes,
         placements,
+        event,
+        startModes,
+        endModes,
     }: {
         post: Stored | null;
         areas: { id: number; name: string; parent: number | null; active: boolean }[];
@@ -57,7 +76,15 @@
         limits: { title: number; lead: number; author: number; credit: number; label: number; reference: number; rawHtml: number; blocks: number; gallery: number };
         blockTypes: BlockType[];
         placements: string[];
+        event: Event | null;
+        startModes: string[];
+        endModes: string[];
     } = $props();
+
+    // svelte-ignore state_referenced_locally
+    let startMode = $state(event?.start_mode ?? 'immediate');
+    // svelte-ignore state_referenced_locally
+    let endMode = $state(event?.end_mode ?? 'booking_start');
 
     // The blocks as the form holds them; a block keeps its key while it moves (FR-PUB-027).
     // svelte-ignore state_referenced_locally
@@ -74,8 +101,8 @@
     let chosen = $state(false);
     const hasImage = $derived(chosen || (post?.image !== null && post?.image !== undefined && keepImage));
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
-    const title = $derived(post === null ? t('posts.new') : t('posts.edit'));
-    const action = $derived(post === null ? PostsController.store.form() : PostsController.update.form(post.id));
+    const title = $derived(event === null ? (post === null ? t('posts.new') : t('posts.edit')) : post === null ? t('posts.event.new') : t('posts.event.edit'));
+    const action = $derived(post !== null ? PostsController.update.form(post.id) : event === null ? PostsController.store.form() : PostsController.storeEvent.form(event.booking.id));
 </script>
 
 <AppHead {title} />
@@ -87,12 +114,12 @@
         {#snippet children({ errors, processing })}
             <div class="grid gap-1">
                 <Label for="post-title">{t('posts.field.title')}</Label>
-                <Input id="post-title" name="title" value={post?.title ?? ''} maxlength={limits.title} required autocomplete="off" data-test="post-title" />
+                <Input id="post-title" name="title" value={post?.title ?? ''} maxlength={limits.title} required={event === null} placeholder={event?.standIns.title} autocomplete="off" data-test="post-title" />
                 <InputError message={errors.title} />
             </div>
             <div class="grid gap-1">
                 <Label for="post-lead">{t('posts.field.lead')}</Label>
-                <textarea id="post-lead" name="lead" rows="3" maxlength={limits.lead} required class="rounded-md border border-input bg-background px-3 py-2 text-sm" value={post?.lead ?? ''} data-test="post-lead"></textarea>
+                <textarea id="post-lead" name="lead" rows="3" maxlength={limits.lead} required={event === null} placeholder={event?.standIns.lead} class="rounded-md border border-input bg-background px-3 py-2 text-sm" value={post?.lead ?? ''} data-test="post-lead"></textarea>
                 <InputError message={errors.lead} />
             </div>
             <div class="grid gap-1 sm:max-w-sm">
@@ -127,6 +154,70 @@
                 {/if}
             </fieldset>
 
+            {#if event !== null}
+                <p class="text-sm text-muted-foreground" data-test="post-event-booking">
+                    {t('posts.event.booking')}
+                    <Link href={showBooking(event.booking.id)} class="underline underline-offset-4">{event.booking.title}</Link>,
+                    {formatDateTime(event.booking.startsAt, formatting())}
+                </p>
+                <p class="text-sm text-muted-foreground">{t('posts.event.stand_in_hint')}</p>
+            {/if}
+
+            {#if event !== null}
+                <fieldset class="space-y-3" data-test="post-event-timing">
+                    <legend class="text-sm font-medium">{t('posts.field.period')}</legend>
+                    <div class="flex flex-wrap items-end gap-4">
+                        <div class="grid gap-1">
+                            <Label for="post-start-mode">{t('posts.event.start_mode')}</Label>
+                            <select id="post-start-mode" name="start_mode" class={field} bind:value={startMode} data-test="post-start-mode">
+                                {#each startModes as mode (mode)}
+                                    <option value={mode}>{t(`posts.event.start.${mode}`)}</option>
+                                {/each}
+                            </select>
+                        </div>
+                        {#if startMode === 'fixed'}
+                            <div class="grid gap-1">
+                                <Label for="post-start-date">{t('posts.field.start_date')}</Label>
+                                <input id="post-start-date" type="date" name="start_date" value={event.start_date} required class={field} data-test="post-start-date" />
+                            </div>
+                            <div class="grid gap-1">
+                                <Label for="post-start-time">{t('posts.field.start_time')}</Label>
+                                <input id="post-start-time" type="time" name="start_time" value={event.start_time} class={field} />
+                            </div>
+                        {:else if startMode === 'relative_to_booking'}
+                            <div class="grid gap-1">
+                                <Label for="post-offset">{t('posts.event.offset_days')}</Label>
+                                <input id="post-offset" type="number" name="offset_days" value={String(event.offset_days)} step="1" required class={field} aria-describedby="post-offset-hint" data-test="post-offset" />
+                            </div>
+                        {/if}
+                    </div>
+                    {#if startMode === 'relative_to_booking'}
+                        <p id="post-offset-hint" class="text-sm text-muted-foreground">{t('posts.event.offset_hint')}</p>
+                    {/if}
+                    <InputError message={errors.start_mode ?? errors.start_date ?? errors.offset_days} />
+                    <div class="flex flex-wrap items-end gap-4">
+                        <div class="grid gap-1">
+                            <Label for="post-end-mode">{t('posts.event.end_mode')}</Label>
+                            <select id="post-end-mode" name="end_mode" class={field} bind:value={endMode} data-test="post-end-mode">
+                                {#each endModes as mode (mode)}
+                                    <option value={mode}>{t(`posts.event.end.${mode}`)}</option>
+                                {/each}
+                            </select>
+                        </div>
+                        {#if endMode === 'fixed'}
+                            <div class="grid gap-1">
+                                <Label for="post-end-date">{t('posts.field.end_date')}</Label>
+                                <input id="post-end-date" type="date" name="end_date" value={event.end_date} required class={field} data-test="post-end-date" />
+                            </div>
+                            <div class="grid gap-1">
+                                <Label for="post-end-time">{t('posts.field.end_time')}</Label>
+                                <input id="post-end-time" type="time" name="end_time" value={event.end_time} class={field} />
+                            </div>
+                        {/if}
+                    </div>
+                    <InputError message={errors.end_mode ?? errors.end_date} />
+                </fieldset>
+            {:else}
             <fieldset class="space-y-3">
                 <legend class="text-sm font-medium">{t('posts.field.period')}</legend>
                 <p class="text-sm text-muted-foreground" id="post-period-hint">{t('posts.field.period_hint')}</p>
@@ -151,6 +242,7 @@
                 <InputError message={errors.start_date ?? errors.start_time} />
                 <InputError message={errors.end_date ?? errors.end_time} />
             </fieldset>
+            {/if}
 
             <div class="grid gap-1 sm:max-w-sm">
                 <Label for="post-position">{t('posts.field.position')}</Label>
@@ -223,7 +315,7 @@
             <div class="flex flex-wrap gap-2">
                 <Button type="submit" disabled={processing} data-test="save-post">{t('common.save')}</Button>
                 <Button variant="outline" asChild>
-                    {#snippet children(props)}<Link href={post === null ? index() : show(post.id)} class={props.class}>{t('common.cancel')}</Link>{/snippet}
+                    {#snippet children(props)}<Link href={post !== null ? show(post.id) : event === null ? index() : showBooking(event.booking.id)} class={props.class}>{t('common.cancel')}</Link>{/snippet}
                 </Button>
             </div>
         {/snippet}

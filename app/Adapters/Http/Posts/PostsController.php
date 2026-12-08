@@ -13,6 +13,9 @@ use App\Modules\Communication\Contracts\BlockRefusal;
 use App\Modules\Communication\Contracts\BlockType;
 use App\Modules\Communication\Contracts\ContentBlock;
 use App\Modules\Communication\Contracts\CropRegion;
+use App\Modules\Communication\Contracts\EventEndMode;
+use App\Modules\Communication\Contracts\EventStartMode;
+use App\Modules\Communication\Contracts\EventTiming;
 use App\Modules\Communication\Contracts\FileUpload;
 use App\Modules\Communication\Contracts\GalleryImage;
 use App\Modules\Communication\Contracts\GalleryImageDraft;
@@ -26,7 +29,9 @@ use App\Modules\Communication\Contracts\PostProblem;
 use App\Modules\Communication\Contracts\PostState;
 use App\Modules\Communication\Contracts\PostStatus;
 use App\Modules\People\Contracts\People;
+use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
@@ -42,6 +47,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response as FileResponse;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -49,6 +55,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ADR-0099 items 1 to 12 and 14). Every signed-in account reads the editorial views and the posts;
  * the routes that change a post need manage news (FR-PUB-016), and only administer tenant adds,
  * changes or removes a raw HTML block (FR-PUB-026). The blocks are sent with the post in one form.
+ * An event post is written from its booking and needs, besides manage news, the right to edit that
+ * booking (FR-PUB-034, FR-PUB-041, item 13).
  */
 final readonly class PostsController
 {
@@ -61,6 +69,7 @@ final readonly class PostsController
         private Accounts $accounts,
         private People $people,
         private Regional $regional,
+        private Bookings $bookings,
     ) {}
 
     /** One editorial view by state (FR-PUB-015), the home-page preview first (FR-PUB-033). */
@@ -103,8 +112,9 @@ final readonly class PostsController
                 'changedAt' => $record->changedAt->getTimestamp(),
                 'imageCredit' => $record->image?->credit,
                 'blocks' => array_map(fn (ContentBlock $block): array => $this->block($record->id, $block), $record->blocks),
+                'event' => $this->eventOf($record),
             ],
-            'canManage' => $this->manages($request),
+            'canManage' => $this->manages($request) && ($record->event === null || $this->editable($record->event->booking, $request) !== null),
         ]);
     }
 
@@ -141,7 +151,34 @@ final readonly class PostsController
 
     public function edit(Request $request, int $post): Response
     {
-        return $this->form($this->post($post), $request);
+        $record = $this->post($post);
+        $this->mayChangeEvent($record, $request);
+
+        return $this->form($record, $request);
+    }
+
+    /** The form of a booking's event post; a booking that has one leads to it (FR-PUB-042). */
+    public function createEvent(Request $request, int $booking): Response|RedirectResponse
+    {
+        $record = $this->editable($booking, $request) ?? throw new AccessDeniedHttpException;
+        $existing = $this->posts->eventPostOf($record->id);
+        if ($existing !== null) {
+            return to_route('posts.edit', $existing);
+        }
+
+        return $this->form(null, $request, $record);
+    }
+
+    public function storeEvent(Request $request, int $booking): RedirectResponse
+    {
+        $record = $this->editable($booking, $request) ?? throw new AccessDeniedHttpException;
+        $added = $this->posts->addEventPost($record->id, $this->draft($request, false, true), SignedIn::account($request));
+        if (! is_int($added)) {
+            self::refuse($added);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('posts.saved')]);
+
+        return to_route('posts.show', is_int($added) ? $added : 0);
     }
 
     public function store(Request $request): RedirectResponse
@@ -157,8 +194,9 @@ final readonly class PostsController
 
     public function update(Request $request, int $post): RedirectResponse
     {
-        $this->post($post);
-        self::refuse($this->posts->change($post, $this->draft($request, true), SignedIn::account($request)));
+        $record = $this->post($post);
+        $this->mayChangeEvent($record, $request);
+        self::refuse($this->posts->change($post, $this->draft($request, true, $record->event !== null), SignedIn::account($request)));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('posts.saved')]);
 
         return to_route('posts.show', $post);
@@ -167,7 +205,7 @@ final readonly class PostsController
     /** Draft or finished (FR-PUB-008); an archived post is finished again after its period was moved (FR-PUB-014). */
     public function status(Request $request, int $post): RedirectResponse
     {
-        $this->post($post);
+        $this->mayChangeEvent($this->post($post), $request);
         $input = Validator::make($request->all(), ['status' => ['required', Rule::in([PostStatus::Draft->value, PostStatus::Finished->value])]])->validate();
         self::refuse($this->posts->setStatus($post, PostStatus::from(self::text($input['status'])), SignedIn::account($request)));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('posts.status_saved')]);
@@ -185,6 +223,7 @@ final readonly class PostsController
 
     public function destroy(Request $request, int $post): RedirectResponse
     {
+        $this->mayChangeEvent($this->post($post), $request);
         if (! $this->posts->remove($post, SignedIn::account($request))) {
             throw new NotFoundHttpException;
         }
@@ -193,8 +232,10 @@ final readonly class PostsController
         return to_route('posts.index');
     }
 
-    private function form(?NewsPost $post, Request $request): Response
+    private function form(?NewsPost $post, Request $request, ?Booking $booking = null): Response
     {
+        $event = $post?->event;
+        $booking ??= $event === null ? null : $this->bookings->find($event->booking);
         $held = $post === null ? [] : $post->areas;
         $areas = [];
         foreach ($this->catalogs->entries(CatalogKind::PublicationArea) as $entry) {
@@ -206,8 +247,8 @@ final readonly class PostsController
         return Inertia::render('posts/PostForm', [
             'post' => $post === null ? null : [
                 'id' => $post->id,
-                'title' => $post->title,
-                'lead' => $post->lead,
+                'title' => $event === null ? $post->title : $event->title,
+                'lead' => $event === null ? $post->lead : $event->lead,
                 'author' => $post->author ?? '',
                 'start_date' => $post->start->date,
                 'start_time' => $post->start->time ?? '',
@@ -219,6 +260,9 @@ final readonly class PostsController
                 'image' => $post->image === null ? null : ['width' => $post->image->width, 'height' => $post->image->height],
                 'blocks' => array_map(fn (ContentBlock $block): array => $this->block($post->id, $block), $post->blocks),
             ],
+            'event' => $booking === null ? null : $this->eventForm($booking, $event?->timing),
+            'startModes' => array_map(static fn (EventStartMode $mode): string => $mode->value, EventStartMode::cases()),
+            'endModes' => array_map(static fn (EventEndMode $mode): string => $mode->value, EventEndMode::cases()),
             'blockTypes' => array_map(static fn (BlockType $type): string => $type->value, array_filter(BlockType::cases(), fn (BlockType $type): bool => $type !== BlockType::RawHtml || $this->rawHtml($request))),
             'placements' => array_map(static fn (ImagePlacement $placement): string => $placement->value, ImagePlacement::cases()),
             'areas' => $areas,
@@ -227,13 +271,16 @@ final readonly class PostsController
         ]);
     }
 
-    private function draft(Request $request, bool $editing): PostDraft
+    private function draft(Request $request, bool $editing, bool $event = false): PostDraft
     {
         $input = Validator::make($request->all(), [
             'title' => ['present', 'nullable', 'string'],
             'lead' => ['present', 'nullable', 'string'],
             'author' => ['nullable', 'string'],
-            'start_date' => ['required', 'date_format:Y-m-d'],
+            'start_mode' => [$event ? 'required' : 'prohibited', Rule::enum(EventStartMode::class)],
+            'end_mode' => [$event ? 'required' : 'prohibited', Rule::enum(EventEndMode::class)],
+            'offset_days' => ['nullable', 'integer'],
+            'start_date' => [$event ? 'nullable' : 'required', 'date_format:Y-m-d'],
             'start_time' => ['nullable', 'date_format:H:i'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'required_with:end_time'],
             'end_time' => ['nullable', 'date_format:H:i'],
@@ -267,12 +314,20 @@ final readonly class PostsController
             'blocks.*.gallery.*.crop.*' => ['numeric', 'between:0,1'],
             'blocks.*.gallery.*.credit' => ['nullable', 'string'],
         ])->validate();
-        $start = PostMoment::parse(self::text($input['start_date']), self::text($input['start_time'] ?? ''));
+        $startDate = self::text($input['start_date'] ?? '');
+        $start = $startDate === '' ? null : PostMoment::parse($startDate, self::text($input['start_time'] ?? ''));
         $endDate = self::text($input['end_date'] ?? '');
         $end = $endDate === '' ? null : PostMoment::parse($endDate, self::text($input['end_time'] ?? ''));
-        if ($start === null || ($endDate !== '' && $end === null)) {
+        if ((! $event && $start === null) || ($startDate !== '' && $start === null) || ($endDate !== '' && $end === null)) {
             throw ValidationException::withMessages(['start_date' => __('posts.problem.end_before_start')]);
         }
+        $timing = ! $event ? null : new EventTiming(
+            EventStartMode::from(self::text($input['start_mode'])),
+            EventEndMode::from(self::text($input['end_mode'])),
+            $start,
+            is_numeric($input['offset_days'] ?? null) ? (int) $input['offset_days'] : 0,
+            $end,
+        );
         $file = $request->file('image');
         $crop = is_array($input['crop'] ?? null) ? $input['crop'] : null;
 
@@ -280,8 +335,8 @@ final readonly class PostsController
             self::text($input['title']),
             self::text($input['lead']),
             self::text($input['author'] ?? ''),
-            $start,
-            $end,
+            $start ?? new PostMoment('2000-01-01', null),
+            $timing === null ? $end : null,
             is_numeric($input['fixed_position'] ?? null) ? (int) $input['fixed_position'] : null,
             array_values(array_map(intval(...), is_array($input['areas'] ?? null) ? array_filter($input['areas'], is_numeric(...)) : [])),
             $file instanceof UploadedFile ? new ImageUpload(
@@ -293,6 +348,7 @@ final readonly class PostsController
             self::text($input['image_credit'] ?? ''),
             (bool) ($input['blocks_sent'] ?? false) || ! $editing ? $this->blocks($request, is_array($input['blocks'] ?? null) ? $input['blocks'] : []) : null,
             $this->rawHtml($request),
+            $timing,
         );
     }
 
@@ -446,6 +502,59 @@ final readonly class PostsController
     private function post(int $post): NewsPost
     {
         return $this->posts->find($post) ?? throw new NotFoundHttpException;
+    }
+
+    /**
+     * The booking of an event post as the form shows it, with its stand-ins and the stored timing.
+     *
+     * @return array<string, mixed>
+     */
+    private function eventForm(Booking $booking, ?EventTiming $timing): array
+    {
+        $standIns = $this->posts->eventStandIns($booking->id);
+
+        return [
+            'booking' => ['id' => $booking->id, 'title' => $booking->title, 'startsAt' => $booking->startsAt->getTimestamp()],
+            'standIns' => $standIns ?? ['title' => $booking->title, 'lead' => ''],
+            'start_mode' => $timing->startMode->value ?? EventStartMode::Immediate->value,
+            'offset_days' => $timing->offsetDays ?? 0,
+            'end_mode' => $timing->endMode->value ?? EventEndMode::BookingStart->value,
+            'start_date' => $timing->start->date ?? '',
+            'start_time' => $timing->start->time ?? '',
+            'end_date' => $timing->end->date ?? '',
+            'end_time' => $timing->end->time ?? '',
+        ];
+    }
+
+    /**
+     * What the post's view shows of its booking (FR-PUB-034 criterion 2).
+     *
+     * @return array{booking: int, title: string, startsAt: int}|null
+     */
+    private function eventOf(NewsPost $post): ?array
+    {
+        $booking = $post->event === null ? null : $this->bookings->find($post->event->booking);
+
+        return $booking === null ? null : ['booking' => $booking->id, 'title' => $booking->title, 'startsAt' => $booking->startsAt->getTimestamp()];
+    }
+
+    /** The booking, when it exists and the account may edit it and manage news (FR-PUB-041). */
+    private function editable(int $booking, Request $request): ?Booking
+    {
+        $found = $this->bookings->find($booking);
+        if ($found === null || $found->deletedAt !== null || ! $this->manages($request)) {
+            return null;
+        }
+
+        return $this->bookings->access($found, SignedIn::account($request))->edit ? $found : null;
+    }
+
+    /** Refuses a change of an event post to an account that may not edit its booking (FR-PUB-041). */
+    private function mayChangeEvent(NewsPost $post, Request $request): void
+    {
+        if ($post->event !== null && $this->editable($post->event->booking, $request) === null) {
+            throw new AccessDeniedHttpException;
+        }
     }
 
     private function manages(Request $request): bool

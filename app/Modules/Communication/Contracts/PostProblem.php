@@ -33,6 +33,12 @@ enum PostProblem: string
     case FileTooLarge = 'file_too_large';
     case LabelTooLong = 'label_too_long';
     case UnknownBlock = 'unknown_block';
+    case BookingNotFound = 'booking_not_found';
+    case EventPostExists = 'event_post_exists';
+    case RegistrationUnavailable = 'registration_unavailable';
+    case StartMissing = 'start_missing';
+    case EndMissing = 'end_missing';
+    case OffsetOutOfRange = 'offset_out_of_range';
 
     /** The field of the post form the problem belongs to. */
     public function field(): string
@@ -47,6 +53,9 @@ enum PostProblem: string
             self::PositionAboveSlots => 'fixed_position',
             self::UnknownArea, self::InactiveArea => 'areas',
             self::PeriodEnded => 'status',
+            self::BookingNotFound, self::EventPostExists => 'booking',
+            self::RegistrationUnavailable, self::EndMissing => 'end_mode',
+            self::StartMissing, self::OffsetOutOfRange => 'start_mode',
             default => 'blocks',
         };
     }

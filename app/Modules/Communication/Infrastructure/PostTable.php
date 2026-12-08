@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Communication\Infrastructure;
 
 use App\Modules\Communication\Contracts\BlockRefusal;
+use App\Modules\Communication\Contracts\EventLink;
+use App\Modules\Communication\Contracts\EventTiming;
 use App\Modules\Communication\Contracts\HomePage;
 use App\Modules\Communication\Contracts\NewsPost;
 use App\Modules\Communication\Contracts\NewsPosts;
@@ -15,9 +17,11 @@ use App\Modules\Communication\Contracts\PostMoment;
 use App\Modules\Communication\Contracts\PostProblem;
 use App\Modules\Communication\Contracts\PostState;
 use App\Modules\Communication\Contracts\PostStatus;
+use App\Modules\Communication\Domain\EventPeriods;
 use App\Modules\Communication\Domain\HomeArrangement;
 use App\Modules\Communication\Domain\PostPeriods;
 use App\Modules\Communication\Domain\PostRules;
+use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Audit\AuditTrail;
@@ -57,6 +61,7 @@ final readonly class PostTable implements NewsPosts
         private PostImages $images,
         private PostArchiving $archiving,
         private PostBlocks $blocks,
+        private EventPosts $events,
     ) {}
 
     public function all(): array
@@ -72,12 +77,49 @@ final readonly class PostTable implements NewsPosts
             $found->id, $found->title, $found->lead, $found->author, $found->image, $found->start, $found->end, $found->startsAt, $found->endsAt,
             $found->status, $found->state, $found->fixedPosition, $found->areas, $found->createdBy, $found->createdAt, $found->changedBy, $found->changedAt,
             $this->blocks->of($post),
+            $found->event,
         );
     }
 
     public function add(PostDraft $draft, int $account): int|PostProblem|BlockRefusal
     {
-        $values = $this->checked($draft, $draft->image !== null);
+        return $this->insert($draft, $account, null);
+    }
+
+    public function addEventPost(int $booking, PostDraft $draft, int $account): int|PostProblem|BlockRefusal
+    {
+        $found = $this->events->booking($booking);
+        if ($found === null) {
+            return PostProblem::BookingNotFound;
+        }
+
+        return $this->events->postOf($booking) !== null ? PostProblem::EventPostExists : $this->insert($draft, $account, $found);
+    }
+
+    public function eventPostOf(int $booking): ?int
+    {
+        return $this->events->postOf($booking);
+    }
+
+    public function eventStandIns(int $booking): ?array
+    {
+        $found = $this->events->booking($booking);
+
+        return $found === null ? null : ['title' => $found->title, 'lead' => EventPeriods::lead($found->description)];
+    }
+
+    /** Moves the period of the booking's event post after the booking moved (FR-PUB-039); no editor, no notice. */
+    public function followBooking(int $booking): void
+    {
+        $post = $this->events->postOf($booking);
+        if ($post !== null) {
+            $this->rederive($post);
+        }
+    }
+
+    private function insert(PostDraft $draft, int $account, ?Booking $booking): int|PostProblem|BlockRefusal
+    {
+        $values = $this->checked($draft, $draft->image !== null, $booking, null);
         if ($values instanceof PostProblem) {
             return $values;
         }
@@ -95,7 +137,7 @@ final readonly class PostTable implements NewsPosts
             }
         }
         $now = $this->clock->now();
-        $id = $this->db()->transaction(function () use ($values, $draft, $image, $account, $now, $plan): int {
+        $id = $this->db()->transaction(function () use ($values, $draft, $image, $account, $now, $plan, $booking): int {
             $id = $this->db()->table(self::TABLE)->insertGetId($values + [
                 'image_file_id' => $image,
                 'status' => PostStatus::Draft->value,
@@ -106,10 +148,13 @@ final readonly class PostTable implements NewsPosts
             ]);
             $this->saveAreas($id, $draft->areas);
             $this->blocks->write($id, $plan, $account);
+            if ($booking !== null && $draft->timing !== null) {
+                $this->events->link($id, $booking->id, $draft->timing);
+            }
 
             return $id;
         });
-        $this->audit->record('posts.added', 'news_post', $id, null, self::summary($values + ['image_file_id' => $image, 'status' => PostStatus::Draft->value], $draft->areas) + ['blocks' => $this->blocks->types($id)]);
+        $this->audit->record('posts.added', 'news_post', $id, null, self::summary($values + ['image_file_id' => $image, 'status' => PostStatus::Draft->value], $draft->areas) + ['blocks' => $this->blocks->types($id)] + ($booking === null ? [] : ['booking' => $booking->id]));
 
         return $id;
     }
@@ -122,7 +167,13 @@ final readonly class PostTable implements NewsPosts
         }
         $stored = is_numeric($row['image_file_id'] ?? null) ? (int) $row['image_file_id'] : null;
         $keeps = $draft->image === null && $draft->keepImage && $stored !== null;
-        $values = $this->checked($draft, $draft->image !== null || $keeps);
+        $link = $this->events->of($post);
+        $booking = $link === null ? null : $this->events->booking($link['booking']);
+        if ($link !== null && $booking === null) {
+            return PostProblem::BookingNotFound;
+        }
+        $timing = $link === null ? null : $draft->timing ?? $link['timing'];
+        $values = $this->checked($timing === null ? $draft : self::timed($draft, $timing), $draft->image !== null || $keeps, $booking, $link['firstFinished'] ?? null);
         if ($values instanceof PostProblem) {
             return $values;
         }
@@ -140,7 +191,7 @@ final readonly class PostTable implements NewsPosts
             }
         }
         $before = self::summary($row, $this->areasOf($post)) + ['blocks' => $this->blocks->types($post)];
-        $this->db()->transaction(function () use ($post, $values, $draft, $image, $account, $plan): void {
+        $this->db()->transaction(function () use ($post, $values, $draft, $image, $account, $plan, $timing): void {
             $this->db()->table(self::TABLE)->where('id', $post)->update($values + [
                 'image_file_id' => $image,
                 'last_changed_by' => $account,
@@ -150,6 +201,9 @@ final readonly class PostTable implements NewsPosts
             $this->saveAreas($post, $draft->areas);
             if ($plan !== null) {
                 $this->blocks->write($post, $plan, $account);
+            }
+            if ($timing !== null) {
+                $this->events->retime($post, $timing);
             }
         });
         if ($stored !== null && $stored !== $image) {
@@ -172,6 +226,10 @@ final readonly class PostTable implements NewsPosts
         }
         if ($current->status !== $status) {
             $this->db()->table(self::TABLE)->where('id', $post)->update(['status' => $status->value, 'last_changed_by' => $account, 'last_changed_at' => $this->clock->now()]);
+            // An immediate event post starts the first time it is finished (FR-PUB-036 criterion 1).
+            if ($status === PostStatus::Finished && $this->events->finished($post, $this->clock->now())) {
+                $this->rederive($post);
+            }
             $this->audit->record('posts.status', 'news_post', $post, ['status' => $current->status->value], ['status' => $status->value]);
         }
 
@@ -184,11 +242,13 @@ final readonly class PostTable implements NewsPosts
         if ($row === null) {
             return null;
         }
+        // A duplicate of an event post is an ordinary post with the title and lead it showed (FR-PUB-040).
+        $original = $this->find($post);
         $image = is_numeric($row['image_file_id'] ?? null) ? $this->images->copy((int) $row['image_file_id'], $account) : null;
         $now = $this->clock->now();
         $areas = $this->areasOf($post);
-        $copy = $this->db()->transaction(function () use ($post, $row, $image, $account, $now, $areas): int {
-            $values = array_diff_key($row, array_flip(['id']));
+        $copy = $this->db()->transaction(function () use ($post, $row, $image, $account, $now, $areas, $original): int {
+            $values = ['title' => $original->title ?? '', 'lead' => $original->lead ?? ''] + array_diff_key($row, array_flip(['id']));
             $id = $this->db()->table(self::TABLE)->insertGetId([
                 'image_file_id' => $image,
                 'status' => PostStatus::Draft->value,
@@ -286,12 +346,21 @@ final readonly class PostTable implements NewsPosts
      *
      * @return array<string, mixed>|PostProblem
      */
-    private function checked(PostDraft $draft, bool $hasImage): array|PostProblem
+    private function checked(PostDraft $draft, bool $hasImage, ?Booking $booking, ?DateTimeImmutable $firstFinished): array|PostProblem
     {
         $zone = $this->zone();
         $start = $draft->start;
         $end = $draft->end;
-        $clean = PostRules::clean($draft->title, $draft->lead, $draft->author, $draft->imageCredit, $hasImage, PostPeriods::ordered($start->date, $start->time, $end?->date, $end?->time, $zone), $draft->fixedPosition, $this->slotCount());
+        $period = null;
+        if ($booking !== null) {
+            // The period of an event post comes from its modes and its booking (ADR-0099 item 13).
+            $period = $draft->timing === null ? PostProblem::StartMissing : $this->events->period($draft->timing, $booking, $firstFinished, $zone);
+            if ($period instanceof PostProblem) {
+                return $period;
+            }
+        }
+        $ordered = $period !== null || PostPeriods::ordered($start->date, $start->time, $end?->date, $end?->time, $zone);
+        $clean = PostRules::clean($draft->title, $draft->lead, $draft->author, $draft->imageCredit, $hasImage, $ordered, $draft->fixedPosition, $this->slotCount(), $booking !== null);
         if (is_string($clean)) {
             return PostProblem::from($clean);
         }
@@ -313,14 +382,35 @@ final readonly class PostTable implements NewsPosts
             'lead' => $clean['lead'],
             'author' => $clean['author'],
             'image_credit' => $clean['credit'],
+            'fixed_position' => $draft->fixedPosition,
+        ] + ($period ?? [
             'start_date' => $start->date,
             'start_time' => $start->time,
             'end_date' => $end?->date,
             'end_time' => $end?->time,
             'starts_at' => PostPeriods::starts($start->date, $start->time, $zone)->format(self::FORMAT),
             'ends_at' => PostPeriods::ends($start->date, $start->time, $end?->date, $end?->time, $zone)->format(self::FORMAT),
-            'fixed_position' => $draft->fixedPosition,
-        ];
+        ]);
+    }
+
+    /** The draft with the timing of an event post. */
+    private static function timed(PostDraft $draft, EventTiming $timing): PostDraft
+    {
+        return new PostDraft($draft->title, $draft->lead, $draft->author, $draft->start, $draft->end, $draft->fixedPosition, $draft->areas, $draft->image, $draft->keepImage, $draft->imageCredit, $draft->blocks, $draft->rawHtmlAllowed, $timing);
+    }
+
+    /** Derives the period of an event post again from its modes and its booking, as the system, not an editor. */
+    private function rederive(int $post): void
+    {
+        $link = $this->events->of($post);
+        $booking = $link === null ? null : $this->events->booking($link['booking']);
+        if ($link === null || $booking === null) {
+            return;
+        }
+        $period = $this->events->period($link['timing'], $booking, $link['firstFinished'], $this->zone(), true);
+        if (is_array($period)) {
+            $this->db()->table(self::TABLE)->where('id', $post)->update($period);
+        }
     }
 
     /** @param list<int> $areas */
@@ -376,15 +466,21 @@ final readonly class PostTable implements NewsPosts
             $areas[self::int($link->news_post_id ?? null)][] = self::int($link->publication_area_id ?? null);
         }
         $now = $this->clock->now();
+        $texts = [];
+        foreach ($rows as $row) {
+            $texts[self::int($row->id ?? null)] = ['title' => self::text($row->title ?? null), 'lead' => self::text($row->lead ?? null)];
+        }
+        $events = $this->events->resolve($texts);
 
-        return array_values(array_map(fn (object $row): NewsPost => $this->hydrate(self::values($row), $areas, $now), $rows));
+        return array_values(array_map(fn (object $row): NewsPost => $this->hydrate(self::values($row), $areas, $now, $events[self::int($row->id ?? null)] ?? null), $rows));
     }
 
     /**
      * @param  array<string, mixed>  $row
      * @param  array<int, list<int>>  $areas
+     * @param  array{link: EventLink, title: string, lead: string}|null  $event
      */
-    private function hydrate(array $row, array $areas, DateTimeImmutable $now): NewsPost
+    private function hydrate(array $row, array $areas, DateTimeImmutable $now, ?array $event): NewsPost
     {
         $id = self::int($row['id']);
         $status = PostStatus::from(self::text($row['status']));
@@ -395,8 +491,8 @@ final readonly class PostTable implements NewsPosts
 
         return new NewsPost(
             $id,
-            self::text($row['title']),
-            self::text($row['lead']),
+            $event['title'] ?? self::text($row['title']),
+            $event['lead'] ?? self::text($row['lead']),
             is_string($row['author'] ?? null) ? $row['author'] : null,
             $file === null || $size === null ? null : new PostImage($file, self::text($row['image_credit'] ?? ''), $size['width'], $size['height']),
             new PostMoment(substr(self::text($row['start_date']), 0, 10), is_string($row['start_time'] ?? null) ? $row['start_time'] : null),
@@ -411,6 +507,8 @@ final readonly class PostTable implements NewsPosts
             self::instant($row['created_at']),
             self::int($row['last_changed_by']),
             self::instant($row['last_changed_at']),
+            [],
+            $event['link'] ?? null,
         );
     }
 

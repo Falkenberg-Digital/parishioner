@@ -415,15 +415,15 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-031 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-032 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-033 | Must | Agreed | P5 | Communication | complete |
-| FR-PUB-034 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-035 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-036 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-037 | Must | Open | P5 | Communication | not implemented |
-| FR-PUB-038 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-039 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-040 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-041 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-042 | Should | Open | P5 | Communication | not implemented |
+| FR-PUB-034 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-035 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-036 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-037 | Must | Open | P5 | Communication | complete |
+| FR-PUB-038 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-039 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-040 | Should | Agreed | P5 | Communication | complete |
+| FR-PUB-041 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-042 | Should | Open | P5 | Communication | complete |
 | FR-PUB-043 | Must | Agreed | P5 | Communication | not implemented |
 | FR-PUB-044 | Must | Proposed | P5 | Communication | not implemented |
 | FR-PUB-045 | Must | Open | P5 | Communication | not implemented |

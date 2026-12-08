@@ -3521,6 +3521,18 @@
         "date": "2026-12-06",
         "source": "473a8db126bc400a"
     },
+    "bookings.event_post.create": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8d1492f6d550d68d"
+    },
+    "bookings.event_post.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "42e5dddd1729030c"
+    },
     "bookings.field.advertising_channels": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -10589,6 +10601,90 @@
         "date": "2026-12-08",
         "source": "e282faedc027d852"
     },
+    "posts.event.booking": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2fba45493436ac15"
+    },
+    "posts.event.edit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "530fe82df5c062ef"
+    },
+    "posts.event.end.booking_start": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d95641e8aefa4c5d"
+    },
+    "posts.event.end.fixed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b6d843db9d546df6"
+    },
+    "posts.event.end.registration_deadline": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2b9a3a5e276bda92"
+    },
+    "posts.event.end_mode": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a127bcd07b9fef60"
+    },
+    "posts.event.new": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1931ff3f9a32d1f4"
+    },
+    "posts.event.offset_days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e08c0aa8f558f39f"
+    },
+    "posts.event.offset_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "306ec797e23a6c02"
+    },
+    "posts.event.stand_in_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c7a30c7b15d63afa"
+    },
+    "posts.event.start.fixed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b6d843db9d546df6"
+    },
+    "posts.event.start.immediate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "aee88c99c655a4bc"
+    },
+    "posts.event.start.relative_to_booking": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4ff2ac1f19f84cf6"
+    },
+    "posts.event.start_mode": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4e58103a8e78776c"
+    },
     "posts.field.add_block": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -10835,6 +10931,12 @@
         "date": "2026-12-08",
         "source": "967b7b36ee4df355"
     },
+    "posts.problem.booking_not_found": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ef5cdbba7a575d11"
+    },
     "posts.problem.credit_missing": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -10852,6 +10954,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-08",
         "source": "a81e3e92e252ff1e"
+    },
+    "posts.problem.end_missing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e7767db90a10b3ad"
+    },
+    "posts.problem.event_post_exists": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "24f02a70d1973780"
     },
     "posts.problem.image_not_accepted": {
         "state": "machine",
@@ -10889,6 +11003,12 @@
         "date": "2026-12-08",
         "source": "5b7add5defe3d15a"
     },
+    "posts.problem.offset_out_of_range": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "001c15c0dc7d4364"
+    },
     "posts.problem.period_ended": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -10906,6 +11026,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-08",
         "source": "2087d868ec225cf6"
+    },
+    "posts.problem.registration_unavailable": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "eb793a98573fa395"
+    },
+    "posts.problem.start_missing": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "54db810e7d7b565c"
     },
     "posts.problem.title_missing": {
         "state": "machine",

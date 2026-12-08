@@ -24,9 +24,10 @@ final class PostRules
      *
      * @param  bool  $hasImage  whether the post will carry an image (a new one, or the stored one kept)
      * @param  bool  $ordered  whether the end lies after the start
+     * @param  bool  $fallback  whether an empty title and lead stand for those of a booking (an event post, FR-PUB-035)
      * @return array{title: string, lead: string, author: ?string, credit: ?string}|string
      */
-    public static function clean(string $title, string $lead, ?string $author, ?string $credit, bool $hasImage, bool $ordered, ?int $position, int $slots): array|string
+    public static function clean(string $title, string $lead, ?string $author, ?string $credit, bool $hasImage, bool $ordered, ?int $position, int $slots, bool $fallback = false): array|string
     {
         $title = self::line($title);
         $lead = self::text($lead);
@@ -34,9 +35,9 @@ final class PostRules
         $credit = self::line($credit ?? '');
 
         return match (true) {
-            $title === '' => 'title_missing',
+            $title === '' && ! $fallback => 'title_missing',
             mb_strlen($title) > self::TITLE_LENGTH => 'title_too_long',
-            $lead === '' => 'lead_missing',
+            $lead === '' && ! $fallback => 'lead_missing',
             mb_strlen($lead) > self::LEAD_LENGTH => 'lead_too_long',
             mb_strlen($author) > self::AUTHOR_LENGTH => 'author_too_long',
             $hasImage && $credit === '' => 'credit_missing',

@@ -46,6 +46,24 @@ interface NewsPosts
     /** Saves a new draft; its id, or why not. */
     public function add(PostDraft $draft, int $account): int|PostProblem|BlockRefusal;
 
+    /**
+     * Saves a new event post of the booking as a draft (FR-PUB-034, FR-PUB-042); its id, or why not.
+     * The draft carries the timing; an empty title or lead stands for the booking's. The caller
+     * checks that the account may edit the booking and manage news (FR-PUB-041).
+     */
+    public function addEventPost(int $booking, PostDraft $draft, int $account): int|PostProblem|BlockRefusal;
+
+    /** The event post of the booking, if it has one (FR-PUB-042). */
+    public function eventPostOf(int $booking): ?int;
+
+    /**
+     * The title and lead that stand in for an empty title or lead of the booking's event post
+     * (FR-PUB-035); null when the booking is gone.
+     *
+     * @return array{title: string, lead: string}|null
+     */
+    public function eventStandIns(int $booking): ?array;
+
     /** Saves the post's new values and blocks; null when saved. */
     public function change(int $post, PostDraft $draft, int $account): PostProblem|BlockRefusal|null;
 
