@@ -245,7 +245,7 @@ final class AccessTokenTableTest extends TestCase
         $issued = $this->tokens()->issue($this->holder->id, TokenKind::PersonalPage, 'person:7', 'Page');
 
         $use = $this->tokens()->identify($issued->value, TokenKind::PersonalPage);
-        self::assertEquals(new TokenUse($this->holder->id, 'person:7', $issued->expiresAt), $use);
+        self::assertEquals(new TokenUse($this->holder->id, 'person:7', $issued->expiresAt, $issued->id), $use);
         self::assertNull($this->tokens()->identify($issued->value, TokenKind::Feed));
         self::assertNull($this->tokens()->identify($issued->value.'x', TokenKind::PersonalPage));
         self::assertNull($this->tokens()->identify('person:7', TokenKind::PersonalPage));
