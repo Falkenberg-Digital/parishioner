@@ -1,0 +1,40 @@
+# Checks the private catalog repository, which runs no Actions of its own (ADR-0094): catalog main
+# and every open catalog pull request, each head commit once, with a commit status named catalog
+# written back to it. The log is public, so it says only pass or fail; bin/catalog-ci keeps the
+# catalog's output off it.
+name: catalog
+
+on:
+  # GitHub may delay a scheduled run under load; start one by hand when a result is needed sooner.
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      recheck:
+        description: Check every head commit again, also those that have a result
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    if: github.repository == 'Falkenberg-Digital/parishioner'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the catalog and report to its commits
+        env:
+          GH_TOKEN: ${{ secrets.CATALOG_CI_TOKEN }}
+          RECHECK: ${{ inputs.recheck && '--recheck' || '' }}
+        run: bin/catalog-ci $RECHECK

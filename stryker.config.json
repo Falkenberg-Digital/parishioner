@@ -1,6 +1,6 @@
 {
     "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-    "_comment": "Stage 4 (NFR-MNT-012): mutation testing of resources/js/lib. thresholds.break is msi.covered.lib in guardrails.json; the shell files excluded from coverage are excluded here too. bin/check runs it with --incremental, and with --force where there is no base to compare with (ADR-0086).",
+    "_comment": "Stage 4 (NFR-MNT-012): mutation testing of resources/js/lib. thresholds.break is msi.covered.lib in guardrails.json; the shell files excluded from coverage are excluded here too. bin/check runs it with --incremental, and with --force where there is no base to compare with (ADR-0094).",
     "testRunner": "vitest",
     "vitest": {
         "configFile": "vite.config.ts"
