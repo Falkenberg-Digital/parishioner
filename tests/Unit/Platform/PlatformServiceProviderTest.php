@@ -10,6 +10,7 @@ use App\Modules\Communication\Infrastructure\CommunicationServiceProvider;
 use App\Modules\Communication\Infrastructure\DigestTask;
 use App\Modules\Communication\Infrastructure\NoticeRetention;
 use App\Modules\Communication\Infrastructure\NoticeScheduleSettings;
+use App\Modules\Communication\Infrastructure\PostArchiving;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
@@ -109,6 +110,7 @@ use Tests\TestCase;
 #[UsesClass(CommunicationServiceProvider::class)]
 #[UsesClass(DigestTask::class)]
 #[UsesClass(NoticeRetention::class)]
+#[UsesClass(PostArchiving::class)]
 #[UsesClass(NoticeScheduleSettings::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-OPS-011')]

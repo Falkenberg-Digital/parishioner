@@ -6,6 +6,7 @@ namespace App\Adapters\Http\Administration;
 
 use App\Modules\Accounts\Contracts\StartPage;
 use App\Modules\Accounts\Contracts\StartPages;
+use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\Communication\Contracts\NoticeSchedule;
 use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -32,7 +33,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts) {}
 
     public function edit(): Response
     {
@@ -68,7 +69,7 @@ final readonly class RegionalSettingsController
                 'periodDays' => $this->conflicts->period(),
                 'range' => [BookingConflicts::PERIOD_MIN, BookingConflicts::PERIOD_MAX],
             ],
-            'publishing' => ['roomApproval' => $this->publication->requiresRoomApproval()],
+            'publishing' => ['roomApproval' => $this->publication->requiresRoomApproval(), 'homeSlots' => $this->posts->slotCount(), 'minSlots' => NewsPosts::MIN_SLOTS, 'maxSlots' => NewsPosts::MAX_SLOTS],
             'notices' => [
                 'digestTime' => $this->notices->digestTime(),
                 'maxAge' => $this->notices->maxAge(),

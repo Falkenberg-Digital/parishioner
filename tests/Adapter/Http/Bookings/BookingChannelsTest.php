@@ -191,13 +191,13 @@ final class BookingChannelsTest extends TestCase
         $this->put(route('admin.settings.publishing'), ['room_approval' => '0'])->assertForbidden();
         $admin = $this->account([new Grant(Permission::AdministerTenant)]);
         $this->actingAs($admin);
-        $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing', ['roomApproval' => true]));
+        $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing.roomApproval', true));
         $this->put(route('admin.settings.publishing'), ['room_approval' => 'maybe'])->assertSessionHasErrors('room_approval');
         $this->put(route('admin.settings.publishing'), ['room_approval' => '0'])
             ->assertRedirect(route('admin.settings.edit'))->assertInertiaFlash('toast.message', __('admin.settings.saved'));
 
         self::assertFalse($this->app->make(WebPublication::class)->requiresRoomApproval());
-        $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing', ['roomApproval' => false]));
+        $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing.roomApproval', false));
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('booking.webPublication', 'ready'));
         self::assertSame(1, DB::table('audit_records')->where('action', 'settings.changed')->where('subject_id', 'publishing.room_approval_required')->count(), 'The change of the setting is audited.');
     }

@@ -108,6 +108,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     // The period in which a resolved conflict is found (ADR-0069 item 6).
     Route::put('settings/conflicts', [ConflictSettingsController::class, 'update'])->name('settings.conflicts');
     Route::put('settings/publishing', [PublishingSettingsController::class, 'update'])->name('settings.publishing');
+    Route::put('settings/home-slots', [PublishingSettingsController::class, 'slots'])->name('settings.home-slots');
     Route::put('settings/notices', [NoticeScheduleController::class, 'update'])->name('settings.notices');
     Route::put('settings/start-page', [DefaultStartPageController::class, 'update'])->name('settings.start-page');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
