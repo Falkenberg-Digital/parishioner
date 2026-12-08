@@ -49,6 +49,8 @@ final class HandleInertiaRequests extends Middleware
                 'languages' => $this->tenant->find() === null ? [] : $this->regional->current()->enabled,
             ],
             'tenant' => $this->tenantIdentity($request),
+            // The tenant of the host is known before sign-in; its name stands on the sign-in pages (ADR-0091).
+            'tenantName' => $this->tenant->find() === null ? null : $this->tenantName->current(),
             // The lists the account marked as favourites stand in its navigation (FR-LST-021).
             'favourites' => fn (): array => $this->tenant->find() === null ? [] : $this->favourites->of($request),
             // The traffic lights of the account stand in a bar of the header (FR-LST-071).

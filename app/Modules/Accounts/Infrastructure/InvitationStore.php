@@ -146,6 +146,11 @@ final readonly class InvitationStore implements Invitations
         return $issued === 1 ? $token : null;
     }
 
+    public function lifetimeDays(): int
+    {
+        return $this->days();
+    }
+
     public function days(): int
     {
         $value = $this->settings->get(self::DAYS_SETTING);

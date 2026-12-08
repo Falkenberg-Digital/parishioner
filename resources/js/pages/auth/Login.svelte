@@ -1,7 +1,7 @@
 <script module lang="ts">
     export const layout = {
         title: 'signin.title',
-        description: 'signin.description',
+        tenantTitle: 'signin.title_tenant',
     };
 </script>
 

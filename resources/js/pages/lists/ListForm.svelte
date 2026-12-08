@@ -12,8 +12,8 @@
     // sort order (ADR-0080). A new list and an existing one are edited by the same page.
     import { page, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import DefinitionView from '@/components/lists/DefinitionView.svelte';
     import CriteriaEditor from '@/components/lists/CriteriaEditor.svelte';
     import PresentationEditor from '@/components/lists/PresentationEditor.svelte';
     import TranslationFields from '@/components/translations/TranslationFields.svelte';
@@ -73,6 +73,7 @@
     } = $props();
 
     const LINKAGES = ['and', 'or', 'prioritised_and', 'prioritised_or'];
+    const card = 'rounded-lg border border-border p-4';
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
     let kinds = $state<string[]>([]);
@@ -105,70 +106,89 @@
 
 <AppHead title={list.id === null ? t('lists.form.new') : list.name} />
 
-<div class="max-w-5xl space-y-6 p-4">
-    <Heading level={1} title={list.id === null ? t('lists.form.new') : t('lists.form.edit', { name: list.name })} description={t('lists.form.description')} />
+<form class="max-w-6xl px-4 pb-8" onsubmit={save} data-test="list-form">
+    <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-background py-3">
+        <h1 class="mr-auto text-xl font-semibold tracking-tight">
+            {list.id === null ? t('lists.form.new') : t('lists.form.edit', { name: list.name })}
+        </h1>
+        <Button type="button" variant="outline" onclick={() => router.visit(list.id === null ? index().url : show(list.id).url)}>
+            {t('common.cancel')}
+        </Button>
+        <Button type="submit" disabled={saving} data-test="save-list">{t('common.save')}</Button>
+    </div>
 
-    <form class="space-y-6" onsubmit={save} data-test="list-form">
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-1 sm:col-span-2">
-                <Label for="list-name">{t('catalogs.name')}</Label>
-                <Input id="list-name" name="name" value={list.name} required maxlength={limits.name} autocomplete="off" />
-                <InputError message={errors.name} />
-            </div>
-            {#if list.id !== null}
-                <div class="sm:col-span-2">
-                    <TranslationFields id="list-translations" {locales} translations={list.translations} original={list.original} maxlength={limits.name} {errors} />
-                </div>
-            {/if}
-            <div class="grid gap-1 sm:col-span-2">
-                <Label for="list-description">{t('lists.field.description')}</Label>
-                <Input id="list-description" name="description" value={list.description} maxlength={limits.description} autocomplete="off" />
-                <InputError message={errors.description} />
-            </div>
-            <div class="grid gap-1">
-                <Label for="list-group">{t('lists.field.group')}</Label>
-                <select id="list-group" name="group" class={field} value={list.group === null ? '' : String(list.group)}>
-                    <option value="">{t('lists.group.none')}</option>
-                    {#each groups as group (group.id)}
-                        <option value={String(group.id)}>{group.name}</option>
-                    {/each}
-                </select>
-                <InputError message={errors.group} />
-            </div>
-            <div class="grid gap-1">
-                <Label for="list-visibility">{t('lists.field.visibility')}</Label>
-                <select id="list-visibility" name="visibility" class={field} value={list.visibility}>
-                    {#each visibilities.includes(list.visibility) ? visibilities : [list.visibility, ...visibilities] as visibility (visibility)}
-                        <option value={visibility}>{t(`lists.visibility.${visibility}`)}</option>
-                    {/each}
-                </select>
-                <InputError message={errors.visibility} />
-            </div>
-            {#if accounts.length > 0}
+    <div class="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <div class="space-y-4">
+            <section class={card}>
+                <h2 class="text-base font-medium">{t('search.rows.title')}</h2>
+                {#if rows.length > 0}
+                    <div class="rounded-lg bg-muted/50 p-3" data-test="definition-summary">
+                        <DefinitionView {criteria} {choices} {kinds} {rows} />
+                    </div>
+                {/if}
+                <InputError message={errors.definition} />
+                <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
+            </section>
+            <section class={card}>
+                <PresentationEditor offered={columns} bind:columns={shown} bind:sort {colours} colour={list.colour} {limits} {errors} part="columns" />
+            </section>
+            <section class={card}>
+                <PresentationEditor offered={columns} bind:columns={shown} bind:sort {colours} colour={list.colour} {limits} {errors} part="sort" />
+            </section>
+        </div>
+
+        <aside class="space-y-4">
+            <section class="{card} grid gap-3" aria-labelledby="list-general">
+                <h2 id="list-general" class="text-base font-medium">{t('lists.form.general')}</h2>
                 <div class="grid gap-1">
-                    <Label for="list-owner">{t('lists.field.owner')}</Label>
-                    <select id="list-owner" name="owner" class={field} value={list.owner === null ? '' : String(list.owner)}>
-                        {#if list.owner === null}
-                            <option value="">{t('lists.owner.none')}</option>
-                        {/if}
-                        {#each accounts as account (account.id)}
-                            <option value={String(account.id)}>{account.name}</option>
+                    <Label for="list-name">{t('catalogs.name')}</Label>
+                    <Input id="list-name" name="name" value={list.name} required maxlength={limits.name} autocomplete="off" />
+                    <InputError message={errors.name} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="list-description">{t('lists.field.description')}</Label>
+                    <Input id="list-description" name="description" value={list.description} maxlength={limits.description} autocomplete="off" />
+                    <InputError message={errors.description} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="list-group">{t('lists.field.group')}</Label>
+                    <select id="list-group" name="group" class={field} value={list.group === null ? '' : String(list.group)}>
+                        <option value="">{t('lists.group.none')}</option>
+                        {#each groups as group (group.id)}
+                            <option value={String(group.id)}>{group.name}</option>
                         {/each}
                     </select>
+                    <InputError message={errors.group} />
                 </div>
+                <div class="grid gap-1">
+                    <Label for="list-visibility">{t('lists.field.visibility')}</Label>
+                    <select id="list-visibility" name="visibility" class={field} value={list.visibility}>
+                        {#each visibilities.includes(list.visibility) ? visibilities : [list.visibility, ...visibilities] as visibility (visibility)}
+                            <option value={visibility}>{t(`lists.visibility.${visibility}`)}</option>
+                        {/each}
+                    </select>
+                    <InputError message={errors.visibility} />
+                </div>
+                {#if accounts.length > 0}
+                    <div class="grid gap-1">
+                        <Label for="list-owner">{t('lists.field.owner')}</Label>
+                        <select id="list-owner" name="owner" class={field} value={list.owner === null ? '' : String(list.owner)}>
+                            {#if list.owner === null}
+                                <option value="">{t('lists.owner.none')}</option>
+                            {/if}
+                            {#each accounts as account (account.id)}
+                                <option value={String(account.id)}>{account.name}</option>
+                            {/each}
+                        </select>
+                    </div>
+                {/if}
+                <PresentationEditor offered={columns} bind:columns={shown} bind:sort {colours} colour={list.colour} {limits} {errors} part="colour" />
+            </section>
+            {#if list.id !== null}
+                <section class={card}>
+                    <TranslationFields id="list-translations" {locales} translations={list.translations} original={list.original} maxlength={limits.name} {errors} />
+                </section>
             {/if}
-        </div>
-
-        <InputError message={errors.definition} />
-        <CriteriaEditor {criteria} {sections} {common} {choices} bind:kinds bind:rows linkages={LINKAGES} {errors} />
-
-        <PresentationEditor offered={columns} bind:columns={shown} bind:sort {colours} colour={list.colour} {limits} {errors} />
-
-        <div class="flex flex-wrap gap-2">
-            <Button type="submit" disabled={saving} data-test="save-list">{t('common.save')}</Button>
-            <Button type="button" variant="outline" onclick={() => router.visit(list.id === null ? index().url : show(list.id).url)}>
-                {t('common.cancel')}
-            </Button>
-        </div>
-    </form>
-</div>
+        </aside>
+    </div>
+</form>

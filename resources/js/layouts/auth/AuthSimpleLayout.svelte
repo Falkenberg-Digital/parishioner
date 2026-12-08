@@ -25,18 +25,18 @@
                     href={home()}
                     class="flex flex-col items-center gap-2 font-medium"
                 >
-                    <div
-                        class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                    >
-                        <Logo class="size-9" />
+                    <div class="mb-1 flex items-center justify-center">
+                        <Logo class="size-40 drop-shadow-lg" />
                     </div>
                     <span class="sr-only">{title}</span>
                 </Link>
                 <div class="space-y-2 text-center">
                     <h1 class="text-xl font-medium">{title}</h1>
-                    <p class="text-center text-sm text-muted-foreground">
-                        {description}
-                    </p>
+                    {#if description}
+                        <p class="text-center text-sm text-muted-foreground">
+                            {description}
+                        </p>
+                    {/if}
                 </div>
             </div>
             {@render children?.()}

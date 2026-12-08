@@ -21,14 +21,16 @@ test('a traffic light is made from the catalogue, stands in the bar of every pag
     await page.locator('[data-test="list-search"]').fill(listName);
     const entry = page.locator('[data-test="catalogue-list"]');
     await expect(entry).toHaveCount(1);
-    await entry.locator('[data-test="edit-light"]').click();
+    await entry.locator('[data-test="list-menu"]').click();
+    await page.locator('[data-test="edit-light"]').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('[data-test="light-save"]')).toBeVisible();
     // A light an interrupted run left behind is removed first.
     if ((await dialog.locator('[data-test="light-delete"]').count()) > 0) {
         await dialog.locator('[data-test="light-delete"]').click();
         await expect(dialog).toHaveCount(0);
-        await entry.locator('[data-test="edit-light"]').click();
+        await entry.locator('[data-test="list-menu"]').click();
+        await page.locator('[data-test="edit-light"]').click();
     }
     await expect(bar).toHaveCount(0);
     await expect(dialog.locator('[data-test="light-condition"]')).toHaveCount(

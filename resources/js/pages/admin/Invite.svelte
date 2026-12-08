@@ -21,24 +21,41 @@
     import { Label } from '@/components/ui/label';
     import { locale, t } from '@/lib/i18n';
 
-    let { languages }: { languages: string[] } = $props();
+    type Mail = { subject: string; greeting: string; invited: string; link: string; unexpected: string };
+    let {
+        languages,
+        preview,
+    }: { languages: string[]; preview: { host: string; days: number; link: string; mails: Record<string, Mail> } } = $props();
 
     // The mail is preset to the administrator's own language.
     const preset = $derived(
         languages.find((language) => locale().startsWith(language)) ??
             languages[0],
     );
+
+    // The preview is the mail the server would send, with what is typed so far.
+    let firstName = $state('');
+    let lastName = $state('');
+    let email = $state('');
+    let chosen = $state<string | null>(null);
+    const language = $derived(chosen ?? preset);
+    const mail = $derived(preview.mails[language]);
+    const name = $derived(`${firstName.trim()} ${lastName.trim()}`.trim() || '…');
+    const body = $derived(
+        [mail.greeting.replace(':name', name), mail.invited, mail.link, `${preview.link}••••••••••••`, mail.unexpected].join('\n\n'),
+    );
 </script>
 
 <AppHead title={t('admin.invitations.create_title')} />
 
-<div class="max-w-xl space-y-6 p-4">
+<div class="max-w-5xl space-y-6 p-4">
     <Heading
         level={1}
         title={t('admin.invitations.create_title')}
         description={t('admin.invitations.create_description')}
     />
 
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
     <Form {...InvitationsController.store.form()} class="space-y-6">
         {#snippet children({ errors, processing })}
             <div class="grid gap-2">
@@ -46,6 +63,7 @@
                 <Input
                     id="first_name"
                     name="first_name"
+                    bind:value={firstName}
                     required
                     maxlength={100}
                     autocomplete="off"
@@ -57,6 +75,7 @@
                 <Input
                     id="last_name"
                     name="last_name"
+                    bind:value={lastName}
                     required
                     maxlength={100}
                     autocomplete="off"
@@ -68,6 +87,7 @@
                 <Input
                     id="email"
                     name="email"
+                    bind:value={email}
                     type="email"
                     required
                     maxlength={254}
@@ -80,7 +100,8 @@
                 <select
                     id="language"
                     name="language"
-                    value={preset}
+                    value={language}
+                    onchange={(event) => (chosen = event.currentTarget.value)}
                     class="h-9 rounded-md border border-input bg-background px-3 text-sm"
                 >
                     {#each languages as language (language)}
@@ -94,4 +115,22 @@
             </Button>
         {/snippet}
     </Form>
+
+    <aside class="grid gap-2 lg:sticky lg:top-4" aria-labelledby="mail-preview" data-test="mail-preview">
+        <div class="flex items-baseline justify-between">
+            <h2 id="mail-preview" class="text-sm font-medium">{t('admin.invitations.preview')}</h2>
+            <span class="text-xs text-muted-foreground">{t('admin.invitations.preview_live')}</span>
+        </div>
+        <div class="overflow-hidden rounded-lg border border-border bg-card">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-border bg-muted/50 px-4 py-3 text-sm">
+                <dt class="text-muted-foreground">{t('admin.invitations.preview_to')}</dt>
+                <dd class="font-medium break-all" data-test="preview-to">{email.trim() === '' ? '…' : email.trim()}</dd>
+                <dt class="text-muted-foreground">{t('admin.invitations.preview_subject')}</dt>
+                <dd class="font-medium" data-test="preview-subject">{mail.subject}</dd>
+            </dl>
+            <pre class="px-4 py-4 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap" data-test="preview-body">{body}</pre>
+        </div>
+        <p class="text-xs text-muted-foreground">{t('admin.invitations.preview_link_note', { days: String(preview.days) })}</p>
+    </aside>
+    </div>
 </div>

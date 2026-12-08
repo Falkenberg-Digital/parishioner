@@ -8,9 +8,9 @@ const catalogue = (locale: string): Record<string, string> =>
         string
     >;
 
-// Milestone M0, the walking skeleton (plan, phase 0): the starter kit's sign-in page renders through
-// the design system in all four shipped locales with no axe violation. `make gate PHASE=0` needs
-// this test to pass.
+// Milestone M0, the walking skeleton (plan, phase 0): the sign-in page, headed with the tenant's
+// name (ADR-0091), renders through the design system in all four shipped locales with no axe
+// violation. `make gate PHASE=0` needs this test to pass.
 test('the sign-in page renders through the design system in every shipped locale @M0 @NFR-I18N-017', async ({
     browser,
 }) => {
@@ -27,7 +27,12 @@ test('the sign-in page renders through the design system in every shipped locale
         await page.goto('/login');
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         await expect(
-            page.getByRole('heading', { name: messages['signin.title'] }),
+            page.getByRole('heading', {
+                name: messages['signin.title_tenant'].replace(
+                    ':tenant',
+                    'tenant-a',
+                ),
+            }),
         ).toBeVisible();
         const submit = page.getByRole('button', {
             name: messages['signin.submit'],

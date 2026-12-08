@@ -23,7 +23,7 @@
 
 <nav aria-label={t('nav.main')}>
     {#each groups as group (group.label ?? '')}
-        <SidebarGroup class="px-2 py-0">
+        <SidebarGroup class="px-2 pt-3 pb-0 first:pt-0">
             {#if group.label}
                 <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
             {/if}

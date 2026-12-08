@@ -6,6 +6,7 @@ namespace App\Adapters\Http\Administration;
 
 use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Invitations;
+use App\Platform\Localisation\Messages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -23,9 +24,38 @@ final readonly class InvitationsController
 {
     public function __construct(private Invitations $invitations) {}
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('admin/Invite', ['languages' => Invitations::LANGUAGES]);
+        return Inertia::render('admin/Invite', [
+            'languages' => Invitations::LANGUAGES,
+            'preview' => $this->preview($request),
+        ]);
+    }
+
+    /**
+     * The invitation mail in every language the page offers, so the page can show it while the form is
+     * filled in: the name stays `:name`, and the link is a placeholder, because a real link exists only
+     * once the invitation is sent.
+     *
+     * @return array{host: string, days: int, link: string, mails: array<string, array{subject: string, greeting: string, invited: string, link: string, unexpected: string}>}
+     */
+    private function preview(Request $request): array
+    {
+        $host = $request->getHost();
+        $days = $this->invitations->lifetimeDays();
+        $mails = [];
+        foreach (Invitations::LANGUAGES as $language) {
+            $locale = Messages::catalogueFor($language);
+            $mails[$language] = [
+                'subject' => __('mail.invitation.subject', ['host' => $host], $locale),
+                'greeting' => __('mail.invitation.greeting', ['name' => ':name'], $locale),
+                'invited' => __('mail.invitation.invited', ['host' => $host], $locale),
+                'link' => trans_choice('mail.invitation.link', $days, ['days' => $days], $locale),
+                'unexpected' => __('mail.invitation.unexpected', [], $locale),
+            ];
+        }
+
+        return ['host' => $host, 'days' => $days, 'link' => $request->getScheme()."://{$host}/invitation/", 'mails' => $mails];
     }
 
     public function store(Request $request): RedirectResponse

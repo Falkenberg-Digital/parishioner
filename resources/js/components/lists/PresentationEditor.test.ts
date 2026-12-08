@@ -65,15 +65,24 @@ describe('PresentationEditor @FR-LST-012 @FR-LST-014', () => {
             width: 'wide',
         });
 
-        // The first cannot go up and the last cannot go down.
-        expect(
-            (all(container, 'column-up')[0] as HTMLButtonElement).disabled,
-        ).toBe(true);
-        expect(
-            (all(container, 'column-down')[2] as HTMLButtonElement).disabled,
-        ).toBe(true);
-        await fireEvent.click(all(container, 'column-up')[2]);
-        await fireEvent.click(all(container, 'column-down')[0]);
+        // The arrow keys on the handle move a column; the first cannot go up and the last cannot go down.
+        await fireEvent.keyDown(all(container, 'column-grip')[0], {
+            key: 'ArrowUp',
+        });
+        await fireEvent.keyDown(all(container, 'column-grip')[2], {
+            key: 'ArrowDown',
+        });
+        expect(state(container).columns.map((column) => column.a)).toEqual([
+            'start',
+            'title',
+            'involved_persons',
+        ]);
+        await fireEvent.keyDown(all(container, 'column-grip')[2], {
+            key: 'ArrowUp',
+        });
+        await fireEvent.keyDown(all(container, 'column-grip')[0], {
+            key: 'ArrowDown',
+        });
         expect(state(container).columns.map((column) => column.a)).toEqual([
             'involved_persons',
             'start',

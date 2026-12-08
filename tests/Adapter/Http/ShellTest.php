@@ -82,6 +82,12 @@ final class ShellTest extends TestCase
         $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('tenant', null)->where('i18n.languages', ['en', 'de', 'fr', 'it']));
     }
 
+    /** ADR-0091: the sign-in page names the tenant of the host, and only the name. */
+    public function test_a_guest_page_carries_the_name_of_the_tenant_of_the_host(): void
+    {
+        $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('tenantName', 'tenant-a'));
+    }
+
     #[Requirement('NFR-TEN-012')]
     #[Requirement('NFR-TEN-005')]
     public function test_an_administrator_names_the_tenant_and_the_next_page_shows_it(): void

@@ -66,6 +66,21 @@ final class InvitationsTest extends TestCase
     }
 
     #[Requirement('FR-USR-029')]
+    public function test_the_form_gets_the_invitation_mail_in_every_language_to_preview_it(): void
+    {
+        $days = $this->app->make(Invitations::class)->lifetimeDays();
+
+        $this->actingAs($this->administrator())->get(route('admin.invitations.create'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('preview.days', $days)
+            ->where('preview.mails.de.greeting', 'Guten Tag :name')
+            ->where('preview.mails.en.greeting', 'Hello :name')
+            ->where('preview.mails.de.link', trans_choice('mail.invitation.link', $days, ['days' => $days], 'de'))
+            ->has('preview.mails', count(Invitations::LANGUAGES))
+            ->has('preview.host')
+            ->has('preview.link'));
+    }
+
+    #[Requirement('FR-USR-029')]
     #[Requirement('FR-USR-030')]
     public function test_an_invited_person_opens_their_account_and_signs_in_without_permissions(): void
     {
