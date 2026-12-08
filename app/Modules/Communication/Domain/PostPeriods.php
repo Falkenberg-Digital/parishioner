@@ -38,9 +38,10 @@ final class PostPeriods
     public static function ends(string $startDate, ?string $startTime, ?string $endDate, ?string $endTime, string $zone): DateTimeImmutable
     {
         if ($endDate === null) {
-            $day = self::day($startDate)->modify('+'.self::MONTHS_WITHOUT_END.' months');
+            $start = self::day($startDate);
+            $day = $start->modify(sprintf('+%d months', self::MONTHS_WITHOUT_END));
             // The same day of the month twelve months later, or the last day of that month.
-            if ($day->format('d') !== substr($startDate, 8, 2)) {
+            if ($day->format('d') !== $start->format('d')) {
                 $day = $day->modify('last day of previous month');
             }
 

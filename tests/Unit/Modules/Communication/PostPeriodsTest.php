@@ -96,7 +96,25 @@ final class PostPeriodsTest extends TestCase
         self::assertSame('end_before_start', PostRules::clean('Titel', 'Lead', null, null, false, false, null, 6));
         self::assertSame('position_above_slots', PostRules::clean('Titel', 'Lead', null, null, false, true, 7, 6));
         self::assertSame('position_above_slots', PostRules::clean('Titel', 'Lead', null, null, false, true, 0, 6));
+        self::assertSame(['title' => 'T', 'lead' => 'L', 'author' => 'Maria Muster', 'credit' => 'Foto: Pfarrei'], PostRules::clean('T', 'L', ' Maria  Muster ', ' Foto:  Pfarrei', true, true, 1, 1));
+        self::assertIsArray(PostRules::clean('T', 'L', null, null, false, true, 6, 6), 'The last slot can be held.');
+        self::assertSame('position_above_slots', PostRules::clean('Titel', 'Lead', null, null, false, true, 2, 1));
         self::assertSame([NewsPosts::TITLE_LENGTH, NewsPosts::LEAD_LENGTH, NewsPosts::AUTHOR_LENGTH, NewsPosts::CREDIT_LENGTH], [PostRules::TITLE_LENGTH, PostRules::LEAD_LENGTH, PostRules::AUTHOR_LENGTH, PostRules::CREDIT_LENGTH]);
+    }
+
+    /** Lengths count characters, not bytes: an umlaut is one. */
+    #[Requirement('FR-PUB-001')]
+    #[Requirement('FR-PUB-002')]
+    public function test_each_value_may_be_as_long_as_its_limit_and_no_longer(): void
+    {
+        $long = static fn (int $length): string => str_repeat('ä', $length);
+        $clean = static fn (string $title = 'T', string $lead = 'L', string $author = '', string $credit = 'C'): array|string => PostRules::clean($title, $lead, $author, $credit, true, true, null, 6);
+
+        self::assertIsArray($clean(title: $long(PostRules::TITLE_LENGTH), lead: $long(PostRules::LEAD_LENGTH), author: $long(PostRules::AUTHOR_LENGTH), credit: $long(PostRules::CREDIT_LENGTH)));
+        self::assertSame('title_too_long', $clean(title: $long(PostRules::TITLE_LENGTH + 1)));
+        self::assertSame('lead_too_long', $clean(lead: $long(PostRules::LEAD_LENGTH + 1)));
+        self::assertSame('author_too_long', $clean(author: $long(PostRules::AUTHOR_LENGTH + 1)));
+        self::assertSame('credit_too_long', $clean(credit: $long(PostRules::CREDIT_LENGTH + 1)));
     }
 
     public function test_a_moment_is_a_date_with_an_optional_time_of_day(): void

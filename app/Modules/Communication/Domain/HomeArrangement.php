@@ -19,8 +19,8 @@ final class HomeArrangement
     public static function arrange(array $posts, int $count): array
     {
         $newestFirst = static fn (array $a, array $b): int => [$b['start'], $b['id']] <=> [$a['start'], $a['id']];
-        $pinned = array_values(array_filter($posts, static fn (array $post): bool => $post['position'] !== null));
-        $free = array_values(array_filter($posts, static fn (array $post): bool => $post['position'] === null));
+        $pinned = array_filter($posts, static fn (array $post): bool => $post['position'] !== null);
+        $free = array_filter($posts, static fn (array $post): bool => $post['position'] === null);
         usort($pinned, static fn (array $a, array $b): int => $a['position'] === $b['position'] ? $newestFirst($a, $b) : $a['position'] <=> $b['position']);
         usort($free, $newestFirst);
 

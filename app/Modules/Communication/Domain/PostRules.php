@@ -48,13 +48,13 @@ final class PostRules
     }
 
     /** One line: runs of white space as one space, trimmed. */
-    public static function line(string $given): string
+    private static function line(string $given): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $given));
     }
 
     /** Several lines: line breaks as `\n`, trimmed at both ends. */
-    public static function text(string $given): string
+    private static function text(string $given): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", $given));
     }

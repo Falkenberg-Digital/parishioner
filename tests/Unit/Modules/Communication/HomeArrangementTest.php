@@ -76,4 +76,21 @@ final class HomeArrangementTest extends TestCase
             }
         }
     }
+
+    #[Requirement('FR-PUB-032')]
+    public function test_the_overview_mixes_pinned_and_other_posts_newest_first(): void
+    {
+        $arranged = HomeArrangement::arrange([self::post(1, 100, 1), self::post(2, 200, 1), self::post(3, 900), self::post(4, 50)], 1);
+
+        self::assertSame([1 => 2], $arranged['slots']);
+        self::assertSame([3, 1, 4], $arranged['overview']);
+    }
+
+    #[Requirement('FR-PUB-028')]
+    public function test_a_position_below_the_first_slot_counts_as_the_first(): void
+    {
+        $arranged = HomeArrangement::arrange([self::post(1, 100), self::post(2, 50, 0)], 2);
+
+        self::assertSame([1 => 2, 2 => 1], $arranged['slots']);
+    }
 }
