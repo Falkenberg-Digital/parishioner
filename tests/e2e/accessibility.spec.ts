@@ -185,11 +185,11 @@ async function checkPages(page: Page, pages: string[]): Promise<void> {
 
 const TAGS =
     '@NFR-A11Y-004 @NFR-A11Y-005 @NFR-A11Y-010 @NFR-A11Y-011 @NFR-A11Y-015 @NFR-A11Y-016 @NFR-TEN-012';
-// The pages are checked in two halves, each signed in with an administrator of its own, so that
+// The pages are checked in three parts, each signed in with an administrator of its own, so that
 // each test stays within the time of one end-to-end test.
-const HALF = Math.ceil(PAGES.length / 2);
+const PART = Math.ceil(PAGES.length / 3);
 
-test(`every signed-in page meets the rules of the shell, first half ${TAGS}`, async ({
+test(`every signed-in page meets the rules of the shell, first part ${TAGS}`, async ({
     page,
 }) => {
     // Colours are measured at rest, not halfway through a transition.
@@ -201,17 +201,25 @@ test(`every signed-in page meets the rules of the shell, first half ${TAGS}`, as
         .getByRole('link', { name: 'E2E Administrator' })
         .getAttribute('href');
     await checkPages(page, [
-        ...PAGES.slice(0, HALF),
+        ...PAGES.slice(0, PART),
         new URL(account ?? '', page.url()).pathname,
     ]);
 });
 
-test(`every signed-in page meets the rules of the shell, second half ${TAGS}`, async ({
+test(`every signed-in page meets the rules of the shell, second part ${TAGS}`, async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signInAsAdministrator(page, messages, '', 'e2e-admin-shell');
-    await checkPages(page, PAGES.slice(HALF));
+    await checkPages(page, PAGES.slice(PART, 2 * PART));
+});
+
+test(`every signed-in page meets the rules of the shell, third part ${TAGS}`, async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-shell-third');
+    await checkPages(page, PAGES.slice(2 * PART));
 });
 
 test('menus and the main menu take focus and give it back, without motion when asked @NFR-A11Y-004 @NFR-A11Y-006 @NFR-A11Y-011 @NFR-A11Y-013 @NFR-I18N-001', async ({
