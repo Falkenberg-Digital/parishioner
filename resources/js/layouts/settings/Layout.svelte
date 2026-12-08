@@ -14,6 +14,7 @@
     import { edit as editProfile } from '@/routes/profile';
     import { edit as editSecurity } from '@/routes/security';
     import { edit as editSessions } from '@/routes/sessions';
+    import { edit as editStartPage } from '@/routes/start-page';
     import { edit as editTokens } from '@/routes/tokens';
     import { edit as editWeeklyAgenda } from '@/routes/weekly-agenda';
     import type { NavItem } from '@/types';
@@ -48,6 +49,10 @@
         {
             title: 'settings.nav.personal_page',
             href: editPersonalPage(),
+        },
+        {
+            title: 'settings.nav.start_page',
+            href: editStartPage(),
         },
         {
             title: 'settings.nav.weekly_agenda',

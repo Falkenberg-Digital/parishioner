@@ -417,6 +417,7 @@ final class SavedListsTest extends TestCase
     #[Requirement('FR-LST-022')]
     #[Requirement('FR-LST-023')]
     #[Requirement('FR-LST-036')]
+    #[Requirement('FR-USR-017')]
     public function test_favourites_main_list_and_weekly_agenda_belong_to_the_account(): void
     {
         $open = $this->added($this->anna, 'Offen');
@@ -458,6 +459,10 @@ final class SavedListsTest extends TestCase
         self::assertTrue($this->marks->setWeeklyAgenda($this->ben, new WeeklyAgenda(WeeklyAgenda::LIST, $open)));
         self::assertEquals(new WeeklyAgenda(WeeklyAgenda::LIST, $open), $this->marks->weeklyAgenda($this->ben));
         self::assertFalse($this->marks->setWeeklyAgenda($this->ben, new WeeklyAgenda(WeeklyAgenda::LIST, $private)));
+        self::assertNull($this->lists->change($this->anna, $open, $this->details('Nur meine', ListVisibility::Private, self::definition('Chor'))));
+        self::assertEquals(new WeeklyAgenda(WeeklyAgenda::ALL), $this->marks->weeklyAgenda($this->ben));
+        self::assertNull($this->lists->change($this->anna, $open, $this->details('Nur meine')));
+        self::assertEquals(new WeeklyAgenda(WeeklyAgenda::LIST, $open), $this->marks->weeklyAgenda($this->ben));
         self::assertFalse($this->marks->setWeeklyAgenda($this->ben, new WeeklyAgenda(WeeklyAgenda::LIST)));
         self::assertFalse($this->marks->setWeeklyAgenda($this->ben, new WeeklyAgenda('sometimes')));
         self::assertTrue($this->marks->setMainList($this->ben, $open));
@@ -466,8 +471,9 @@ final class SavedListsTest extends TestCase
         self::assertNull($this->lists->delete($this->anna, $open));
         self::assertSame([], $this->marks->favourites($this->ben));
         self::assertNull($this->marks->mainList($this->ben));
-        self::assertEquals(new WeeklyAgenda(WeeklyAgenda::MAIN), $this->marks->weeklyAgenda($this->ben));
-        self::assertSame(['lists.deleted', ['name' => 'Nur meine', 'visibility' => 'all_users'], null], $this->audited()[4]);
+        // An agenda whose list is gone shows all bookings (FR-USR-017 criterion 3, ADR-0097 item 6).
+        self::assertEquals(new WeeklyAgenda(WeeklyAgenda::ALL), $this->marks->weeklyAgenda($this->ben));
+        self::assertSame(['lists.deleted', ['name' => 'Nur meine', 'visibility' => 'all_users'], null], $this->audited()[6]);
     }
 
     #[Requirement('FR-LST-027')]

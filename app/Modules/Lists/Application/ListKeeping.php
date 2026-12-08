@@ -285,10 +285,13 @@ final readonly class ListKeeping implements ListMarks, SavedLists
         if ($stored['weekly'] === WeeklyAgenda::ALL) {
             return new WeeklyAgenda(WeeklyAgenda::ALL);
         }
-        $list = $stored['weekly'] === WeeklyAgenda::LIST ? $stored['weeklyList'] : null;
+        if ($stored['weekly'] !== WeeklyAgenda::LIST) {
+            return new WeeklyAgenda(WeeklyAgenda::MAIN);
+        }
+        $list = $stored['weeklyList'];
 
-        // A list the reader may no longer see falls back to their main list.
-        return $list !== null && $this->find($reader, $list) !== null ? new WeeklyAgenda(WeeklyAgenda::LIST, $list) : new WeeklyAgenda(WeeklyAgenda::MAIN);
+        // A list the reader can no longer read, or one deleted, falls back to all bookings (FR-USR-017 criterion 3, ADR-0097 item 6).
+        return $list !== null && $this->find($reader, $list) !== null ? new WeeklyAgenda(WeeklyAgenda::LIST, $list) : new WeeklyAgenda(WeeklyAgenda::ALL);
     }
 
     public function setWeeklyAgenda(ListReader $reader, WeeklyAgenda $agenda): bool

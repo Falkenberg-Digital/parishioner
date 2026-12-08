@@ -6,6 +6,7 @@ use App\Adapters\Http\Settings\AccessTokensController;
 use App\Adapters\Http\Settings\ProfileController;
 use App\Adapters\Http\Settings\SecurityController;
 use App\Adapters\Http\Settings\SessionsController;
+use App\Adapters\Http\Settings\StartPageController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,9 @@ Route::middleware(['auth'])->group(function (): void {
     Route::post('settings/tokens/{accessToken}/rotate', [AccessTokensController::class, 'rotate'])
         ->whereNumber('accessToken')
         ->name('tokens.rotate');
+
+    Route::get('settings/start-page', [StartPageController::class, 'edit'])->name('start-page.edit');
+    Route::put('settings/start-page', [StartPageController::class, 'update'])->name('start-page.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });

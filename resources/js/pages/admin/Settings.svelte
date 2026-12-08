@@ -10,6 +10,7 @@
     import { Form } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
+    import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
     import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
     import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
     import TenantNameController from '@/actions/App/Adapters/Http/Administration/TenantNameController';
@@ -43,6 +44,7 @@
         uploadRanges,
         conflicts,
         notices,
+        startPage,
     }: {
         name: string;
         nameLength: number;
@@ -56,6 +58,7 @@
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
+        startPage: { default: string; choices: string[] };
     } = $props();
 
     // Only zones the browser knows too can be chosen (ADR-0038, consequences).
@@ -345,6 +348,34 @@
                 <InputError message={errors.max_age} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-notices">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...DefaultStartPageController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.start_page.title')}</h2>
+            <div class="grid max-w-sm gap-2">
+                <Label for="default_start_page">{t('admin.start_page.default')}</Label>
+                <select
+                    id="default_start_page"
+                    name="default_start_page"
+                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    aria-describedby="default_start_page_hint"
+                >
+                    {#each startPage.choices as offered (offered)}
+                        <option value={offered} selected={offered === startPage.default}>{t(`start_page.choice.${offered}`)}</option>
+                    {/each}
+                </select>
+                <p id="default_start_page_hint" class="text-sm text-muted-foreground">{t('admin.start_page.hint')}</p>
+                <InputError message={errors.default_start_page} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-default-start-page">
                 {t('common.save')}
             </Button>
         {/snippet}

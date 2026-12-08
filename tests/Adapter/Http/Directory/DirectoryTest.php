@@ -96,6 +96,7 @@ final class DirectoryTest extends TestCase
     #[Requirement('FR-DIR-013')]
     #[Requirement('FR-DIR-014')]
     #[Requirement('FR-DIR-010')]
+    #[Requirement('FR-DIR-032')]
     public function test_the_grouped_view_opens_the_groups_its_address_names(): void
     {
         $this->actingAs($this->maintainer)->get(route('people.index', ['view' => 'grouped', 'open' => "{$this->choir},999999,x"]))->assertOk()->assertInertia(fn (Assert $page) => $page
