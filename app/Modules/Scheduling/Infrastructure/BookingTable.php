@@ -50,7 +50,7 @@ use InvalidArgumentException;
  * it would be saved, and writes the row and its links in one transaction.
  *
  * @phpstan-type Assignment array{int, ?int, ?string}
- * @phpstan-type Links array{parishes: list<int>, rooms: list<int>, equipment: list<int>, contributors: list<int>, roles: list<Assignment>, services: list<Assignment>, publicationAreas: list<int>}
+ * @phpstan-type Links array{parishes: list<int>, rooms: list<int>, equipment: list<int>, contributors: list<int>, roles: list<Assignment>, services: list<Assignment>, publicationAreas: list<int>, printChannels: list<int>, advertisingChannels: list<int>}
  */
 final readonly class BookingTable implements Bookings
 {
@@ -73,6 +73,8 @@ final readonly class BookingTable implements Bookings
         ['equipment', 'booking_equipment', 'equipment_id'],
         ['contributors', 'booking_contributors', 'person_id'],
         ['publicationAreas', 'booking_publication_areas', 'publication_area_id'],
+        ['printChannels', 'booking_print_channels', 'print_channel_id'],
+        ['advertisingChannels', 'booking_advertising_channels', 'advertising_channel_id'],
     ];
 
     /** The tables of role assignments and services: key, table, column of the catalog entry. */
@@ -82,7 +84,7 @@ final readonly class BookingTable implements Bookings
     ];
 
     /** Every link table, in the order they are cleared. */
-    private const array LINKS = [['booking_parishes'], ['booking_rooms'], ['booking_equipment'], ['booking_contributors'], ['booking_roles'], ['booking_services'], ['booking_publication_areas']];
+    private const array LINKS = [['booking_parishes'], ['booking_rooms'], ['booking_equipment'], ['booking_contributors'], ['booking_roles'], ['booking_services'], ['booking_publication_areas'], ['booking_print_channels'], ['booking_advertising_channels']];
 
     public function __construct(
         private DatabaseManager $databases,
@@ -700,8 +702,12 @@ final readonly class BookingTable implements Bookings
             'roles' => [],
             'services' => [],
             'publicationAreas' => $blocked ? [] : self::ids($draft->publicationAreas),
+            'printChannels' => $blocked ? [] : self::ids($draft->printChannels),
+            'advertisingChannels' => $blocked ? [] : self::ids($draft->advertisingChannels),
         ];
-        $problems += $this->areaProblems($links['publicationAreas'], $current === null ? [] : $current->publicationAreas);
+        $problems += $this->listedProblems(CatalogKind::PublicationArea, 'publication_areas', $links['publicationAreas'], $current === null ? [] : $current->publicationAreas);
+        $problems += $this->listedProblems(CatalogKind::PrintChannel, 'print_channels', $links['printChannels'], $current === null ? [] : $current->printChannels);
+        $problems += $this->listedProblems(CatalogKind::AdvertisingChannel, 'advertising_channels', $links['advertisingChannels'], $current === null ? [] : $current->advertisingChannels);
         if ($event) {
             [$links['roles'], $roleProblem] = $this->assignments($draft->roles, CatalogKind::Role, BookingRules::ROLE_NOTE_LENGTH, $current === null ? [] : $current->roles);
             [$links['services'], $serviceProblem] = $this->assignments($draft->services, CatalogKind::Service, BookingRules::SERVICE_NOTE_LENGTH, $current === null ? [] : $current->services);
@@ -722,27 +728,28 @@ final readonly class BookingTable implements Bookings
     }
 
     /**
-     * A new assignment needs an active publication area; one the booking carries stays (ADR-0063 item 5).
+     * A new assignment needs an active publication area, print channel or advertising channel; one the
+     * booking carries stays (ADR-0063 item 5, ADR-0098 item 3).
      *
-     * @param  list<int>  $areas
+     * @param  list<int>  $chosen
      * @param  list<int>  $held
      * @return array<string, BookingProblem>
      */
-    private function areaProblems(array $areas, array $held): array
+    private function listedProblems(CatalogKind $kind, string $field, array $chosen, array $held): array
     {
-        if ($areas === []) {
+        if ($chosen === []) {
             return [];
         }
         $known = [];
-        foreach ($this->catalogs->entries(CatalogKind::PublicationArea) as $entry) {
+        foreach ($this->catalogs->entries($kind) as $entry) {
             $known[$entry->id] = $entry->active;
         }
-        foreach ($areas as $area) {
-            if (! isset($known[$area])) {
-                return ['publication_areas' => BookingProblem::UnknownEntry];
+        foreach ($chosen as $entry) {
+            if (! isset($known[$entry])) {
+                return [$field => BookingProblem::UnknownEntry];
             }
-            if (! $known[$area] && ! in_array($area, $held, true)) {
-                return ['publication_areas' => BookingProblem::InactiveEntry];
+            if (! $known[$entry] && ! in_array($entry, $held, true)) {
+                return [$field => BookingProblem::InactiveEntry];
             }
         }
 
@@ -952,16 +959,18 @@ final readonly class BookingTable implements Bookings
             'roles' => $links['roles'][$id] ?? [],
             'services' => $links['services'][$id] ?? [],
             'publicationAreas' => $links['publicationAreas'][$id] ?? [],
+            'printChannels' => $links['printChannels'][$id] ?? [],
+            'advertisingChannels' => $links['advertisingChannels'][$id] ?? [],
         ];
     }
 
     /**
      * @param  list<int>  $ids
-     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>, contributors: array<int, list<int>>, roles: array<int, list<Assignment>>, services: array<int, list<Assignment>>, publicationAreas: array<int, list<int>>}
+     * @return array{parishes: array<int, list<int>>, rooms: array<int, list<int>>, equipment: array<int, list<int>>, contributors: array<int, list<int>>, roles: array<int, list<Assignment>>, services: array<int, list<Assignment>>, publicationAreas: array<int, list<int>>, printChannels: array<int, list<int>>, advertisingChannels: array<int, list<int>>}
      */
     private function links(array $ids): array
     {
-        $links = ['parishes' => [], 'rooms' => [], 'equipment' => [], 'contributors' => [], 'roles' => [], 'services' => [], 'publicationAreas' => []];
+        $links = ['parishes' => [], 'rooms' => [], 'equipment' => [], 'contributors' => [], 'roles' => [], 'services' => [], 'publicationAreas' => [], 'printChannels' => [], 'advertisingChannels' => []];
         foreach (self::IDS as [$key, $table, $column]) {
             foreach ($this->db()->table($table)->whereIn('booking_id', $ids)->orderBy($column)->get(['booking_id', $column])->all() as $row) {
                 $links[$key][self::int($row->booking_id ?? null)][] = self::int($row->{$column} ?? null);
@@ -1026,6 +1035,8 @@ final readonly class BookingTable implements Bookings
                 self::optionalInt($row['series_id'] ?? null),
                 self::optional($row['series_date'] ?? null),
                 $links['publicationAreas'][$id] ?? [],
+                $links['printChannels'][$id] ?? [],
+                $links['advertisingChannels'][$id] ?? [],
             );
         }, $rows);
     }

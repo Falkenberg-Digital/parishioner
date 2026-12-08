@@ -21,7 +21,7 @@ interface BookingCatalogs
 
     public function addService(string $name, ServiceCarries $carries): int|CatalogProblem;
 
-    /** Adds a block reason or a rental status. */
+    /** Adds a block reason, a rental status, a print channel or an advertising channel (ADR-0098). */
     public function addEntry(CatalogKind $kind, string $name): int|CatalogProblem;
 
     /**

@@ -46,7 +46,7 @@ final readonly class HolidaysController
                 'colour' => $day->colour,
                 'parish' => $day->parish,
                 'parishName' => $day->parish === null ? null : ($parishes[$day->parish] ?? null)?->name,
-            ], $this->days->all()),
+            ], array_values(array_filter($this->days->all(), static fn (CalendarDay $day): bool => ! $day->kind->isPrintDate()))),
             'parishes' => array_values(array_map(static fn (ParishSummary $parish): array => ['id' => $parish->id, 'name' => $parish->name], $parishes)),
             'kinds' => array_map(static fn (CalendarDayKind $kind): string => $kind->value, CalendarDayKind::holidays()),
             'limits' => ['label' => CalendarDays::LABEL_LENGTH, 'days' => CalendarDays::SPAN_DAYS],
@@ -60,10 +60,13 @@ final readonly class HolidaysController
             'from' => ['required', 'string'],
             'until' => ['nullable', 'string'],
         ] + self::VALUES);
+        $kind = CalendarDayKind::from(self::text($input['kind']));
+        // A print channel date is added on the page of its channel (ADR-0098 item 5).
+        self::refuse($kind->isPrintDate() ? CalendarDayProblem::InvalidKind : null);
         $from = self::text($input['from']);
         $until = self::text($input['until'] ?? null);
         $added = $this->days->add(
-            CalendarDayKind::from(self::text($input['kind'])),
+            $kind,
             $from,
             $until === '' ? $from : $until,
             self::text($input['label']),
@@ -81,6 +84,7 @@ final readonly class HolidaysController
     public function update(Request $request, int $holiday): RedirectResponse
     {
         $input = $this->validate($request, self::VALUES);
+        $this->holiday($holiday);
         try {
             self::refuse($this->days->change($holiday, self::text($input['label']), self::optional($input['colour'] ?? null), self::parish($input['parish'] ?? null), SignedIn::account($request)));
         } catch (InvalidArgumentException) {
@@ -92,6 +96,7 @@ final readonly class HolidaysController
 
     public function destroy(int $holiday): RedirectResponse
     {
+        $this->holiday($holiday);
         try {
             $this->days->remove($holiday);
         } catch (InvalidArgumentException) {
@@ -99,6 +104,16 @@ final readonly class HolidaysController
         }
 
         return $this->done(self::shown('admin.holidays.removed'));
+    }
+
+    /** A print channel date is not reached here: it is maintained on its channel's page. */
+    private function holiday(int $holiday): void
+    {
+        foreach ($this->days->all() as $day) {
+            if ($day->id === $holiday && $day->kind->isPrintDate()) {
+                throw new NotFoundHttpException;
+            }
+        }
     }
 
     private const array VALUES = [

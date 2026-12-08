@@ -14,7 +14,9 @@ use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ListGroupsController;
 use App\Adapters\Http\Administration\NoticeScheduleController;
 use App\Adapters\Http\Administration\ParishesController;
+use App\Adapters\Http\Administration\PrintChannelsController;
 use App\Adapters\Http\Administration\PublicationAreasController;
+use App\Adapters\Http\Administration\PublishingSettingsController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
 use App\Adapters\Http\Administration\TenantNameController;
 use App\Adapters\Http\Administration\UploadSettingsController;
@@ -61,12 +63,27 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('rental-statuses/{rentalStatus}', [CatalogsController::class, 'updateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.update');
     Route::put('rental-statuses/{rentalStatus}/active', [CatalogsController::class, 'activateRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.activate');
     Route::post('rental-statuses/{rentalStatus}/move', [CatalogsController::class, 'moveRentalStatus'])->whereNumber('rentalStatus')->name('rental-statuses.move');
+    // Advertising channels (ADR-0098 item 4).
+    Route::post('advertising-channels', [CatalogsController::class, 'storeAdvertisingChannel'])->name('advertising-channels.store');
+    Route::patch('advertising-channels/{advertisingChannel}', [CatalogsController::class, 'updateAdvertisingChannel'])->whereNumber('advertisingChannel')->name('advertising-channels.update');
+    Route::put('advertising-channels/{advertisingChannel}/active', [CatalogsController::class, 'activateAdvertisingChannel'])->whereNumber('advertisingChannel')->name('advertising-channels.activate');
+    Route::post('advertising-channels/{advertisingChannel}/move', [CatalogsController::class, 'moveAdvertisingChannel'])->whereNumber('advertisingChannel')->name('advertising-channels.move');
     // Publication areas (ADR-0063).
     Route::get('publication-areas', [PublicationAreasController::class, 'index'])->name('publication-areas.index');
     Route::post('publication-areas', [PublicationAreasController::class, 'store'])->name('publication-areas.store');
     Route::patch('publication-areas/{area}', [PublicationAreasController::class, 'update'])->whereNumber('area')->name('publication-areas.update');
     Route::put('publication-areas/{area}/active', [PublicationAreasController::class, 'activate'])->whereNumber('area')->name('publication-areas.activate');
     Route::post('publication-areas/{area}/move', [PublicationAreasController::class, 'move'])->whereNumber('area')->name('publication-areas.move');
+    // Print channels with their columns and dates (ADR-0098 items 1, 4, 5 and 7).
+    Route::get('print-channels', [PrintChannelsController::class, 'index'])->name('print-channels.index');
+    Route::post('print-channels', [PrintChannelsController::class, 'store'])->name('print-channels.store');
+    Route::patch('print-channels/{channel}', [PrintChannelsController::class, 'update'])->whereNumber('channel')->name('print-channels.update');
+    Route::put('print-channels/{channel}/active', [PrintChannelsController::class, 'activate'])->whereNumber('channel')->name('print-channels.activate');
+    Route::post('print-channels/{channel}/move', [PrintChannelsController::class, 'move'])->whereNumber('channel')->name('print-channels.move');
+    Route::put('print-channels/{channel}/columns', [PrintChannelsController::class, 'columns'])->whereNumber('channel')->name('print-channels.columns');
+    Route::post('print-channels/{channel}/dates', [PrintChannelsController::class, 'storeDate'])->whereNumber('channel')->name('print-channels.dates.store');
+    Route::patch('print-channels/{channel}/dates/{date}', [PrintChannelsController::class, 'updateDate'])->whereNumber(['channel', 'date'])->name('print-channels.dates.update');
+    Route::delete('print-channels/{channel}/dates/{date}', [PrintChannelsController::class, 'destroyDate'])->whereNumber(['channel', 'date'])->name('print-channels.dates.destroy');
     // The criteria catalog and the list groups (ADR-0076).
     Route::get('criteria', [CriteriaController::class, 'index'])->name('criteria.index');
     Route::patch('criteria/{criterion}', [CriteriaController::class, 'update'])->whereNumber('criterion')->name('criteria.update');
@@ -90,6 +107,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings/uploads', [UploadSettingsController::class, 'update'])->name('settings.uploads');
     // The period in which a resolved conflict is found (ADR-0069 item 6).
     Route::put('settings/conflicts', [ConflictSettingsController::class, 'update'])->name('settings.conflicts');
+    Route::put('settings/publishing', [PublishingSettingsController::class, 'update'])->name('settings.publishing');
     Route::put('settings/notices', [NoticeScheduleController::class, 'update'])->name('settings.notices');
     Route::put('settings/start-page', [DefaultStartPageController::class, 'update'])->name('settings.start-page');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');

@@ -20,6 +20,7 @@ use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
 use App\Modules\Lists\Contracts\ListMarks;
 use App\Modules\Lists\Contracts\PersonalPages;
+use App\Modules\Lists\Contracts\PrintChannelColumns;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Lists\Contracts\TrafficLights;
 use App\Platform\Localisation\TranslatableField;
@@ -38,6 +39,7 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->singleton(ListEvaluation::class, Evaluation::class);
         $this->app->singleton(FullText::class, FullTextCondition::class);
         $this->app->singleton(SavedListStore::class, SavedListTable::class);
+        $this->app->singleton(PrintChannelColumns::class, PrintChannelColumnTable::class);
         $this->app->singleton(BuiltInNames::class, ShippedListNames::class);
         $this->app->singleton(ListKeeping::class);
         $this->app->alias(ListKeeping::class, SavedLists::class);

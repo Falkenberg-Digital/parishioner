@@ -21,8 +21,9 @@ use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The tenant's role, service, block reason and rental status catalogs for holders of administer
- * tenant (FR-ADM-021, FR-BKG-026, FR-BKG-029, ADR-0049, ADR-0057): add, rename, reorder, deactivate
+ * The tenant's role, service, block reason, rental status and advertising channel catalogs for
+ * holders of administer tenant (FR-ADM-021, FR-BKG-026, FR-BKG-029, FR-PUB-058, ADR-0049, ADR-0057,
+ * ADR-0098 item 4): add, rename, reorder, deactivate
  * and reactivate; a service also says what it carries. Every
  * change is audited by the Scheduling module.
  */
@@ -41,6 +42,7 @@ final readonly class CatalogsController
             'services' => $this->entries(CatalogKind::Service),
             'blockReasons' => $this->entries(CatalogKind::BlockReason),
             'rentalStatuses' => $this->entries(CatalogKind::RentalStatus),
+            'advertisingChannels' => $this->entries(CatalogKind::AdvertisingChannel),
             'carries' => array_map(static fn (ServiceCarries $carries): string => $carries->value, ServiceCarries::cases()),
             'limits' => ['name' => BookingCatalogs::NAME_LENGTH],
             'locales' => $this->regional->current()->enabled,
@@ -111,7 +113,27 @@ final readonly class CatalogsController
         return $this->move($request, CatalogKind::RentalStatus, $rentalStatus);
     }
 
-    /** Adds a block reason or a rental status (ADR-0057 items 3 and 4). */
+    public function storeAdvertisingChannel(Request $request): RedirectResponse
+    {
+        return $this->addEntry($request, CatalogKind::AdvertisingChannel);
+    }
+
+    public function updateAdvertisingChannel(Request $request, int $advertisingChannel): RedirectResponse
+    {
+        return $this->renameEntry($request, CatalogKind::AdvertisingChannel, $advertisingChannel);
+    }
+
+    public function activateAdvertisingChannel(Request $request, int $advertisingChannel): RedirectResponse
+    {
+        return $this->activate($request, CatalogKind::AdvertisingChannel, $advertisingChannel);
+    }
+
+    public function moveAdvertisingChannel(Request $request, int $advertisingChannel): RedirectResponse
+    {
+        return $this->move($request, CatalogKind::AdvertisingChannel, $advertisingChannel);
+    }
+
+    /** Adds a block reason, a rental status or an advertising channel (ADR-0057 items 3 and 4, ADR-0098 item 4). */
     private function addEntry(Request $request, CatalogKind $kind): RedirectResponse
     {
         $input = $this->validate($request, ['name' => ['required', 'string']]);

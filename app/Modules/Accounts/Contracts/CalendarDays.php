@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Contracts;
 
 /**
- * The public holidays and school holidays of the current tenant as calendar day entries
- * (FR-ADM-025, ADR-0067). Every change is audited. A method that names an entry that does not exist
+ * The public holidays, school holidays and print channel dates of the current tenant as calendar day
+ * entries (FR-ADM-025, FR-PUB-055, ADR-0067, ADR-0098 item 5). Every change is audited. A method that names an entry that does not exist
  * throws InvalidArgumentException.
  */
 interface CalendarDays
@@ -31,9 +31,21 @@ interface CalendarDays
     public function labels(array $dates, array $kinds, array $parishes): array;
 
     /**
-     * Adds one entry per day from the first to the last date and returns how many, or the problem.
+     * The entries of the given kinds on the given dates that apply to the tenant or to one of the
+     * parishes, by date, kind and label; print channel dates apply to every parish.
+     *
+     * @param  list<string>  $dates  local dates, YYYY-MM-DD
+     * @param  list<CalendarDayKind>  $kinds
+     * @param  list<int>  $parishes
+     * @return list<CalendarDay>
      */
-    public function add(CalendarDayKind $kind, string $from, string $until, string $label, ?string $colour, ?int $parish, int $account): int|CalendarDayProblem;
+    public function on(array $dates, array $kinds, array $parishes): array;
+
+    /**
+     * Adds one entry per day from the first to the last date and returns how many, or the problem. A
+     * print channel date names its channel and no parish; a holiday names no channel.
+     */
+    public function add(CalendarDayKind $kind, string $from, string $until, string $label, ?string $colour, ?int $parish, int $account, ?int $printChannel = null): int|CalendarDayProblem;
 
     public function change(int $entry, string $label, ?string $colour, ?int $parish, int $account): ?CalendarDayProblem;
 

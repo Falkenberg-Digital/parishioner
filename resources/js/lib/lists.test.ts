@@ -157,6 +157,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
                 group: '4',
                 visibility: 'private',
                 owner: '9',
+                print_channel: '2',
                 'translations[de]': 'Adventszeit',
                 'translations[fr]': '',
                 colour: 'rooms',
@@ -209,6 +210,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
             group: 4,
             visibility: 'private',
             owner: 9,
+            print_channel: 2,
             kinds: ['event'],
             rows: [
                 { a: 'title', o: 'contains', l: 'and', v: ['Advent'], r: null },
@@ -241,7 +243,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
         });
     });
 
-    it('sends no group and no owner when none is chosen', () => {
+    it('sends no group, no owner and no print channel when none is chosen', () => {
         const payload = listPayload(
             form({ name: 'Plain', group: '', visibility: 'all_users' }),
             [],
@@ -256,6 +258,7 @@ describe('listPayload @FR-LST-001 @FR-LST-005', () => {
             description: '',
             group: null,
             owner: null,
+            print_channel: null,
             kinds: [],
             rows: [],
             translations: {},

@@ -119,6 +119,8 @@ export type ListPayload = {
     group: number | null;
     visibility: string;
     owner: number | null;
+    /** The print channel the list is filed under (FR-PUB-054). */
+    print_channel: number | null;
     kinds: string[];
     rows: { a: string; o: string; l: string; v: string[]; r: string | null }[];
     columns: ShownColumn[];
@@ -196,6 +198,7 @@ export function listPayload(
         group: number('group'),
         visibility: text('visibility'),
         owner: number('owner'),
+        print_channel: number('print_channel'),
         kinds: [...kinds],
         rows: rows.map((row) => ({
             a: row.a,

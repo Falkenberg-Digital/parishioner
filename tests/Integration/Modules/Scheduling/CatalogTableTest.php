@@ -316,4 +316,26 @@ final class CatalogTableTest extends TestCase
         self::assertSame(['Veranstaltungen', 'Gottesdienste', 'Familien', 'Jugend'], $this->names(CatalogKind::PublicationArea));
         self::assertFalse($this->catalogs->entries(CatalogKind::PublicationArea)[3]->active);
     }
+
+    #[Requirement('FR-ADM-026')]
+    #[Requirement('FR-PUB-052')]
+    #[Requirement('FR-PUB-058')]
+    public function test_a_tenant_starts_without_print_and_advertising_channels_and_maintains_them_like_the_other_catalogs(): void
+    {
+        foreach ([CatalogKind::PrintChannel, CatalogKind::AdvertisingChannel] as $kind) {
+            self::assertSame([], $this->catalogs->entries($kind), $kind->value);
+            $first = $this->catalogs->addEntry($kind, ' Pfarreiblatt ');
+            $second = $this->catalogs->addEntry($kind, 'Wochenbrief');
+            self::assertIsInt($first);
+            self::assertIsInt($second);
+            self::assertSame(CatalogProblem::NameTaken, $this->catalogs->addEntry($kind, 'PFARREIBLATT'));
+            self::assertNull($this->catalogs->rename($kind, $first, 'Kirchenblatt'));
+            $this->catalogs->move($kind, $second, -1);
+            self::assertNull($this->catalogs->setActive($kind, $first, false));
+
+            self::assertSame(['Wochenbrief', 'Kirchenblatt'], $this->names($kind));
+            self::assertFalse($this->catalogs->entries($kind)[1]->active);
+            self::assertContains(['catalogs.'.$kind->value.'-added', (string) $second, null, ['name' => 'Wochenbrief']], $this->audited());
+        }
+    }
 }

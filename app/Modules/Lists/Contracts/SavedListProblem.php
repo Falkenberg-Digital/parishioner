@@ -11,6 +11,8 @@ enum SavedListProblem: string
     case NameTaken = 'name_taken';
     case InvalidDescription = 'invalid_description';
     case UnknownGroup = 'unknown_group';
+    /** The print channel to file the list under is not an active one (ADR-0098 item 7). */
+    case UnknownPrintChannel = 'unknown_print_channel';
     /** The definition has problems; the refusal carries them. */
     case Definition = 'definition';
     /** A built-in list keeps what it ships with and is never deleted. */

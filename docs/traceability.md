@@ -61,9 +61,9 @@ The build summary adds the number of passing tests per requirement.
 | FR-ADM-023 | Must | Agreed | P4 | People | complete |
 | FR-ADM-024 | Should | Agreed | P4 | People | complete |
 | FR-ADM-025 | Must | Agreed | P3 | Accounts | complete |
-| FR-ADM-026 | Should | Open | P5 | Communication | not implemented |
+| FR-ADM-026 | Should | Open | P5 | Communication | complete |
 | FR-ADM-027 | Must | Agreed | P5 | Communication | not implemented |
-| FR-ADM-028 | Should | Agreed | P5 | Communication | not implemented |
+| FR-ADM-028 | Should | Agreed | P5 | Communication | complete |
 | FR-ADM-029 | Must | Agreed | P1 | Platform | complete |
 | FR-ADM-030 | Must | Agreed | P1 | Accounts | complete |
 | FR-ADM-031 | Must | Agreed | P6 | Accounts | not implemented |
@@ -93,7 +93,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-BKG-019 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-020 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-021 | Must | Agreed | P2 | Scheduling | complete |
-| FR-BKG-022 | Should | Open | P5 | Scheduling | not implemented |
+| FR-BKG-022 | Should | Open | P5 | Scheduling | complete |
 | FR-BKG-023 | Must | Agreed | P2 | Scheduling | complete |
 | FR-BKG-024 | Should | Open | P4 | Scheduling | complete |
 | FR-BKG-025 | Must | Agreed | P2 | Scheduling | complete |
@@ -171,7 +171,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-058 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-059 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-060 | Must | Agreed | P3 | Lists | complete |
-| FR-CAL-061 | Must | Open | P5 | Lists | not implemented |
+| FR-CAL-061 | Must | Open | P5 | Lists | complete |
 | FR-CAL-062 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
@@ -430,16 +430,16 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-046 | Must | Agreed | P5 | Communication | not implemented |
 | FR-PUB-047 | Must | Agreed | P5 | Communication | not implemented |
 | FR-PUB-048 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-049 | Must | Agreed | P5 | Communication | not implemented |
+| FR-PUB-049 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-050 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-051 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-052 | Should | Open | P5 | Communication | not implemented |
-| FR-PUB-053 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-054 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-055 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-056 | Should | Agreed | P5 | Communication | not implemented |
+| FR-PUB-051 | Should | Agreed | P5 | Communication | complete |
+| FR-PUB-052 | Should | Open | P5 | Communication | complete |
+| FR-PUB-053 | Should | Agreed | P5 | Communication | complete |
+| FR-PUB-054 | Should | Agreed | P5 | Communication | complete |
+| FR-PUB-055 | Should | Agreed | P5 | Communication | complete |
+| FR-PUB-056 | Should | Agreed | P5 | Communication | complete |
 | FR-PUB-057 | Should | Agreed | P5 | Communication | not implemented |
-| FR-PUB-058 | Should | Open | P5 | Communication | not implemented |
+| FR-PUB-058 | Should | Open | P5 | Communication | complete |
 | FR-PUB-059 | Should | Open | P5 | Communication | not implemented |
 | FR-PUB-060 | Must | Open | P5 | Communication | not implemented |
 | FR-PUB-061 | Could | Open | P5 | Communication | not implemented |

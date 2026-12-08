@@ -45,6 +45,7 @@
         services,
         blockReasons,
         rentalStatuses,
+        advertisingChannels,
         carries,
         limits,
         locales,
@@ -53,6 +54,7 @@
         services: Entry[];
         blockReasons: Entry[];
         rentalStatuses: Entry[];
+        advertisingChannels: Entry[];
         carries: string[];
         limits: { name: number };
         locales: string[];
@@ -61,7 +63,7 @@
     const select =
         'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
-    type Kind = 'roles' | 'services' | 'block-reasons' | 'rental-statuses';
+    type Kind = 'roles' | 'services' | 'block-reasons' | 'rental-statuses' | 'advertising-channels';
 
     const kinds = {
         roles: {
@@ -96,6 +98,14 @@
             activate: CatalogsController.activateRentalStatus,
             move: CatalogsController.moveRentalStatus,
         },
+        'advertising-channels': {
+            row: 'advertising-channels',
+            add: 'catalogs.add_advertising_channel',
+            store: CatalogsController.storeAdvertisingChannel,
+            update: CatalogsController.updateAdvertisingChannel,
+            activate: CatalogsController.activateAdvertisingChannel,
+            move: CatalogsController.moveAdvertisingChannel,
+        },
     };
 
     // One entry at a time: the dialog edits `entry`, or adds a new one of `kind` when `entry` is null.
@@ -109,12 +119,14 @@
         services,
         'block-reasons': blockReasons,
         'rental-statuses': rentalStatuses,
+        'advertising-channels': advertisingChannels,
     });
     const headings: Record<Kind, string> = {
         roles: 'catalogs.roles',
         services: 'catalogs.services',
         'block-reasons': 'catalogs.block_reasons',
         'rental-statuses': 'catalogs.rental_statuses',
+        'advertising-channels': 'catalogs.advertising_channels',
     };
     const tabs = $derived((Object.keys(headings) as Kind[]).map((kind) => ({ value: kind, label: t(headings[kind]) })));
 

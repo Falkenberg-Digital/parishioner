@@ -41,6 +41,8 @@ use App\Modules\Scheduling\Contracts\ResourceKind;
 use App\Modules\Scheduling\Contracts\RoomSummary;
 use App\Modules\Scheduling\Contracts\Series;
 use App\Modules\Scheduling\Contracts\SeriesChange;
+use App\Modules\Scheduling\Contracts\WebPublication;
+use App\Modules\Scheduling\Contracts\WebPublicationState;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
 use DateTimeImmutable;
@@ -79,6 +81,7 @@ final readonly class BookingsController
         private CatalogNames $catalogNames,
         private BookingConflicts $conflicts,
         private AbsentPersons $absent,
+        private WebPublication $publication,
     ) {}
 
     public function create(Request $request): Response
@@ -130,6 +133,7 @@ final readonly class BookingsController
         $warnings = array_filter([
             $missed === [] ? null : __('bookings.duplicate.documents_missed', ['documents' => implode(', ', $missed)]),
             $this->absentWarning($id, $account),
+            $this->approvalWarning($id),
         ], is_string(...));
         Inertia::flash('toast', $warnings === []
             ? ['type' => 'success', 'message' => __('bookings.created')]
@@ -192,6 +196,9 @@ final readonly class BookingsController
                 'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
                 'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
                 'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
+                'printChannels' => $this->names(CatalogKind::PrintChannel, $record->printChannels),
+                'advertisingChannels' => $this->names(CatalogKind::AdvertisingChannel, $record->advertisingChannels),
+                'webPublication' => $this->publication->state($record)->value,
                 'publication' => array_keys(array_filter([
                     'website' => $record->publishWebsite,
                     'local_press' => $record->publishLocalPress,
@@ -412,6 +419,8 @@ final readonly class BookingsController
             'publish_local_press' => $record->publishLocalPress,
             'publish_notice_board' => $record->publishNoticeBoard,
             'publication_areas' => $record->publicationAreas,
+            'print_channels' => $record->printChannels,
+            'advertising_channels' => $record->advertisingChannels,
         ];
     }
 
@@ -469,10 +478,10 @@ final readonly class BookingsController
         if ($problems !== null) {
             $this->refuse($problems, $account);
         }
-        $warning = $this->absentWarning($record->id, $account);
-        Inertia::flash('toast', $warning === null
+        $warnings = array_filter([$this->absentWarning($record->id, $account), $this->approvalWarning($record->id)], is_string(...));
+        Inertia::flash('toast', $warnings === []
             ? ['type' => 'success', 'message' => __('bookings.saved')]
-            : ['type' => 'warning', 'message' => $warning]);
+            : ['type' => 'warning', 'message' => implode(' ', $warnings)]);
 
         return to_route('bookings.show', $record->id);
     }
@@ -509,6 +518,22 @@ final readonly class BookingsController
             return null;
         }
         $text = __('bookings.saved_with_absent', ['persons' => AbsentPersons::written($absent[$booking->id])]);
+
+        return is_string($text) ? $text : null;
+    }
+
+    /**
+     * The notice that a saved booking waits for its room approval before the website shows it, naming
+     * its rooms; the save stands (FR-BKG-022 criterion 1, ADR-0098 item 10).
+     */
+    private function approvalWarning(int $id): ?string
+    {
+        $booking = $this->bookings->find($id);
+        if ($booking === null || $this->publication->state($booking) !== WebPublicationState::ApprovalOutstanding) {
+            return null;
+        }
+        $rooms = $this->roomCodes();
+        $text = __('bookings.saved_awaiting_approval', ['rooms' => implode(', ', array_map(static fn (int $room): string => $rooms[$room] ?? '', $booking->rooms))]);
 
         return is_string($text) ? $text : null;
     }
@@ -565,6 +590,10 @@ final readonly class BookingsController
             'publish_notice_board' => ['nullable', 'boolean'],
             'publication_areas' => ['nullable', 'array'],
             'publication_areas.*' => ['integer'],
+            'print_channels' => ['nullable', 'array'],
+            'print_channels.*' => ['integer'],
+            'advertising_channels' => ['nullable', 'array'],
+            'advertising_channels.*' => ['integer'],
             'confirmed' => ['nullable', 'array'],
             'confirmed.*' => ['string'],
         ])->validate();
@@ -599,6 +628,8 @@ final readonly class BookingsController
             array_values(array_filter(is_array($input['confirmed'] ?? null) ? $input['confirmed'] : [], is_string(...))),
             self::number($input['renter'] ?? null),
             publicationAreas: self::numbers($input['publication_areas'] ?? []),
+            printChannels: self::numbers($input['print_channels'] ?? []),
+            advertisingChannels: self::numbers($input['advertising_channels'] ?? []),
         );
     }
 
@@ -622,6 +653,8 @@ final readonly class BookingsController
             'rentalStatuses' => $this->offeredEntries(CatalogKind::RentalStatus, $booking?->rentalStatus),
             'blockReasons' => $this->offeredEntries(CatalogKind::BlockReason, $booking?->blockReason),
             'publicationAreas' => array_values(array_filter($this->areas(), static fn (array $area): bool => $area['active'] || in_array($area['id'], $booking->publicationAreas ?? [], true))),
+            'printChannels' => $this->offeredList(CatalogKind::PrintChannel, $booking->printChannels ?? []),
+            'advertisingChannels' => $this->offeredList(CatalogKind::AdvertisingChannel, $booking->advertisingChannels ?? []),
             'limits' => [
                 'title' => Bookings::TITLE_LENGTH,
                 'shortTitle' => Bookings::SHORT_TITLE_LENGTH,
@@ -685,6 +718,34 @@ final readonly class BookingsController
         return array_values(array_map(
             fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => $this->entryName($entry), 'key' => $entry->key],
             array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || $entry->id === $held),
+        ));
+    }
+
+    /**
+     * The active entries of a catalog a booking holds several of, and those it holds (ADR-0098 item 3).
+     *
+     * @param  list<int>  $held
+     * @return list<array{id: int, name: string}>
+     */
+    private function offeredList(CatalogKind $kind, array $held): array
+    {
+        return array_values(array_map(
+            fn (CatalogEntry $entry): array => ['id' => $entry->id, 'name' => $this->entryName($entry)],
+            array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => $entry->active || in_array($entry->id, $held, true)),
+        ));
+    }
+
+    /**
+     * The names of the entries a booking holds, in the catalog's order.
+     *
+     * @param  list<int>  $held
+     * @return list<string>
+     */
+    private function names(CatalogKind $kind, array $held): array
+    {
+        return array_values(array_map(
+            fn (CatalogEntry $entry): string => $this->entryName($entry),
+            array_filter($this->entries($kind), static fn (CatalogEntry $entry): bool => in_array($entry->id, $held, true)),
         ));
     }
 

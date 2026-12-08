@@ -50,6 +50,7 @@
             name: string;
             description: string | null;
             group: string;
+            printChannel?: string | null;
             visibility: string;
             owner: string | null;
             changed: number | null;
@@ -181,6 +182,12 @@
                 <dt>{t('lists.field.group')}</dt>
                 <dd class="text-foreground">{list.group}</dd>
             </div>
+            {#if list.printChannel}
+                <div class="flex gap-1.5" data-test="list-print-channel">
+                    <dt>{t('lists.field.print_channel')}</dt>
+                    <dd class="text-foreground">{list.printChannel}</dd>
+                </div>
+            {/if}
             {#if list.owner !== null}
                 <div class="flex gap-1.5">
                     <dt>{t('lists.field.owner')}</dt>

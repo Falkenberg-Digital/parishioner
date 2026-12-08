@@ -20,6 +20,8 @@ final readonly class Booking
      * @param  list<int>  $equipment
      * @param  list<int>  $contributors
      * @param  list<int>  $publicationAreas
+     * @param  list<int>  $printChannels  the print channels of an event or a rental (ADR-0098 item 3)
+     * @param  list<int>  $advertisingChannels  the advertising channels of an event or a rental
      * @param  list<BookingAssignment>  $roles
      * @param  list<BookingAssignment>  $services
      */
@@ -62,5 +64,7 @@ final readonly class Booking
         public ?int $series = null,
         public ?string $seriesDate = null,
         public array $publicationAreas = [],
+        public array $printChannels = [],
+        public array $advertisingChannels = [],
     ) {}
 }

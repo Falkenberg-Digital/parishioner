@@ -71,6 +71,7 @@ final class CriteriaDefaultsTest extends TestCase
         document_type enum e
         publication_areas reference_list e
         print_channel reference_list e
+        advertising_channel reference_list e
         web_publication enum e
         series reference e
         occurrence_position enum e
@@ -101,7 +102,7 @@ final class CriteriaDefaultsTest extends TestCase
     public function test_an_attribute_of_an_optional_module_ships_only_with_it(): void
     {
         $without = CriteriaDefaults::table();
-        self::assertCount(55, $without);
+        self::assertCount(56, $without);
         self::assertArrayNotHasKey('registration_entry_count', $without);
         self::assertArrayNotHasKey('duty_week', $without);
         self::assertNull($without['title']['module']);
@@ -115,15 +116,18 @@ final class CriteriaDefaultsTest extends TestCase
     }
 
     #[Requirement('FR-SRC-023')]
+    #[Requirement('FR-PUB-058')]
     public function test_an_attribute_whose_values_nothing_stores_yet_waits(): void
     {
         $table = CriteriaDefaults::table();
         $shipped = CriteriaDefaults::shipped();
 
-        self::assertCount(11, CriteriaDefaults::WAITING);
+        self::assertCount(9, CriteriaDefaults::WAITING);
         self::assertSame([], array_diff(CriteriaDefaults::WAITING, array_keys($table)));
         self::assertSame(array_values(array_diff(array_keys($table), CriteriaDefaults::WAITING)), array_keys($shipped));
-        self::assertCount(44, $shipped);
+        self::assertCount(47, $shipped);
+        self::assertArrayHasKey('print_channel', $shipped);
+        self::assertArrayHasKey('web_publication', $shipped);
         self::assertArrayNotHasKey('has_image', $shipped);
         self::assertArrayHasKey('assigned_person_absent', $shipped);
         self::assertSame($table['title'], $shipped['title']);

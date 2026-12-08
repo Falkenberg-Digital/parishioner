@@ -32,6 +32,8 @@ enum BookingFact: string
     case SeriesPosition = 'series_position';
     /** The weekday of the start in the tenant's time zone, 1 (Monday) to 7 (Sunday). */
     case Weekday = 'weekday';
+    /** A value of WebPublicationState, under the tenant's room-approval rule (ADR-0098 item 10). */
+    case WebPublication = 'web_publication';
 
     case Start = 'start';
     case End = 'end';
@@ -58,6 +60,8 @@ enum BookingFact: string
     case RoomGroups = 'room_groups';
     case Equipment = 'equipment';
     case PublicationAreas = 'publication_areas';
+    case PrintChannels = 'print_channels';
+    case AdvertisingChannels = 'advertising_channels';
     case DocumentTypes = 'document_types';
     /** The obstacle types of the open recorded conflicts on rooms (ADR-0069). */
     case RoomConflicts = 'room_conflicts';
@@ -70,7 +74,7 @@ enum BookingFact: string
     {
         return match ($this) {
             self::Title, self::ShortTitle, self::Topic, self::Description, self::InternalRemarks => FactShape::Text,
-            self::Kind, self::Status, self::RoomApproval, self::EquipmentApproval, self::RentalStatus, self::BlockReason, self::Organizer, self::Renter, self::Series, self::CreatedBy, self::LastChangedBy, self::SeriesPosition, self::Weekday => FactShape::Value,
+            self::Kind, self::Status, self::RoomApproval, self::EquipmentApproval, self::RentalStatus, self::BlockReason, self::Organizer, self::Renter, self::Series, self::CreatedBy, self::LastChangedBy, self::SeriesPosition, self::Weekday, self::WebPublication => FactShape::Value,
             self::Start, self::End, self::CreatedAt, self::LastChangedAt => FactShape::Instant,
             self::Duration => FactShape::Number,
             self::ContactInternalOnly, self::NoticeBoard, self::LocalPress => FactShape::Flag,

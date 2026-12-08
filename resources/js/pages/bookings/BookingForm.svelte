@@ -54,6 +54,8 @@
         publish_local_press: boolean;
         publish_notice_board: boolean;
         publication_areas: number[];
+        print_channels: number[];
+        advertising_channels: number[];
     };
 
     let {
@@ -69,6 +71,8 @@
         rentalStatuses,
         blockReasons,
         publicationAreas,
+        printChannels = [],
+        advertisingChannels = [],
         limits,
         duplicate = null,
         inSeries = false,
@@ -86,6 +90,8 @@
         rentalStatuses: Entry[];
         blockReasons: Entry[];
         publicationAreas: Choice[];
+        printChannels?: Choice[];
+        advertisingChannels?: Choice[];
         limits: Record<string, number>;
         duplicate?: { source: number; documents: { id: number; title: string }[] } | null;
         inSeries?: boolean;
@@ -481,6 +487,12 @@
                 </fieldset>
                 {#if publicationAreas.length > 0}
                     {@render choices('publication_areas', t('bookings.field.publication_areas'), publicationAreas, booking?.publication_areas ?? [], errors.publication_areas, false)}
+                {/if}
+                {#if printChannels.length > 0}
+                    {@render choices('print_channels', t('bookings.field.print_channels'), printChannels, booking?.print_channels ?? [], errors.print_channels, false)}
+                {/if}
+                {#if advertisingChannels.length > 0}
+                    {@render choices('advertising_channels', t('bookings.field.advertising_channels'), advertisingChannels, booking?.advertising_channels ?? [], errors.advertising_channels, false)}
                 {/if}
             {/if}
 

@@ -16,8 +16,17 @@ final class CalendarDayRules
 
     public const int SPAN_DAYS = 100;
 
-    /** The kinds a tenant maintains so far. */
-    public const array KINDS = ['public_holiday', 'school_holiday'];
+    /** The kinds a tenant maintains (ADR-0067 item 1, ADR-0098 item 5). */
+    public const array KINDS = ['public_holiday', 'school_holiday', 'print_submission_deadline', 'print_issue_date', 'print_validity_date'];
+
+    /** The kinds that belong to a print channel. */
+    public const array PRINT_KINDS = ['print_submission_deadline', 'print_issue_date', 'print_validity_date'];
+
+    /** Whether the channel and the parish fit the kind: a print channel date has its channel and no parish, a holiday no channel. */
+    public static function scoped(string $kind, ?int $parish, ?int $channel): bool
+    {
+        return in_array($kind, self::PRINT_KINDS, true) ? $channel !== null && $parish === null : $channel === null;
+    }
 
     /** The label as stored, or null when it is empty or too long. */
     public static function label(string $given): ?string

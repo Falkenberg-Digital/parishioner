@@ -20,8 +20,8 @@ use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
 
 /**
- * The role, service, block reason and rental status catalogs of the current tenant (ADR-0049,
- * ADR-0057). The defaults are written the first
+ * The role, service, block reason, rental status, publication area, print channel and advertising
+ * channel catalogs of the current tenant (ADR-0049, ADR-0057, ADR-0063, ADR-0098). The defaults are written the first
  * time a catalog is read or changed; their unique keys keep a second writer from doubling them.
  * Every change runs in a transaction and is audited in it (ADR-0035).
  */
@@ -57,7 +57,7 @@ final readonly class CatalogTable implements BookingCatalogs
 
     public function addEntry(CatalogKind $kind, string $name): int|CatalogProblem
     {
-        if ($kind !== CatalogKind::BlockReason && $kind !== CatalogKind::RentalStatus) {
+        if (! in_array($kind, [CatalogKind::BlockReason, CatalogKind::RentalStatus, CatalogKind::PrintChannel, CatalogKind::AdvertisingChannel], true)) {
             throw new InvalidArgumentException("Entries of {$kind->value} are added on their own.");
         }
 
@@ -176,7 +176,7 @@ final readonly class CatalogTable implements BookingCatalogs
             CatalogKind::Service => array_map(static fn (string $carries): array => ['carries' => $carries], CatalogDefaults::SERVICES),
             CatalogKind::BlockReason => array_fill_keys(CatalogDefaults::BLOCK_REASONS, []),
             CatalogKind::RentalStatus => array_fill_keys(CatalogDefaults::RENTAL_STATUSES, []),
-            CatalogKind::PublicationArea => [],
+            CatalogKind::PublicationArea, CatalogKind::PrintChannel, CatalogKind::AdvertisingChannel => [],
         };
         if ($this->db()->table($table)->whereNotNull('default_key')->count() >= count($shipped)) {
             return;
@@ -232,6 +232,8 @@ final readonly class CatalogTable implements BookingCatalogs
             CatalogKind::BlockReason => 'block_reasons',
             CatalogKind::RentalStatus => 'rental_statuses',
             CatalogKind::PublicationArea => 'publication_areas',
+            CatalogKind::PrintChannel => 'print_channels',
+            CatalogKind::AdvertisingChannel => 'advertising_channels',
         };
     }
 

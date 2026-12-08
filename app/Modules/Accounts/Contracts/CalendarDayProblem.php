@@ -14,6 +14,8 @@ enum CalendarDayProblem: string
     case InvalidLabel = 'invalid_label';
     case InvalidColour = 'invalid_colour';
     case UnknownParish = 'unknown_parish';
+    /** A print channel date without its channel or with a parish, or a holiday with a channel (ADR-0098 item 5). */
+    case InvalidChannel = 'invalid_channel';
 
     public function message(): string
     {
@@ -30,6 +32,7 @@ enum CalendarDayProblem: string
             self::InvalidLabel => 'label',
             self::InvalidColour => 'colour',
             self::UnknownParish => 'parish',
+            self::InvalidChannel => 'channel',
         };
     }
 }
