@@ -1,5 +1,6 @@
 import {
     Calendar,
+    CalendarOff,
     CalendarPlus,
     Church,
     ClipboardCheck,
@@ -15,6 +16,7 @@ import {
     Settings,
     Star,
     TreePalm,
+    UserCog,
     Users,
     UsersRound,
 } from '@/components/ui/icon';
@@ -34,6 +36,8 @@ const icons: Record<string, NavItem['icon']> = {
     'nav.parishes': Church,
     'nav.directory': Contact,
     'nav.person_groups': UsersRound,
+    'nav.absences': CalendarOff,
+    'nav.staff_groups': UserCog,
     'nav.catalogs': Library,
     'nav.holidays': TreePalm,
     'nav.criteria': ListFilter,

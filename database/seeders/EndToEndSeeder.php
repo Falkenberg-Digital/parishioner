@@ -11,7 +11,11 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
+use App\Modules\People\Contracts\AbsenceBook;
+use App\Modules\People\Contracts\AbsenceDraft;
+use App\Modules\People\Contracts\AbsenceSetup;
 use App\Modules\People\Contracts\People;
+use App\Modules\People\Contracts\SetupKind;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -98,6 +102,7 @@ final class EndToEndSeeder extends Seeder
                 }
                 self::resources($parishes, $resources);
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
+                self::absences($admin, (int) $accounts->find($admin)?->personId);
             });
         }
     }
@@ -130,6 +135,23 @@ final class EndToEndSeeder extends Seeder
             app(BookingDocuments::class)->add($booking, $path, 'programme.pdf', DocumentAudience::External, 'Programme', $admin);
             unlink($path);
         }
+    }
+
+    /**
+     * The administrator keeps the first staff group and is a member with one absence in the current
+     * month, so the absence view and the form show their content (ADR-0093).
+     */
+    private static function absences(int $admin, int $person): void
+    {
+        $setup = app(AbsenceSetup::class);
+        $group = $setup->entries(SetupKind::StaffGroup)[0]->id;
+        if ($setup->members($group) !== []) {
+            return;
+        }
+        $setup->setMembers($group, [$person], $admin);
+        $setup->setKeepers($group, [$admin], $admin);
+        $first = date('Y-m-01');
+        app(AbsenceBook::class)->record(new AbsenceDraft($person, $group, $setup->entries(SetupKind::AbsenceType)[0]->id, [[$first, date('Y-m-d', (int) strtotime($first.' +2 days'))]]), $admin);
     }
 
     /** One parish, building, room group, two rooms, a piece of equipment and a coupling, so the catalog page shows every form. */

@@ -10,6 +10,8 @@ import { index as personGroups } from '@/routes/admin/person-groups';
 import { index as personalPages } from '@/routes/admin/personal-pages';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
+import { index as staffGroups } from '@/routes/admin/staff-groups';
+import { index as absences } from '@/routes/absences';
 import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as calendar } from '@/routes/calendar';
@@ -44,8 +46,12 @@ export function mainNavigationGroups(
         { title: 'nav.lists', href: lists() },
     ];
 
-    // The people a tenant works with: the directory for every account (ADR-0092).
-    const peopleGroup: NavItem[] = [{ title: 'nav.directory', href: people() }];
+    // The people a tenant works with: the directory and the absences for every account (ADR-0092,
+    // ADR-0093); the absence view shows each account only what it may read.
+    const peopleGroup: NavItem[] = [
+        { title: 'nav.directory', href: people() },
+        { title: 'nav.absences', href: absences() },
+    ];
 
     if (may('rooms.approve') || may('equipment.approve')) {
         schedule.push({ title: 'nav.approvals', href: approvals() });
@@ -61,6 +67,7 @@ export function mainNavigationGroups(
         setUp.push(
             { title: 'nav.parishes', href: parishes() },
             { title: 'nav.person_groups', href: personGroups() },
+            { title: 'nav.staff_groups', href: staffGroups() },
             { title: 'nav.catalogs', href: catalogs() },
             { title: 'nav.holidays', href: holidays() },
             { title: 'nav.criteria', href: criteria() },

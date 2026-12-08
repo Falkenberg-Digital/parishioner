@@ -46,6 +46,11 @@ const PAGES = [
     '/people/1/edit',
     '/settings/contact',
     '/admin/person-groups',
+    '/admin/staff-groups',
+    '/absences',
+    '/absences?view=year',
+    '/absences/create',
+    '/absences/1/edit',
 ];
 
 const INTERACTIVE =

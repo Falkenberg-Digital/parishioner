@@ -290,7 +290,7 @@ final class WeekViewTest extends TestCase
     {
         $this->app->instance(Absences::class, new class implements Absences
         {
-            public function groups(): array
+            public function groups(int $account): array
             {
                 return [new StaffGroup(1, 'Seelsorge'), new StaffGroup(2, 'Sekretariat')];
             }
@@ -300,7 +300,7 @@ final class WeekViewTest extends TestCase
                 return [1];
             }
 
-            public function during(array $groups, string $first, string $last): array
+            public function during(array $groups, string $first, string $last, int $account): array
             {
                 return array_values(array_filter([
                     new AbsenceEntry(7, 1, 3, 'Anna Muster', 'Ferien', '2026-12-01', '2026-12-09'),

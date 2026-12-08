@@ -201,9 +201,9 @@ final readonly class CalendarContent
      * @param  ?list<int>  $asked  the groups of the address; null for the reader's own (default of OQ-053)
      * @return array{offered: list<array{id: int, name: string}>, shown: list<int>, rows: list<array{group: int, entries: list<array{absence: int, person: int, name: string, type: string, first: string, last: string}>}>}
      */
-    public function absences(?array $asked, int $person, bool $dedupe, string $first, string $last): array
+    public function absences(?array $asked, int $account, int $person, bool $dedupe, string $first, string $last): array
     {
-        $offered = array_map(static fn ($group): array => ['id' => $group->id, 'name' => $group->name], $this->absences->groups());
+        $offered = array_map(static fn ($group): array => ['id' => $group->id, 'name' => $group->name], $this->absences->groups($account));
         $known = array_column($offered, 'id');
         $shown = array_values(array_filter($asked ?? $this->absences->groupsOf($person), static fn (int $group): bool => in_array($group, $known, true)));
         $rows = [];
@@ -211,11 +211,14 @@ final readonly class CalendarContent
             $rows[$group] = ['group' => $group, 'entries' => []];
         }
         $seen = [];
-        foreach ($shown === [] ? [] : $this->absences->during($shown, $first, $last) as $entry) {
-            if (! isset($rows[$entry->group]) || ($dedupe && isset($seen[$entry->absence]))) {
+        foreach ($shown === [] ? [] : $this->absences->during($shown, $first, $last, $account) as $entry) {
+            // An absence is recorded per group (ADR-0093 item 4): the same person, type and days in
+            // another group is the same absence to the reader.
+            $same = $entry->person.'|'.$entry->type.'|'.$entry->first.'|'.$entry->last;
+            if (! isset($rows[$entry->group]) || ($dedupe && isset($seen[$same]))) {
                 continue;
             }
-            $seen[$entry->absence] = true;
+            $seen[$same] = true;
             $rows[$entry->group]['entries'][] = self::absence($entry);
         }
 

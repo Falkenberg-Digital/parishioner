@@ -1,6 +1,7 @@
 {
     "Abbreviation": "Kürzel",
     "Absence": "Abwesenheit",
+    "Absence type": "Abwesenheitsart",
     "Account": "Konto",
     "Advertising channel": "Werbekanal",
     "All parishes": "Alle Pfarreien",
@@ -58,7 +59,7 @@
     "Service": "Dienst",
     "Site": "Standort",
     "Soft conflict": "Weicher Konflikt",
-    "Staff group": "Mitarbeitendengruppe",
+    "Staff group": "Mitarbeitergruppe",
     "Status": "Status",
     "Target group": "Zielgruppe",
     "Tenant": "Mandant",
