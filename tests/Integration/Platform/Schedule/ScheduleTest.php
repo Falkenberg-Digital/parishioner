@@ -127,7 +127,8 @@ final class ScheduleTest extends TestCase
     public function test_a_missed_window_is_reported_once_per_window(): void
     {
         $logs = Log::spy();
-        $this->withTestTask();
+        // The test task alone: the product's tasks run more often and would miss their own windows here.
+        $this->app->instance(ScheduledTasks::class, new ScheduledTasks([$this->app->make(RecordTask::class)]));
         RecordTask::$fails = true;
         $this->app->make(TenantRegistry::class)->changeStatus($this->tenantB, TenantStatus::Suspended, new DateTimeImmutable('2026-12-07T07:00:00Z'));
         $this->drain();

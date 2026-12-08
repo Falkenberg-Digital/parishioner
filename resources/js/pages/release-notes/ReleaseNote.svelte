@@ -26,5 +26,5 @@
     <Heading level={1} title={note.title} description={formatDayRange(note.date, note.date, format)} />
     <p class="text-sm font-medium">{note.summary}</p>
     <p class="max-w-prose text-sm whitespace-pre-line" data-test="release-note-details">{note.details}</p>
-    <p class="text-sm"><Link href={index()} class="underline underline-offset-4">{t('release_notes.all')}</Link></p>
+    <p class="text-sm"><Link href={index()} class="inline-flex min-h-6 items-center underline underline-offset-4">{t('release_notes.all')}</Link></p>
 </article>

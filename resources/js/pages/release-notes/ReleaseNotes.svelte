@@ -31,7 +31,7 @@
         {#each notes as note (note.key)}
             <li class="space-y-1" data-test="release-note">
                 <h2 class="text-base font-medium">
-                    <Link href={show(note.key)} class="underline underline-offset-4">{note.title}</Link>
+                    <Link href={show(note.key)} class="inline-flex min-h-6 items-center underline underline-offset-4">{note.title}</Link>
                     {#if note.new}
                         <span class="ms-2 text-xs font-semibold" data-test="release-note-new">{t('release_notes.new')}</span>
                     {/if}

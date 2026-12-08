@@ -47,7 +47,7 @@
                     {#if group.title === null}
                         {t('notices.unavailable')}
                     {:else}
-                        <Link href={booking(group.booking)} class="underline underline-offset-4">{group.title}</Link>
+                        <Link href={booking(group.booking)} class="inline-flex min-h-6 items-center underline underline-offset-4">{group.title}</Link>
                     {/if}
                 </h2>
                 <Form {...InboxController.destroyBooking.form(group.booking)} options={{ preserveScroll: true }}>
@@ -61,7 +61,7 @@
             <ul class="space-y-2">
                 {#each group.notices as notice (notice.id)}
                     <li class="text-sm" data-test="notice">
-                        <Link href={show(notice.id)} class={notice.read ? 'underline underline-offset-4' : 'font-semibold underline underline-offset-4'}>
+                        <Link href={show(notice.id)} class={notice.read ? 'inline-flex min-h-6 items-center underline underline-offset-4' : 'inline-flex min-h-6 items-center font-semibold underline underline-offset-4'}>
                             {notice.summary}
                         </Link>
                         <span class="text-muted-foreground">· {notice.at} · <span data-test="notice-state">{t(notice.read ? 'notices.read' : 'notices.unread')}</span></span>

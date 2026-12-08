@@ -39,7 +39,7 @@
         <p class="text-sm" data-test="notice-unavailable">{t('notices.unavailable')}</p>
     {:else}
         <p class="text-sm">
-            <Link href={booking(bookingId)} class="underline underline-offset-4" data-test="notice-booking">{t('notices.open_booking', { title })}</Link>
+            <Link href={booking(bookingId)} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="notice-booking">{t('notices.open_booking', { title })}</Link>
         </p>
         {#if notice.lines.length > 0}
             <ul class="list-disc space-y-1 pl-5 text-sm" data-test="notice-lines">
