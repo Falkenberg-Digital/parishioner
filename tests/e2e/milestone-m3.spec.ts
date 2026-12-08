@@ -96,7 +96,8 @@ test('one saved list drives its paged result, a week view kept by its address, a
         await entry.locator('[data-test="list-hits"]').textContent(),
     );
     expect(hits).not.toBe('');
-    await entry.locator('[data-test="edit-light"]').click();
+    await entry.locator('[data-test="list-menu"]').click();
+    await page.locator('[data-test="edit-light"]').click();
     const dialog = page.getByRole('dialog');
     await dialog.locator('[data-test="light-save"]').click();
     await expect(dialog).toHaveCount(0);
@@ -111,7 +112,8 @@ test('one saved list drives its paged result, a week view kept by its address, a
     );
 
     // The light is removed again, so that the bar of other journeys stays as it was.
-    await entry.locator('[data-test="edit-light"]').click();
+    await entry.locator('[data-test="list-menu"]').click();
+    await page.locator('[data-test="edit-light"]').click();
     await dialog.locator('[data-test="light-delete"]').click();
     await expect(dialog).toHaveCount(0);
 });
