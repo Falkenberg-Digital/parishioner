@@ -101,15 +101,22 @@ test('one saved list drives its paged result, a week view kept by its address, a
     const dialog = page.getByRole('dialog');
     await dialog.locator('[data-test="light-save"]').click();
     await expect(dialog).toHaveCount(0);
+    // Other journeys add bookings in parallel, so the count is read again once the light is saved.
     const light = page
         .locator('[data-test="bar-light"]')
         .filter({ hasText: listName });
-    await expect(light).toContainText(
-        messages['lists.light.count'].replace(':count', hits),
-    );
+    const lightCount = messages['lists.light.count'].replace(':count', '');
+    await expect(light).toContainText(lightCount);
     await expect(entry.locator('[data-test="traffic-light"]')).toContainText(
-        messages['lists.light.count'].replace(':count', hits),
+        lightCount,
     );
+    const after = (text: string | null) =>
+        numberIn((text ?? '').slice((text ?? '').indexOf(lightCount)));
+    const shown = after(
+        await entry.locator('[data-test="traffic-light"]').textContent(),
+    );
+    expect(shown).not.toBe('');
+    expect(after(await light.textContent())).toBe(shown);
 
     // The light is removed again, so that the bar of other journeys stays as it was.
     await entry.locator('[data-test="list-menu"]').click();
