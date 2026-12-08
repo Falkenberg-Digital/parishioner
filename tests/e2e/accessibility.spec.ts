@@ -53,6 +53,7 @@ const PAGES = [
     '/absences/1/edit',
     '/inbox',
     '/settings/notices',
+    '/settings/start-page',
     '/release-notes',
     '/release-notes/notices',
 ];

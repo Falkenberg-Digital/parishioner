@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Administration;
 
+use App\Modules\Accounts\Contracts\StartPage;
+use App\Modules\Accounts\Contracts\StartPages;
 use App\Modules\Communication\Contracts\NoticeSchedule;
 use App\Modules\Scheduling\Contracts\BookingConflicts;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -29,7 +31,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages) {}
 
     public function edit(): Response
     {
@@ -69,6 +71,10 @@ final readonly class RegionalSettingsController
                 'digestTime' => $this->notices->digestTime(),
                 'maxAge' => $this->notices->maxAge(),
                 'maxAgeLimit' => NoticeSchedule::MAX_AGE,
+            ],
+            'startPage' => [
+                'default' => $this->startPages->tenantDefault()->value,
+                'choices' => array_map(static fn (StartPage $page): string => $page->value, StartPage::cases()),
             ],
         ]);
     }

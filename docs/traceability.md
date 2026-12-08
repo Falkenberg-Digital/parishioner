@@ -545,8 +545,8 @@ The build summary adds the number of passing tests per requirement.
 | FR-USR-013 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-014 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-015 | Must | Agreed | P4 | Accounts | complete |
-| FR-USR-016 | Must | Agreed | P4 | Accounts | not implemented |
-| FR-USR-017 | Must | Agreed | P4 | Accounts | not implemented |
+| FR-USR-016 | Must | Agreed | P4 | Accounts | complete |
+| FR-USR-017 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-018 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-USR-019 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-USR-020 | Must | Agreed | P5 | Interfaces | not implemented |
@@ -564,7 +564,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-USR-032 | Must | Open | P1 | Accounts | complete |
 | FR-USR-033 | Should | Proposed | P1 | Accounts | complete |
 | FR-USR-034 | Should | Agreed | P1 | Accounts | complete |
-| FR-USR-035 | Should | Proposed | P1 | Accounts | deferred |
+| FR-USR-035 | Should | Proposed | P1 | Accounts | complete |
 | INT-AI-001 | Must | Agreed | P6 | Mcp | not implemented |
 | INT-AI-002 | Must | Agreed | P6 | Mcp | not implemented |
 | INT-AI-003 | Must | Agreed | P6 | Mcp | not implemented |

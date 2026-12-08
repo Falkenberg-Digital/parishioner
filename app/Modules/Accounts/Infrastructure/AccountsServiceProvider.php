@@ -13,6 +13,7 @@ use App\Modules\Accounts\Contracts\ParishListener;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
+use App\Modules\Accounts\Contracts\StartPages;
 use App\Modules\Accounts\Domain\PasswordPolicy;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Localisation\AccountLanguages;
@@ -66,6 +67,7 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->alias(AccessTokenTable::class, AccessTokens::class);
         $this->app->singleton(InvitationStore::class);
         $this->app->alias(InvitationStore::class, Invitations::class);
+        $this->app->bind(StartPages::class, StartPageSettings::class);
     }
 
     public function boot(): void
