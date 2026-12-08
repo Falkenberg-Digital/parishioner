@@ -330,6 +330,23 @@ final class ResultViewTest extends TestCase
         self::assertSame($people->displayName($this->anna), self::column($other, 'organizer')[2]);
     }
 
+    #[Requirement('FR-LST-060')]
+    #[Requirement('FR-DIR-021')]
+    public function test_a_person_in_a_row_leads_to_their_card(): void
+    {
+        $people = $this->app->make(People::class);
+        $result = $this->found(['cols' => 'title,organizer,involved_persons']);
+        self::assertIsArray($result['bookings']);
+        $cells = $result['bookings'][1]['cells'];
+
+        self::assertSame(['t' => 'text', 'v' => (string) $people->displayName($this->anna), 'people' => [['id' => $this->anna, 'name' => (string) $people->displayName($this->anna)]]], $cells[1]);
+        self::assertSame([$this->anna, $this->beat], array_column($cells[2]['people'], 'id'));
+        // A person the reader may not see in the cell is not offered as a link either.
+        $this->actingAs(AccountFactory::new()->withTwoFactor()->create());
+        DB::table('bookings')->where('title', 'Adventskonzert')->update(['contact_internal_only' => true]);
+        self::assertSame([], $this->found(['cols' => 'title,organizer'])['bookings'][1]['cells'][1]['people']);
+    }
+
     #[Requirement('FR-LST-042')]
     #[Requirement('FR-LST-013')]
     public function test_a_column_that_is_not_offered_is_left_out_and_named(): void

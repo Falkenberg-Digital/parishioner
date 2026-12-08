@@ -6,6 +6,7 @@ import { index as criteria } from '@/routes/admin/criteria';
 import { index as holidays } from '@/routes/admin/holidays';
 import { index as listGroups } from '@/routes/admin/list-groups';
 import { index as parishes } from '@/routes/admin/parishes';
+import { index as personGroups } from '@/routes/admin/person-groups';
 import { index as personalPages } from '@/routes/admin/personal-pages';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
 import { edit as tenantSettings } from '@/routes/admin/settings';
@@ -13,6 +14,7 @@ import { index as approvals } from '@/routes/approvals';
 import { index as bookings } from '@/routes/bookings';
 import { index as calendar } from '@/routes/calendar';
 import { index as lists, show as list } from '@/routes/lists';
+import { index as people } from '@/routes/people';
 import { index as resources } from '@/routes/resources';
 import type { NavItem } from '@/types';
 
@@ -42,6 +44,9 @@ export function mainNavigationGroups(
         { title: 'nav.lists', href: lists() },
     ];
 
+    // The people a tenant works with: the directory for every account (ADR-0092).
+    const peopleGroup: NavItem[] = [{ title: 'nav.directory', href: people() }];
+
     if (may('rooms.approve') || may('equipment.approve')) {
         schedule.push({ title: 'nav.approvals', href: approvals() });
     }
@@ -55,6 +60,7 @@ export function mainNavigationGroups(
     if (administers) {
         setUp.push(
             { title: 'nav.parishes', href: parishes() },
+            { title: 'nav.person_groups', href: personGroups() },
             { title: 'nav.catalogs', href: catalogs() },
             { title: 'nav.holidays', href: holidays() },
             { title: 'nav.criteria', href: criteria() },
@@ -86,6 +92,7 @@ export function mainNavigationGroups(
                 href: list(favourite.id),
             })),
         },
+        { label: 'nav.people', items: peopleGroup },
         { label: 'nav.publishing', items: publishing },
         { label: 'nav.setup', items: setUp },
         { label: 'nav.access', items: access },

@@ -81,6 +81,8 @@ final readonly class ListCells
                 : false;
             $organizer = $booking->organizer !== null && (! $booking->contactInternalOnly || $internal) ? [$booking->organizer] : [];
             $named = static fn (string $set, array $ids): array => self::named($names[$set] ?? [], $ids);
+            // A person in a row opens their card (FR-LST-060, ADR-0090).
+            $people = static fn (array $ids): array => self::persons($names['person'] ?? [], $ids);
             // The labels of the values the evaluation read for this booking, in the order it names them.
             $valued = static fn (string $attribute): array => array_values(array_intersect_key($labels[$attribute] ?? [], array_flip($read[$attribute][$booking->id] ?? [])));
             $states = static fn (string $attribute): array => ['t' => 'badges', 'v' => '', 'badges' => array_map(
@@ -116,27 +118,27 @@ final readonly class ListCells
                     'internal_contact_only' => $event ? $flag($booking->contactInternalOnly) : $text(null),
                     'notice_board' => $event ? $flag($booking->publishNoticeBoard) : $text(null),
                     'local_press' => $event ? $flag($booking->publishLocalPress) : $text(null),
-                    'organizer' => $named('person', $organizer),
-                    'contributors' => $named('person', $booking->contributors),
-                    'involved_persons' => $named('person', [...$organizer, ...$booking->contributors, ...self::holders($booking->roles), ...self::holders($booking->services)]),
+                    'organizer' => $people($organizer),
+                    'contributors' => $people($booking->contributors),
+                    'involved_persons' => $people([...$organizer, ...$booking->contributors, ...self::holders($booking->roles), ...self::holders($booking->services)]),
                     'assigned_role' => $named('role', self::entries($booking->roles)),
                     'role_assignment' => $text(implode(', ', array_map(
                         static fn (BookingAssignment $assignment): string => trim(($names['role'][$assignment->entry] ?? '').': '.($assignment->person === null ? self::word('lists.cell.open') : ($names['person'][$assignment->person] ?? '')), ': '),
                         $booking->roles,
                     ))),
                     'service_kind' => $named('service', self::entries($booking->services)),
-                    'service_responsible' => $named('person', self::holders($booking->services)),
+                    'service_responsible' => $people(self::holders($booking->services)),
                     'parishes' => $named('parish', $booking->parishes),
                     'rooms' => $text(implode(', ', array_map(static fn (int $id): string => isset($rooms[$id]) ? $rooms[$id]->shortCode : '', $booking->rooms))),
                     'buildings' => $named('building', array_map(static fn (int $id): int => isset($rooms[$id]) ? $rooms[$id]->buildingId : 0, $booking->rooms)),
                     'room_groups' => $named('room_group', array_map(static fn (int $id): int => isset($rooms[$id]) ? $rooms[$id]->groupId : 0, $booking->rooms)),
                     'equipment' => $named('equipment', $booking->equipment),
-                    'renter' => $named('person', $booking->renter === null ? [] : [$booking->renter]),
+                    'renter' => $people($booking->renter === null ? [] : [$booking->renter]),
                     'blocked_reason' => $named('block_reason', $booking->blockReason === null ? [] : [$booking->blockReason]),
                     'publication_areas' => $named('publication_area', $booking->publicationAreas),
                     'series' => $named('series', $booking->series === null ? [] : [$booking->series]),
-                    'created_by' => $named('person', isset($persons[$booking->createdBy]) ? [$persons[$booking->createdBy]] : []),
-                    'last_changed_by' => $named('person', isset($persons[$booking->lastChangedBy]) ? [$persons[$booking->lastChangedBy]] : []),
+                    'created_by' => $people(isset($persons[$booking->createdBy]) ? [$persons[$booking->createdBy]] : []),
+                    'last_changed_by' => $people(isset($persons[$booking->lastChangedBy]) ? [$persons[$booking->lastChangedBy]] : []),
                     default => $text(null),
                 };
             }
@@ -188,6 +190,25 @@ final readonly class ListCells
         }
 
         return ['t' => 'text', 'v' => implode(', ', $found)];
+    }
+
+    /**
+     * The persons of a cell, as its text and each with its card.
+     *
+     * @param  array<int|string, string>  $names
+     * @param  list<int|null>  $ids
+     * @return array{t: string, v: string, people: list<array{id: int, name: string}>}
+     */
+    private static function persons(array $names, array $ids): array
+    {
+        $found = [];
+        foreach ($ids as $id) {
+            if (is_int($id) && isset($names[$id])) {
+                $found[$id] = $names[$id];
+            }
+        }
+
+        return ['t' => 'text', 'v' => implode(', ', $found), 'people' => array_map(static fn (int $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($found), array_values($found))];
     }
 
     private static function word(string $key): string

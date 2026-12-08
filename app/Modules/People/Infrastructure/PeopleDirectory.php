@@ -4,21 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Infrastructure;
 
-use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\HolderIdentity;
-use App\Modules\Accounts\Contracts\Permission;
-use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\People\Contracts\ContactData;
+use App\Modules\People\Contracts\Directory;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\PersonName;
 use App\Modules\People\Contracts\PersonProfile;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Support\Facades\DB;
 
-/** The people of the current tenant's database (ADR-0032 item 2). */
+/** The people of the current tenant's database, as other modules read them (ADR-0032 item 2, ADR-0092). */
 final readonly class PeopleDirectory implements HolderIdentity, People
 {
-    /** Accounts is resolved when needed, because the account store itself needs this directory. */
-    public function __construct(private Permissions $permissions, private Container $container) {}
+    /** The directory is resolved when needed, because the account store itself needs this class. */
+    public function __construct(private Container $container) {}
 
     public function register(string $firstName, string $lastName, ?string $email): int
     {
@@ -45,14 +44,14 @@ final readonly class PeopleDirectory implements HolderIdentity, People
 
     public function everyone(): array
     {
-        $people = Person::query()->get(['id', 'first_name', 'last_name'])->all();
-        usort($people, static fn (Person $a, Person $b): int => [$a->last_name, $a->first_name, $a->id] <=> [$b->last_name, $b->first_name, $b->id]);
-        $names = [];
-        foreach ($people as $person) {
-            $names[$person->id] = new PersonName($person->first_name, $person->last_name);
-        }
+        return $this->ordered(Person::query()->get(['id', 'first_name', 'last_name'])->all());
+    }
 
-        return $names;
+    public function selectable(array $keep = []): array
+    {
+        return $this->ordered(Person::query()
+            ->where(static fn ($query) => $query->where('archived', false)->orWhereIn('id', $keep))
+            ->get(['id', 'first_name', 'last_name'])->all());
     }
 
     public function profile(int $personId, int $viewer): ?PersonProfile
@@ -61,13 +60,12 @@ final readonly class PeopleDirectory implements HolderIdentity, People
         if ($person === null) {
             return null;
         }
-        $mayContact = $this->container->make(Accounts::class)->find($viewer)?->personId === $personId
-            || in_array(Permission::ViewContactData, $this->permissions->held($viewer), true);
+        $mayContact = $this->container->make(Directory::class)->mayReadContact($viewer, $personId);
 
         return new PersonProfile(
             $person->id,
             new PersonName($person->first_name, $person->last_name),
-            $mayContact ? new ContactData($person->email !== '' ? $person->email : null) : null,
+            $mayContact ? new ContactData($this->emailOf($personId)) : null,
         );
     }
 
@@ -78,7 +76,7 @@ final readonly class PeopleDirectory implements HolderIdentity, People
 
     public function emailOf(int $personId): ?string
     {
-        $email = Person::query()->whereKey($personId)->value('email');
+        $email = DB::table('person_emails')->where('person_id', $personId)->orderBy('position')->value('address');
 
         return is_string($email) && $email !== '' ? $email : null;
     }
@@ -89,7 +87,23 @@ final readonly class PeopleDirectory implements HolderIdentity, People
         if ($person === null) {
             return [];
         }
+        $emails = DB::table('person_emails')->where('person_id', $personId)->orderBy('position')->pluck('address')->all();
 
-        return array_values(array_filter([$person->displayName(), $person->email], static fn (?string $value): bool => $value !== null && $value !== ''));
+        return array_values(array_filter([$person->displayName(), ...$emails], static fn (mixed $value): bool => is_string($value) && $value !== ''));
+    }
+
+    /**
+     * @param  list<Person>  $people
+     * @return array<int, PersonName>
+     */
+    private function ordered(array $people): array
+    {
+        usort($people, static fn (Person $a, Person $b): int => [$a->last_name, $a->first_name, $a->id] <=> [$b->last_name, $b->first_name, $b->id]);
+        $names = [];
+        foreach ($people as $person) {
+            $names[$person->id] = new PersonName($person->first_name, $person->last_name);
+        }
+
+        return $names;
     }
 }

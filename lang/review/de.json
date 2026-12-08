@@ -1883,6 +1883,102 @@
         "date": "2026-12-06",
         "source": "f2491cb43f41cf26"
     },
+    "audit.action.people.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "14cae99eadd03273"
+    },
+    "audit.action.people.archived": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "3a914a047f1a7cc2"
+    },
+    "audit.action.people.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c6430dd173db5e15"
+    },
+    "audit.action.people.contact-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "fe05f97a302e3c10"
+    },
+    "audit.action.people.groups-changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "dd0d4fc0f9680db1"
+    },
+    "audit.action.people.restored": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "fa5d23bf5d886621"
+    },
+    "audit.action.person_group_template.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0b7b05382acbbcc7"
+    },
+    "audit.action.person_group_template.moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d9887cf4a6845dc7"
+    },
+    "audit.action.person_group_template.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1016a17f7460237e"
+    },
+    "audit.action.person_group_template.renamed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b52b5670fd64c480"
+    },
+    "audit.action.person_groups.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "44f6e9bdf9620cde"
+    },
+    "audit.action.person_groups.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2b475570a4d743e8"
+    },
+    "audit.action.person_groups.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "23269e44a49a77cb"
+    },
+    "audit.action.person_groups.moved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1159e62762e3046b"
+    },
+    "audit.action.person_groups.reactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5cd97d37445151a9"
+    },
+    "audit.action.person_groups.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "182d7dbcf808f979"
+    },
     "audit.action.regions.added": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -5417,6 +5513,486 @@
         "date": "2026-12-07",
         "source": "71988c4d8e0803ba"
     },
+    "directory.add": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "66848b5361f4fbc0"
+    },
+    "directory.add_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9a32e0850835e1d7"
+    },
+    "directory.add_email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8be5aa33840bcbe2"
+    },
+    "directory.archive": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "66f4804ee23ddc09"
+    },
+    "directory.archived": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4961ff8bb0905976"
+    },
+    "directory.archived_badge": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bdb86505f8062d15"
+    },
+    "directory.changed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f38d46e59703bb34"
+    },
+    "directory.colour": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "17155c759969c874"
+    },
+    "directory.column.abbreviation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b3b190363064d388"
+    },
+    "directory.column.emails": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2550d962e536e7c0"
+    },
+    "directory.column.function": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c803710302d5769d"
+    },
+    "directory.column.groups": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "39bbb719fa2b9d22"
+    },
+    "directory.column.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "directory.column.number": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "38178a20b470cfd1"
+    },
+    "directory.column.phones": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "63dceb8800b2dd4a"
+    },
+    "directory.column.visibility": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7448611d5f93aa8a"
+    },
+    "directory.contact": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2b5c3d26721ae9c3"
+    },
+    "directory.created": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "040e95774ffa4f02"
+    },
+    "directory.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c77f93af9689476f"
+    },
+    "directory.duplicates": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9c17dcad87b9372b"
+    },
+    "directory.edit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "93b4a4d50ae8f2eb"
+    },
+    "directory.email_number": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9ac77569b2e88dd9"
+    },
+    "directory.emails": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4b920eb1f50cfc16"
+    },
+    "directory.empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "47566413446dac52"
+    },
+    "directory.empty_archive": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bc916e674eb7e94d"
+    },
+    "directory.field.colour_tag": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "fff900b39edc25e9"
+    },
+    "directory.field.family": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e19218baf89907d8"
+    },
+    "directory.field.given": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "71e454fe83950c08"
+    },
+    "directory.field.profession": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a6f90dff0a16dea7"
+    },
+    "directory.flag.list_internally": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "facc32190ba9136e"
+    },
+    "directory.flag.list_internally_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7b25acaa687ecb2a"
+    },
+    "directory.flag.list_publicly": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "3ace133d869d2678"
+    },
+    "directory.flag.list_publicly_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5b276d7e8924f2e7"
+    },
+    "directory.flag.show_on_website": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6f6035aa3ed5433a"
+    },
+    "directory.flag.show_on_website_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "030146ef3dbe155d"
+    },
+    "directory.group_counts": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "caeb2c4e0aeb5772"
+    },
+    "directory.group_empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7faa94c58dc9d11b"
+    },
+    "directory.history": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0e76960093379060"
+    },
+    "directory.mail_group": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f21ff988224ba1ad"
+    },
+    "directory.narrow.any_group": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e88be32faf2286f0"
+    },
+    "directory.narrow.apply": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "638e249f4a15ebb8"
+    },
+    "directory.narrow.clear": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2150d8df37e48957"
+    },
+    "directory.narrow.function": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c803710302d5769d"
+    },
+    "directory.narrow.group": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "34ca0e76608842ff"
+    },
+    "directory.narrow.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "directory.next": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1ff57a29d7c9d11b"
+    },
+    "directory.no_colour": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b3bd22700cab79ad"
+    },
+    "directory.no_contact": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "72aa32a6c9f8ec08"
+    },
+    "directory.no_groups": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "253834eb7a2fb118"
+    },
+    "directory.number": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ea5b4e9900d80a92"
+    },
+    "directory.page_of": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b1d17a633997d52f"
+    },
+    "directory.page_size": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "960e4b5400ec56f5"
+    },
+    "directory.pages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9046da16aea909ba"
+    },
+    "directory.phone.businessMobile": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "51e31c94609b7818"
+    },
+    "directory.phone.businessPhone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "32f90acf853becc2"
+    },
+    "directory.phone.privateMobile": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8f66f177e208226f"
+    },
+    "directory.phone.privatePhone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "39512e805d875954"
+    },
+    "directory.previous": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a57b08a480b822a0"
+    },
+    "directory.problem.abbreviation_taken": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d9a5cee518343f2f"
+    },
+    "directory.problem.invalid_abbreviation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bd4df9acc292a6b0"
+    },
+    "directory.problem.invalid_colour": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8fcf9c0d0489f3c3"
+    },
+    "directory.problem.invalid_email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "48711cb7009fb651"
+    },
+    "directory.problem.invalid_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d4bfb8d292ec7258"
+    },
+    "directory.problem.invalid_phone": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "aa68856b70ebe5b2"
+    },
+    "directory.problem.invalid_text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d3abec423cf30053"
+    },
+    "directory.problem.too_many_emails": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0784098902199980"
+    },
+    "directory.problem.unknown_group": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "57807a15769031f5"
+    },
+    "directory.remove_email": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c3812fc4acb861d5"
+    },
+    "directory.restore": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a76e13b9839270eb"
+    },
+    "directory.restored": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2f1b4bd1412971ff"
+    },
+    "directory.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f2913ba75f26d77b"
+    },
+    "directory.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c8f84c3c5378b920"
+    },
+    "directory.to_archive": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "20513212eab5c077"
+    },
+    "directory.total": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "524c2942ae78b6f0"
+    },
+    "directory.unknown_account": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0f32e17951d3bfd6"
+    },
+    "directory.view.alphabetical": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a49d631f8c6cf6fb"
+    },
+    "directory.view.archive": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "66f4804ee23ddc09"
+    },
+    "directory.view.grouped": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a351219820953518"
+    },
+    "directory.views": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f1f5d4d1a1c9bda8"
+    },
+    "directory.whole_tenant": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c7289bb08b630a54"
+    },
     "documents.add": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -7457,6 +8033,12 @@
         "date": "2026-12-05",
         "source": "67b696468610b879"
     },
+    "nav.directory": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c8f84c3c5378b920"
+    },
     "nav.favourites": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -7504,6 +8086,18 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "5ac0d8f75846e277"
+    },
+    "nav.people": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7db20897053bb278"
+    },
+    "nav.person_groups": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ea5ab0aed32009b3"
     },
     "nav.personal_pages": {
         "state": "machine",
@@ -7679,6 +8273,12 @@
         "date": "2026-12-06",
         "source": "0c3221c11e3d834e"
     },
+    "permission.people.maintain": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "06c80c043482d2a7"
+    },
     "permission.rentals.release": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -7702,6 +8302,276 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-06",
         "source": "1cdc662869f2cd69"
+    },
+    "person_groups.add": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "94901258ed029f18"
+    },
+    "person_groups.add_template": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f309b6a656a2c5d1"
+    },
+    "person_groups.added": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "dee070699a7180c1"
+    },
+    "person_groups.deactivate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "fb1e6fa55327160e"
+    },
+    "person_groups.deactivated": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4840a57222fc401c"
+    },
+    "person_groups.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b6caf379fe27ce3c"
+    },
+    "person_groups.edit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f24f78c77ebcc178"
+    },
+    "person_groups.groups": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "39bbb719fa2b9d22"
+    },
+    "person_groups.move_down": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "587089c535651751"
+    },
+    "person_groups.move_up": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "75d2d0a220d45a8c"
+    },
+    "person_groups.name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "dcd1d5223f73b3a9"
+    },
+    "person_groups.no_parent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0cf292e8fc18e544"
+    },
+    "person_groups.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bc86aeacdfe48f88"
+    },
+    "person_groups.parent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c9440261fa018703"
+    },
+    "person_groups.problem.has_children": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6c87d406d7d58626"
+    },
+    "person_groups.problem.invalid_name": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d4bfb8d292ec7258"
+    },
+    "person_groups.problem.other_parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "26e929f7ea6e9ba7"
+    },
+    "person_groups.problem.own_ancestor": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c331d2b1b27bf3f5"
+    },
+    "person_groups.problem.unknown_group": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bf5f0b4967debd37"
+    },
+    "person_groups.problem.unknown_parent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bf5f0b4967debd37"
+    },
+    "person_groups.problem.unknown_parish": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1d33d79328c1b39a"
+    },
+    "person_groups.reactivate": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2dc7478fbd4239bc"
+    },
+    "person_groups.remove": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c3812fc4acb861d5"
+    },
+    "person_groups.removed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "539366856851d1cf"
+    },
+    "person_groups.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "69c22a60e02803d5"
+    },
+    "person_groups.shipped.altar_servers": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a102d076b5a09077"
+    },
+    "person_groups.shipped.catechists": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "fc2c36d034341b5d"
+    },
+    "person_groups.shipped.facilities": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "89f957ebb1eb3108"
+    },
+    "person_groups.shipped.music": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e2537d5efa630cb3"
+    },
+    "person_groups.shipped.office": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "85abf84c684ca097"
+    },
+    "person_groups.shipped.other": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f97e9da0e3b879f0"
+    },
+    "person_groups.shipped.other_contacts": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7487cd98f9b7a1db"
+    },
+    "person_groups.shipped.placeholder": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "89cd50263d87a700"
+    },
+    "person_groups.shipped.readers": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "adad7d44ee060a97"
+    },
+    "person_groups.shipped.region_administration": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "27a39b9b545a0639"
+    },
+    "person_groups.shipped.region_facilities": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b4499a2826369f1d"
+    },
+    "person_groups.shipped.region_music": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "df62c6fcc813892f"
+    },
+    "person_groups.shipped.region_partnerships": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "65d908cfb4d0ba29"
+    },
+    "person_groups.shipped.region_pastoral_care": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "35c19c7cad93d92b"
+    },
+    "person_groups.shipped.region_synod": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "607508235e99564f"
+    },
+    "person_groups.shipped.region_youth_pastoral_care": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "488d4d1c02e11b2a"
+    },
+    "person_groups.shipped.sacristan": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "98eb1160c606cd05"
+    },
+    "person_groups.template": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "19fd65a7eb62e850"
+    },
+    "person_groups.template_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "84c2f5da1f822299"
+    },
+    "person_groups.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ea5ab0aed32009b3"
     },
     "personal.admin.add": {
         "state": "machine",
@@ -9653,6 +10523,24 @@
         "date": "2026-12-05",
         "source": "e40070e11bbb3a82"
     },
+    "settings.contact.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "3d18b1f8de6c0eff"
+    },
+    "settings.contact.saved": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "217c8c14817750a9"
+    },
+    "settings.contact.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9681395de456c72b"
+    },
     "settings.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -9664,6 +10552,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-05",
         "source": "3907fa7f80722a6f"
+    },
+    "settings.nav.contact": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9681395de456c72b"
     },
     "settings.nav.personal_page": {
         "state": "machine",

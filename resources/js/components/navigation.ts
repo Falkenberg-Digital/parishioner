@@ -3,6 +3,7 @@ import {
     CalendarPlus,
     Church,
     ClipboardCheck,
+    Contact,
     DoorOpen,
     Folders,
     IdCard,
@@ -15,6 +16,7 @@ import {
     Star,
     TreePalm,
     Users,
+    UsersRound,
 } from '@/components/ui/icon';
 import { mainNavigation, mainNavigationGroups } from '@/lib/navigation';
 import type { FavouriteList, NavGroup } from '@/lib/navigation';
@@ -30,6 +32,8 @@ const icons: Record<string, NavItem['icon']> = {
     'nav.publication_areas': Megaphone,
     'nav.resources': DoorOpen,
     'nav.parishes': Church,
+    'nav.directory': Contact,
+    'nav.person_groups': UsersRound,
     'nav.catalogs': Library,
     'nav.holidays': TreePalm,
     'nav.criteria': ListFilter,

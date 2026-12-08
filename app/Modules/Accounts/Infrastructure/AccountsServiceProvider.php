@@ -9,6 +9,7 @@ use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\CalendarDays;
 use App\Modules\Accounts\Contracts\Invitations;
 use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\ParishListener;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\Sessions;
@@ -57,6 +58,7 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionStore::class);
         $this->app->alias(PermissionStore::class, Permissions::class);
         $this->app->singleton(ParishTable::class);
+        $this->app->when(ParishTable::class)->needs('$listeners')->giveTagged(ParishListener::TAG);
         $this->app->alias(ParishTable::class, Parishes::class);
         $this->app->singleton(CalendarDayTable::class);
         $this->app->alias(CalendarDayTable::class, CalendarDays::class);

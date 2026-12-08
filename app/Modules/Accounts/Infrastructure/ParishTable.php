@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Infrastructure;
 
 use App\Modules\Accounts\Contracts\Parishes;
+use App\Modules\Accounts\Contracts\ParishListener;
 use App\Modules\Accounts\Contracts\ParishProblem;
 use App\Modules\Accounts\Contracts\ParishSummary;
 use App\Modules\Accounts\Contracts\RegionSummary;
@@ -22,7 +23,8 @@ final readonly class ParishTable implements Parishes
 
     private const string REGIONS = 'regions';
 
-    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit) {}
+    /** @param iterable<ParishListener> $listeners hear of every parish added, in its transaction (ADR-0092 item 3) */
+    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit, private iterable $listeners = []) {}
 
     public function all(): array
     {
@@ -73,6 +75,9 @@ final readonly class ParishTable implements Parishes
                 'updated_at' => $now,
             ]));
             $this->audit->record('parishes.added', 'parish', $id, null, ['name' => $name, 'short_code' => $code, 'region' => $region]);
+            foreach ($this->listeners as $listener) {
+                $listener->parishAdded($id);
+            }
 
             return $id;
         });

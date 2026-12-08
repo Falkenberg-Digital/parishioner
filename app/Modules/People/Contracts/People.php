@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Contracts;
 
-/** The people of the current tenant, as far as phase P1 needs them (ADR-0032 item 2). */
+/**
+ * The people of the current tenant as other modules need them (ADR-0032 item 2): names to show,
+ * whom to offer in a selection, and a person as one account may see them. The directory itself is
+ * `Directory` (ADR-0092).
+ */
 interface People
 {
     /** Adds a person and returns the identifier; the number is the next free one. */
@@ -22,11 +26,22 @@ interface People
     public function names(array $personIds): array;
 
     /**
-     * Every person of the directory, by person, to choose from where a booking names a person.
+     * Every person of the directory, archived ones too, by person: what a booking may name and a
+     * search may find (FR-DIR-027).
      *
      * @return array<int, PersonName>
      */
     public function everyone(): array;
+
+    /**
+     * The persons a control offers to choose from, by family and given name: every person that is
+     * not archived, and the listed ones whatever their state, which a record already names
+     * (FR-DIR-005).
+     *
+     * @param  list<int>  $keep
+     * @return array<int, PersonName>
+     */
+    public function selectable(array $keep = []): array;
 
     /**
      * The person as the viewing account may see them: with the contact fields only when the account

@@ -31,3 +31,4 @@ require __DIR__.'/lists.php';
 require __DIR__.'/traffic-lights.php';
 require __DIR__.'/personal-pages.php';
 require __DIR__.'/calendar.php';
+require __DIR__.'/directory.php';

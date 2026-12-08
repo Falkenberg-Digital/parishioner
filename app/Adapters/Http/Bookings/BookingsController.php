@@ -167,6 +167,7 @@ final readonly class BookingsController
                 'contactInternalOnly' => $record->contactInternalOnly,
                 'rentalStatus' => $this->rentalStatus($record->rentalStatus),
                 'renter' => $record->renter === null ? null : $this->people->displayName($record->renter),
+                'renterId' => $record->renter,
                 'externalPartyName' => $record->externalPartyName,
                 'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
                 'blockReason' => $record->blockReason === null ? null : $this->entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
@@ -180,6 +181,8 @@ final readonly class BookingsController
                 'lastChangedBy' => $this->accountName($record->lastChangedBy),
                 'deletedAt' => $record->deletedAt?->getTimestamp(),
                 'contributors' => array_values(array_filter(array_map($name, $record->contributors), is_string(...))),
+                // Each person on a booking leads to their card (FR-DIR-021).
+                'contributorIds' => array_values(array_filter($record->contributors, static fn (int $person): bool => isset($names[$person]))),
                 'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
                 'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
                 'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
@@ -222,6 +225,25 @@ final readonly class BookingsController
             ],
             'back' => self::wayBack($request->query('from')),
         ]);
+    }
+
+    /**
+     * The persons the form offers: who is not archived, and whoever the booking names already
+     * (FR-DIR-005 criterion 2).
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    private function selectablePeople(?Booking $booking): array
+    {
+        $named = $booking === null ? [] : array_values(array_filter([
+            $booking->organizer,
+            $booking->renter,
+            ...$booking->contributors,
+            ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$booking->roles, ...$booking->services]),
+        ], is_int(...)));
+        $people = $this->people->selectable($named);
+
+        return array_map(static fn (int $id, PersonName $name): array => ['id' => $id, 'name' => $name->display()], array_keys($people), array_values($people));
     }
 
     /**
@@ -566,7 +588,7 @@ final readonly class BookingsController
             'equipment' => array_values(array_map(static fn (EquipmentSummary $piece): array => ['id' => $piece->id, 'name' => $piece->name], array_filter($this->resources->equipment(), static fn (EquipmentSummary $piece): bool => $piece->active || in_array($piece->id, $booking->equipment ?? [], true)))),
             'roles' => $this->offered(CatalogKind::Role, $booking->roles ?? []),
             'services' => $this->offered(CatalogKind::Service, $booking->services ?? []),
-            'people' => array_map(static fn (int $id, PersonName $name): array => ['id' => $id, 'name' => $name->display()], array_keys($this->people->everyone()), array_values($this->people->everyone())),
+            'people' => $this->selectablePeople($booking),
             'kinds' => array_map(static fn (BookingKind $kind): string => $kind->value, $booking === null ? $this->bookings->creatableKinds($account) : [$booking->kind]),
             'statuses' => array_map(static fn (EventStatus $status): string => $status->value, EventStatus::cases()),
             'rentalStatuses' => $this->offeredEntries(CatalogKind::RentalStatus, $booking?->rentalStatus),
@@ -604,6 +626,7 @@ final readonly class BookingsController
             'key' => ($entries[$a->entry] ?? null)?->key,
             'person' => $a->person === null ? null : ($names[$a->person] ?? null)?->display(),
             'note' => $internal ? $a->note : null,
+            'personId' => $a->person !== null && isset($names[$a->person]) ? $a->person : null,
         ], $assignments);
     }
 

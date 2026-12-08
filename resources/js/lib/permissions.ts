@@ -19,7 +19,7 @@ export const permissionGroups: { key: string; permissions: string[] }[] = [
         key: 'administration',
         permissions: ['resources.maintain', 'news.manage', 'tenant.administer'],
     },
-    { key: 'people', permissions: ['people.contact-data'] },
+    { key: 'people', permissions: ['people.maintain', 'people.contact-data'] },
 ];
 
 export type Summary = { key: string; permissions: string[]; granted: string[] };
