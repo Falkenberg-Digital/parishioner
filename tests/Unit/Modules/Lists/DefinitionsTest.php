@@ -31,6 +31,9 @@ use App\Modules\Lists\Domain\DefinitionDocument;
 use App\Modules\Lists\Domain\DefinitionRules;
 use App\Modules\Lists\Domain\LinkageGroups;
 use App\Modules\Lists\Domain\PresentationRules;
+use App\Modules\People\Contracts\AbsenceEntry;
+use App\Modules\People\Contracts\Absences;
+use App\Modules\People\Contracts\StaffGroup;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingFact;
 use App\Modules\Scheduling\Contracts\BookingKind;
@@ -85,6 +88,8 @@ use Tests\Support\Requirement;
 #[UsesClass(FrozenClock::class)]
 #[UsesClass(AccountSummary::class)]
 #[UsesClass(FullTextCondition::class)]
+#[UsesClass(AbsenceEntry::class)]
+#[UsesClass(StaffGroup::class)]
 final class DefinitionsTest extends TestCase
 {
     use ListCompiling;
@@ -235,7 +240,7 @@ final class DefinitionsTest extends TestCase
                 return [7, 9];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), self::createStub(Absences::class), self::accountsOfTwo());
         $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('status', Operator::IsOneOf, ['planned'])]);
 
         self::assertSame(2, $evaluation->count($definition));
@@ -268,7 +273,7 @@ final class DefinitionsTest extends TestCase
                 return [];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), self::createStub(Absences::class), self::accountsOfTwo());
         $mine = static fn (int|string ...$values): ListDefinition => new ListDefinition([BookingKind::Event], [
             new ListCriterion('title', Operator::IsNotEmpty),
             new ListCriterion('involved_persons', Operator::ContainsAnyOf, array_values($values), Linkage::Or),
@@ -322,7 +327,7 @@ final class DefinitionsTest extends TestCase
                 return [];
             }
         };
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), self::createStub(Absences::class), self::accountsOfTwo());
         $kinds = [BookingKind::Event, BookingKind::Rental];
         $row = new ListCriterion('title', Operator::IsNotEmpty);
         $definition = new ListDefinition($kinds, [$row], null, [new ListSort('status', true), new ListSort('title')]);
@@ -366,7 +371,7 @@ final class DefinitionsTest extends TestCase
     #[Requirement('FR-LST-043')]
     public function test_a_view_that_cannot_be_evaluated_is_refused(): void
     {
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), self::createStub(BookingSearch::class), $this->values(self::createStub(BookingSearch::class)));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), self::createStub(BookingSearch::class), $this->values(self::createStub(BookingSearch::class)), self::createStub(Absences::class), self::accountsOfTwo());
         $definition = new ListDefinition([BookingKind::Event]);
 
         try {
@@ -422,11 +427,71 @@ final class DefinitionsTest extends TestCase
         return ConditionText::of($this->compiler()->compile($definition)->condition);
     }
 
+    #[Requirement('FR-ABS-015')]
+    #[Requirement('FR-ABS-024')]
+    public function test_the_absences_a_criterion_reads_are_those_the_account_of_the_reader_may_read(): void
+    {
+        $asked = [];
+        $search = new class($asked) implements BookingSearch
+        {
+            use NoTally;
+
+            /** @param list<string> $asked */
+            public function __construct(private array &$asked) {}
+
+            public function count(BookingQuery $query): int
+            {
+                $this->asked[] = ConditionText::of($query->condition);
+
+                return 0;
+            }
+
+            public function page(BookingQuery $query, int $offset, int $limit): array
+            {
+                return [];
+            }
+        };
+        $absences = new class implements Absences
+        {
+            public function groups(int $account): array
+            {
+                return $account === 5 ? [new StaffGroup(3, 'Office'), new StaffGroup(4, 'Sacristans')] : [];
+            }
+
+            public function groupsOf(int $person): array
+            {
+                return [];
+            }
+
+            public function during(array $groups, string $first, string $last, int $account): array
+            {
+                // One absence in two groups' rows and another on the same days.
+                return $groups === [3, 4] && $account === 5 && $first <= '2027-01-04' && $last >= '2027-01-05' ? [
+                    new AbsenceEntry(1, 3, 30, 'Rita', 'Holiday', '2027-01-04', '2027-01-05'),
+                    new AbsenceEntry(1, 4, 30, 'Rita', 'Holiday', '2027-01-04', '2027-01-05'),
+                    new AbsenceEntry(2, 3, 21, 'Anna', 'Course', '2027-01-04', '2027-01-05'),
+                ] : [];
+            }
+        };
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), $absences, self::accountsOfTwo());
+        $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('assigned_person_absent', Operator::IsTrue)]);
+
+        $evaluation->count($definition, new ListView(21));
+        $evaluation->count($definition, new ListView(22));
+        $evaluation->count($definition);
+
+        self::assertSame([
+            ConditionText::of($this->compiler()->compile($definition, [['persons' => [30, 21], 'first' => '2027-01-04', 'last' => '2027-01-05']])->condition),
+            'any()',
+            'any()',
+        ], $asked);
+    }
+
     #[Requirement('FR-SRC-020')]
     public function test_a_definition_with_a_problem_is_not_evaluated(): void
     {
         $search = self::createStub(BookingSearch::class);
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), self::createStub(Absences::class), self::accountsOfTwo());
 
         try {
             $evaluation->count(new ListDefinition([]));
@@ -451,7 +516,7 @@ final class DefinitionsTest extends TestCase
             return [new BookingTally('planned', 2, 2)];
         });
         $search->method('values')->willReturn([7 => ['planned']]);
-        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search));
+        $evaluation = new Evaluation($this->definitions(), $this->compiler(), $search, $this->values($search), self::createStub(Absences::class), self::accountsOfTwo());
         $definition = new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::IsNotEmpty)]);
 
         self::assertEquals([new ListTally('planned', 2, 2)], $evaluation->statistic($definition, 'status'));

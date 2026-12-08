@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Lists;
 
+use App\Adapters\Http\Absences\AbsentPersons;
 use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Lists\Contracts\Criterion;
@@ -38,6 +39,7 @@ final readonly class ListCells
         private Regional $regional,
         private ListEvaluation $evaluation,
         private ListValues $values,
+        private AbsentPersons $absent,
     ) {}
 
     /**
@@ -73,11 +75,25 @@ final readonly class ListCells
                 $labels[$entry->name] = $this->values->ordered($entry);
             }
         }
+        /** @var array<int, bool> $internals */
+        $internals = [];
+        $sees = function (Booking $booking) use (&$internals, $account): bool {
+            return $internals[$booking->id] ??= $this->bookings->access($booking, $account)->internal;
+        };
+        // The absent persons as this reader may know them (ADR-0095 item 6).
+        $absent = [];
+        if (in_array('assigned_person_absent', $attributes, true)) {
+            $hidden = [];
+            foreach ($bookings as $booking) {
+                $hidden[$booking->id] = $booking->contactInternalOnly && ! $sees($booking);
+            }
+            $absent = $this->absent->of($bookings, $account, $hidden);
+        }
         $weekday = new IntlDateFormatter(app()->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $this->regional->current()->timeZone, null, 'EEEE');
         $cells = [];
         foreach ($bookings as $booking) {
             $internal = in_array('internal_remarks', $attributes, true) || in_array('organizer', $attributes, true) || in_array('involved_persons', $attributes, true)
-                ? $this->bookings->access($booking, $account)->internal
+                ? $sees($booking)
                 : false;
             $organizer = $booking->organizer !== null && (! $booking->contactInternalOnly || $internal) ? [$booking->organizer] : [];
             $named = static fn (string $set, array $ids): array => self::named($names[$set] ?? [], $ids);
@@ -126,6 +142,10 @@ final readonly class ListCells
                         static fn (BookingAssignment $assignment): string => trim(($names['role'][$assignment->entry] ?? '').': '.($assignment->person === null ? self::word('lists.cell.open') : ($names['person'][$assignment->person] ?? '')), ': '),
                         $booking->roles,
                     ))),
+                    'assigned_person_absent' => ['t' => 'text', 'v' => AbsentPersons::written($absent[$booking->id] ?? []), 'people' => array_map(
+                        static fn (array $person): array => ['id' => $person['id'], 'name' => $person['name'], 'note' => implode(', ', $person['types'])],
+                        $absent[$booking->id] ?? [],
+                    )],
                     'service_kind' => $named('service', self::entries($booking->services)),
                     'service_responsible' => $people(self::holders($booking->services)),
                     'parishes' => $named('parish', $booking->parishes),

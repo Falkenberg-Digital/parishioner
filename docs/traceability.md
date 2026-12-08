@@ -6,36 +6,36 @@ The build summary adds the number of passing tests per requirement.
 
 | Requirement | Priority | Status | Phase | Owner | State |
 |---|---|---|---|---|---|
-| FR-ABS-001 | Must | Agreed | P4 | People | not implemented |
+| FR-ABS-001 | Must | Agreed | P4 | People | complete |
 | FR-ABS-002 | Could | Open | P4 | People | not implemented |
-| FR-ABS-003 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-004 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-005 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-006 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-007 | Must | Open | P4 | People | not implemented |
-| FR-ABS-008 | Must | Open | P4 | People | not implemented |
-| FR-ABS-009 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-010 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-011 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-012 | Should | Agreed | P4 | People | not implemented |
-| FR-ABS-013 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-014 | Should | Agreed | P4 | People | not implemented |
-| FR-ABS-015 | Must | Agreed | P4 | People | not implemented |
-| FR-ABS-016 | Must | Open | P4 | People | not implemented |
-| FR-ABS-017 | Should | Agreed | P4 | People | not implemented |
-| FR-ABS-018 | Should | Agreed | P4 | People | not implemented |
-| FR-ABS-019 | Must | Open | P4 | People | not implemented |
-| FR-ABS-020 | Must | Open | P4 | People | not implemented |
-| FR-ABS-021 | Must | Open | P4 | People | not implemented |
-| FR-ABS-022 | Must | Open | P4 | People | not implemented |
-| FR-ABS-023 | Must | Proposed | P4 | People | not implemented |
-| FR-ABS-024 | Must | Open | P4 | People | not implemented |
+| FR-ABS-003 | Must | Agreed | P4 | People | complete |
+| FR-ABS-004 | Must | Agreed | P4 | People | complete |
+| FR-ABS-005 | Must | Agreed | P4 | People | complete |
+| FR-ABS-006 | Must | Agreed | P4 | People | complete |
+| FR-ABS-007 | Must | Open | P4 | People | complete |
+| FR-ABS-008 | Must | Open | P4 | People | complete |
+| FR-ABS-009 | Must | Agreed | P4 | People | complete |
+| FR-ABS-010 | Must | Agreed | P4 | People | complete |
+| FR-ABS-011 | Must | Agreed | P4 | People | complete |
+| FR-ABS-012 | Should | Agreed | P4 | People | complete |
+| FR-ABS-013 | Must | Agreed | P4 | People | complete |
+| FR-ABS-014 | Should | Agreed | P4 | People | complete |
+| FR-ABS-015 | Must | Agreed | P4 | People | complete |
+| FR-ABS-016 | Must | Open | P4 | People | complete |
+| FR-ABS-017 | Should | Agreed | P4 | People | complete |
+| FR-ABS-018 | Should | Agreed | P4 | People | complete |
+| FR-ABS-019 | Must | Open | P4 | People | complete |
+| FR-ABS-020 | Must | Open | P4 | People | complete |
+| FR-ABS-021 | Must | Open | P4 | People | complete |
+| FR-ABS-022 | Must | Open | P4 | People | complete |
+| FR-ABS-023 | Must | Proposed | P4 | People | complete |
+| FR-ABS-024 | Must | Open | P4 | People | complete |
 | FR-ABS-025 | Should | Agreed | P4 | People | not implemented |
 | FR-ABS-026 | Could | Open | P4 | People | not implemented |
-| FR-ABS-027 | Should | Open | P4 | People | not implemented |
-| FR-ABS-028 | Should | Proposed | P4 | People | not implemented |
-| FR-ABS-029 | Should | Agreed | P4 | People | not implemented |
-| FR-ABS-030 | Should | Agreed | P4 | People | not implemented |
+| FR-ABS-027 | Should | Open | P4 | People | complete |
+| FR-ABS-028 | Should | Proposed | P4 | People | complete |
+| FR-ABS-029 | Should | Agreed | P4 | People | complete |
+| FR-ABS-030 | Should | Agreed | P4 | People | complete |
 | FR-ADM-001 | Must | Proposed | P1 | Platform | complete |
 | FR-ADM-002 | Must | Proposed | P1 | Platform | complete |
 | FR-ADM-003 | Must | Agreed | P1 | Accounts | complete |
@@ -57,8 +57,8 @@ The build summary adds the number of passing tests per requirement.
 | FR-ADM-019 | Must | Agreed | P3 | Lists | complete |
 | FR-ADM-020 | Should | Agreed | P3 | Lists | complete |
 | FR-ADM-021 | Must | Open | P2 | Accounts | complete |
-| FR-ADM-022 | Must | Agreed | P4 | People | not implemented |
-| FR-ADM-023 | Must | Agreed | P4 | People | not implemented |
+| FR-ADM-022 | Must | Agreed | P4 | People | complete |
+| FR-ADM-023 | Must | Agreed | P4 | People | complete |
 | FR-ADM-024 | Should | Agreed | P4 | People | complete |
 | FR-ADM-025 | Must | Agreed | P3 | Accounts | complete |
 | FR-ADM-026 | Should | Open | P5 | Communication | not implemented |

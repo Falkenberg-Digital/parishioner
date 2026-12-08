@@ -81,6 +81,8 @@ final class PresentationRules
         'role_assignment' => null,
         'service_kind' => self::BY_NAME,
         'service_responsible' => self::BY_NAME,
+        // Derived for each reader from the absences they may read (ADR-0095 item 1).
+        'assigned_person_absent' => null,
         'parishes' => self::BY_NAME,
         'buildings' => self::BY_NAME,
         'rooms' => self::BY_NAME,

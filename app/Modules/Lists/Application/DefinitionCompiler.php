@@ -93,14 +93,21 @@ final readonly class DefinitionCompiler
 
     public function __construct(private LocalTime $time, private CalendarDays $days, private Accounts $accounts, private FullText $fullText) {}
 
-    /** @throws InvalidArgumentException for an attribute or an operator the definition may not name */
-    public function compile(ListDefinition $definition): BookingQuery
+    /** The persons of a booking an absence makes absent from it (ADR-0095 item 2). */
+    public const array ASSIGNED = [BookingFact::Organizer, BookingFact::Contributors, BookingFact::RoleHolders, BookingFact::ServiceResponsibles];
+
+    /**
+     * @param  list<array{persons: list<int>, first: string, last: string}>  $absent  the absences the reader may read, joined by their days (ADR-0095 item 5)
+     *
+     * @throws InvalidArgumentException for an attribute or an operator the definition may not name
+     */
+    public function compile(ListDefinition $definition, array $absent = []): BookingQuery
     {
         $today = $this->time->today();
         $rows = [];
         $linkages = [];
         foreach ($definition->criteria as $criterion) {
-            $rows[] = $this->row($criterion, $today);
+            $rows[] = $criterion->attribute === 'assigned_person_absent' ? $this->absent($criterion, $absent) : $this->row($criterion, $today);
             $linkages[] = $criterion->linkage->value;
         }
 
@@ -178,6 +185,27 @@ final readonly class DefinitionCompiler
         $parts = [self::combined($node[1] ?? null, $rows), self::combined($node[2] ?? null, $rows)];
 
         return ($node[0] ?? null) === LinkageGroups::OR ? BookingCondition::any(...$parts) : BookingCondition::all(...$parts);
+    }
+
+    /**
+     * Whether one of the assigned persons of a booking is absent on one of its days: it starts
+     * before the day after the last day of an absence and ends after the start of its first.
+     *
+     * @param  list<array{persons: list<int>, first: string, last: string}>  $absent
+     */
+    private function absent(ListCriterion $criterion, array $absent): BookingCondition
+    {
+        $any = BookingCondition::any(...array_map(fn (array $span): BookingCondition => BookingCondition::all(
+            BookingCondition::any(...array_map(static fn (BookingFact $fact): BookingCondition => BookingCondition::test($fact, FactTest::Is, $span['persons']), self::ASSIGNED)),
+            BookingCondition::test(BookingFact::Start, FactTest::Before, [$this->time->utc($span['last'], 0, 1)]),
+            BookingCondition::test(BookingFact::End, FactTest::After, [$this->time->utc($span['first'])]),
+        ), $absent));
+
+        return match ($criterion->operator) {
+            Operator::IsTrue => $any,
+            Operator::IsFalse => BookingCondition::not($any),
+            default => throw self::refused($criterion),
+        };
     }
 
     private function row(ListCriterion $criterion, string $today): BookingCondition

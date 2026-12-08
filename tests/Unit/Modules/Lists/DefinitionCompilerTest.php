@@ -181,6 +181,22 @@ final class DefinitionCompilerTest extends TestCase
         self::assertSame('any(organizer is 8, contributors is 8, role_holders is 8, service_responsibles is 8)', $this->compiled('involved_persons', Operator::ContainsAnyOf, [8], 3));
     }
 
+    #[Requirement('FR-ABS-015')]
+    #[Requirement('FR-SRC-023')]
+    public function test_an_absent_assigned_person_is_one_of_the_persons_of_a_run_of_days_the_booking_touches(): void
+    {
+        $absent = [['persons' => [21, 30], 'first' => '2027-01-04', 'last' => '2027-01-05'], ['persons' => [31], 'first' => '2027-03-27', 'last' => '2027-03-28']];
+        $criterion = static fn (Operator $operator): ListDefinition => new ListDefinition([BookingKind::Event], [new ListCriterion('assigned_person_absent', $operator)]);
+        $persons = static fn (string $ids): string => "any(organizer is {$ids}, contributors is {$ids}, role_holders is {$ids}, service_responsibles is {$ids})";
+        // The local days in Zurich, as instants: the start before the day after the last, the end after the first; across the change of the clocks too.
+        $any = 'any(all('.$persons('21|30').', start before 2027-01-05 23:00:00, end after 2027-01-03 23:00:00), all('.$persons('31').', start before 2027-03-28 22:00:00, end after 2027-03-26 23:00:00))';
+
+        self::assertSame($any, ConditionText::of($this->compiler()->compile($criterion(Operator::IsTrue), $absent)->condition));
+        self::assertSame("not({$any})", ConditionText::of($this->compiler()->compile($criterion(Operator::IsFalse), $absent)->condition));
+        // Without an absence the reader may read, nobody is absent.
+        self::assertSame('any()', ConditionText::of($this->compiler()->compile($criterion(Operator::IsTrue))->condition));
+    }
+
     #[Requirement('FR-SRC-023')]
     public function test_the_holidays_of_the_start_are_ranges_of_instants_and_an_entry_of_a_parish_counts_for_its_bookings(): void
     {

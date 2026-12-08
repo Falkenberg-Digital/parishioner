@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Adapters\Http\Administration\PersonGroupsController;
+use App\Adapters\Http\Administration\StaffGroupsController;
 use App\Adapters\Http\Directory\DirectoryController;
 use App\Adapters\Http\Settings\ContactController;
 use Illuminate\Support\Facades\Route;
@@ -38,4 +39,16 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::patch('person-group-template/{entry}', [PersonGroupsController::class, 'updateTemplate'])->whereNumber('entry')->name('template.update');
     Route::post('person-group-template/{entry}/move', [PersonGroupsController::class, 'moveTemplate'])->whereNumber('entry')->name('template.move');
     Route::delete('person-group-template/{entry}', [PersonGroupsController::class, 'destroyTemplate'])->whereNumber('entry')->name('template.destroy');
+});
+
+// The staff groups with their members and keepers, and the absence types (FR-ADM-022, FR-ADM-023, ADR-0093).
+Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('admin.staff-groups.')->group(function (): void {
+    Route::get('staff-groups', [StaffGroupsController::class, 'index'])->name('index');
+    Route::put('staff-groups/{group}/members', [StaffGroupsController::class, 'members'])->whereNumber('group')->name('members');
+    Route::put('staff-groups/{group}/keepers', [StaffGroupsController::class, 'keepers'])->whereNumber('group')->name('keepers');
+    Route::post('absence-setup/{kind}', [StaffGroupsController::class, 'store'])->name('store');
+    Route::patch('absence-setup/{kind}/{entry}', [StaffGroupsController::class, 'update'])->whereNumber('entry')->name('update');
+    Route::put('absence-setup/{kind}/{entry}/active', [StaffGroupsController::class, 'activate'])->whereNumber('entry')->name('activate');
+    Route::post('absence-setup/{kind}/{entry}/move', [StaffGroupsController::class, 'move'])->whereNumber('entry')->name('move');
+    Route::delete('absence-setup/{kind}/{entry}', [StaffGroupsController::class, 'destroy'])->whereNumber('entry')->name('destroy');
 });

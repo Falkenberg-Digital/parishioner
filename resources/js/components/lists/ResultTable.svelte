@@ -349,7 +349,8 @@
                                             {#if index > 0}, {/if}<Link
                                                 href={showPerson(person.id, { query: { from: address(view) } })}
                                                 class="underline-offset-4 hover:underline"
-                                                data-test="open-person">{person.name}</Link>
+                                                data-test="open-person">{person.name}</Link
+                                            >{#if person.note !== undefined && person.note !== ''}{' '}({person.note}){/if}
                                         {/each}
                                     {:else}
                                         {cell.v}

@@ -66,7 +66,7 @@ final class CriteriaTest extends TestCase
         $this->actingAs($this->account([new Grant(Permission::AdministerTenant)]));
         $this->get(route('admin.criteria.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('admin/Criteria')
-            ->has('criteria', 43)
+            ->has('criteria', 44)
             ->where('criteria.1', [
                 'id' => $status->id,
                 'name' => 'status',
@@ -102,12 +102,12 @@ final class CriteriaTest extends TestCase
         $this->put(route('admin.criteria.activate', $rooms->id), ['active' => false])->assertRedirect(route('admin.criteria.index'));
         self::assertFalse($this->entry('rooms')->active);
         $this->get(route('admin.criteria.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('criteria.23.name', 'rooms')
-            ->where('criteria.23.active', false)
-            ->where('criteria.23.operators', ['contains_any_of', 'is_empty'])
-            ->where('criteria.23.allOperators', ['contains_any_of', 'contains_all_of', 'contains_none_of', 'is_empty', 'is_not_empty'])
-            ->where('criteria.23.kinds', ['event', 'rental'])
-            ->where('criteria.23.shippedKinds', ['event', 'rental', 'blocked_period']));
+            ->where('criteria.24.name', 'rooms')
+            ->where('criteria.24.active', false)
+            ->where('criteria.24.operators', ['contains_any_of', 'is_empty'])
+            ->where('criteria.24.allOperators', ['contains_any_of', 'contains_all_of', 'contains_none_of', 'is_empty', 'is_not_empty'])
+            ->where('criteria.24.kinds', ['event', 'rental'])
+            ->where('criteria.24.shippedKinds', ['event', 'rental', 'blocked_period']));
         $this->put(route('admin.criteria.activate', $rooms->id), ['active' => true])->assertSessionHasNoErrors();
         self::assertTrue($this->entry('rooms')->active);
     }

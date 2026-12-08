@@ -36,6 +36,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use Tests\Support\Factories\AccountFactory;
+use Tests\Support\Factories\PersonFactory;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
@@ -73,8 +74,9 @@ final class DirectoryTableTest extends TestCase
         parent::setUp();
         $this->directory = $this->app->make(Directory::class);
         $this->groups = $this->app->make(PersonGroups::class);
-        $this->admin = AccountFactory::new()->create()->id;
-        $this->reader = AccountFactory::new()->create()->id;
+        // Fixed names: a random name of the factory could match the narrowing of a test.
+        $this->admin = AccountFactory::new()->create(['person_id' => PersonFactory::new()->create(['first_name' => 'Xaver', 'last_name' => 'Verwalter'])->id])->id;
+        $this->reader = AccountFactory::new()->create(['person_id' => PersonFactory::new()->create(['first_name' => 'Yvo', 'last_name' => 'Leser'])->id])->id;
         $this->grant($this->admin, new Grant(Permission::MaintainDirectory), new Grant(Permission::ViewContactData));
     }
 

@@ -42,3 +42,5 @@ export { default as Ellipsis } from '@lucide/svelte/icons/ellipsis';
 export { default as Plus } from '@lucide/svelte/icons/plus';
 export { default as Contact } from '@lucide/svelte/icons/contact';
 export { default as UsersRound } from '@lucide/svelte/icons/users-round';
+export { default as CalendarOff } from '@lucide/svelte/icons/calendar-off';
+export { default as UserCog } from '@lucide/svelte/icons/user-cog';

@@ -24,7 +24,7 @@ final readonly class LocalTime
     }
 
     /**
-     * The UTC instant, `Y-m-d H:i:s`, of a local minute `YYYY-MM-DD HH:MM`, moved by whole minutes
+     * The UTC instant, `Y-m-d H:i:s`, of a local minute `YYYY-MM-DD HH:MM` (a day alone is its midnight), moved by whole minutes
      * and by calendar days. A minute that a change of the clocks skips counts as the minute after the
      * gap; one that it repeats counts as its second passing.
      */

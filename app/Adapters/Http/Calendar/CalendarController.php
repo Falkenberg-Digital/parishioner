@@ -73,7 +73,7 @@ final readonly class CalendarController
                 'nextYear' => $move('+1 year'),
             ],
             'result' => $bookings,
-            'absences' => $this->content->absences($state->groups, $reader->person, $state->dedupe, $days[0], $days[6]),
+            'absences' => $this->content->absences($state->groups, $reader->account, $reader->person, $state->dedupe, $days[0], $days[6]),
             'clock' => $this->content->clockChanges($days),
         ]);
     }
@@ -189,7 +189,7 @@ final readonly class CalendarController
             'year' => (int) substr($date, 0, 4),
             'steps' => ['previous' => $move(-12), 'next' => $move(12)],
             'result' => $list->definition === null ? null : $this->content->bookings($list->definition, $reader, $state, $days[0], $last),
-            'absences' => $this->content->absences($state->groups, $reader->person, $state->dedupe, $days[0], $last),
+            'absences' => $this->content->absences($state->groups, $reader->account, $reader->person, $state->dedupe, $days[0], $last),
         ]);
     }
 

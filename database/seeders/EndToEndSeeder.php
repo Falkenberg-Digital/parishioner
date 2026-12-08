@@ -11,7 +11,11 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
+use App\Modules\People\Contracts\AbsenceBook;
+use App\Modules\People\Contracts\AbsenceDraft;
+use App\Modules\People\Contracts\AbsenceSetup;
 use App\Modules\People\Contracts\People;
+use App\Modules\People\Contracts\SetupKind;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -63,6 +67,7 @@ final class EndToEndSeeder extends Seeder
         'Colours' => ['e2e-admin-colours', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AK'],
         'Print' => ['e2e-admin-print', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AL'],
         'Milestone three' => ['e2e-admin-m3', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM'],
+        'Shell third' => ['e2e-admin-shell-third', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AO'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
@@ -98,6 +103,8 @@ final class EndToEndSeeder extends Seeder
                 }
                 self::resources($parishes, $resources);
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
+                // The administrators whose journeys open the absence form keep the group.
+                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id, (int) $accounts->findByUsername('e2e-admin-shell-third')?->id]);
             });
         }
     }
@@ -130,6 +137,25 @@ final class EndToEndSeeder extends Seeder
             app(BookingDocuments::class)->add($booking, $path, 'programme.pdf', DocumentAudience::External, 'Programme', $admin);
             unlink($path);
         }
+    }
+
+    /**
+     * The administrators keep the first staff group and the first is a member with one absence in
+     * the current month, so the absence view and the form show their content (ADR-0093).
+     *
+     * @param  list<int>  $keepers
+     */
+    private static function absences(int $admin, int $person, array $keepers): void
+    {
+        $setup = app(AbsenceSetup::class);
+        $group = $setup->entries(SetupKind::StaffGroup)[0]->id;
+        if ($setup->members($group) !== []) {
+            return;
+        }
+        $setup->setMembers($group, [$person], $admin);
+        $setup->setKeepers($group, $keepers, $admin);
+        $first = date('Y-m-01');
+        app(AbsenceBook::class)->record(new AbsenceDraft($person, $group, $setup->entries(SetupKind::AbsenceType)[0]->id, [[$first, date('Y-m-d', (int) strtotime($first.' +2 days'))]]), $admin);
     }
 
     /** One parish, building, room group, two rooms, a piece of equipment and a coupling, so the catalog page shows every form. */
