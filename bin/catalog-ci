@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Checks the private catalog from this public repository (ADR-0094): the head commit of catalog main
+# and of every open catalog pull request that has no final commit status named "catalog" yet, or
+# every one of them with --recheck. Each checked commit gets that status: pending, then success or
+# failure.
+#
+# This repository's logs are public, so the output of the catalog's scripts goes to a file only.
+# The log names a pull request number, a commit and pass or fail; on a failure in a pull request the
+# output goes to that catalog pull request as a comment, which only the catalog's readers see.
+#
+# Needs GH_TOKEN: a token for the catalog with contents read, commit statuses read and write, and
+# pull requests read and write. Runs on the GitHub runner (git, gh, jq, python3), not in the
+# containers: it reads nothing of this repository besides catalog.lock. CATALOG_SOURCE overrides
+# where the commits are fetched from (a local clone, for a test).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+recheck=false
+[ "${1:-}" = --recheck ] && recheck=true
+
+if [ -z "${GH_TOKEN:-}" ]; then
+    echo "::error::The secret CATALOG_CI_TOKEN is missing; see ADR-0094 for the token it needs."
+    exit 1
+fi
+
+repository=$(jq -r .repository catalog.lock)
+source=${CATALOG_SOURCE:-https://github.com/$repository.git}
+context=catalog
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# The final state of the newest status named catalog, or nothing.
+final_state() {
+    gh api "repos/$repository/commits/$1/statuses?per_page=100" \
+        --jq "[.[] | select(.context == \"$context\")][0].state // \"\"" \
+        | grep -E '^(success|failure|error)$' || true
+}
+
+report() { # sha state description
+    gh api -X POST "repos/$repository/statuses/$1" \
+        -f state="$2" -f context="$context" -f description="$3" >/dev/null
+}
+
+# Runs one step in the checkout; its output goes to the log file of the commit.
+step() { # name command...
+    local name=$1
+    shift
+    { echo "## $name"; echo; } >>"$work/output"
+    if ! (cd "$work/catalog" && "$@") >>"$work/output" 2>&1; then
+        failed+=("$name")
+    fi
+    echo >>"$work/output"
+}
+
+check() { # label sha pr-number-or-empty
+    local label=$1 sha=$2 pr=$3
+    if [ "$recheck" = false ] && [ -n "$(final_state "$sha")" ]; then
+        echo "$label ${sha:0:7}: already checked"
+        return 0
+    fi
+    report "$sha" pending "Checking C1 to C6 (ADR-0094)"
+
+    rm -rf "$work/catalog" "$work/output"
+    git init -q "$work/catalog"
+    git -C "$work/catalog" -c "http.extraheader=Authorization: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+        fetch -q --depth 1 "$source" "$sha"
+    git -C "$work/catalog" checkout -q --detach FETCH_HEAD
+
+    failed=()
+    step "Catalog gates C1 to C5 and the phase map" python3 scripts/check_catalog.py check
+    step "Export is deterministic" sh -c 'python3 scripts/check_catalog.py export --out ../a.json \
+        && python3 scripts/check_catalog.py export --out ../b.json && cmp ../a.json ../b.json'
+    step "Decision log (C6)" python3 scripts/check_decisions.py
+
+    if [ ${#failed[@]} -eq 0 ]; then
+        report "$sha" success "C1 to C6 passed"
+        echo "$label ${sha:0:7}: passed"
+        return 0
+    fi
+
+    local list
+    list=$(printf '%s; ' "${failed[@]}")
+    list=${list%; }
+    report "$sha" failure "Failed: ${list:0:120}"
+    echo "$label ${sha:0:7}: failed"
+    status=1
+    if [ -n "$pr" ]; then
+        {
+            echo "The catalog checks failed on ${sha:0:7} (ADR-0094): $list."
+            echo
+            echo '```'
+            tail -n 200 "$work/output"
+            echo '```'
+        } >"$work/comment"
+        gh api -X POST "repos/$repository/issues/$pr/comments" -F body=@"$work/comment" >/dev/null
+    fi
+}
+
+status=0
+check main "$(gh api "repos/$repository/commits/main" --jq .sha)" ""
+while IFS=$'\t' read -r number sha; do
+    [ -n "$number" ] && check "#$number" "$sha" "$number"
+done < <(gh api "repos/$repository/pulls?state=open&per_page=100" --jq '.[] | [.number, .head.sha] | @tsv')
+exit "$status"

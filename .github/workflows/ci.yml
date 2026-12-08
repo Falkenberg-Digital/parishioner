@@ -1,7 +1,7 @@
 # The pipeline of the guardrails (stages 1 to 6), run in the containers of compose.yaml on a clean
 # checkout, then the gate self-test, the deploy rehearsal against the replica (ADR-0021) and the
-# exit gate of phase 0. The nightly run adds full mutation runs and 1,000 cases per property, and
-# checks catalog main in the job catalog (ADR-0086).
+# exit gate of phase 0. The nightly run adds full mutation runs and 1,000 cases per property. The
+# catalog is checked by the workflow catalog (ADR-0094).
 #
 # The cheap stage gates the expensive ones, which run side by side (ADR-0087): the job static runs
 # stage 1; when it passes, tests (stages 2 and 4), database (stage 3), browser (stage 5) and rehearse
@@ -367,32 +367,3 @@ jobs:
         run: |
           if [ -f build/summary.md ]; then cat build/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
 
-  # The catalog's own ci has no Actions minutes; the nightly checks catalog main here (ADR-0086).
-  catalog:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Read the catalog repository
-        id: catalog
-        run: echo "repository=$(jq -r .repository catalog.lock)" >> "$GITHUB_OUTPUT"
-
-      - name: Check out catalog main
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ steps.catalog.outputs.repository }}
-          ref: main
-          ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
-          path: .catalog
-          persist-credentials: false
-
-      - name: Catalog gates C1 to C5 and the decision log
-        working-directory: .catalog
-        run: |
-          python3 scripts/check_catalog.py check
-          python3 scripts/check_decisions.py
