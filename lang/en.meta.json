@@ -615,6 +615,7 @@
     "bookings.renter_hint": "Booking form: hint under the renter field of a rental.",
     "bookings.required": "Booking form: marks a mandatory field, shown in brackets after its label.",
     "bookings.saved": "Bookings: confirmation after changing a booking.",
+    "bookings.saved_with_absent": "Warning after a booking was saved; :persons lists each absent person with the absence type in brackets. The save is not prevented.",
     "bookings.section.people": "Booking detail: heading of the section with the organizer or the renting party.",
     "bookings.section.record": "Booking detail: heading of the section with who created and last changed the booking.",
     "bookings.section.resources": "Booking detail: heading of the section with the occupied rooms and equipment.",

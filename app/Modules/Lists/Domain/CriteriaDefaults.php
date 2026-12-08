@@ -86,7 +86,7 @@ final class CriteriaDefaults
     ];
 
     /** The attributes that wait for the feature that stores their values (ADR-0077 item 6). */
-    public const array WAITING = ['print_channel_text', 'assigned_person_absent', 'registration_person', 'registration_deadline', 'service_team', 'collection', 'collection_purpose', 'baptism_possible', 'organist_settled', 'has_image', 'print_channel', 'web_publication'];
+    public const array WAITING = ['print_channel_text', 'registration_person', 'registration_deadline', 'service_team', 'collection', 'collection_purpose', 'baptism_possible', 'organist_settled', 'has_image', 'print_channel', 'web_publication'];
 
     /** The attributes that take fewer operators than their type (ADR-0077 item 8). */
     private const array OPERATORS = ['full_text' => ['contains', 'does_not_contain']];

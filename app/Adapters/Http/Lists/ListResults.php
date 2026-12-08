@@ -330,6 +330,8 @@ final readonly class ListResults
     {
         return match ($entry->type) {
             CriterionType::Text => $entry->name === 'short_title' ? 'medium' : 'wide',
+            // The absent persons by name and type (ADR-0095 item 6).
+            CriterionType::Boolean => $entry->name === 'assigned_person_absent' ? 'wide' : 'narrow',
             CriterionType::DateTime, CriterionType::ReferenceList => 'medium',
             default => 'narrow',
         };

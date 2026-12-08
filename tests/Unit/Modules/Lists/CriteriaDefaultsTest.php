@@ -120,11 +120,12 @@ final class CriteriaDefaultsTest extends TestCase
         $table = CriteriaDefaults::table();
         $shipped = CriteriaDefaults::shipped();
 
-        self::assertCount(12, CriteriaDefaults::WAITING);
+        self::assertCount(11, CriteriaDefaults::WAITING);
         self::assertSame([], array_diff(CriteriaDefaults::WAITING, array_keys($table)));
         self::assertSame(array_values(array_diff(array_keys($table), CriteriaDefaults::WAITING)), array_keys($shipped));
-        self::assertCount(43, $shipped);
+        self::assertCount(44, $shipped);
         self::assertArrayNotHasKey('has_image', $shipped);
+        self::assertArrayHasKey('assigned_person_absent', $shipped);
         self::assertSame($table['title'], $shipped['title']);
     }
 

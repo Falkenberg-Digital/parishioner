@@ -612,6 +612,7 @@
     "bookings.renter_hint": "Scelga il locatario dalla rubrica oppure indichi qui sotto il nome della parte esterna.",
     "bookings.required": "obbligatorio",
     "bookings.saved": "La modifica è stata salvata.",
+    "bookings.saved_with_absent": "Salvato. Alcune persone assegnate sono assenti: :persons.",
     "bookings.section.people": "Persone",
     "bookings.section.record": "Registrazione",
     "bookings.section.resources": "Sale e attrezzatura",

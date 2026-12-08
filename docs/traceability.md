@@ -20,7 +20,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-ABS-012 | Should | Agreed | P4 | People | complete |
 | FR-ABS-013 | Must | Agreed | P4 | People | complete |
 | FR-ABS-014 | Should | Agreed | P4 | People | complete |
-| FR-ABS-015 | Must | Agreed | P4 | People | not implemented |
+| FR-ABS-015 | Must | Agreed | P4 | People | complete |
 | FR-ABS-016 | Must | Open | P4 | People | not implemented |
 | FR-ABS-017 | Should | Agreed | P4 | People | complete |
 | FR-ABS-018 | Should | Agreed | P4 | People | complete |

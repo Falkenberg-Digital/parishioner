@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Lists\Application;
 
+use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Lists\Contracts\ListCriterion;
 use App\Modules\Lists\Contracts\ListDefinition;
 use App\Modules\Lists\Contracts\ListDefinitions;
@@ -12,6 +13,8 @@ use App\Modules\Lists\Contracts\ListSort;
 use App\Modules\Lists\Contracts\ListView;
 use App\Modules\Lists\Contracts\Operator;
 use App\Modules\Lists\Domain\DefinitionRules;
+use App\Modules\People\Contracts\Absences;
+use App\Modules\People\Contracts\StaffGroup;
 use App\Modules\Scheduling\Contracts\BookingCondition;
 use App\Modules\Scheduling\Contracts\BookingQuery;
 use App\Modules\Scheduling\Contracts\BookingSearch;
@@ -30,7 +33,17 @@ final readonly class Evaluation implements ListEvaluation
     /** "Not ended": the end is today or later, as the built-in lists say it. */
     private const string SINCE = 'today-1';
 
-    public function __construct(private ListDefinitions $definitions, private DefinitionCompiler $compiler, private BookingSearch $search, private AttributeValues $values) {}
+    /** The days an absence can lie between. */
+    private const array ALWAYS = ['0001-01-01', '9999-12-31'];
+
+    public function __construct(
+        private ListDefinitions $definitions,
+        private DefinitionCompiler $compiler,
+        private BookingSearch $search,
+        private AttributeValues $values,
+        private Absences $absences,
+        private Accounts $accounts,
+    ) {}
 
     public function count(ListDefinition $definition, ?ListView $view = null): int
     {
@@ -74,10 +87,43 @@ final readonly class Evaluation implements ListEvaluation
             throw new InvalidArgumentException("The list definition cannot be evaluated: {$first->fault->value} in {$where}.");
         }
 
+        $absent = in_array('assigned_person_absent', array_map(static fn (ListCriterion $criterion): string => $criterion->attribute, $definition->criteria), true)
+            ? $this->absent($reader)
+            : [];
+
         return $this->compiler->compile(new ListDefinition($definition->kinds, array_map(
             static fn (ListCriterion $criterion): ListCriterion => self::read($criterion, $reader),
             $definition->criteria,
-        )));
+        )), $absent);
+    }
+
+    /**
+     * The absences the reader may read, with the persons of each run of days (ADR-0095 items 4
+     * and 5); a list read by nobody reads none.
+     *
+     * @return list<array{persons: list<int>, first: string, last: string}>
+     */
+    private function absent(?int $reader): array
+    {
+        $account = null;
+        foreach ($reader === null ? [] : $this->accounts->all() as $known) {
+            if ($known->personId === $reader) {
+                $account = $known->id;
+                break;
+            }
+        }
+        if ($account === null) {
+            return [];
+        }
+        $groups = array_map(static fn (StaffGroup $group): int => $group->id, $this->absences->groups($account));
+        $spans = [];
+        foreach ($groups === [] ? [] : $this->absences->during($groups, self::ALWAYS[0], self::ALWAYS[1], $account) as $entry) {
+            $spans[$entry->first.'|'.$entry->last]['first'] = $entry->first;
+            $spans[$entry->first.'|'.$entry->last]['last'] = $entry->last;
+            $spans[$entry->first.'|'.$entry->last]['persons'][$entry->person] = $entry->person;
+        }
+
+        return array_values(array_map(static fn (array $span): array => ['persons' => array_values($span['persons']), 'first' => $span['first'], 'last' => $span['last']], $spans));
     }
 
     /**

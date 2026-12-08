@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Bookings;
 
+use App\Adapters\Http\Absences\AbsentPersons;
 use App\Adapters\Http\CatalogNames;
 use App\Adapters\Http\ResourceNames;
 use App\Modules\Accounts\Contracts\Accounts;
@@ -77,6 +78,7 @@ final readonly class BookingsController
         private SeriesController $seriesPages,
         private CatalogNames $catalogNames,
         private BookingConflicts $conflicts,
+        private AbsentPersons $absent,
     ) {}
 
     public function create(Request $request): Response
@@ -125,9 +127,13 @@ final readonly class BookingsController
             return to_route('bookings.index');
         }
         $missed = $this->copyDocuments($request, $id, $account);
-        Inertia::flash('toast', $missed === []
+        $warnings = array_filter([
+            $missed === [] ? null : __('bookings.duplicate.documents_missed', ['documents' => implode(', ', $missed)]),
+            $this->absentWarning($id, $account),
+        ], is_string(...));
+        Inertia::flash('toast', $warnings === []
             ? ['type' => 'success', 'message' => __('bookings.created')]
-            : ['type' => 'warning', 'message' => __('bookings.duplicate.documents_missed', ['documents' => implode(', ', $missed)])]);
+            : ['type' => 'warning', 'message' => implode(' ', $warnings)]);
 
         return to_route('bookings.show', $id);
     }
@@ -463,7 +469,10 @@ final readonly class BookingsController
         if ($problems !== null) {
             $this->refuse($problems, $account);
         }
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('bookings.saved')]);
+        $warning = $this->absentWarning($record->id, $account);
+        Inertia::flash('toast', $warning === null
+            ? ['type' => 'success', 'message' => __('bookings.saved')]
+            : ['type' => 'warning', 'message' => $warning]);
 
         return to_route('bookings.show', $record->id);
     }
@@ -485,6 +494,25 @@ final readonly class BookingsController
      * A booking the account may see: not deleted, or deleted by it, or seen by an administrator of
      * the tenant (ADR-0051 item 3); otherwise not found.
      */
+    /**
+     * The warning that a saved booking assigns an absent person, naming each and the type, as the
+     * account may read them; the save stands (FR-ABS-028, ADR-0095 item 7).
+     */
+    private function absentWarning(int $id, int $account): ?string
+    {
+        $booking = $this->bookings->find($id);
+        if ($booking === null) {
+            return null;
+        }
+        $absent = $this->absent->of([$booking], $account, [$booking->id => $booking->contactInternalOnly && ! $this->bookings->access($booking, $account)->internal]);
+        if (! isset($absent[$booking->id])) {
+            return null;
+        }
+        $text = __('bookings.saved_with_absent', ['persons' => AbsentPersons::written($absent[$booking->id])]);
+
+        return is_string($text) ? $text : null;
+    }
+
     private function visible(int $id, int $account): Booking
     {
         $booking = $this->bookings->find($id);

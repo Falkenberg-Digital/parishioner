@@ -612,6 +612,7 @@
     "bookings.renter_hint": "Choose the renter from the directory, or give the name of the external party below.",
     "bookings.required": "required",
     "bookings.saved": "The change has been saved.",
+    "bookings.saved_with_absent": "Saved. Assigned persons are absent: :persons.",
     "bookings.section.people": "People",
     "bookings.section.record": "Record",
     "bookings.section.resources": "Rooms and equipment",

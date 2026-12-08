@@ -37,7 +37,7 @@ export type Cell = {
         tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
     }[];
     /** The persons of a cell that names them, each of whom opens their card. */
-    people?: { id: number; name: string }[];
+    people?: { id: number; name: string; note?: string }[];
 };
 
 export type ResultColumn = {

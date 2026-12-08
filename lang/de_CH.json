@@ -615,6 +615,7 @@
     "bookings.renter_hint": "Wählen Sie die Mieterin oder den Mieter aus dem Verzeichnis, oder geben Sie unten den Namen der externen Partei an.",
     "bookings.required": "Pflichtfeld",
     "bookings.saved": "Die Änderung wurde gespeichert.",
+    "bookings.saved_with_absent": "Gespeichert. Eingeteilte Personen sind abwesend: :persons.",
     "bookings.section.people": "Personen",
     "bookings.section.record": "Erfassung",
     "bookings.section.resources": "Räume und Ausstattung",

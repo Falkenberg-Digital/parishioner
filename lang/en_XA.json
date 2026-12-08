@@ -615,6 +615,7 @@
     "bookings.renter_hint": "⟦Chóósé thé réñtér fróm thé díréçtórý, ór gívé thé ñámé óf thé éxtérñál pártý bélów.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧",
     "bookings.required": "⟦réqúíréd~~~~⟧",
     "bookings.saved": "⟦Thé çháñgé hás bééñ sávéd.~~~~~~~~~~~⟧",
+    "bookings.saved_with_absent": "⟦Sávéd. Ássígñéd pérsóñs áré ábséñt: :persons.~~~~~~~~~~~~~~~~~~⟧",
     "bookings.section.people": "⟦Péóplé~~~⟧",
     "bookings.section.record": "⟦Réçórd~~~⟧",
     "bookings.section.resources": "⟦Róóms áñd éqúípméñt~~~~~~~~⟧",

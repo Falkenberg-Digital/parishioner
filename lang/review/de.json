@@ -3695,6 +3695,12 @@
         "date": "2026-12-06",
         "source": "3b457298bdbfa7f2"
     },
+    "bookings.saved_with_absent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ed55b508cef7932f"
+    },
     "bookings.section.people": {
         "state": "machine",
         "by": "Claude (AI draft)",

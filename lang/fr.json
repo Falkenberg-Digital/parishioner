@@ -612,6 +612,7 @@
     "bookings.renter_hint": "Choisissez le locataire dans l’annuaire ou indiquez ci-dessous le nom de la partie externe.",
     "bookings.required": "obligatoire",
     "bookings.saved": "La modification a été enregistrée.",
+    "bookings.saved_with_absent": "Enregistré. Des personnes attribuées sont absentes : :persons.",
     "bookings.section.people": "Personnes",
     "bookings.section.record": "Saisie",
     "bookings.section.resources": "Salles et équipement",
