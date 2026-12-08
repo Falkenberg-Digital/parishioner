@@ -68,6 +68,7 @@ final class EndToEndSeeder extends Seeder
         'Print' => ['e2e-admin-print', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AL'],
         'Milestone three' => ['e2e-admin-m3', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM'],
         'Milestone four' => ['e2e-admin-m4', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AN'],
+        'Shell third' => ['e2e-admin-shell-third', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AO'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
@@ -103,8 +104,8 @@ final class EndToEndSeeder extends Seeder
                 }
                 self::resources($parishes, $resources);
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
-                // Both administrators whose journeys open the absence form keep the group.
-                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id]);
+                // The administrators whose journeys open the absence form keep the group.
+                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id, (int) $accounts->findByUsername('e2e-admin-shell-third')?->id]);
                 self::milestoneFour($people, $accounts, $permissions, $bookings, $parishes);
             });
         }
