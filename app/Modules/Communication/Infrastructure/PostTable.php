@@ -27,6 +27,7 @@ use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Localisation\Regional;
+use App\Platform\Publication\PublicationVersion;
 use App\Platform\Time\Clock;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -62,6 +63,7 @@ final readonly class PostTable implements NewsPosts
         private PostArchiving $archiving,
         private PostBlocks $blocks,
         private EventPosts $events,
+        private PublicationVersion $version,
     ) {}
 
     public function all(): array
@@ -114,6 +116,7 @@ final readonly class PostTable implements NewsPosts
         $post = $this->events->postOf($booking);
         if ($post !== null) {
             $this->rederive($post);
+            $this->version->raise();
         }
     }
 
@@ -155,6 +158,7 @@ final readonly class PostTable implements NewsPosts
             return $id;
         });
         $this->audit->record('posts.added', 'news_post', $id, null, self::summary($values + ['image_file_id' => $image, 'status' => PostStatus::Draft->value], $draft->areas) + ['blocks' => $this->blocks->types($id)] + ($booking === null ? [] : ['booking' => $booking->id]));
+        $this->version->raise();
 
         return $id;
     }
@@ -211,6 +215,7 @@ final readonly class PostTable implements NewsPosts
         }
         $this->blocks->discard($plan['obsolete'] ?? []);
         $this->audit->record('posts.changed', 'news_post', $post, $before, self::summary($values + ['image_file_id' => $image, 'status' => $row['status']], $draft->areas) + ['blocks' => $this->blocks->types($post)]);
+        $this->version->raise();
 
         return null;
     }
@@ -231,6 +236,7 @@ final readonly class PostTable implements NewsPosts
                 $this->rederive($post);
             }
             $this->audit->record('posts.status', 'news_post', $post, ['status' => $current->status->value], ['status' => $status->value]);
+            $this->version->raise();
         }
 
         return null;
@@ -281,6 +287,7 @@ final readonly class PostTable implements NewsPosts
         }
         $this->blocks->discard($files);
         $this->audit->record('posts.removed', 'news_post', $post, $before);
+        $this->version->raise();
 
         return true;
     }
@@ -295,6 +302,14 @@ final readonly class PostTable implements NewsPosts
     public function file(int $post, int $file): ?PostFile
     {
         return in_array($file, $this->blocks->files($post), true) ? $this->images->read($file) : null;
+    }
+
+    public function scaled(int $post, int $file, int $width): ?PostFile
+    {
+        $image = $this->db()->table(self::TABLE)->where('id', $post)->value('image_file_id');
+        $own = (is_numeric($image) && (int) $image === $file) || in_array($file, $this->blocks->files($post), true);
+
+        return $own && in_array($width, self::IMAGE_WIDTHS, true) ? $this->images->scaled($file, $width) : null;
     }
 
     public function archiveEnded(): int
@@ -336,6 +351,7 @@ final readonly class PostTable implements NewsPosts
         ));
         if ($holding === [] && $count >= self::MIN_SLOTS && $count <= self::MAX_SLOTS) {
             $this->settings->put(self::SLOTS, (string) $count);
+            $this->version->raise();
         }
 
         return $holding;

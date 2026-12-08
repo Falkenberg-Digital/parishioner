@@ -32,6 +32,9 @@ interface NewsPosts
 
     public const int BLOCKS = 100;
 
+    /** The widths in pixels an image is delivered in by public output, never wider than stored (ADR-0100 item 6). */
+    public const array IMAGE_WIDTHS = [480, 960, 1600];
+
     public const int MIN_SLOTS = 1;
 
     public const int MAX_SLOTS = 24;
@@ -81,6 +84,12 @@ interface NewsPosts
 
     /** A file of one of the post's blocks (FR-PUB-021, FR-PUB-022, FR-PUB-025); null when the post holds no such file. */
     public function file(int $post, int $file): ?PostFile;
+
+    /**
+     * The post's image or an image of one of its blocks, scaled to one of the declared widths and
+     * kept; the stored image itself when it is not wider (ADR-0100 item 6).
+     */
+    public function scaled(int $post, int $file, int $width): ?PostFile;
 
     /** Archives every finished post whose period has ended (FR-PUB-013); the number archived. */
     public function archiveEnded(): int;

@@ -1577,6 +1577,60 @@
         "date": "2026-12-08",
         "source": "c49ce7f12cc08853"
     },
+    "admin.public_output.address": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6ea4a8c50ecfae6f"
+    },
+    "admin.public_output.limit_client": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "70bbdd62993d8b1a"
+    },
+    "admin.public_output.limit_tenant": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f9cea3eb874670dd"
+    },
+    "admin.public_output.limits_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8665e207e8e85d47"
+    },
+    "admin.public_output.not_an_origin": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "74d6f38aef48ef25"
+    },
+    "admin.public_output.origins": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "099ed9fc5f44965f"
+    },
+    "admin.public_output.origins_hint": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7a1047cc0e416572"
+    },
+    "admin.public_output.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0f9b6b5d77b58fd0"
+    },
+    "admin.public_output.too_many": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "42ac0f44c551e4f7"
+    },
     "admin.publishing.room_approval": {
         "state": "machine",
         "by": "Claude (AI draft)",

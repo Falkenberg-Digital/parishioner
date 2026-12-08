@@ -392,7 +392,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-008 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-009 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-010 | Must | Agreed | P5 | Communication | complete |
-| FR-PUB-011 | Must | Agreed | P5 | Communication | not implemented |
+| FR-PUB-011 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-012 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-013 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-014 | Must | Agreed | P5 | Communication | complete |
@@ -424,11 +424,11 @@ The build summary adds the number of passing tests per requirement.
 | FR-PUB-040 | Should | Agreed | P5 | Communication | complete |
 | FR-PUB-041 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-042 | Should | Open | P5 | Communication | complete |
-| FR-PUB-043 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-044 | Must | Proposed | P5 | Communication | not implemented |
-| FR-PUB-045 | Must | Open | P5 | Communication | not implemented |
+| FR-PUB-043 | Must | Agreed | P5 | Communication | complete |
+| FR-PUB-044 | Must | Proposed | P5 | Communication | complete |
+| FR-PUB-045 | Must | Open | P5 | Communication | complete |
 | FR-PUB-046 | Must | Agreed | P5 | Communication | not implemented |
-| FR-PUB-047 | Must | Agreed | P5 | Communication | not implemented |
+| FR-PUB-047 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-048 | Should | Agreed | P5 | Communication | not implemented |
 | FR-PUB-049 | Must | Agreed | P5 | Communication | complete |
 | FR-PUB-050 | Must | Agreed | P5 | Communication | not implemented |
@@ -632,26 +632,26 @@ The build summary adds the number of passing tests per requirement.
 | INT-EXP-024 | Must | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-025 | Should | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-026 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-001 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-WEB-001 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-002 | Must | Open | P5 | Interfaces | not implemented |
-| INT-WEB-003 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-004 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-005 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-WEB-003 | Must | Agreed | P5 | Interfaces | complete |
+| INT-WEB-004 | Must | Agreed | P5 | Interfaces | complete |
+| INT-WEB-005 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-006 | Should | Open | P5 | Interfaces | not implemented |
 | INT-WEB-007 | Must | Agreed | P5 | Interfaces | not implemented |
 | INT-WEB-008 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-009 | Must | Open | P5 | Interfaces | not implemented |
-| INT-WEB-010 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-011 | Must | Open | P5 | Interfaces | not implemented |
-| INT-WEB-012 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-013 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-014 | Must | Open | P5 | Interfaces | not implemented |
-| INT-WEB-015 | Must | Open | P5 | Interfaces | not implemented |
-| INT-WEB-016 | Must | Open | P5 | Interfaces | not implemented |
+| INT-WEB-009 | Must | Open | P5 | Interfaces | complete |
+| INT-WEB-010 | Must | Agreed | P5 | Interfaces | complete |
+| INT-WEB-011 | Must | Open | P5 | Interfaces | complete |
+| INT-WEB-012 | Must | Agreed | P5 | Interfaces | complete |
+| INT-WEB-013 | Must | Agreed | P5 | Interfaces | complete |
+| INT-WEB-014 | Must | Open | P5 | Interfaces | complete |
+| INT-WEB-015 | Must | Open | P5 | Interfaces | complete |
+| INT-WEB-016 | Must | Open | P5 | Interfaces | complete |
 | INT-WEB-017 | Could | Open | P5 | Interfaces | not implemented |
-| INT-WEB-018 | Should | Open | P5 | Interfaces | not implemented |
+| INT-WEB-018 | Should | Open | P5 | Interfaces | complete |
 | INT-WEB-019 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-WEB-020 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-WEB-020 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-A11Y-001 | Must | Agreed | P8 | Http | not implemented |
 | NFR-A11Y-002 | Must | Agreed | P1 | Http | complete |
 | NFR-A11Y-003 | Must | Agreed | P1 | Http | complete |
@@ -681,7 +681,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-I18N-009 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-I18N-010 | Must | Agreed | P3 | Platform | complete |
 | NFR-I18N-011 | Must | Agreed | P3 | Platform | complete |
-| NFR-I18N-012 | Must | Agreed | P5 | Interfaces | not implemented |
+| NFR-I18N-012 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-I18N-013 | Must | Agreed | P1 | Platform | complete |
 | NFR-I18N-014 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-I18N-015 | Could | Proposed | P6 | Http | not implemented |
@@ -740,7 +740,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-PERF-013 | Must | Agreed | P3 | Lists | complete |
 | NFR-PERF-014 | Must | Open | P5 | Interfaces | not implemented |
 | NFR-PERF-015 | Must | Agreed | P6 | Platform | not implemented |
-| NFR-PERF-016 | Must | Agreed | P5 | Interfaces | not implemented |
+| NFR-PERF-016 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-PERF-017 | Must | Agreed | P3 | Lists | complete |
 | NFR-PERF-018 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-PERF-019 | Should | Agreed | P6 | Repository | not implemented |
@@ -804,7 +804,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-SEC-032 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-SEC-033 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-SEC-034 | Must | Agreed | P1 | Accounts | complete |
-| NFR-SEC-035 | Must | Agreed | P5 | Interfaces | not implemented |
+| NFR-SEC-035 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-SEC-036 | Must | Agreed | P1 | Http | complete |
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | complete |
 | NFR-SEC-038 | Must | Open | P1 | Platform | complete |
@@ -819,7 +819,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-TEN-003 | Must | Agreed | P1 | Platform | complete |
 | NFR-TEN-004 | Must | Agreed | P1 | Platform | complete |
 | NFR-TEN-005 | Must | Agreed | P1 | Platform | complete |
-| NFR-TEN-006 | Must | Agreed | P5 | Platform | not implemented |
+| NFR-TEN-006 | Must | Agreed | P5 | Platform | complete |
 | NFR-TEN-007 | Must | Agreed | P6 | Platform | not implemented |
 | NFR-TEN-008 | Must | Agreed | P6 | Platform | not implemented |
 | NFR-TEN-009 | Must | Agreed | P6 | Platform | not implemented |

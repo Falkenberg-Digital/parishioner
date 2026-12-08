@@ -7,6 +7,7 @@ namespace App\Modules\Communication\Infrastructure;
 use App\Modules\Communication\Contracts\BlockFile;
 use App\Modules\Communication\Contracts\FileUpload;
 use App\Modules\Communication\Contracts\ImageUpload;
+use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\Communication\Contracts\PostFile;
 use App\Modules\Communication\Contracts\PostProblem;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -34,6 +35,9 @@ final readonly class PostImages
     public const int MAX_WIDTH = 2400;
 
     private const string FOLDER = 'posts/';
+
+    /** The scaled images for public output, by width and stored name (ADR-0100 item 6). */
+    private const string SCALED = 'posts/scaled/';
 
     private const array TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -147,7 +151,7 @@ final readonly class PostImages
         $row = $this->row($file);
         if ($row !== null) {
             $this->db()->table(self::TABLE)->where('id', $file)->delete();
-            $this->disk()->delete(self::FOLDER.$row['stored_name']);
+            $this->disk()->delete([self::FOLDER.$row['stored_name'], ...array_map(static fn (int $width): string => self::SCALED.$width.'-'.$row['stored_name'], NewsPosts::IMAGE_WIDTHS)]);
         }
     }
 
@@ -157,6 +161,35 @@ final readonly class PostImages
         $content = $row === null ? null : $this->disk()->get(self::FOLDER.$row['stored_name']);
 
         return $row === null || $content === null ? null : new PostFile($content, $row['mime_type'], $row['original_name']);
+    }
+
+    /**
+     * An image scaled to a width, made on first request and kept beside the stored file; the stored
+     * file itself when it is not wider. Null for a file that is not an image.
+     */
+    public function scaled(int $file, int $width): ?PostFile
+    {
+        $row = $this->row($file);
+        if ($row === null || $row['kind'] !== 'image' || ! in_array($row['mime_type'], ['image/png', 'image/jpeg'], true)) {
+            return null;
+        }
+        if ((int) $row['width'] <= $width) {
+            return $this->read($file);
+        }
+        $path = self::SCALED.$width.'-'.$row['stored_name'];
+        $content = $this->disk()->get($path);
+        if ($content === null) {
+            $original = $this->disk()->get(self::FOLDER.$row['stored_name']);
+            $image = $original === null ? false : @imagecreatefromstring($original);
+            $scaled = $image instanceof GdImage ? imagescale($image, $width) : false;
+            if (! $scaled instanceof GdImage) {
+                return null;
+            }
+            $content = self::encode($scaled, $row['mime_type']);
+            $this->disk()->put($path, $content);
+        }
+
+        return new PostFile($content, $row['mime_type'], $row['original_name']);
     }
 
     /** @return array{width: int, height: int}|null */
@@ -194,14 +227,7 @@ final readonly class PostImages
 
     private function write(GdImage $image, string $mimeType, string $fileName, int $account): int
     {
-        ob_start();
-        if ($mimeType === 'image/png') {
-            imagesavealpha($image, true);
-            imagepng($image, null, 6);
-        } else {
-            imagejpeg($image, null, 85);
-        }
-        $content = (string) ob_get_clean();
+        $content = self::encode($image, $mimeType);
         $name = self::storedName($mimeType);
         $this->disk()->put(self::FOLDER.$name, $content);
 
@@ -216,6 +242,19 @@ final readonly class PostImages
             'created_by' => $account,
             'created_at' => $this->clock->now(),
         ]);
+    }
+
+    private static function encode(GdImage $image, string $mimeType): string
+    {
+        ob_start();
+        if ($mimeType === 'image/png') {
+            imagesavealpha($image, true);
+            imagepng($image, null, 6);
+        } else {
+            imagejpeg($image, null, 85);
+        }
+
+        return (string) ob_get_clean();
     }
 
     private static function storedName(string $mimeType): string

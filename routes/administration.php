@@ -109,6 +109,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings/conflicts', [ConflictSettingsController::class, 'update'])->name('settings.conflicts');
     Route::put('settings/publishing', [PublishingSettingsController::class, 'update'])->name('settings.publishing');
     Route::put('settings/home-slots', [PublishingSettingsController::class, 'slots'])->name('settings.home-slots');
+    Route::put('settings/public-output', [PublishingSettingsController::class, 'output'])->name('settings.public-output');
     Route::put('settings/notices', [NoticeScheduleController::class, 'update'])->name('settings.notices');
     Route::put('settings/start-page', [DefaultStartPageController::class, 'update'])->name('settings.start-page');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
