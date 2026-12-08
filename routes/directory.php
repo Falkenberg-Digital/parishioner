@@ -46,9 +46,9 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::get('staff-groups', [StaffGroupsController::class, 'index'])->name('index');
     Route::put('staff-groups/{group}/members', [StaffGroupsController::class, 'members'])->whereNumber('group')->name('members');
     Route::put('staff-groups/{group}/keepers', [StaffGroupsController::class, 'keepers'])->whereNumber('group')->name('keepers');
-    Route::post('{kind}', [StaffGroupsController::class, 'store'])->whereIn('kind', ['staff-groups', 'absence-types'])->name('store');
-    Route::patch('{kind}/{entry}', [StaffGroupsController::class, 'update'])->whereIn('kind', ['staff-groups', 'absence-types'])->whereNumber('entry')->name('update');
-    Route::put('{kind}/{entry}/active', [StaffGroupsController::class, 'activate'])->whereIn('kind', ['staff-groups', 'absence-types'])->whereNumber('entry')->name('activate');
-    Route::post('{kind}/{entry}/move', [StaffGroupsController::class, 'move'])->whereIn('kind', ['staff-groups', 'absence-types'])->whereNumber('entry')->name('move');
-    Route::delete('{kind}/{entry}', [StaffGroupsController::class, 'destroy'])->whereIn('kind', ['staff-groups', 'absence-types'])->whereNumber('entry')->name('destroy');
+    Route::post('absence-setup/{kind}', [StaffGroupsController::class, 'store'])->name('store');
+    Route::patch('absence-setup/{kind}/{entry}', [StaffGroupsController::class, 'update'])->whereNumber('entry')->name('update');
+    Route::put('absence-setup/{kind}/{entry}/active', [StaffGroupsController::class, 'activate'])->whereNumber('entry')->name('activate');
+    Route::post('absence-setup/{kind}/{entry}/move', [StaffGroupsController::class, 'move'])->whereNumber('entry')->name('move');
+    Route::delete('absence-setup/{kind}/{entry}', [StaffGroupsController::class, 'destroy'])->whereNumber('entry')->name('destroy');
 });
