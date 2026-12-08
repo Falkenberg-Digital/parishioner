@@ -67,6 +67,7 @@ final class EndToEndSeeder extends Seeder
         'Colours' => ['e2e-admin-colours', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AK'],
         'Print' => ['e2e-admin-print', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AL'],
         'Milestone three' => ['e2e-admin-m3', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM'],
+        'Milestone four' => ['e2e-admin-m4', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AN'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
@@ -104,6 +105,7 @@ final class EndToEndSeeder extends Seeder
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
                 // Both administrators whose journeys open the absence form keep the group.
                 self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id]);
+                self::milestoneFour($people, $accounts, $permissions, $bookings, $parishes);
             });
         }
     }
@@ -178,5 +180,41 @@ final class EndToEndSeeder extends Seeder
             $resources->addEquipment(new EquipmentDetails('Projector', $hall));
             $resources->couple($hall, $foyer, 'Shared entrance');
         }
+    }
+
+    /**
+     * Milestone M4: a person with contact data, absent for three days in a staff group the milestone's
+     * administrator keeps, and a booking on one of those days that the person organizes and the
+     * German-speaking account `e2e-m4`, without any permission, contributes to.
+     */
+    private static function milestoneFour(People $people, Accounts $accounts, Permissions $permissions, Bookings $bookings, Parishes $parishes): void
+    {
+        $admin = (int) $accounts->findByUsername('e2e-admin-m4')?->id;
+        $user = DatabaseSeeder::account($people, $accounts, 'e2e-m4', 'E2E', 'm4');
+        $permissions->replace($user, []);
+        $accounts->changeLanguage($user, 'de');
+        $found = DB::table('people')->where('last_name', 'Viermeier')->value('id');
+        $mira = is_numeric($found) ? (int) $found : $people->register('Mira', 'Viermeier', 'mira.viermeier@example.org');
+        $setup = app(AbsenceSetup::class);
+        $group = $setup->entries(SetupKind::StaffGroup)[1]->id;
+        if ($setup->members($group) === []) {
+            // The administrator is a member too, so the week view shows the group without a choice.
+            $setup->setMembers($group, [$mira, (int) $accounts->find($admin)?->personId], $admin);
+            $setup->setKeepers($group, [$admin], $admin);
+            app(AbsenceBook::class)->record(new AbsenceDraft($mira, $group, $setup->entries(SetupKind::AbsenceType)[0]->id, [['2030-06-03', '2030-06-05']]), $admin);
+        }
+        if (DB::table('bookings')->where('title', 'like', 'M4 rehearsal%')->exists()) {
+            return;
+        }
+        $bookings->create(new BookingDraft(
+            BookingKind::Event,
+            'M4 rehearsal',
+            '2030-06-04 10:00',
+            '2030-06-04 11:00',
+            internalRemarks: 'M4 internal remark',
+            organizer: $mira,
+            contributors: [(int) $accounts->find($user)?->personId],
+            parishes: [$parishes->all()[0]->id],
+        ), $admin);
     }
 }

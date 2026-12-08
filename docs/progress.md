@@ -2,12 +2,13 @@
 
 The state of each phase of the catalog's plan, updated at every phase exit gate.
 
-| Phase                              | Milestone | State   | Catalog commit | Tag |
-| ---------------------------------- | --------- | ------- | -------------- | --- |
-| P0 Foundation and walking skeleton | M0        | Done    | `96a1e7f`      | m0  |
-| P1 Platform core                   | M1        | Done    | `f44640e`      | m1  |
-| P2 Bookings and resources          | M2        | Done    | `4b65ccf`      | m2  |
-| P3 Lists, search and calendars     | M3        | Started |                |     |
+| Phase                              | Milestone | State | Catalog commit | Tag |
+| ---------------------------------- | --------- | ----- | -------------- | --- |
+| P0 Foundation and walking skeleton | M0        | Done  | `96a1e7f`      | m0  |
+| P1 Platform core                   | M1        | Done  | `f44640e`      | m1  |
+| P2 Bookings and resources          | M2        | Done  | `4b65ccf`      | m2  |
+| P3 Lists, search and calendars     | M3        | Done  | `c66a8f0`      | m3  |
+| P4 People, absences and notices    | M4        | Gate  | `3f1f3fd`      |     |
 
 ## P0 — Foundation and walking skeleton
 
@@ -611,3 +612,39 @@ resources above were finished after the tag.
   calendar export, the list feed with its entry points and print channel dates (P5) and the person
   link from a row (P4) wait for what they need (ADR-0090); the remaining Shoulds of P3 are
   deferred in `scope.json` with their reasons.
+
+## Phase P4: people, absences and notices
+
+- Directory (step 1, ADR-0092): persons, person groups, functions, the archive, duplicates,
+  field-level visibility and publication flags. A person card shows contact data only to accounts
+  with the contact-data permission (and the person themself). The group's mail address list follows
+  the same rule.
+- Staff groups and absences (step 2, ADR-0093, ADR-0095): staff groups with keepers and members,
+  absence types, absences with several ranges and overlap handling, the absence view by month and
+  year. The calendar views show an absence layer for the chosen groups. The list column and the
+  criterion "assigned person absent" name the absent persons with the absence type. Saving a
+  booking warns, without refusing the save, when an assigned person is absent.
+- Change notices (step 3, ADR-0096, proposed): the module `Communication` turns each booking change
+  event into one notice per recipient and revision. A notice keeps only what that recipient may read:
+  no internal remarks, assignment notes, internal documents or hidden contact. The inbox
+  (`/inbox`) groups the notices by booking. The unread count shows as text in the navigation and
+  disappears at zero. A user can read a notice, delete it alone or with the rest of its booking,
+  and restore the last 30 days. **Notices** under Settings switches the inbox and the daily digest
+  and sets an alternative address. The digest goes once a day from the tenant's time, in the
+  recipient's language, and an optional maximum age removes old notices. Release notes
+  (`/release-notes`) ship with the code and mark what a user has not seen.
+- Personal settings (step 4, ADR-0097, proposed): **Start page** under Settings offers the seven
+  views of the catalog. The home address resolves the start page on every visit, so a change applies
+  from the next request. The tenant's default view is set in the tenant settings and ships as the
+  home page. A weekly agenda whose list can no longer be read now shows all bookings. Personal
+  pages behind revocable tokens have existed since P3.
+- Tracing phase P4: every Must of P4 has a passing test. FR-DIR-032 is traced through the one
+  outward list of contact data that exists so far, the group's mail addresses. The file exports and
+  feeds of P5 must extend that test. FR-ABS-025 (export of an absence calendar) waits for the export
+  interface of P5. In-place editing (FR-EVT-035, FR-LST-055) and the traffic-light message
+  (FR-LST-070) stay deferred in `scope.json` with updated reasons. FR-USR-035 is traced.
+- Milestone M4 (`tests/e2e/milestone-m4.spec.ts`): an administrator sees a person's address that a
+  user without the permission does not, finds a staff group's absence in the week view and changes
+  a booking. The German-speaking user involved in it finds the notice in German in the inbox, with
+  the new title and without the internal remark. The digest of the same notice is held by the
+  database test of the digest, since the browser cannot read a mail.

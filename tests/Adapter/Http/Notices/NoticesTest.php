@@ -25,6 +25,8 @@ use App\Platform\Time\Clock;
 use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\Support\Factories\AccountFactory;
@@ -288,5 +290,20 @@ final class NoticesTest extends TestCase
         $this->get(route('release-notes.show', 'unknown'))->assertNotFound();
         // Seen by one account only.
         $this->actingAs($this->beat)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('waiting.releaseNotes', 3));
+    }
+
+    #[Requirement('FR-NTF-028')]
+    #[Requirement('FR-NTF-029')]
+    public function test_release_notes_are_product_content_that_no_tenant_account_can_change(): void
+    {
+        $routes = array_filter(Route::getRoutes()->getRoutes(), static fn ($route): bool => str_starts_with($route->uri(), 'release-notes'));
+        self::assertCount(2, $routes);
+        foreach ($routes as $route) {
+            self::assertSame(['GET', 'HEAD'], $route->methods());
+        }
+        // A tenant keeps only what each account has seen, never a note.
+        self::assertSame(['account_id', 'seen_through'], Schema::getColumnListing('release_note_views'));
+        $this->actingAs($this->editor)->post('/release-notes', ['key' => 'notices'])->assertMethodNotAllowed();
+        $this->put(route('release-notes.show', 'notices'))->assertMethodNotAllowed();
     }
 }
