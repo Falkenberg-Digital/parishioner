@@ -4,9 +4,9 @@ import { allGranted, permissionGroups, summarise } from './permissions';
 describe('permission groups @FR-ADM-001', () => {
     const everything = permissionGroups.flatMap((group) => group.permissions);
 
-    it('knows all eleven permissions once', () => {
-        expect(everything).toHaveLength(11);
-        expect(new Set(everything).size).toBe(11);
+    it('knows all twelve permissions once', () => {
+        expect(everything).toHaveLength(12);
+        expect(new Set(everything).size).toBe(12);
     });
 
     it('is complete only when every permission is granted', () => {

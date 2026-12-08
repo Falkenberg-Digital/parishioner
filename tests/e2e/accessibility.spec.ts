@@ -39,6 +39,13 @@ const PAGES = [
     '/admin/audit',
     '/admin/parishes',
     '/admin/settings',
+    '/people',
+    '/people?view=grouped&open=1,2',
+    '/people/1',
+    '/people/create',
+    '/people/1/edit',
+    '/settings/contact',
+    '/admin/person-groups',
 ];
 
 const INTERACTIVE =

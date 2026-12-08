@@ -84,7 +84,7 @@ final class EndToEndSeeder extends Seeder
                 // accepted once, and the attempts are limited per account.
                 foreach (self::ADMINISTRATORS as $journey => [$username, $key]) {
                     $administrator = DatabaseSeeder::account($people, $accounts, $username, 'E2E', $journey);
-                    $permissions->replace($administrator, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
+                    $permissions->replace($administrator, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainResources), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings), new Grant(Permission::MaintainDirectory), new Grant(Permission::ViewContactData)]);
                     DB::table('accounts')->where('id', $administrator)->update(['two_factor_secret' => encrypt($key)]);
                     DB::table('accounts')->where('id', $administrator)->whereNull('two_factor_confirmed_at')->update([
                         'two_factor_recovery_codes' => encrypt((string) json_encode(['e2e-recovery-code'])),

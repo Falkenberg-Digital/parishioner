@@ -19,6 +19,7 @@
     import type { Cell, Colour, ResultColumn, Sort, ViewState } from '@/lib/results';
     import type { Choice } from '@/lib/search';
     import { availability, duplicate, show } from '@/routes/bookings';
+    import { show as showPerson } from '@/routes/people';
     import { show as showSeries } from '@/routes/series';
 
     type Found = {
@@ -343,6 +344,13 @@
                                                 <StatusBadge label={badge.label} tone={badge.tone} />
                                             {/each}
                                         </span>
+                                    {:else if cell.people !== undefined && cell.people.length > 0}
+                                        {#each cell.people as person, index (person.id)}
+                                            {#if index > 0}, {/if}<Link
+                                                href={showPerson(person.id, { query: { from: address(view) } })}
+                                                class="underline-offset-4 hover:underline"
+                                                data-test="open-person">{person.name}</Link>
+                                        {/each}
                                     {:else}
                                         {cell.v}
                                     {/if}

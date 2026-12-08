@@ -393,9 +393,10 @@ final class BookingsTest extends TestCase
 
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page
             ->where('booking.contributors', ['Beat Keller'])
+            ->where('booking.contributorIds', [$beat])
             ->where('booking.roles', [
-                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => 'Beat Keller', 'note' => 'Erste Lesung'],
-                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => null, 'note' => null],
+                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => 'Beat Keller', 'note' => 'Erste Lesung', 'personId' => $beat],
+                ['name' => __('catalogs.default.role.reader'), 'key' => 'reader', 'person' => null, 'note' => null, 'personId' => null],
             ])
             ->where('booking.services.0.note', 'Winterhilfe')
             ->where('booking.services.0.key', 'collection')

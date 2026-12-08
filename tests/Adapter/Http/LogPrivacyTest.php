@@ -42,6 +42,7 @@ final class LogPrivacyTest extends TestCase
         'Markerfirst',
         'Markerlast',
         'Marker-Binding-55',
+        'Markersearch',
     ];
 
     private string $file;
@@ -80,11 +81,12 @@ final class LogPrivacyTest extends TestCase
         return $records;
     }
 
+    #[Requirement('FR-DIR-034')]
     public function test_no_credential_or_personal_data_reaches_the_log(): void
     {
         $person = PersonFactory::new()->create(['first_name' => 'Markerfirst', 'last_name' => 'Markerlast']);
         $account = AccountFactory::new()->withTwoFactor()->create(['person_id' => $person->id, 'username' => 'marker.username']);
-        $this->app->make(Permissions::class)->replace($account->id, [new Grant(Permission::AdministerTenant)]);
+        $this->app->make(Permissions::class)->replace($account->id, [new Grant(Permission::AdministerTenant), new Grant(Permission::MaintainDirectory)]);
 
         $this->post(route('login.store'), ['username' => 'marker.username', 'password' => 'Marker-Pass-917']);
         $this->post(route('login.store'), ['username' => 'nobody', 'password' => 'Marker-Pass-917']);
@@ -94,6 +96,12 @@ final class LogPrivacyTest extends TestCase
             'password_confirmation' => 'Marker-New-Pass-42',
         ]);
         $this->post(route('admin.invitations.store'), ['first_name' => 'Markerfirst', 'last_name' => 'Markerlast', 'email' => 'marker.mail@example.ch', 'language' => 'de']);
+        // The directory: a typed name, a new person and their contact details (FR-DIR-034).
+        $narrowed = $this->post(route('people.narrow'), ['name' => 'Markersearch']);
+        $this->get((string) $narrowed->headers->get('Location'))->assertOk();
+        self::assertStringNotContainsString('Markersearch', (string) $narrowed->headers->get('Location'));
+        $this->post(route('people.store'), ['given' => 'Markerfirst', 'family' => 'Markerlast', 'emails' => ['marker.mail@example.ch'], 'listInternally' => '1']);
+        $this->put(route('contact.update'), ['emails' => ['marker.mail@example.ch']]);
         Log::info('A record written while the account is signed in.');
         $failure = $this->get('/test/query-failure')->assertStatus(500);
 

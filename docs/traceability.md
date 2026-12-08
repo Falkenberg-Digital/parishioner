@@ -59,7 +59,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-ADM-021 | Must | Open | P2 | Accounts | complete |
 | FR-ADM-022 | Must | Agreed | P4 | People | not implemented |
 | FR-ADM-023 | Must | Agreed | P4 | People | not implemented |
-| FR-ADM-024 | Should | Agreed | P4 | People | not implemented |
+| FR-ADM-024 | Should | Agreed | P4 | People | complete |
 | FR-ADM-025 | Must | Agreed | P3 | Accounts | complete |
 | FR-ADM-026 | Should | Open | P5 | Communication | not implemented |
 | FR-ADM-027 | Must | Agreed | P5 | Communication | not implemented |
@@ -175,42 +175,42 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-062 | Must | Agreed | P5 | Interfaces | not implemented |
 | FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
-| FR-DIR-001 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-002 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-003 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-004 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-005 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-006 | Must | Open | P4 | People | not implemented |
-| FR-DIR-007 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-008 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-009 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-010 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-011 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-012 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-013 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-014 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-015 | Must | Open | P4 | People | not implemented |
-| FR-DIR-016 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-017 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-018 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-019 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-020 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-021 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-022 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-023 | Must | Open | P4 | People | not implemented |
-| FR-DIR-024 | Must | Open | P4 | People | not implemented |
-| FR-DIR-025 | Should | Open | P4 | People | not implemented |
-| FR-DIR-026 | Should | Open | P4 | People | not implemented |
-| FR-DIR-027 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-028 | Should | Open | P4 | People | not implemented |
-| FR-DIR-029 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-030 | Must | Open | P4 | People | not implemented |
-| FR-DIR-031 | Must | Agreed | P4 | People | not implemented |
+| FR-DIR-001 | Must | Agreed | P4 | People | complete |
+| FR-DIR-002 | Must | Agreed | P4 | People | complete |
+| FR-DIR-003 | Must | Agreed | P4 | People | complete |
+| FR-DIR-004 | Must | Agreed | P4 | People | complete |
+| FR-DIR-005 | Must | Agreed | P4 | People | complete |
+| FR-DIR-006 | Must | Open | P4 | People | complete |
+| FR-DIR-007 | Must | Agreed | P4 | People | complete |
+| FR-DIR-008 | Should | Agreed | P4 | People | complete |
+| FR-DIR-009 | Must | Agreed | P4 | People | complete |
+| FR-DIR-010 | Must | Agreed | P4 | People | complete |
+| FR-DIR-011 | Must | Agreed | P4 | People | complete |
+| FR-DIR-012 | Must | Agreed | P4 | People | complete |
+| FR-DIR-013 | Should | Agreed | P4 | People | complete |
+| FR-DIR-014 | Should | Agreed | P4 | People | complete |
+| FR-DIR-015 | Must | Open | P4 | People | complete |
+| FR-DIR-016 | Must | Agreed | P4 | People | complete |
+| FR-DIR-017 | Must | Agreed | P4 | People | complete |
+| FR-DIR-018 | Should | Agreed | P4 | People | complete |
+| FR-DIR-019 | Should | Agreed | P4 | People | complete |
+| FR-DIR-020 | Must | Agreed | P4 | People | complete |
+| FR-DIR-021 | Must | Agreed | P4 | People | complete |
+| FR-DIR-022 | Should | Agreed | P4 | People | complete |
+| FR-DIR-023 | Must | Open | P4 | People | complete |
+| FR-DIR-024 | Must | Open | P4 | People | complete |
+| FR-DIR-025 | Should | Open | P4 | People | complete |
+| FR-DIR-026 | Should | Open | P4 | People | complete |
+| FR-DIR-027 | Must | Agreed | P4 | People | complete |
+| FR-DIR-028 | Should | Open | P4 | People | complete |
+| FR-DIR-029 | Must | Agreed | P4 | People | complete |
+| FR-DIR-030 | Must | Open | P4 | People | complete |
+| FR-DIR-031 | Must | Agreed | P4 | People | complete |
 | FR-DIR-032 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-033 | Should | Agreed | P4 | People | not implemented |
-| FR-DIR-034 | Must | Agreed | P4 | People | not implemented |
-| FR-DIR-035 | Must | Open | P4 | People | not implemented |
-| FR-DIR-036 | Should | Proposed | P4 | People | not implemented |
+| FR-DIR-033 | Should | Agreed | P4 | People | complete |
+| FR-DIR-034 | Must | Agreed | P4 | People | complete |
+| FR-DIR-035 | Must | Open | P4 | People | complete |
+| FR-DIR-036 | Should | Proposed | P4 | People | complete |
 | FR-EVT-001 | Must | Agreed | P2 | Scheduling | complete |
 | FR-EVT-002 | Must | Agreed | P2 | Scheduling | complete |
 | FR-EVT-003 | Must | Agreed | P2 | Scheduling | complete |
@@ -315,7 +315,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-LST-057 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-058 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-059 | Should | Agreed | P3 | Lists | complete |
-| FR-LST-060 | Must | Agreed | P4 | Lists | not implemented |
+| FR-LST-060 | Must | Agreed | P4 | Lists | complete |
 | FR-LST-061 | Must | Agreed | P5 | Interfaces | complete |
 | FR-LST-062 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-063 | Should | Open | P3 | Lists | complete |
@@ -732,7 +732,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-PERF-005 | Must | Open | P3 | Lists | complete |
 | NFR-PERF-006 | Must | Open | P2 | Scheduling | complete |
 | NFR-PERF-007 | Must | Open | P5 | Interfaces | not implemented |
-| NFR-PERF-008 | Must | Open | P4 | People | not implemented |
+| NFR-PERF-008 | Must | Open | P4 | People | complete |
 | NFR-PERF-009 | Must | Open | P6 | Repository | not implemented |
 | NFR-PERF-010 | Must | Open | P6 | Repository | not implemented |
 | NFR-PERF-011 | Must | Agreed | P2 | Scheduling | complete |
@@ -748,8 +748,8 @@ The build summary adds the number of passing tests per requirement.
 | NFR-PRIV-001 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-PRIV-002 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-PRIV-003 | Must | Agreed | P6 | Repository | not implemented |
-| NFR-PRIV-004 | Must | Agreed | P4 | People | not implemented |
-| NFR-PRIV-005 | Must | Agreed | P4 | People | not implemented |
+| NFR-PRIV-004 | Must | Agreed | P4 | People | complete |
+| NFR-PRIV-005 | Must | Agreed | P4 | People | complete |
 | NFR-PRIV-006 | Should | Proposed | P5 | Communication | not implemented |
 | NFR-PRIV-007 | Must | Agreed | P1 | Repository | complete |
 | NFR-PRIV-008 | Must | Agreed | P1 | Repository | complete |

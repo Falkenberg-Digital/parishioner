@@ -25,6 +25,7 @@
     import { t } from '@/lib/i18n';
     import { availability, calendar, duplicate, edit, print, show } from '@/routes/bookings';
     import { create as createSeries } from '@/routes/bookings/series';
+    import { show as showPerson } from '@/routes/people';
     import { show as showSeries } from '@/routes/series';
     import { download } from '@/routes/bookings/documents';
 
@@ -43,6 +44,7 @@
         contactInternalOnly: boolean;
         rentalStatus: RentalStatus | null;
         renter: string | null;
+        renterId: number | null;
         externalPartyName: string | null;
         externalPartyContact: string | null;
         blockReason: string | null;
@@ -56,12 +58,13 @@
         lastChangedBy: string | null;
         deletedAt: number | null;
         contributors: string[];
+        contributorIds: number[];
         roles: Shown[];
         services: Shown[];
         publication: string[];
         publicationAreas: string[];
     };
-    type Shown = { name: string; key: string | null; person: string | null; note: string | null };
+    type Shown = { name: string; key: string | null; person: string | null; note: string | null; personId: number | null };
 
     type Document = {
         id: number;
@@ -138,6 +141,11 @@
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
     const state = $derived(bookingState(booking, t));
+
+    // A person on the booking opens their card, which leads back to this booking as it was opened,
+    // with its own way back to the result (FR-DIR-021).
+    const here = $derived(back === null ? show(booking.id).url : `${show(booking.id).url}?from=${encodeURIComponent(back)}`);
+    const card = (person: number): string => `${showPerson(person).url}?from=${encodeURIComponent(here)}`;
 </script>
 
 <AppHead title={booking.title} />
@@ -231,7 +239,7 @@
                 {#if booking.organizer !== null}
                     <dt class="text-muted-foreground">{t('bookings.field.organizer')}</dt>
                     <dd>
-                        {booking.organizer.name}
+                        <a href={card(booking.organizer.id)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline" data-test="person-link">{booking.organizer.name}</a>
                         {#if booking.contactInternalOnly}
                             <span class="text-muted-foreground">({t('bookings.contact_internal_only')})</span>
                         {/if}
@@ -239,7 +247,13 @@
                 {/if}
                 {#if booking.renter !== null}
                     <dt class="text-muted-foreground">{t('bookings.field.renter')}</dt>
-                    <dd>{booking.renter}</dd>
+                    <dd>
+                        {#if booking.renterId !== null}
+                            <a href={card(booking.renterId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{booking.renter}</a>
+                        {:else}
+                            {booking.renter}
+                        {/if}
+                    </dd>
                 {/if}
                 {#if booking.externalPartyName !== null}
                     <dt class="text-muted-foreground">{t('bookings.field.external_party_name')}</dt>
@@ -260,13 +274,21 @@
                 {#each booking.roles as role, index (index)}
                     <dt class="text-muted-foreground">{role.name}</dt>
                     <dd>
-                        {role.person ?? t('bookings.unfilled')}
+                        {#if role.person !== null && role.personId !== null}
+                            <a href={card(role.personId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{role.person}</a>
+                        {:else}
+                            {role.person ?? t('bookings.unfilled')}
+                        {/if}
                         {#if role.note !== null}<span class="block text-muted-foreground whitespace-pre-line">{role.note}</span>{/if}
                     </dd>
                 {/each}
                 {#if booking.contributors.length > 0}
                     <dt class="text-muted-foreground">{t('bookings.field.contributors')}</dt>
-                    <dd>{booking.contributors.join(', ')}</dd>
+                    <dd>
+                        {#each booking.contributors as contributor, index (index)}
+                            {#if index > 0}, {/if}<a href={card(booking.contributorIds[index])} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{contributor}</a>
+                        {/each}
+                    </dd>
                 {/if}
             </dl>
         </section>
@@ -279,7 +301,11 @@
                 {#each booking.services as service, index (index)}
                     <dt class="text-muted-foreground">{service.name}</dt>
                     <dd>
-                        {service.person ?? t('bookings.unassigned')}
+                        {#if service.person !== null && service.personId !== null}
+                            <a href={card(service.personId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{service.person}</a>
+                        {:else}
+                            {service.person ?? t('bookings.unassigned')}
+                        {/if}
                         {#if service.note !== null}
                             <span class="block text-muted-foreground whitespace-pre-line">
                                 {#if service.key === 'collection'}{t('bookings.field.purpose')}: {/if}{service.note}
