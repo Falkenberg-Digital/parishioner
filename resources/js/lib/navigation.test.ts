@@ -41,6 +41,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             'nav.posts',
             'nav.publication_areas',
             'nav.print_channels',
+            'nav.info_monitors',
             'nav.parishes',
             'nav.person_groups',
             'nav.staff_groups',
@@ -64,6 +65,7 @@ describe('mainNavigation @NFR-SEC-015', () => {
             '/posts',
             '/admin/publication-areas',
             '/admin/print-channels',
+            '/admin/info-monitors',
             '/admin/parishes',
             '/admin/person-groups',
             '/admin/staff-groups',
@@ -151,7 +153,12 @@ describe('mainNavigationGroups @NFR-SEC-015', () => {
             ['nav.people', ['nav.directory', 'nav.absences']],
             [
                 'nav.publishing',
-                ['nav.posts', 'nav.publication_areas', 'nav.print_channels'],
+                [
+                    'nav.posts',
+                    'nav.publication_areas',
+                    'nav.print_channels',
+                    'nav.info_monitors',
+                ],
             ],
             [
                 'nav.setup',

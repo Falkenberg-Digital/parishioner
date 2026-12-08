@@ -8,6 +8,7 @@ use App\Modules\Lists\Application\BuiltInNames;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
 use App\Modules\Lists\Application\FullTextCondition;
+use App\Modules\Lists\Application\InfoMonitorKeeping;
 use App\Modules\Lists\Application\ListKeeping;
 use App\Modules\Lists\Application\PersonalPageKeeping;
 use App\Modules\Lists\Application\SavedListStore;
@@ -15,6 +16,7 @@ use App\Modules\Lists\Application\TrafficLightKeeping;
 use App\Modules\Lists\Contracts\ColourAssignments;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\FullText;
+use App\Modules\Lists\Contracts\InfoMonitors;
 use App\Modules\Lists\Contracts\ListDefinitions;
 use App\Modules\Lists\Contracts\ListEvaluation;
 use App\Modules\Lists\Contracts\ListGroups;
@@ -46,6 +48,7 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->alias(ListKeeping::class, ListMarks::class);
         $this->app->singleton(TrafficLights::class, TrafficLightKeeping::class);
         $this->app->singleton(PersonalPages::class, PersonalPageKeeping::class);
+        $this->app->singleton(InfoMonitors::class, InfoMonitorKeeping::class);
     }
 
     public function boot(): void

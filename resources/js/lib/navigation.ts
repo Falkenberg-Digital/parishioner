@@ -7,6 +7,7 @@ import { index as holidays } from '@/routes/admin/holidays';
 import { index as listGroups } from '@/routes/admin/list-groups';
 import { index as parishes } from '@/routes/admin/parishes';
 import { index as personGroups } from '@/routes/admin/person-groups';
+import { index as infoMonitors } from '@/routes/admin/info-monitors';
 import { index as personalPages } from '@/routes/admin/personal-pages';
 import { index as printChannels } from '@/routes/admin/print-channels';
 import { index as publicationAreas } from '@/routes/admin/publication-areas';
@@ -87,6 +88,7 @@ export function mainNavigationGroups(
             ? [
                   { title: 'nav.publication_areas', href: publicationAreas() },
                   { title: 'nav.print_channels', href: printChannels() },
+                  { title: 'nav.info_monitors', href: infoMonitors() },
               ]
             : []),
     ];

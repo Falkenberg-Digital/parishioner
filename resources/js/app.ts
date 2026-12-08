@@ -14,6 +14,7 @@ void createInertiaApp({
             case name.startsWith('dev/'):
             case name.startsWith('print/'):
             case name.startsWith('personal/'):
+            case name.startsWith('monitor/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
