@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Communication\Infrastructure;
 
+use App\Modules\Communication\Contracts\BlockRefusal;
 use App\Modules\Communication\Contracts\HomePage;
 use App\Modules\Communication\Contracts\NewsPost;
 use App\Modules\Communication\Contracts\NewsPosts;
@@ -33,7 +34,8 @@ use Illuminate\Database\Query\Builder;
  * The news posts of the tenant (ADR-0099 items 1 to 4, 7, 8, 12 and 14). A bound of the period is
  * stored as the editor gave it and as the instant it stands for in the tenant's zone; the state of
  * a post is answered from those instants and the clock whenever a post is read, so the scheduled
- * archiving only catches the stored status up. Every change is audited (`posts.*`).
+ * archiving only catches the stored status up. Every change is audited (`posts.*`). The content blocks
+ * are saved with the post by PostBlocks (items 9 to 11).
  */
 final readonly class PostTable implements NewsPosts
 {
@@ -54,6 +56,7 @@ final readonly class PostTable implements NewsPosts
         private BookingCatalogs $catalogs,
         private PostImages $images,
         private PostArchiving $archiving,
+        private PostBlocks $blocks,
     ) {}
 
     public function all(): array
@@ -63,24 +66,36 @@ final readonly class PostTable implements NewsPosts
 
     public function find(int $post): ?NewsPost
     {
-        return $this->read($this->db()->table(self::TABLE)->where('id', $post))[0] ?? null;
+        $found = $this->read($this->db()->table(self::TABLE)->where('id', $post))[0] ?? null;
+
+        return $found === null ? null : new NewsPost(
+            $found->id, $found->title, $found->lead, $found->author, $found->image, $found->start, $found->end, $found->startsAt, $found->endsAt,
+            $found->status, $found->state, $found->fixedPosition, $found->areas, $found->createdBy, $found->createdAt, $found->changedBy, $found->changedAt,
+            $this->blocks->of($post),
+        );
     }
 
-    public function add(PostDraft $draft, int $account): int|PostProblem
+    public function add(PostDraft $draft, int $account): int|PostProblem|BlockRefusal
     {
         $values = $this->checked($draft, $draft->image !== null);
         if ($values instanceof PostProblem) {
             return $values;
         }
+        $plan = $this->blocks->prepare(null, $draft->blocks ?? [], $draft->rawHtmlAllowed, $account);
+        if (! is_array($plan)) {
+            return $plan;
+        }
         $image = null;
         if ($draft->image !== null) {
             $image = $this->images->store($draft->image, $account);
             if ($image instanceof PostProblem) {
+                $this->blocks->discard($plan['stored']);
+
                 return $image;
             }
         }
         $now = $this->clock->now();
-        $id = $this->db()->transaction(function () use ($values, $draft, $image, $account, $now): int {
+        $id = $this->db()->transaction(function () use ($values, $draft, $image, $account, $now, $plan): int {
             $id = $this->db()->table(self::TABLE)->insertGetId($values + [
                 'image_file_id' => $image,
                 'status' => PostStatus::Draft->value,
@@ -90,15 +105,16 @@ final readonly class PostTable implements NewsPosts
                 'last_changed_at' => $now,
             ]);
             $this->saveAreas($id, $draft->areas);
+            $this->blocks->write($id, $plan, $account);
 
             return $id;
         });
-        $this->audit->record('posts.added', 'news_post', $id, null, self::summary($values + ['image_file_id' => $image, 'status' => PostStatus::Draft->value], $draft->areas));
+        $this->audit->record('posts.added', 'news_post', $id, null, self::summary($values + ['image_file_id' => $image, 'status' => PostStatus::Draft->value], $draft->areas) + ['blocks' => $this->blocks->types($id)]);
 
         return $id;
     }
 
-    public function change(int $post, PostDraft $draft, int $account): ?PostProblem
+    public function change(int $post, PostDraft $draft, int $account): PostProblem|BlockRefusal|null
     {
         $row = $this->row($post);
         if ($row === null) {
@@ -110,15 +126,21 @@ final readonly class PostTable implements NewsPosts
         if ($values instanceof PostProblem) {
             return $values;
         }
+        $plan = $draft->blocks === null ? null : $this->blocks->prepare($post, $draft->blocks, $draft->rawHtmlAllowed, $account);
+        if ($plan !== null && ! is_array($plan)) {
+            return $plan;
+        }
         $image = $keeps ? $stored : null;
         if ($draft->image !== null) {
             $image = $this->images->store($draft->image, $account);
             if ($image instanceof PostProblem) {
+                $this->blocks->discard($plan['stored'] ?? []);
+
                 return $image;
             }
         }
-        $before = self::summary($row, $this->areasOf($post));
-        $this->db()->transaction(function () use ($post, $values, $draft, $image, $account): void {
+        $before = self::summary($row, $this->areasOf($post)) + ['blocks' => $this->blocks->types($post)];
+        $this->db()->transaction(function () use ($post, $values, $draft, $image, $account, $plan): void {
             $this->db()->table(self::TABLE)->where('id', $post)->update($values + [
                 'image_file_id' => $image,
                 'last_changed_by' => $account,
@@ -126,11 +148,15 @@ final readonly class PostTable implements NewsPosts
             ]);
             $this->db()->table(self::AREAS)->where('news_post_id', $post)->delete();
             $this->saveAreas($post, $draft->areas);
+            if ($plan !== null) {
+                $this->blocks->write($post, $plan, $account);
+            }
         });
         if ($stored !== null && $stored !== $image) {
             $this->images->delete($stored);
         }
-        $this->audit->record('posts.changed', 'news_post', $post, $before, self::summary($values + ['image_file_id' => $image, 'status' => $row['status']], $draft->areas));
+        $this->blocks->discard($plan['obsolete'] ?? []);
+        $this->audit->record('posts.changed', 'news_post', $post, $before, self::summary($values + ['image_file_id' => $image, 'status' => $row['status']], $draft->areas) + ['blocks' => $this->blocks->types($post)]);
 
         return null;
     }
@@ -161,7 +187,7 @@ final readonly class PostTable implements NewsPosts
         $image = is_numeric($row['image_file_id'] ?? null) ? $this->images->copy((int) $row['image_file_id'], $account) : null;
         $now = $this->clock->now();
         $areas = $this->areasOf($post);
-        $copy = $this->db()->transaction(function () use ($row, $image, $account, $now, $areas): int {
+        $copy = $this->db()->transaction(function () use ($post, $row, $image, $account, $now, $areas): int {
             $values = array_diff_key($row, array_flip(['id']));
             $id = $this->db()->table(self::TABLE)->insertGetId([
                 'image_file_id' => $image,
@@ -172,6 +198,7 @@ final readonly class PostTable implements NewsPosts
                 'last_changed_at' => $now,
             ] + $values);
             $this->saveAreas($id, $areas);
+            $this->blocks->copy($post, $id, $account);
 
             return $id;
         });
@@ -186,11 +213,13 @@ final readonly class PostTable implements NewsPosts
         if ($row === null) {
             return false;
         }
-        $before = self::summary($row, $this->areasOf($post));
+        $before = self::summary($row, $this->areasOf($post)) + ['blocks' => $this->blocks->types($post)];
+        $files = $this->blocks->files($post);
         $this->db()->table(self::TABLE)->where('id', $post)->delete();
         if (is_numeric($row['image_file_id'] ?? null)) {
             $this->images->delete((int) $row['image_file_id']);
         }
+        $this->blocks->discard($files);
         $this->audit->record('posts.removed', 'news_post', $post, $before);
 
         return true;
@@ -201,6 +230,11 @@ final readonly class PostTable implements NewsPosts
         $file = $this->db()->table(self::TABLE)->where('id', $post)->value('image_file_id');
 
         return is_numeric($file) ? $this->images->read((int) $file) : null;
+    }
+
+    public function file(int $post, int $file): ?PostFile
+    {
+        return in_array($file, $this->blocks->files($post), true) ? $this->images->read($file) : null;
     }
 
     public function archiveEnded(): int

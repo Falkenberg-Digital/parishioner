@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Communication\Infrastructure;
 
+use App\Modules\Communication\Contracts\MapLookup;
 use App\Modules\Communication\Contracts\NewsPosts;
 use App\Modules\Communication\Contracts\NoticePreferences;
 use App\Modules\Communication\Contracts\Notices;
 use App\Modules\Communication\Contracts\NoticeSchedule;
 use App\Modules\Communication\Contracts\ReleaseNotes;
+use App\Modules\Communication\Contracts\VideoLookup;
 use App\Modules\Scheduling\Contracts\BookingChangeListener;
 use App\Platform\Infrastructure\Schedule\ScheduledTasks;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +31,10 @@ final class CommunicationServiceProvider extends ServiceProvider
         $this->app->singleton(NoticeTable::class);
         $this->app->alias(NoticeTable::class, Notices::class);
         $this->app->singleton(PostImages::class);
+        $this->app->singleton(PostHtml::class);
+        $this->app->singleton(PostBlocks::class);
+        $this->app->singleton(VideoLookup::class, OEmbedVideos::class);
+        $this->app->singleton(MapLookup::class, GeoAdminMaps::class);
         $this->app->singleton(PostTable::class);
         $this->app->alias(PostTable::class, NewsPosts::class);
         $this->app->singleton(ReleaseNoteTable::class);

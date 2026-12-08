@@ -86,3 +86,103 @@ export function croppedSize(
         height: Math.max(1, Math.round(region.height * height)),
     };
 }
+
+/** The type of a content block (FR-PUB-019, ADR-0099 item 9). */
+export type BlockType =
+    | 'paragraph'
+    | 'image'
+    | 'file'
+    | 'video'
+    | 'map'
+    | 'gallery'
+    | 'raw_html';
+
+/** A stored file of a block as the server describes it. */
+export type BlockFile = {
+    id: number;
+    name: string;
+    bytes: number;
+    url: string;
+    width: number | null;
+    height: number | null;
+};
+
+/** A stored content block as the post's view and form receive it. */
+export type StoredBlock = {
+    id: number;
+    type: BlockType;
+    text: string | null;
+    html: string | null;
+    file: BlockFile | null;
+    credit: string | null;
+    placement: 'large' | 'inline' | null;
+    label: string | null;
+    video: { platform: string; id: string } | null;
+    map: { address: string; latitude: number; longitude: number } | null;
+    gallery: {
+        file: number;
+        url: string;
+        credit: string;
+        width: number | null;
+        height: number | null;
+    }[];
+};
+
+/** One image of a gallery in the form: a stored file or a new upload, under a key that never changes. */
+export type GalleryEntry = {
+    key: number;
+    file: number | null;
+    url: string | null;
+    credit: string;
+};
+
+/** A block in the form, under a key that stays while it moves (FR-PUB-027). */
+export type BlockEntry = {
+    key: number;
+    type: BlockType;
+    stored: StoredBlock | null;
+    gallery: GalleryEntry[];
+};
+
+let nextKey = 0;
+
+/** A key for a block or gallery image of the form, unique on the page. */
+export function freshKey(): number {
+    nextKey += 1;
+
+    return nextKey;
+}
+
+/** The form's entry of a stored block. */
+export function entryOf(block: StoredBlock): BlockEntry {
+    return {
+        key: freshKey(),
+        type: block.type,
+        stored: block,
+        gallery: block.gallery.map((image) => ({
+            key: freshKey(),
+            file: image.file,
+            url: image.url,
+            credit: image.credit,
+        })),
+    };
+}
+
+/** The list with the item at `index` (one of the list) moved one place up (-1) or down (+1); unchanged at either end. */
+export function moved<T>(list: T[], index: number, step: -1 | 1): T[] {
+    const target = index + step;
+    if (target < 0 || target >= list.length) {
+        return list;
+    }
+    const copy = [...list];
+    [copy[index], copy[target]] = [copy[target], copy[index]];
+
+    return copy;
+}
+
+/** The address of a video on its platform. */
+export function videoAddress(video: { platform: string; id: string }): string {
+    return video.platform === 'vimeo'
+        ? `https://vimeo.com/${encodeURIComponent(video.id)}`
+        : `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+}

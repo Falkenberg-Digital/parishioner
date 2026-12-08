@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Communication\Contracts;
 
-/** Why a post was not saved or its status not changed (ADR-0099). */
+/** Why a post was not saved or its status not changed (ADR-0099); a problem of a block comes with the block (BlockRefusal). */
 enum PostProblem: string
 {
     case TitleMissing = 'title_missing';
@@ -22,6 +22,17 @@ enum PostProblem: string
     case InactiveArea = 'inactive_area';
     case PeriodEnded = 'period_ended';
     case NotFound = 'not_found';
+    case BlockTooLong = 'block_too_long';
+    case RawHtmlNotAllowed = 'raw_html_not_allowed';
+    case VideoNotFound = 'video_not_found';
+    case MapNotFound = 'map_not_found';
+    case GalleryEmpty = 'gallery_empty';
+    case ImageMissing = 'image_missing';
+    case FileMissing = 'file_missing';
+    case FileNotAccepted = 'file_not_accepted';
+    case FileTooLarge = 'file_too_large';
+    case LabelTooLong = 'label_too_long';
+    case UnknownBlock = 'unknown_block';
 
     /** The field of the post form the problem belongs to. */
     public function field(): string
@@ -36,6 +47,7 @@ enum PostProblem: string
             self::PositionAboveSlots => 'fixed_position',
             self::UnknownArea, self::InactiveArea => 'areas',
             self::PeriodEnded => 'status',
+            default => 'blocks',
         };
     }
 }

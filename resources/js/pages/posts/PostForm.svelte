@@ -10,17 +10,21 @@
     // Writes or changes a news post (FR-PUB-001 to FR-PUB-007, FR-PUB-028, FR-PUB-043, ADR-0099 items
     // 1, 2, 7, 8 and 12): title, lead and author, an image cropped before it is saved with its source
     // credit, the publication period as dates with or without a time, a fixed home-page position and
-    // the publication areas. A new post is a draft; it is finished on its own page.
+    // the publication areas, then its content blocks in their order (FR-PUB-019 to FR-PUB-027, items
+    // 9 to 11), all saved in one request. A new post is a draft; it is finished on its own page.
     import { Form, Link } from '@inertiajs/svelte';
     import PostsController from '@/actions/App/Adapters/Http/Posts/PostsController';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import BlockEditor from '@/components/posts/BlockEditor.svelte';
     import ImageCropper from '@/components/posts/ImageCropper.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { t } from '@/lib/i18n';
+    import { entryOf, freshKey, moved } from '@/lib/posts';
+    import type { BlockEntry, BlockType, StoredBlock } from '@/lib/posts';
     import { show } from '@/routes/posts';
 
     type Stored = {
@@ -36,6 +40,7 @@
         areas: number[];
         image_credit: string;
         image: { width: number; height: number } | null;
+        blocks: StoredBlock[];
     };
 
     let {
@@ -43,12 +48,27 @@
         areas,
         slots,
         limits,
+        blockTypes,
+        placements,
     }: {
         post: Stored | null;
         areas: { id: number; name: string; parent: number | null; active: boolean }[];
         slots: number;
-        limits: { title: number; lead: number; author: number; credit: number };
+        limits: { title: number; lead: number; author: number; credit: number; label: number; reference: number; rawHtml: number; blocks: number; gallery: number };
+        blockTypes: BlockType[];
+        placements: string[];
     } = $props();
+
+    // The blocks as the form holds them; a block keeps its key while it moves (FR-PUB-027).
+    // svelte-ignore state_referenced_locally
+    let blocks = $state<BlockEntry[]>((post?.blocks ?? []).map(entryOf));
+    // svelte-ignore state_referenced_locally
+    let adding = $state<BlockType>(blockTypes[0] ?? 'paragraph');
+    const rawHtml = $derived(blockTypes.includes('raw_html'));
+
+    function addBlock(): void {
+        blocks = [...blocks, { key: freshKey(), type: adding, stored: null, gallery: adding === 'gallery' ? [{ key: freshKey(), file: null, url: null, credit: '' }] : [] }];
+    }
 
     let keepImage = $state(true);
     let chosen = $state(false);
@@ -159,6 +179,45 @@
                 </div>
                 <p class="text-sm text-muted-foreground">{t('posts.field.areas_hint')}</p>
                 <InputError message={errors.areas} />
+            </fieldset>
+
+            <fieldset class="space-y-3" aria-describedby="post-blocks-hint">
+                <legend class="text-sm font-medium">{t('posts.field.blocks')}</legend>
+                <p id="post-blocks-hint" class="text-sm text-muted-foreground">{t('posts.field.blocks_hint')}</p>
+                <input type="hidden" name="blocks_sent" value="1" />
+                {#if blocks.length === 0}
+                    <p class="text-sm text-muted-foreground">{t('posts.field.no_blocks')}</p>
+                {/if}
+                <ol class="space-y-3" data-test="post-blocks">
+                    {#each blocks as entry, position (entry.key)}
+                        <BlockEditor
+                            {entry}
+                            index={position}
+                            count={blocks.length}
+                            {rawHtml}
+                            {placements}
+                            {limits}
+                            error={errors[`blocks.${position}`]}
+                            onmove={(step) => (blocks = moved(blocks, position, step))}
+                            onremove={() => (blocks = blocks.filter((other) => other.key !== entry.key))}
+                            ongallery={(gallery) => (blocks = blocks.map((other) => (other.key === entry.key ? { ...other, gallery } : other)))}
+                        />
+                    {/each}
+                </ol>
+                <InputError message={errors.blocks} />
+                {#if blocks.length < limits.blocks}
+                    <div class="flex flex-wrap items-end gap-2">
+                        <div class="grid gap-1">
+                            <Label for="post-block-type">{t('posts.field.block_type')}</Label>
+                            <select id="post-block-type" class={field} bind:value={adding} data-test="post-block-type">
+                                {#each blockTypes as type (type)}
+                                    <option value={type}>{t(`posts.block.type.${type}`)}</option>
+                                {/each}
+                            </select>
+                        </div>
+                        <Button type="button" variant="outline" onclick={addBlock} data-test="post-add-block">{t('posts.field.add_block')}</Button>
+                    </div>
+                {/if}
             </fieldset>
 
             <div class="flex flex-wrap gap-2">
