@@ -27,6 +27,7 @@
     import type { CatalogueGroup, CatalogueList } from '@/lib/lists';
     import type { LightCondition, LightLimits } from '@/lib/lights';
     import { bulk, create, duplicate, mark, show } from '@/routes/lists';
+    import { index as feedsOf } from '@/routes/lists/feeds';
     import { destroy as removeLight, update as keepLight } from '@/routes/lists/light';
 
     let {
@@ -323,6 +324,12 @@
                                                     <DropdownMenuItem onSelect={() => post(duplicate(list.id).url)} data-test="duplicate-list">
                                                         {t('lists.duplicate')}
                                                     </DropdownMenuItem>
+                                                    {#if !list.archived}
+                                                        <!-- A calendar feed of the list (FR-LST-037 criterion 1). -->
+                                                        <DropdownMenuItem onSelect={() => router.visit(feedsOf(list.id).url)} data-test="subscribe-list">
+                                                            {t('feeds.subscribe_list')}
+                                                        </DropdownMenuItem>
+                                                    {/if}
                                                 {/if}
                                             </DropdownMenuContent>
                                         </DropdownMenu>

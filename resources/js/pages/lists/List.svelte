@@ -30,6 +30,7 @@
     import { destroy, duplicate, edit, mark, show, state as setState,
         columns as keepColumns,
     } from '@/routes/lists';
+    import { index as feedsOf } from '@/routes/lists/feeds';
     import { destroy as removeLight, update as keepLight } from '@/routes/lists/light';
 
     let {
@@ -224,7 +225,7 @@
     {#if result !== null}
         <section class="space-y-3" aria-labelledby="list-result">
             <h2 id="list-result" class="sr-only">{t('search.result.title')}</h2>
-            <ResultTable {result} {view} {address} columns={(names) => router.put(keepColumns(list.id).url, { columns: names }, { preserveScroll: true })} />
+            <ResultTable {result} {view} {address} feeds={list.archived ? null : feedsOf(list.id).url} columns={(names) => router.put(keepColumns(list.id).url, { columns: names }, { preserveScroll: true })} />
         </section>
     {/if}
 </div>

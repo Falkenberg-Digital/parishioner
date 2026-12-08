@@ -48,6 +48,7 @@
         view,
         address,
         columns,
+        feeds = null,
     }: {
         result: {
             total: number;
@@ -84,6 +85,8 @@
         address: (view: ViewState) => string;
         /** Keeps the reader's own columns of this result; null takes them back. */
         columns: (names: string[] | null) => void;
+        /** The address of the calendar feeds of a saved list; null where the result is no saved list. */
+        feeds?: string | null;
     } = $props();
 
     const field = 'h-8 rounded-md border border-input bg-background px-3 text-sm';
@@ -446,8 +449,13 @@
             </p>
         </section>
     {/if}
-    <!-- Export and feed arrive with their interfaces; until then they are named, not shown as dead controls (FR-LST-056, FR-LST-061). -->
+    <!-- The export arrives with its interface; until then it is named, not shown as a dead control (FR-LST-056, FR-LST-061). -->
     <p class="text-sm text-muted-foreground print:hidden" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
+    {#if feeds}
+        <p class="text-sm print:hidden">
+            <Link href={feeds} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="subscribe-list">{t('feeds.subscribe_list')}</Link>
+        </p>
+    {/if}
     {#if view.limited}
         <p class="text-sm" role="status" data-test="size-limited">{t('lists.result.size_limited', { size: view.size })}</p>
     {/if}

@@ -9,6 +9,7 @@
     import { toUrl } from '@/lib/utils';
     import { edit as editAppearance } from '@/routes/appearance';
     import { edit as editContact } from '@/routes/contact';
+    import { edit as editExportProfiles } from '@/routes/export-profiles';
     import { edit as editNotices } from '@/routes/notice-settings';
     import { edit as editPersonalPage } from '@/routes/personal-page';
     import { edit as editProfile } from '@/routes/profile';
@@ -45,6 +46,10 @@
         {
             title: 'settings.nav.tokens',
             href: editTokens(),
+        },
+        {
+            title: 'settings.nav.export_profiles',
+            href: editExportProfiles(),
         },
         {
             title: 'settings.nav.personal_page',

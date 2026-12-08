@@ -36,6 +36,60 @@ final class ICalendar
         return self::lines([...$lines, 'END:VEVENT']);
     }
 
+    /**
+     * A calendar with further calendar properties (each a content line, such as `METHOD:PUBLISH`) and
+     * the given components, such as a time zone and events (ADR-0102 item 8).
+     *
+     * @param  list<string>  $properties
+     */
+    public static function calendarWith(string $product, array $properties, string ...$components): string
+    {
+        return self::lines(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:'.self::text($product), 'CALSCALE:GREGORIAN', ...$properties]).implode('', $components).self::lines(['END:VCALENDAR']);
+    }
+
+    /**
+     * One component of the given type with the given content lines, folded.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function component(string $type, array $lines): string
+    {
+        return self::lines(['BEGIN:'.$type, ...$lines, 'END:'.$type]);
+    }
+
+    /**
+     * The definition of a time zone (INT-CAL-017) from its state at the start of the period and each
+     * change within it, so that every local time of the period has one offset.
+     */
+    public static function zone(string $name, DateTimeImmutable $from, DateTimeImmutable $until): string
+    {
+        $transitions = (new DateTimeZone($name))->getTransitions($from->getTimestamp(), $until->getTimestamp());
+        $lines = ['TZID:'.self::text($name)];
+        $previous = null;
+        foreach ($transitions as $transition) {
+            $offset = $transition['offset'];
+            $type = $transition['isdst'] ? 'DAYLIGHT' : 'STANDARD';
+            $lines = [...$lines, 'BEGIN:'.$type, 'DTSTART:'.gmdate('Ymd\THis', $transition['ts'] + ($previous ?? $offset)), 'TZOFFSETFROM:'.self::offset($previous ?? $offset), 'TZOFFSETTO:'.self::offset($offset), 'TZNAME:'.self::text($transition['abbr']), 'END:'.$type];
+            $previous = $offset;
+        }
+
+        return self::component('VTIMEZONE', $lines);
+    }
+
+    /** A local date and time in a time zone, for a property with `TZID` (INT-CAL-017). */
+    public static function local(DateTimeImmutable $instant, string $zone): string
+    {
+        return $instant->setTimezone(new DateTimeZone($zone))->format('Ymd\THis');
+    }
+
+    /** An offset from UTC in seconds as `+HHMM` or `-HHMM`. */
+    public static function offset(int $seconds): string
+    {
+        $minutes = intdiv(abs($seconds), 60);
+
+        return ($seconds < 0 ? '-' : '+').sprintf('%02d%02d', intdiv($minutes, 60), $minutes % 60);
+    }
+
     /** A text value: backslash, semicolon and comma escaped, a line break as `\n`. */
     public static function text(string $value): string
     {

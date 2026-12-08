@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Lists\ListFeedsController;
 use App\Adapters\Http\Lists\ListsController;
 use App\Adapters\Http\Lists\SearchController;
 use App\Adapters\Http\Search\QuickSearchController;
@@ -29,4 +30,8 @@ Route::middleware(['auth'])->prefix('lists')->name('lists.')->group(function ():
     Route::post('{list}/mark', [ListsController::class, 'mark'])->whereNumber('list')->name('mark');
     Route::put('{list}/columns', [ListsController::class, 'columns'])->whereNumber('list')->name('columns');
     Route::post('{list}/state', [ListsController::class, 'state'])->whereNumber('list')->name('state');
+    // Calendar feeds of the list (FR-LST-037, ADR-0102 item 3).
+    Route::get('{list}/feeds', [ListFeedsController::class, 'index'])->whereNumber('list')->name('feeds.index');
+    Route::post('{list}/feeds', [ListFeedsController::class, 'store'])->whereNumber('list')->name('feeds.store');
+    Route::delete('{list}/feeds/{accessToken}', [ListFeedsController::class, 'destroy'])->whereNumber(['list', 'accessToken'])->name('feeds.destroy');
 });

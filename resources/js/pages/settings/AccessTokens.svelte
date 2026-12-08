@@ -23,15 +23,17 @@
 
     type Token = {
         id: number;
-        kind: 'feed' | 'personal_page' | 'machine';
+        kind: 'feed' | 'personal_page' | 'machine' | 'info_monitor';
         label: string;
         createdAt: number;
         expiresAt: number;
         lastUsedAt: number | null;
         state: 'active' | 'expired' | 'revoked';
+        uses: number;
+        format: string | null;
     };
 
-    type Issued = { id: number; value: string; expiresAt: number };
+    type Issued = { id: number; value: string; url: string | null; expiresAt: number };
 
     let { tokens, issued }: { tokens: Token[]; issued: Issued | null } =
         $props();
@@ -72,9 +74,9 @@
             role="status"
             data-test="issued-token"
         >
-            <p class="font-medium">{t('settings.tokens.new_value')}</p>
-            <code class="block break-all rounded bg-muted p-2 font-mono"
-                >{issued.value}</code
+            <p class="font-medium">{t(issued.url === null ? 'settings.tokens.new_value' : 'feeds.new_address')}</p>
+            <code class="block break-all rounded bg-muted p-2 font-mono" data-test="issued-value"
+                >{issued.url ?? issued.value}</code
             >
             <p class="text-muted-foreground">
                 {t('settings.tokens.new_value_once', {
@@ -106,6 +108,9 @@
                         <p class="text-muted-foreground">
                             {t(`tokens.kind.${token.kind}`)}
                         </p>
+                        {#if token.format !== null}
+                            <p class="text-muted-foreground" data-test="token-format">{t(`feeds.format.${token.format}`)}</p>
+                        {/if}
                         <p class="text-muted-foreground">
                             {t('settings.tokens.dates', {
                                 created: formatDateTime(token.createdAt, formatting()),
@@ -118,6 +123,9 @@
                                 : t('settings.tokens.last_used', {
                                       last: formatDateTime(token.lastUsedAt, formatting()),
                                   })}
+                        </p>
+                        <p class="text-muted-foreground" data-test="token-uses">
+                            {t('settings.tokens.uses', { count: token.uses })}
                         </p>
                     </div>
                     {#if token.state === 'active'}

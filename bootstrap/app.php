@@ -8,6 +8,7 @@ use App\Modules\Accounts\Infrastructure\EnforceSessionLimits;
 use App\Modules\Accounts\Infrastructure\RequireAccountSetup;
 use App\Platform\Http\Correlate;
 use App\Platform\Http\ErrorResponses;
+use App\Platform\Http\FeedOutput;
 use App\Platform\Http\LimitRequests;
 use App\Platform\Http\PublicOutput;
 use App\Platform\Http\RefuseCredentialsInAddress;
@@ -33,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::group([], __DIR__.'/../routes/release.php');
             // Public output (ADR-0100): the tenant from the host name, no cookies and no session.
             Route::middleware([ResolveTenant::class, RecordAuditSource::class, PublicOutput::class])->group(__DIR__.'/../routes/public.php');
+            // Calendar feeds (ADR-0102): the tenant from the host name, no cookies and no session.
+            Route::middleware([ResolveTenant::class, RecordAuditSource::class, FeedOutput::class])->group(__DIR__.'/../routes/feeds.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
