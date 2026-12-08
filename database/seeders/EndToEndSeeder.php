@@ -61,6 +61,8 @@ final class EndToEndSeeder extends Seeder
         'Calendar day' => ['e2e-admin-calendar-day', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AI'],
         'Calendar year' => ['e2e-admin-calendar-year', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AJ'],
         'Colours' => ['e2e-admin-colours', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AK'],
+        'Print' => ['e2e-admin-print', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AL'],
+        'Milestone three' => ['e2e-admin-m3', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void

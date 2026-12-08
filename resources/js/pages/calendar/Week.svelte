@@ -19,7 +19,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
-    import { calendarAddress, withChanges } from '@/lib/calendar';
+    import { calendarAddress, printScope, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
     import { formatDate, formatDayRange, formatting } from '@/lib/format';
     import { t } from '@/lib/i18n';
@@ -114,6 +114,7 @@
 
 <div class="flex flex-col gap-3 p-4">
     <CalendarBar
+        scope={printScope(t, list.name, parishes, toggles.parish)}
         title={heading}
         navigation={t('calendar.navigation')}
         period={formatDayRange(days[0], days[6], format)}

@@ -71,6 +71,7 @@ final class HolidaysTest extends TestCase
     }
 
     #[Requirement('FR-ADM-025')]
+    #[Requirement('NFR-I18N-011')]
     public function test_an_administrator_adds_a_day_or_a_span_changes_and_removes_a_holiday(): void
     {
         $admin = $this->account([new Grant(Permission::AdministerTenant)]);

@@ -127,6 +127,36 @@ final class YearViewTest extends TestCase
         $this->get(route('calendar.week', ['mode' => 'heat', 'threshold' => '7']))->assertOk();
     }
 
+    #[Requirement('FR-CAL-021')]
+    public function test_the_list_the_parish_and_the_cancelled_setting_narrow_the_year_and_are_shared_state(): void
+    {
+        $baden = $this->app->make(Parishes::class)->add('Baden', 'BAD');
+        self::assertIsInt($baden);
+        $anna = $this->app->make(People::class)->register('Beat', 'Beispiel', null);
+        $this->post(route('bookings.store'), ['kind' => 'event', 'organizer' => $anna, 'status' => 'planned', 'parishes' => [$baden], 'title' => 'Firmung', 'start' => '2026-06-14T10:00', 'end' => '2026-06-14T12:00'])->assertSessionHasNoErrors();
+        $this->post(route('bookings.store'), ['kind' => 'event', 'organizer' => $anna, 'status' => 'cancelled', 'parishes' => [$baden], 'title' => 'Abgesagt', 'start' => '2026-06-15T10:00', 'end' => '2026-06-15T12:00'])->assertSessionHasNoErrors();
+        $titles = static function (array $props): array {
+            self::assertIsArray($props['result']);
+            self::assertIsArray($props['result']['bookings']);
+
+            return array_map(static fn (mixed $booking): mixed => is_array($booking) ? $booking['title'] : null, $props['result']['bookings']);
+        };
+        self::assertSame(['Silvester', 'Firmung', 'Lager', 'Rorate'], $titles($this->year(['list' => 'all'])));
+        // The parish narrows the year, and cancelled bookings come in only when asked.
+        self::assertSame(['Firmung'], $titles($this->year(['list' => 'all', 'parish' => (string) $baden])));
+        $props = $this->year(['list' => 'all', 'parish' => (string) $baden, 'cancelled' => '1']);
+        self::assertSame(['Firmung', 'Abgesagt'], $titles($props));
+        self::assertSame(['cancelled' => '1', 'list' => 'all', 'parish' => (string) $baden], $props['state']);
+        // A saved list narrows it too.
+        $list = $this->post(route('lists.store'), ['name' => 'Rorate', 'visibility' => 'all_users', 'kinds' => ['event'], 'rows' => [['a' => 'title', 'o' => 'contains', 'v' => ['Rorate']]]])->assertSessionHasNoErrors();
+        $id = basename((string) $list->headers->get('Location'));
+        self::assertSame(['Rorate'], $titles($this->year(['list' => $id])));
+        // The same address narrows the week in the same way.
+        $this->get(route('calendar.week', ['list' => 'all', 'parish' => (string) $baden, 'cancelled' => '1', 'date' => '2026-06-15']))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('result.bookings', 1)
+            ->where('result.bookings.0.title', 'Abgesagt'));
+    }
+
     #[Requirement('FR-CAL-002')]
     #[Requirement('FR-CAL-023')]
     public function test_a_year_at_the_edge_of_the_calendar_moves_within_it(): void

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { expectNoAxeViolations } from '@/test/axe';
 import CalendarBar from './CalendarBar.svelte';
 
-function bar() {
+function bar(more: Record<string, unknown> = {}) {
     return render(CalendarBar, {
         props: {
             title: 'Week 50',
@@ -27,6 +27,7 @@ function bar() {
             ],
             date: '2026-12-07',
             address: (day: string) => `/calendar/week?date=${day}`,
+            ...more,
         },
     }).container;
 }
@@ -74,5 +75,18 @@ describe('CalendarBar', () => {
             new PointerEvent('pointerdown', { bubbles: true }),
         );
         expect(menu.open).toBe(false);
+    });
+
+    it('@FR-CAL-022 @NFR-A11Y-012 states the list and the parish on paper, and nothing of the controls', () => {
+        const container = bar({ scope: 'List: All bookings · All parishes' });
+        const scope = container.querySelector('[data-test="print-scope"]')!;
+        expect(scope.textContent).toBe('List: All bookings · All parishes');
+        expect(scope.classList).toContain('print:block');
+        for (const control of ['calendar-steps', 'calendar-go']) {
+            expect(
+                container.querySelector(`[data-test="${control}"]`)?.classList,
+            ).toContain('print:hidden');
+        }
+        expect(bar().querySelector('[data-test="print-scope"]')).toBeNull();
     });
 });

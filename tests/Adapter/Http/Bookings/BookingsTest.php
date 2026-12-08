@@ -299,6 +299,26 @@ final class BookingsTest extends TestCase
         $this->get(route('bookings.show', 999))->assertNotFound();
     }
 
+    #[Requirement('FR-CAL-058')]
+    public function test_the_address_of_a_booking_opens_it_and_tells_whoever_may_not_read_it_only_that(): void
+    {
+        $id = $this->stored($this->organizer());
+
+        // The address names the booking and nothing of the session or the tenant.
+        self::assertSame("/bookings/{$id}", route('bookings.show', $id, false));
+        $this->actingAs($this->account([]));
+        $this->get("/bookings/{$id}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('booking.id', $id));
+
+        // A deleted booking and one that never was give the same statement, without booking data.
+        DB::table('bookings')->where('id', $id)->update(['deleted_at' => '2026-12-01 10:00:00', 'deleted_by' => 999]);
+        foreach ([$id, 99999] as $asked) {
+            $this->get("/bookings/{$asked}")->assertNotFound()
+                ->assertSee(__('bookings.unavailable.title'))
+                ->assertSee(__('bookings.unavailable.text'))
+                ->assertDontSee('Adventskonzert');
+        }
+    }
+
     #[Requirement('FR-LST-057')]
     public function test_a_booking_opened_from_a_result_knows_the_way_back_and_no_other_address(): void
     {

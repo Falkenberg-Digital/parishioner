@@ -17,6 +17,8 @@ export const KEYS = {
     'e2e-admin-calendar-day': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AI',
     'e2e-admin-calendar-year': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AJ',
     'e2e-admin-colours': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AK',
+    'e2e-admin-print': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AL',
+    'e2e-admin-m3': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM',
 } as const;
 
 function base32(text: string): Buffer {

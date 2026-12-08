@@ -24,6 +24,8 @@ export type ViewState = {
     /** The columns of a search, separated by commas; empty for the default ones. */
     cols: string;
     sizes: number[];
+    /** Whether the address asked for more rows than the largest page holds. */
+    limited?: boolean;
 };
 
 export type Cell = {

@@ -586,7 +586,7 @@ resources above were finished after the tag.
   The month, day and year views follow with the same two rows: their own switches (rows by list or
   resource, titles on bars, labels in days) are in **Display**; the day view's group and the year
   view's mode and threshold stand in the second row.
-- Calendar and value colours (step 7, fifth part, ADR-0088, proposed): **Colours** under Set-up
+- Calendar and value colours (step 7, fifth part, ADR-0088): **Colours** under Set-up
   (`/admin/colours`, administrators only) shows one attribute at a time, the booking kinds, the
   calendar days or a colour rule, with each value in its colour; one dialog sets each value to
   automatic or one of the eight colours. Two values of one attribute in one colour are refused, and
@@ -601,3 +601,13 @@ resources above were finished after the tag.
   history, the list catalogue, the month, day-by-resource, year heat map and week views, and three
   searches (many criteria, none found, more than a page) to the default targets of OQ-146. It runs
   in stage 3 of every pipeline run, the nightly included, so that a slower change is seen at once.
+- Tracing phase P3: every built requirement of P3 has a passing test. New with it: a page holds at
+  most 200 rows, and an address that asks for more is shown 200 with a note (NFR-PERF-012); the
+  title, or else the first cell, heads its row of a result table (NFR-A11Y-007); the year legend is
+  its own component and prints with its heading (FR-CAL-019); a calendar view prints with its list
+  and parish as text and without controls, and a list result without its filter, paging and
+  actions (FR-CAL-022, NFR-A11Y-012); the address of a booking that the reader may not open, or
+  that is deleted or never was, gives the same statement and no booking data (FR-CAL-058). The
+  calendar export, the list feed with its entry points and print channel dates (P5) and the person
+  link from a row (P4) wait for what they need (ADR-0090); the remaining Shoulds of P3 are
+  deferred in `scope.json` with their reasons.

@@ -234,6 +234,30 @@ final class DayViewTest extends TestCase
         self::assertSame('2026-12-10', $this->day()['date']);
     }
 
+    #[Requirement('FR-CAL-052')]
+    public function test_cancelled_bookings_are_shown_only_when_the_shared_setting_asks(): void
+    {
+        $parish = $this->app->make(Parishes::class)->all()[0]->id;
+        $organizer = $this->app->make(People::class)->register('Beat', 'Beispiel', null);
+        $this->booking(['title' => 'Abgesagt', 'kind' => BookingKind::Event, 'start' => '2026-12-10 14:00', 'end' => '2026-12-10 15:00', 'rooms' => [$this->foyer], 'status' => EventStatus::Cancelled, 'parishes' => [$parish], 'organizer' => $organizer]);
+        $titles = static function (array $props): array {
+            self::assertIsArray($props['result']);
+            self::assertIsArray($props['result']['bookings']);
+
+            return array_map(static fn (mixed $booking): mixed => is_array($booking) ? $booking['title'] : null, $props['result']['bookings']);
+        };
+        self::assertNotContains('Abgesagt', $titles($this->day(['list' => 'all'])));
+        $shown = $this->day(['list' => 'all', 'cancelled' => '1']);
+        self::assertContains('Abgesagt', $titles($shown));
+        self::assertIsArray($shown['result']);
+        self::assertIsArray($shown['result']['bookings']);
+        $cancelled = array_values(array_filter($shown['result']['bookings'], static fn (mixed $booking): bool => is_array($booking) && $booking['title'] === 'Abgesagt'))[0];
+        self::assertIsArray($cancelled);
+        // The block says it is cancelled as text: its status, shown with its label in the grid.
+        self::assertSame([true, 'cancelled'], [$cancelled['cancelled'], $cancelled['status']]);
+        self::assertSame(['cancelled' => '1', 'list' => 'all'], $shown['state']);
+    }
+
     #[Requirement('FR-CAL-054')]
     public function test_a_new_booking_starts_from_a_free_slot_and_a_reader_without_the_permission_may_not(): void
     {

@@ -3113,6 +3113,18 @@
         "date": "2026-12-06",
         "source": "14d33bd014e6b4e7"
     },
+    "bookings.unavailable.text": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "2087d735d4d889e1"
+    },
+    "bookings.unavailable.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "8a4e0d3ddd8d085a"
+    },
     "bookings.unfilled": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -3802,6 +3814,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "df0fe79898ef413e"
+    },
+    "calendar.print.scope": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "45b60f19605363f5"
     },
     "calendar.resource.inactive": {
         "state": "machine",
@@ -6820,6 +6838,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "b4795d8f57210fef"
+    },
+    "lists.result.size_limited": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-07",
+        "source": "d013c191bea4862c"
     },
     "lists.result.sort_by": {
         "state": "machine",

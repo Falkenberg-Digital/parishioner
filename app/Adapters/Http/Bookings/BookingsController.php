@@ -43,6 +43,7 @@ use App\Modules\Scheduling\Contracts\SeriesChange;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
 use DateTimeImmutable;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -134,7 +135,13 @@ final readonly class BookingsController
     public function show(Request $request, int $booking): Response
     {
         $account = self::account($request);
-        $record = $this->visible($booking, $account);
+        try {
+            $record = $this->visible($booking, $account);
+        } catch (NotFoundHttpException) {
+            // Whoever may not read the booking learns only that, the same for a deleted booking and
+            // one that never was (FR-CAL-058).
+            throw new HttpResponseException(response()->view('errors.layout', ['status' => 404, 'title' => 'bookings.unavailable.title', 'text' => 'bookings.unavailable.text'], 404));
+        }
         $access = $this->bookings->access($record, $account);
         $rooms = $this->roomCodes();
         $persons = [...$record->contributors, ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$record->roles, ...$record->services])];

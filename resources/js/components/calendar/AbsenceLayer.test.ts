@@ -39,7 +39,7 @@ describe('AbsenceLayer', () => {
         ).toContain('No staff group is set up yet.');
     });
 
-    it('@FR-CAL-044 @FR-CAL-046 shows a row per shown group and marks an absence that goes beyond the week', async () => {
+    it('@FR-CAL-044 @FR-CAL-046 @FR-CAL-039 @FR-CAL-060 shows a row per shown group and marks an absence that goes beyond the week', async () => {
         const container = layer({
             offered: [
                 { id: 1, name: 'Seelsorge' },
@@ -58,6 +58,30 @@ describe('AbsenceLayer', () => {
                             first: '2026-12-01',
                             last: '2026-12-20',
                         },
+                        {
+                            absence: 8,
+                            person: 4,
+                            name: 'Beat Beispiel',
+                            type: 'Kurs',
+                            first: '2026-12-04',
+                            last: '2026-12-09',
+                        },
+                        {
+                            absence: 9,
+                            person: 5,
+                            name: 'Clara Probst',
+                            type: 'Ferien',
+                            first: '2026-12-11',
+                            last: '2026-12-18',
+                        },
+                        {
+                            absence: 10,
+                            person: 6,
+                            name: 'Dora Test',
+                            type: 'Krank',
+                            first: '2026-12-08',
+                            last: '2026-12-09',
+                        },
                     ],
                 },
                 { group: 2, entries: [] },
@@ -72,6 +96,16 @@ describe('AbsenceLayer', () => {
         expect(rows[0].textContent).toContain(
             'Anna Muster, Ferien, 01/12/2026 to 20/12/2026 (began earlier, goes on)',
         );
+        // Whether it began before or goes on after the week is said in words (FR-CAL-039).
+        const entries = [...rows[0].querySelectorAll('li')].map((item) =>
+            item.textContent?.trim(),
+        );
+        expect(entries).toEqual([
+            'Anna Muster, Ferien, 01/12/2026 to 20/12/2026 (began earlier, goes on)',
+            'Beat Beispiel, Kurs, 04/12/2026 to 09/12/2026 (began earlier)',
+            'Clara Probst, Ferien, 11/12/2026 to 18/12/2026 (goes on)',
+            'Dora Test, Krank, 08/12/2026 to 09/12/2026',
+        ]);
         expect(rows[1].textContent).toContain('No absences in this period.');
         expect(
             (

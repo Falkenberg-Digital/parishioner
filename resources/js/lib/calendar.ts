@@ -550,3 +550,25 @@ export function absenceDays(
 
     return marks;
 }
+
+/**
+ * What a printed view covers, its list and its parish (FR-CAL-022), since the controls that say so
+ * on screen are left out on paper. A list that cannot be shown and a parish not offered read as
+ * such.
+ */
+export function printScope(
+    translate: (
+        key: string,
+        replacements?: Record<string, string | number>,
+    ) => string,
+    list: string | null,
+    parishes: { value: number; label: string }[],
+    parish: number | null,
+): string {
+    const named = parishes.find((offered) => offered.value === parish);
+
+    return translate('calendar.print.scope', {
+        list: list ?? translate('calendar.list.unknown'),
+        parish: named?.label ?? translate('calendar.parish.all'),
+    });
+}

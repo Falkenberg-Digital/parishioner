@@ -121,6 +121,22 @@ describe('DayGrid', () => {
         await expectNoAxeViolations(container);
     });
 
+    it('@FR-CAL-052 @FR-CAL-010 says as text that a booking is cancelled', () => {
+        const container = grid({
+            bookings: [
+                ...bookings,
+                booking(4, 'Abgesagt', 14 * 60, 15 * 60, {
+                    status: 'cancelled',
+                    cancelled: true,
+                    resources: ['room:2'],
+                }),
+            ],
+        });
+        expect(
+            container.querySelector('a[data-booking="4"]')?.textContent,
+        ).toContain('Cancelled');
+    });
+
     it('@FR-CAL-054 offers the free time as links that start a booking, and only to a reader who may create one', () => {
         const container = grid();
         const hall = container.querySelector(

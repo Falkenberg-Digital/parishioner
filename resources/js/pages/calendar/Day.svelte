@@ -17,7 +17,7 @@
     import DayGrid from '@/components/calendar/DayGrid.svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { ValueMarker } from '@/components/ui/value-marker';
-    import { calendarAddress, withChanges } from '@/lib/calendar';
+    import { calendarAddress, printScope, withChanges } from '@/lib/calendar';
     import type { CalendarBooking, CalendarQuery } from '@/lib/calendar';
     import { formatDate, formatting, weekDayName } from '@/lib/format';
     import { t } from '@/lib/i18n';
@@ -128,6 +128,7 @@
 
 <div class="flex flex-col gap-3 p-4">
     <CalendarBar
+        scope={printScope(t, list.name, parishes, toggles.parish)}
         title={t('calendar.day.title', { weekday: weekDayName(weekDay(date), format), date: dateText })}
         navigation={t('calendar.day.navigation')}
         period={date === today ? t('calendar.day.group_today', { group: groupName }) : t('calendar.day.group', { group: groupName })}

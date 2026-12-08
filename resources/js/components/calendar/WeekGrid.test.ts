@@ -60,6 +60,8 @@ const bookings = [
         {
             mine: true,
             roomApproval: 'approved',
+            equipment: true,
+            equipmentApproval: 'not_approved',
             colour: { token: 3, label: 'Gottesdienst' },
         },
     ),
@@ -107,7 +109,7 @@ describe('WeekGrid', () => {
         delete props.formatting;
     });
 
-    it('@FR-CAL-036 @NFR-A11Y-008 makes each day a labelled region with its bookings as links in order of start', async () => {
+    it('@FR-CAL-036 @FR-CAL-010 @FR-CAL-040 @FR-CAL-048 @NFR-A11Y-008 makes each day a labelled region with its bookings as links in order of start', async () => {
         const container = grid();
         const regions = [
             ...container.querySelectorAll('section[data-test="day"]'),
@@ -147,16 +149,28 @@ describe('WeekGrid', () => {
         expect(links[0].textContent).toContain('Cancelled');
         expect(regions[3].querySelector('h3')?.textContent).toContain('Today');
         await expectNoAxeViolations(container);
+        // A week without today marks no day as today.
+        expect(grid({ today: '2026-12-20' }).textContent).not.toContain(
+            'Today',
+        );
     });
 
-    it('@FR-CAL-036 marks mine and adds the approvals only when asked', () => {
+    it('@FR-CAL-036 @FR-CAL-042 @FR-CAL-043 marks mine and adds the approvals only when asked', () => {
         const plain = grid();
         expect(plain.textContent).not.toContain('Mine');
         expect(plain.textContent).not.toContain('Room approval');
+        expect(plain.textContent).not.toContain('Equipment approval');
         const marked = grid({ own: true, approvals: true });
         const rorate = marked.querySelector('a[data-booking="1"]')!;
         expect(rorate.textContent).toContain('Mine');
         expect(rorate.textContent).toContain('Room approval: Approved');
+        expect(rorate.textContent).toContain(
+            'Equipment approval: Not approved',
+        );
+        // Neither the marker nor the approvals hide a booking.
+        expect(marked.querySelectorAll('a[data-booking]')).toHaveLength(
+            plain.querySelectorAll('a[data-booking]').length,
+        );
         expect(
             marked.querySelector('a[data-booking="2"]')?.textContent,
         ).not.toContain('Mine');
