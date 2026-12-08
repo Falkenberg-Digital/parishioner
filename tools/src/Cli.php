@@ -125,7 +125,7 @@ final class Cli
 
     /**
      * Stage 4: Infection on changed lines of Domain, Application and Platform; Stryker on lib,
-     * incremental from build/cache/stryker-incremental.json, in full without a base (ADR-0086).
+     * incremental from build/cache/stryker-incremental.json, in full without a base (ADR-0094).
      */
     private function mutation(): bool
     {
