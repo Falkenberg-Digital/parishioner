@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Domain;
 
-use App\Modules\People\Contracts\ContactDetails;
-use App\Modules\People\Contracts\Directory;
-use App\Modules\People\Contracts\PersonDraft;
-use App\Modules\People\Contracts\PersonProblem;
-use App\Modules\People\Contracts\PersonRefusal;
-use App\Modules\People\Contracts\Visibility;
-
 /**
- * The rules of a person record, without storage (FR-DIR-001 to FR-DIR-007, ADR-0092 item 1): text is
+ * The rules of a person record, on plain values (FR-DIR-001 to FR-DIR-007, ADR-0092 item 1): text is
  * trimmed and runs of white space become one space, an empty optional value is none, both names are
  * required, a colour tag is one of the eight value colours, a phone number holds digits and the
  * usual separators, and the e-mail addresses are valid, at most ten, each once in the order entered.
+ * A refused field is named with the code of its problem.
  */
 final class PersonRules
 {
@@ -29,97 +23,91 @@ final class PersonRules
 
     public const int EMAIL_LENGTH = 254;
 
+    public const int EMAILS = 10;
+
     public const int COLOURS = 8;
 
     /** The four phone fields of FR-DIR-002, by their field name. */
     public const array PHONES = ['businessPhone', 'privatePhone', 'businessMobile', 'privateMobile'];
 
-    /** The draft as it is stored, or every field that is refused. */
-    public static function check(PersonDraft $draft): PersonDraft|PersonRefusal
+    /**
+     * The attributes of a record as they are stored, and every field that is refused.
+     *
+     * @return array{values: array{given: string, family: string, abbreviation: string|null, colourTag: int|null, function: string|null, profession: string|null}, problems: array<string, string>}
+     */
+    public static function record(string $given, string $family, ?string $abbreviation, ?int $colourTag, ?string $function, ?string $profession): array
     {
         $problems = [];
-        $given = self::text($draft->given);
-        $family = self::text($draft->family);
+        $given = self::text($given);
+        $family = self::text($family);
         foreach (['given' => $given, 'family' => $family] as $field => $value) {
             if ($value === null || mb_strlen($value) > self::NAME_LENGTH) {
-                $problems[$field] = PersonProblem::InvalidName;
+                $problems[$field] = 'invalid_name';
             }
         }
-        $abbreviation = self::text($draft->abbreviation);
+        $abbreviation = self::text($abbreviation);
         if ($abbreviation !== null && mb_strlen($abbreviation) > self::ABBREVIATION_LENGTH) {
-            $problems['abbreviation'] = PersonProblem::InvalidAbbreviation;
+            $problems['abbreviation'] = 'invalid_abbreviation';
         }
-        if ($draft->colourTag !== null && ($draft->colourTag < 1 || $draft->colourTag > self::COLOURS)) {
-            $problems['colourTag'] = PersonProblem::InvalidColour;
+        if ($colourTag !== null && ($colourTag < 1 || $colourTag > self::COLOURS)) {
+            $problems['colourTag'] = 'invalid_colour';
         }
-        $function = self::text($draft->function);
-        $profession = self::text($draft->profession);
+        $function = self::text($function);
+        $profession = self::text($profession);
         foreach (['function' => $function, 'profession' => $profession] as $field => $value) {
             if ($value !== null && mb_strlen($value) > self::TEXT_LENGTH) {
-                $problems[$field] = PersonProblem::InvalidText;
+                $problems[$field] = 'invalid_text';
             }
         }
-        $contact = self::contact($draft->contact);
-        if ($contact instanceof PersonRefusal) {
-            return new PersonRefusal([...$problems, ...$contact->problems]);
-        }
-        if ($problems !== []) {
-            return new PersonRefusal($problems);
-        }
 
-        return new PersonDraft(
-            (string) $given,
-            (string) $family,
-            $abbreviation,
-            $draft->colourTag,
-            $function,
-            $profession,
-            $contact,
-            new Visibility($draft->visibility->listInternally, $draft->visibility->listPublicly, $draft->visibility->showOnWebsite),
-            $draft->archived,
-            array_values(array_unique($draft->groups)),
-        );
+        return [
+            'values' => ['given' => (string) $given, 'family' => (string) $family, 'abbreviation' => $abbreviation, 'colourTag' => $colourTag, 'function' => $function, 'profession' => $profession],
+            'problems' => $problems,
+        ];
     }
 
-    /** The contact details as they are stored, or every field that is refused (FR-DIR-002, FR-DIR-025). */
-    public static function contact(ContactDetails $contact): ContactDetails|PersonRefusal
+    /**
+     * The contact details as they are stored, and every field that is refused (FR-DIR-002, FR-DIR-025).
+     *
+     * @param  array<string, string|null>  $phones  by the field names of {@see PHONES}
+     * @param  list<string>  $emails
+     * @return array{phones: array<string, string|null>, emails: list<string>, problems: array<string, string>}
+     */
+    public static function contact(array $phones, array $emails): array
     {
         $problems = [];
-        $phones = [];
+        $kept = [];
         foreach (self::PHONES as $field) {
-            $phones[$field] = self::text($contact->{$field});
-            if ($phones[$field] !== null && ! self::phone($phones[$field])) {
-                $problems[$field] = PersonProblem::InvalidPhone;
+            $kept[$field] = self::text($phones[$field] ?? null);
+            if ($kept[$field] !== null && ! self::phone($kept[$field])) {
+                $problems[$field] = 'invalid_phone';
             }
         }
-        $emails = [];
+        $addresses = [];
         $seen = [];
-        foreach ($contact->emails as $email) {
+        foreach ($emails as $email) {
             $email = self::text($email);
             if ($email === null || isset($seen[mb_strtolower($email)])) {
                 continue;
             }
             $seen[mb_strtolower($email)] = true;
-            $emails[] = $email;
+            $addresses[] = $email;
             if (! self::email($email)) {
-                $problems['emails'] = PersonProblem::InvalidEmail;
+                $problems['emails'] = 'invalid_email';
             }
         }
-        if (count($emails) > Directory::MAX_EMAILS) {
-            $problems['emails'] = PersonProblem::TooManyEmails;
-        }
-        if ($problems !== []) {
-            return new PersonRefusal($problems);
+        if (count($addresses) > self::EMAILS) {
+            $problems['emails'] = 'too_many_emails';
         }
 
-        return new ContactDetails($phones['businessPhone'], $phones['privatePhone'], $phones['businessMobile'], $phones['privateMobile'], $emails);
+        return ['phones' => $kept, 'emails' => $addresses, 'problems' => $problems];
     }
 
-    /** A phone number: an optional plus, then digits with spaces, brackets, slashes, dots and hyphens. */
+    /** A phone number: an optional plus, then a digit or an opening bracket, then digits with spaces, brackets, slashes, dots and hyphens. */
     public static function phone(string $value): bool
     {
         return strlen($value) <= self::PHONE_LENGTH
-            && preg_match('/^\+?[0-9][0-9 ()\/.\-]*$/', $value) === 1
+            && preg_match('/^\+?[0-9(][0-9 ()\/.\-]*$/', $value) === 1
             && preg_match_all('/[0-9]/', $value) >= 3;
     }
 

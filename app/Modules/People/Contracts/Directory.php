@@ -18,6 +18,15 @@ interface Directory
     /** At most this many e-mail addresses on one person. */
     public const int MAX_EMAILS = 10;
 
+    /** The longest given or family name, abbreviation, function or published profession, and phone number. */
+    public const int NAME_LENGTH = 100;
+
+    public const int ABBREVIATION_LENGTH = 10;
+
+    public const int TEXT_LENGTH = 100;
+
+    public const int PHONE_LENGTH = 40;
+
     /** One page of a view, as the reading account may see it. */
     public function page(DirectoryQuery $query, int $viewer): DirectoryPage;
 

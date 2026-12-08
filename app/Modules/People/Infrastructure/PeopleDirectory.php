@@ -44,14 +44,16 @@ final readonly class PeopleDirectory implements HolderIdentity, People
 
     public function everyone(): array
     {
-        return $this->ordered(Person::query()->get(['id', 'first_name', 'last_name'])->all());
+        return $this->ordered(array_values(Person::query()->get(['id', 'first_name', 'last_name'])->all()));
     }
 
     public function selectable(array $keep = []): array
     {
-        return $this->ordered(Person::query()
-            ->where(static fn ($query) => $query->where('archived', false)->orWhereIn('id', $keep))
-            ->get(['id', 'first_name', 'last_name'])->all());
+        $current = Person::query()->where('archived', false)->get(['id', 'first_name', 'last_name'])->all();
+        // A person the record already names stays selectable after they were archived (FR-DIR-027).
+        $kept = $keep === [] ? [] : Person::query()->whereKey($keep)->where('archived', true)->get(['id', 'first_name', 'last_name'])->all();
+
+        return $this->ordered([...array_values($current), ...array_values($kept)]);
     }
 
     public function profile(int $personId, int $viewer): ?PersonProfile

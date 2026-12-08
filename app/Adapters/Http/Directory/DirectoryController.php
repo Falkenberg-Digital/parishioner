@@ -22,9 +22,9 @@ use App\Modules\People\Contracts\PersonGroup;
 use App\Modules\People\Contracts\PersonGroups;
 use App\Modules\People\Contracts\PersonRefusal;
 use App\Modules\People\Contracts\Visibility;
-use App\Modules\People\Domain\PersonRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -110,8 +110,8 @@ final readonly class DirectoryController
      */
     public function narrow(Request $request): RedirectResponse
     {
-        $name = PersonRules::text(self::text($request->input('name'))) ?? '';
-        $function = PersonRules::text(self::text($request->input('function'))) ?? '';
+        $name = self::typed($request->input('name'));
+        $function = self::typed($request->input('function'));
         $kept = [];
         foreach (self::KEYS as $key) {
             $value = $request->input('keep.'.$key);
@@ -196,7 +196,7 @@ final readonly class DirectoryController
 
     public function archive(Request $request, int $person): RedirectResponse
     {
-        $archived = (bool) $request->validate(['archived' => ['required', 'boolean']])['archived'];
+        $archived = (bool) Validator::make($request->all(), ['archived' => ['required', 'boolean']])->validate()['archived'];
         try {
             $this->directory->setArchived($person, $archived, SignedIn::account($request));
         } catch (InvalidArgumentException) {
@@ -229,10 +229,10 @@ final readonly class DirectoryController
                 static fn (array $group): bool => $group['active'] || in_array($group['id'], $details->groups ?? [], true),
             ))),
             'limits' => [
-                'name' => PersonRules::NAME_LENGTH,
-                'abbreviation' => PersonRules::ABBREVIATION_LENGTH,
-                'text' => PersonRules::TEXT_LENGTH,
-                'phone' => PersonRules::PHONE_LENGTH,
+                'name' => Directory::NAME_LENGTH,
+                'abbreviation' => Directory::ABBREVIATION_LENGTH,
+                'text' => Directory::TEXT_LENGTH,
+                'phone' => Directory::PHONE_LENGTH,
                 'emails' => Directory::MAX_EMAILS,
             ],
         ]);
@@ -352,6 +352,12 @@ final readonly class DirectoryController
     private static function nullable(mixed $value): ?string
     {
         return is_string($value) ? $value : null;
+    }
+
+    /** A typed name or function, trimmed, with runs of white space as one space. */
+    private static function typed(mixed $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', self::text($value)));
     }
 
     private static function text(mixed $value): string

@@ -82,7 +82,7 @@ final readonly class ListCells
             $organizer = $booking->organizer !== null && (! $booking->contactInternalOnly || $internal) ? [$booking->organizer] : [];
             $named = static fn (string $set, array $ids): array => self::named($names[$set] ?? [], $ids);
             // A person in a row opens their card (FR-LST-060, ADR-0090).
-            $people = static fn (array $ids): array => self::persons($names['person'] ?? [], $ids);
+            $people = static fn (array $ids): array => self::persons($names['person'] ?? [], array_values(array_filter($ids, is_int(...))));
             // The labels of the values the evaluation read for this booking, in the order it names them.
             $valued = static fn (string $attribute): array => array_values(array_intersect_key($labels[$attribute] ?? [], array_flip($read[$attribute][$booking->id] ?? [])));
             $states = static fn (string $attribute): array => ['t' => 'badges', 'v' => '', 'badges' => array_map(

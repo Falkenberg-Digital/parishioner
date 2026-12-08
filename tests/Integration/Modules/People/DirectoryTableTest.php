@@ -28,6 +28,7 @@ use App\Modules\People\Contracts\Visibility;
 use App\Modules\People\Domain\DuplicateRules;
 use App\Modules\People\Domain\PersonRules;
 use App\Modules\People\Infrastructure\DirectoryTable;
+use App\Modules\People\Infrastructure\PersonChecks;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
@@ -47,6 +48,7 @@ use Tests\TestCase;
 #[CoversClass(Visibility::class)]
 #[CoversClass(PublicPerson::class)]
 #[UsesClass(PersonRules::class)]
+#[UsesClass(PersonChecks::class)]
 #[UsesClass(DuplicateRules::class)]
 #[UsesClass(PersonDraft::class)]
 #[UsesClass(PersonRefusal::class)]

@@ -8,7 +8,6 @@ use App\Adapters\Http\Directory\DirectoryController;
 use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\People\Contracts\Directory;
-use App\Modules\People\Domain\PersonRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,7 +29,7 @@ final readonly class ContactController
 
         return Inertia::render('settings/Contact', [
             'contact' => $this->directory->details($person, $account)?->contact?->toArray(),
-            'limits' => ['phone' => PersonRules::PHONE_LENGTH, 'emails' => Directory::MAX_EMAILS],
+            'limits' => ['phone' => Directory::PHONE_LENGTH, 'emails' => Directory::MAX_EMAILS],
         ]);
     }
 
@@ -48,6 +47,6 @@ final readonly class ContactController
 
     private function person(int $account): int
     {
-        return $this->accounts->find($account)?->personId ?? throw new NotFoundHttpException;
+        return ($this->accounts->find($account) ?? throw new NotFoundHttpException)->personId;
     }
 }

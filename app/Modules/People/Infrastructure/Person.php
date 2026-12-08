@@ -33,7 +33,7 @@ final class Person extends Model
 
     private ?string $givenEmail = null;
 
-    /** @var array<string, mixed> */
+    /** @var array<string, string> */
     protected $casts = ['archived' => 'bool'];
 
     protected static function booted(): void

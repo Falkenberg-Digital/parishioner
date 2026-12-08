@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\People;
 
 use App\Modules\People\Contracts\ContactDetails;
+use App\Modules\People\Contracts\Directory;
 use App\Modules\People\Contracts\PersonDraft;
 use App\Modules\People\Contracts\PersonProblem;
 use App\Modules\People\Contracts\PersonRefusal;
 use App\Modules\People\Contracts\Visibility;
 use App\Modules\People\Domain\PersonRules;
+use App\Modules\People\Infrastructure\PersonChecks;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -17,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Requirement;
 
 #[CoversClass(PersonRules::class)]
+#[CoversClass(PersonChecks::class)]
 #[UsesClass(PersonDraft::class)]
 #[UsesClass(ContactDetails::class)]
 #[UsesClass(Visibility::class)]
@@ -30,7 +33,7 @@ final class PersonRulesTest extends TestCase
     #[Requirement('FR-DIR-023')]
     public function test_a_draft_is_stored_trimmed_with_white_space_collapsed_and_empty_values_as_none(): void
     {
-        $checked = PersonRules::check(new PersonDraft(
+        $checked = PersonChecks::draft(new PersonDraft(
             "  Anna \t Maria ",
             ' Zürcher ',
             '  AZ ',
@@ -62,13 +65,13 @@ final class PersonRulesTest extends TestCase
     {
         self::assertSame(['given' => PersonProblem::InvalidName, 'family' => PersonProblem::InvalidName], self::problems(new PersonDraft(' ', '')));
         self::assertSame(['family' => PersonProblem::InvalidName], self::problems(new PersonDraft(str_repeat('ä', 100), str_repeat('ö', 101))));
-        self::assertInstanceOf(PersonDraft::class, PersonRules::check(new PersonDraft(str_repeat('ä', 100), str_repeat('ö', 100))));
+        self::assertInstanceOf(PersonDraft::class, PersonChecks::draft(new PersonDraft(str_repeat('ä', 100), str_repeat('ö', 100))));
     }
 
     #[Requirement('FR-DIR-007')]
     public function test_an_abbreviation_has_at_most_ten_characters(): void
     {
-        self::assertInstanceOf(PersonDraft::class, PersonRules::check(new PersonDraft('A', 'B', str_repeat('Ü', 10))));
+        self::assertInstanceOf(PersonDraft::class, PersonChecks::draft(new PersonDraft('A', 'B', str_repeat('Ü', 10))));
         self::assertSame(['abbreviation' => PersonProblem::InvalidAbbreviation], self::problems(new PersonDraft('A', 'B', str_repeat('Ü', 11))));
     }
 
@@ -86,7 +89,7 @@ final class PersonRulesTest extends TestCase
     #[Requirement('FR-DIR-008')]
     public function test_a_colour_tag_is_one_of_the_eight_value_colours(int $colour, bool $accepted): void
     {
-        $checked = PersonRules::check(new PersonDraft('A', 'B', null, $colour));
+        $checked = PersonChecks::draft(new PersonDraft('A', 'B', null, $colour));
 
         self::assertSame($accepted, $checked instanceof PersonDraft);
         if (! $accepted) {
@@ -98,7 +101,7 @@ final class PersonRulesTest extends TestCase
     #[Requirement('FR-DIR-003')]
     public function test_function_and_profession_have_at_most_a_hundred_characters(): void
     {
-        self::assertInstanceOf(PersonDraft::class, PersonRules::check(new PersonDraft('A', 'B', null, null, str_repeat('é', 100), str_repeat('é', 100))));
+        self::assertInstanceOf(PersonDraft::class, PersonChecks::draft(new PersonDraft('A', 'B', null, null, str_repeat('é', 100), str_repeat('é', 100))));
         self::assertSame(
             ['function' => PersonProblem::InvalidText, 'profession' => PersonProblem::InvalidText],
             self::problems(new PersonDraft('A', 'B', null, null, str_repeat('é', 101), str_repeat('é', 101))),
@@ -139,7 +142,7 @@ final class PersonRulesTest extends TestCase
     #[Requirement('FR-DIR-002')]
     public function test_each_phone_field_is_checked_on_its_own(): void
     {
-        $contact = PersonRules::contact(new ContactDetails('x', '061 111 11 11', 'y', 'z'));
+        $contact = PersonChecks::contact(new ContactDetails('x', '061 111 11 11', 'y', 'z'));
 
         self::assertInstanceOf(PersonRefusal::class, $contact);
         self::assertSame(['businessPhone', 'businessMobile', 'privateMobile'], array_keys($contact->problems));
@@ -148,7 +151,7 @@ final class PersonRulesTest extends TestCase
     #[Requirement('FR-DIR-002')]
     public function test_e_mail_addresses_are_kept_in_order_each_once_whatever_the_case(): void
     {
-        $contact = PersonRules::contact(new ContactDetails(emails: [' b@example.ch ', 'A@example.ch', '', 'B@EXAMPLE.CH', 'a@example.ch']));
+        $contact = PersonChecks::contact(new ContactDetails(emails: [' b@example.ch ', 'A@example.ch', '', 'B@EXAMPLE.CH', 'a@example.ch']));
 
         self::assertInstanceOf(ContactDetails::class, $contact);
         self::assertSame(['b@example.ch', 'A@example.ch'], $contact->emails);
@@ -159,8 +162,8 @@ final class PersonRulesTest extends TestCase
     {
         $ten = array_map(static fn (int $n): string => "p{$n}@example.ch", range(1, 10));
 
-        self::assertInstanceOf(ContactDetails::class, PersonRules::contact(new ContactDetails(emails: $ten)));
-        $refused = PersonRules::contact(new ContactDetails(emails: [...$ten, 'p11@example.ch']));
+        self::assertInstanceOf(ContactDetails::class, PersonChecks::contact(new ContactDetails(emails: $ten)));
+        $refused = PersonChecks::contact(new ContactDetails(emails: [...$ten, 'p11@example.ch']));
         self::assertInstanceOf(PersonRefusal::class, $refused);
         self::assertSame(['emails' => PersonProblem::TooManyEmails], $refused->problems);
     }
@@ -186,10 +189,19 @@ final class PersonRulesTest extends TestCase
         self::assertSame('a b c', PersonRules::text(" a \n\n b\t c "));
     }
 
+    #[Requirement('FR-DIR-001')]
+    public function test_the_directory_names_the_limits_the_rules_apply(): void
+    {
+        self::assertSame(
+            [PersonRules::NAME_LENGTH, PersonRules::ABBREVIATION_LENGTH, PersonRules::TEXT_LENGTH, PersonRules::PHONE_LENGTH],
+            [Directory::NAME_LENGTH, Directory::ABBREVIATION_LENGTH, Directory::TEXT_LENGTH, Directory::PHONE_LENGTH],
+        );
+    }
+
     /** @return array<string, PersonProblem> */
     private static function problems(PersonDraft $draft): array
     {
-        $checked = PersonRules::check($draft);
+        $checked = PersonChecks::draft($draft);
         self::assertInstanceOf(PersonRefusal::class, $checked);
 
         return $checked->problems;

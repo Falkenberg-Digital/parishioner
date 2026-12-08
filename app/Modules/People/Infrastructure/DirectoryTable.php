@@ -96,7 +96,8 @@ final readonly class DirectoryTable implements Directory
             DirectorySort::FamilyName => $rows->orderBy('last_name', $direction),
         };
         $rows = $rows->orderBy('last_name')->orderBy('first_name')->orderBy('number')
-            ->forPage($page, $size)->get()->map(static fn (object $row): array => (array) $row)->all();
+            ->forPage($page, $size)->get()->all();
+        $rows = array_values(array_map(self::fields(...), $rows));
 
         return new DirectoryPage($this->seen($rows, $viewer, $maintains), $total, $page, $size);
     }
@@ -105,7 +106,7 @@ final readonly class DirectoryTable implements Directory
     {
         $row = $this->db()->table(self::PEOPLE)->where('id', $person)->first();
 
-        return $row === null ? null : $this->seen([(array) $row], $viewer, $this->mayMaintain($viewer))[0];
+        return $row === null ? null : $this->seen([self::fields($row)], $viewer, $this->mayMaintain($viewer))[0];
     }
 
     public function mayMaintain(int $account): bool
@@ -124,7 +125,7 @@ final readonly class DirectoryTable implements Directory
 
     public function create(PersonDraft $draft, int $actor): int|PersonRefusal
     {
-        $draft = PersonRules::check($draft);
+        $draft = PersonChecks::draft($draft);
         if ($draft instanceof PersonRefusal) {
             return $draft;
         }
@@ -155,7 +156,7 @@ final readonly class DirectoryTable implements Directory
 
     public function change(int $person, PersonDraft $draft, int $actor): ?PersonRefusal
     {
-        $draft = PersonRules::check($draft);
+        $draft = PersonChecks::draft($draft);
         if ($draft instanceof PersonRefusal) {
             $this->row($person);
 
@@ -183,7 +184,7 @@ final readonly class DirectoryTable implements Directory
 
     public function changeContact(int $person, ContactDetails $contact, int $actor): ?PersonRefusal
     {
-        $contact = PersonRules::contact($contact);
+        $contact = PersonChecks::contact($contact);
         if ($contact instanceof PersonRefusal) {
             $this->row($person);
 
@@ -255,19 +256,19 @@ final readonly class DirectoryTable implements Directory
             PublicChannel::Website => 'show_on_website',
         };
 
-        return array_map(
+        return array_values(array_map(
             static fn (object $row): PublicPerson => new PublicPerson(self::int($row->id), new PersonName(self::text($row->first_name), self::text($row->last_name)), self::nullableText($row->published_profession)),
             $this->db()->table(self::PEOPLE)->where('archived', false)->where($flag, true)
                 ->orderBy('last_name')->orderBy('first_name')->orderBy('number')
                 ->get(['id', 'first_name', 'last_name', 'published_profession'])->all(),
-        );
+        ));
     }
 
     public function groupAddresses(int $group, int $viewer): array
     {
-        $members = array_map(self::int(...), $this->db()->table(self::MEMBERS)->join(self::PEOPLE, 'people.id', '=', 'person_group_members.person_id')
+        $members = array_values(array_map(self::int(...), $this->db()->table(self::MEMBERS)->join(self::PEOPLE, 'people.id', '=', 'person_group_members.person_id')
             ->where('person_group_id', $group)->where('people.archived', false)
-            ->orderBy('people.last_name')->orderBy('people.first_name')->pluck('people.id')->all());
+            ->orderBy('people.last_name')->orderBy('people.first_name')->pluck('people.id')->all()));
         $readable = $this->contactReader($viewer)($members);
         $own = $this->container->make(Accounts::class)->find($viewer)?->personId;
         $first = $this->emails($members);
@@ -344,7 +345,14 @@ final readonly class DirectoryTable implements Directory
     {
         $permissions = $this->permissions();
         if ($permissions->allows($viewer, Permission::ViewContactData)) {
-            return static fn (array $people): array => array_fill_keys($people, true);
+            return static function (array $people): array {
+                $readable = [];
+                foreach ($people as $person) {
+                    $readable[self::int($person)] = true;
+                }
+
+                return $readable;
+            };
         }
         if (! in_array(Permission::ViewContactData, $permissions->held($viewer), true)) {
             return static fn (array $people): array => [];
@@ -518,7 +526,7 @@ final readonly class DirectoryTable implements Directory
             throw new InvalidArgumentException('There is no such person.');
         }
 
-        return (array) $row;
+        return self::fields($row);
     }
 
     private function permissions(): Permissions
@@ -549,5 +557,20 @@ final readonly class DirectoryTable implements Directory
     private static function nullableText(mixed $value): ?string
     {
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * The columns of a row by name.
+     *
+     * @return array<string, mixed>
+     */
+    private static function fields(object $row): array
+    {
+        $fields = [];
+        foreach (get_object_vars($row) as $key => $value) {
+            $fields[(string) $key] = $value;
+        }
+
+        return $fields;
     }
 }

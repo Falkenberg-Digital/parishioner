@@ -50,7 +50,7 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
         $groups = [];
         $children = [];
         foreach ($rows as $row) {
-            $row = (array) $row;
+            $row = self::fields($row);
             $id = self::int($row['id']);
             $parent = self::nullableInt($row['parent_id']);
             $groups[$id] = $row;
@@ -87,12 +87,12 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
 
     public function members(int $group): array
     {
-        return array_map(self::int(...), $this->db()->table(self::MEMBERS)->where('person_group_id', $group)->pluck('person_id')->all());
+        return array_values(array_map(self::int(...), $this->db()->table(self::MEMBERS)->where('person_group_id', $group)->pluck('person_id')->all()));
     }
 
     public function groupsOf(int $person): array
     {
-        return array_map(self::int(...), $this->db()->table(self::MEMBERS)->where('person_id', $person)->orderBy('person_group_id')->pluck('person_group_id')->all());
+        return array_values(array_map(self::int(...), $this->db()->table(self::MEMBERS)->where('person_id', $person)->orderBy('person_group_id')->pluck('person_group_id')->all()));
     }
 
     public function add(string $name, ?int $parent, ?int $parish, int $actor): int|GroupProblem
@@ -150,7 +150,10 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
                 if (self::nullableInt($parentRow->parish_id) !== self::nullableInt($row['parish_id'])) {
                     return GroupProblem::OtherParish;
                 }
-                $parents = array_map(self::nullableInt(...), $this->db()->table(self::GROUPS)->pluck('parent_id', 'id')->all());
+                $parents = [];
+                foreach ($this->db()->table(self::GROUPS)->get(['id', 'parent_id'])->all() as $entry) {
+                    $parents[self::int($entry->id)] = self::nullableInt($entry->parent_id);
+                }
                 if (GroupTree::wouldCycle($parents, $group, $parent)) {
                     return GroupProblem::OwnAncestor;
                 }
@@ -248,10 +251,10 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
     {
         $this->ship();
 
-        return array_map(
+        return array_values(array_map(
             static fn (object $row): TemplateEntry => new TemplateEntry(self::int($row->id), self::nullableText($row->name), self::nullableText($row->shipped_key)),
             $this->db()->table(self::TEMPLATE)->orderBy('display_order')->orderBy('id')->get(['id', 'name', 'shipped_key'])->all(),
-        );
+        ));
     }
 
     public function addToTemplate(string $name, int $actor): int|GroupProblem
@@ -406,7 +409,7 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
             throw new InvalidArgumentException('There is no such person group.');
         }
 
-        return (array) $row;
+        return self::fields($row);
     }
 
     /** @return array<string, mixed> */
@@ -417,7 +420,7 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
             throw new InvalidArgumentException('There is no such template entry.');
         }
 
-        return (array) $row;
+        return self::fields($row);
     }
 
     private static function name(string $name): ?string
@@ -450,5 +453,20 @@ final readonly class PersonGroupTable implements ParishListener, PersonGroups
     private static function nullableText(mixed $value): ?string
     {
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * The columns of a row by name.
+     *
+     * @return array<string, mixed>
+     */
+    private static function fields(object $row): array
+    {
+        $fields = [];
+        foreach (get_object_vars($row) as $key => $value) {
+            $fields[(string) $key] = $value;
+        }
+
+        return $fields;
     }
 }
