@@ -17,6 +17,17 @@ final readonly class PublicIdentifiers
 {
     public const int LENGTH = 20;
 
+    /** The kinds of record a public identifier stands for. */
+    public const string BOOKING = 'booking';
+
+    public const string POST = 'post';
+
+    public const string AREA = 'area';
+
+    public const string POST_FILE = 'post_file';
+
+    public const string DOCUMENT = 'document';
+
     private const string ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
     private const string TABLE = 'public_identifiers';
@@ -54,6 +65,12 @@ final readonly class PublicIdentifiers
         $record = $this->db()->table(self::TABLE)->where('kind', $kind)->where('public_id', $public)->value('record');
 
         return is_numeric($record) ? (int) $record : null;
+    }
+
+    /** Whether the record was ever given out, so that the website may know it. */
+    public function issued(string $kind, int $record): bool
+    {
+        return $this->db()->table(self::TABLE)->where('kind', $kind)->where('record', $record)->exists();
     }
 
     public static function random(): string

@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-    import { Form } from '@inertiajs/svelte';
+    import { Form, page } from '@inertiajs/svelte';
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
@@ -21,7 +21,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-    import { formatting, weekDayName } from '@/lib/format';
+    import { formatDateTime, formatting, weekDayName } from '@/lib/format';
     import { t } from '@/lib/i18n';
 
     type Settings = {
@@ -46,6 +46,7 @@
         conflicts,
         publishing,
         publicOutput,
+        website,
         notices,
         startPage,
     }: {
@@ -61,10 +62,19 @@
         uploadRanges: { file: [number, number]; tenant: [number, number] };
         conflicts: { periodDays: number; range: [number, number] };
         publishing: { roomApproval: boolean; homeSlots: number; minSlots: number; maxSlots: number };
+        website: {
+            address: string | null;
+            hasKey: boolean;
+            records: { kind: string; title: string; areas: string[]; state: string | null; attemptedAt: number | null; reason: string | null }[];
+        };
         publicOutput: { origins: string[]; clientLimit: number; tenantLimit: number; range: [number, number]; maxOrigins: number; address: string };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
+
+    // A new signing key comes once, with the answer that made it (ADR-0100 item 12).
+    const newKey = $derived((page.flash as { websiteKey?: string } | undefined)?.websiteKey ?? null);
+    const dateTimes = $derived(formatting());
 
     // Only zones the browser knows too can be chosen (ADR-0038, consequences).
     const known = $derived(
@@ -422,6 +432,71 @@
             </Button>
         {/snippet}
     </Form>
+
+    <Form
+        {...PublishingSettingsController.website.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.website.title')}</h2>
+            <div class="grid max-w-lg gap-1">
+                <Label for="website_address">{t('admin.website.address')}</Label>
+                <Input id="website_address" name="address" type="url" maxlength={500} value={website.address ?? ''} placeholder={t('admin.website.address_example')} aria-describedby="website_address_hint" data-test="website-address" />
+                <p id="website_address_hint" class="text-sm text-muted-foreground">{t('admin.website.address_hint')}</p>
+                <InputError message={errors.address} />
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-website">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...PublishingSettingsController.key.form()}
+        class="space-y-2"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ processing })}
+            <p class="text-sm text-muted-foreground">{website.hasKey ? t('admin.website.key_present') : t('admin.website.key_missing')}</p>
+            {#if newKey !== null}
+                <p class="text-sm" role="status">{t('admin.website.key_once')}</p>
+                <code class="block max-w-lg rounded-md border px-3 py-2 font-mono text-sm break-all" data-test="website-key">{newKey}</code>
+            {/if}
+            <Button type="submit" variant="outline" disabled={processing} data-test="new-website-key">
+                {t('admin.website.new_key')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <section class="space-y-2" aria-labelledby="website-records">
+        <h2 id="website-records" class="text-base font-medium">{t('admin.website.records')}</h2>
+        {#if website.records.length === 0}
+            <p class="text-sm text-muted-foreground">{t('admin.website.no_records')}</p>
+        {:else}
+            <table class="w-full max-w-3xl text-sm" data-test="website-records">
+                <thead>
+                    <tr class="text-left">
+                        <th class="py-1 pr-4 font-medium">{t('admin.website.record')}</th>
+                        <th class="py-1 pr-4 font-medium">{t('admin.website.areas')}</th>
+                        <th class="py-1 font-medium">{t('admin.website.delivery')}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each website.records as record (record.kind + record.title)}
+                        <tr class="border-t">
+                            <td class="py-1 pr-4">{t(`admin.website.kind.${record.kind}`)}: {record.title}</td>
+                            <td class="py-1 pr-4">{record.areas.join(', ')}</td>
+                            <td class="py-1">
+                                {record.state === null ? '–' : t(`website.state.${record.state}`)}{#if record.attemptedAt !== null}, {formatDateTime(record.attemptedAt, dateTimes)}{/if}{#if record.reason !== null}
+                                    ({record.reason}){/if}
+                            </td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        {/if}
+    </section>
 
     <Form
         {...NoticeScheduleController.update.form()}

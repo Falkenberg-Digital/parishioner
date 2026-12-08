@@ -34,6 +34,8 @@
         blocks: StoredBlock[];
         /** The booking of an event post (FR-PUB-034 criterion 2). */
         event: { booking: number; title: string; startsAt: number } | null;
+        /** The last change notice to the website (FR-PUB-060 criterion 2). */
+        delivery: { state: string; attemptedAt: number | null; reason: string | null } | null;
     };
 
     let { post, canManage }: { post: Detail; canManage: boolean } = $props();
@@ -54,6 +56,13 @@
             {t('posts.event.booking')}
             <Link href={showBooking(post.event.booking)} class="underline underline-offset-4">{post.event.title}</Link>,
             {formatDateTime(post.event.startsAt, format)}
+        </p>
+    {/if}
+
+    {#if post.delivery !== null}
+        <p class="text-sm text-muted-foreground" data-test="post-delivery">
+            {t(`website.state.${post.delivery.state}`)}{#if post.delivery.attemptedAt !== null}, {formatDateTime(post.delivery.attemptedAt, format)}{/if}{#if post.delivery.reason !== null}
+                ({post.delivery.reason}){/if}
         </p>
     {/if}
 
