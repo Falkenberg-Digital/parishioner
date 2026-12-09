@@ -38,6 +38,8 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::delete('invitations/{invitation}', [InvitationsController::class, 'withdraw'])->whereNumber('invitation')->name('invitations.withdraw');
     Route::post('invitations/{invitation}/send', [InvitationsController::class, 'sendAgain'])->whereNumber('invitation')->name('invitations.send');
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
+    // The tenant's audit trail as a file (NFR-SEC-039, ADR-0103 item 10).
+    Route::get('audit/export', [AuditController::class, 'export'])->name('audit.download');
     Route::get('parishes', [ParishesController::class, 'index'])->name('parishes.index');
     Route::post('parishes', [ParishesController::class, 'store'])->name('parishes.store');
     Route::patch('parishes/{parish}', [ParishesController::class, 'update'])->whereNumber('parish')->name('parishes.update');

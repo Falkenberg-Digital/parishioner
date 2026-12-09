@@ -31,16 +31,16 @@ final readonly class ExportProfileTable implements ExportProfiles
         return $row === null ? null : self::profile($row);
     }
 
-    public function add(int $account, string $name, FeedFormat $format, bool $default): ?int
+    public function add(int $account, string $name, FeedFormat $format, bool $default, array $file = []): ?int
     {
         try {
-            return DB::transaction(function () use ($account, $name, $format, $default): int {
+            return DB::transaction(function () use ($account, $name, $format, $default, $file): int {
                 $this->clearDefault($account, $default);
                 $now = $this->clock->now();
 
                 return DB::table(self::TABLE)->insertGetId([
                     'account_id' => $account, 'name' => $name, 'feed_format' => $format->value,
-                    'is_default' => $default, 'created_at' => $now, 'changed_at' => $now,
+                    'options' => json_encode($file, JSON_THROW_ON_ERROR), 'is_default' => $default, 'created_at' => $now, 'changed_at' => $now,
                 ]);
             });
         } catch (UniqueConstraintViolationException) {
@@ -48,16 +48,17 @@ final readonly class ExportProfileTable implements ExportProfiles
         }
     }
 
-    public function change(int $account, int $profile, string $name, FeedFormat $format, bool $default): bool
+    public function change(int $account, int $profile, string $name, FeedFormat $format, bool $default, array $file = []): bool
     {
         try {
-            return DB::transaction(function () use ($account, $profile, $name, $format, $default): bool {
+            return DB::transaction(function () use ($account, $profile, $name, $format, $default, $file): bool {
                 if (! DB::table(self::TABLE)->where('account_id', $account)->where('id', $profile)->lockForUpdate()->exists()) {
                     return false;
                 }
                 $this->clearDefault($account, $default);
                 DB::table(self::TABLE)->where('id', $profile)->update([
-                    'name' => $name, 'feed_format' => $format->value, 'is_default' => $default, 'changed_at' => $this->clock->now(),
+                    'name' => $name, 'feed_format' => $format->value, 'options' => json_encode($file, JSON_THROW_ON_ERROR),
+                    'is_default' => $default, 'changed_at' => $this->clock->now(),
                 ]);
 
                 return true;
@@ -70,6 +71,13 @@ final readonly class ExportProfileTable implements ExportProfiles
     public function delete(int $account, int $profile): bool
     {
         return DB::table(self::TABLE)->where('account_id', $account)->where('id', $profile)->delete() === 1;
+    }
+
+    public function default(int $account): ?ExportProfile
+    {
+        $row = DB::table(self::TABLE)->where('account_id', $account)->where('is_default', true)->first();
+
+        return $row === null ? null : self::profile($row);
     }
 
     public function feedFormat(int $account, ?int $profile = null): FeedFormat
@@ -96,12 +104,20 @@ final readonly class ExportProfileTable implements ExportProfiles
         $id = $fields['id'] ?? null;
         $name = $fields['name'] ?? null;
         $format = $fields['feed_format'] ?? null;
+        $options = is_string($fields['options'] ?? null) ? json_decode($fields['options'], true) : null;
+        $file = [];
+        foreach (is_array($options) ? $options : [] as $key => $value) {
+            if (is_string($key) && (is_scalar($value) || $value === null)) {
+                $file[$key] = is_float($value) ? (int) $value : $value;
+            }
+        }
 
         return new ExportProfile(
             is_numeric($id) ? (int) $id : 0,
             is_string($name) ? $name : '',
             FeedFormat::tryFrom(is_string($format) ? $format : '') ?? FeedFormat::Standard,
             (bool) ($fields['is_default'] ?? false),
+            $file,
         );
     }
 }

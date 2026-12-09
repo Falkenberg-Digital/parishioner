@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Lists;
 
 use App\Adapters\Http\SignedIn;
+use App\Adapters\Http\TableFiles;
+use App\Modules\Accounts\Contracts\ExportProfile;
+use App\Modules\Accounts\Contracts\ExportProfiles;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Platform\Export\ExportFile;
 use App\Platform\Export\ExportFiles;
@@ -38,6 +41,7 @@ final readonly class ListExportsController
         private ExportSettings $settings,
         private ExportFiles $files,
         private Outbox $outbox,
+        private ExportProfiles $profiles,
     ) {}
 
     public function create(Request $request, int $list): Response
@@ -55,6 +59,11 @@ final readonly class ListExportsController
             'papers' => array_keys(PdfDocument::FORMATS),
             'containments' => ExportRequest::CONTAINMENTS,
             'limits' => ['cap' => $this->settings->cap(), 'atOnce' => ExportSettings::AT_ONCE, 'days' => $this->settings->days(), 'title' => ExportRequest::TITLE_LENGTH, 'remark' => ExportRequest::REMARK_LENGTH],
+            // The profiles with file options fill the form; the default one at first (ADR-0103 item 11).
+            'profiles' => array_values(array_map(
+                static fn (ExportProfile $profile): array => ['id' => $profile->id, 'name' => $profile->name, 'isDefault' => $profile->isDefault, 'file' => $profile->file],
+                array_filter($this->profiles->of(SignedIn::account($request)), static fn (ExportProfile $profile): bool => $profile->file !== []),
+            )),
         ]);
     }
 
@@ -87,13 +96,7 @@ final readonly class ListExportsController
         }
         $written = $this->writer->write($found, $plan, $reader, $form);
 
-        $response = new BinaryFileResponse($written->path, 200, [
-            'Content-Type' => $written->contentType,
-            'X-Content-Type-Options' => 'nosniff',
-        ], false, null, false, false);
-        $response->headers->set('Cache-Control', 'private, no-store');
-
-        return $response->setContentDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $written->name)->deleteFileAfterSend();
+        return TableFiles::download($written->path, $written->name, $written->contentType);
     }
 
     public function index(Request $request): Response

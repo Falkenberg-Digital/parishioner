@@ -1,5 +1,5 @@
 <script module lang="ts">
-    import { index } from '@/routes/admin/audit';
+    import { download, index } from '@/routes/admin/audit';
 
     export const layout = {
         breadcrumbs: [{ title: 'admin.audit.title', href: index() }],
@@ -69,6 +69,13 @@
     });
 
     const pages = $derived(Math.max(1, Math.ceil(total / perPage)));
+
+    // The file holds the records of the filters the server applied, every page of them (NFR-SEC-039).
+    const file = $derived(
+        download({
+            query: Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, string | number] => entry[1] !== null && entry[1] !== undefined)),
+        }).url,
+    );
 
     function query(page: number) {
         const span = daySpan(from, until, formatting().timeZone);
@@ -162,7 +169,8 @@
             {tc('admin.audit.count', total)}
         </p>
         {#if records.length > 0}
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+                <Button href={file} variant="outline" size="sm" data-test="audit-download">{t('admin.audit.download')}</Button>
                 <Button type="button" variant="outline" size="sm" onclick={() => (opened = Object.fromEntries(records.map((record) => [record.id, true])))} data-test="audit-expand-all">{t('admin.audit.expand_all')}</Button>
                 <Button type="button" variant="outline" size="sm" onclick={() => (opened = {})} data-test="audit-collapse-all">{t('admin.audit.collapse_all')}</Button>
             </div>

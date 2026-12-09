@@ -80,4 +80,24 @@ final class ExportProfileTableTest extends TestCase
         self::assertFalse($this->profiles->delete($this->anna, $plan));
         self::assertSame([], $this->profiles->of($this->anna));
     }
+
+    #[Requirement('INT-EXP-025')]
+    public function test_a_profile_keeps_the_file_options_it_is_given_and_reads_odd_ones_as_none(): void
+    {
+        $file = ['format' => 'xlsx', 'rows' => 50, 'landscape' => true, 'remark' => null];
+        $table = $this->profiles->add($this->anna, 'Tabelle', FeedFormat::Standard, true, $file);
+        self::assertIsInt($table);
+
+        self::assertSame($file, $this->profiles->default($this->anna)?->file);
+        self::assertNull($this->profiles->default($this->ben));
+        self::assertTrue($this->profiles->change($this->anna, $table, 'Tabelle', FeedFormat::Standard, true, ['format' => 'pdf']));
+        self::assertSame(['format' => 'pdf'], $this->profiles->find($this->anna, $table)?->file);
+
+        DB::table('export_profiles')->where('id', $table)->update(['options' => '{"format":"csv","rows":2.0,"nested":{"a":1},"7":true}']);
+        self::assertSame(['format' => 'csv', 'rows' => 2], $this->profiles->find($this->anna, $table)?->file, 'Only named values are read.');
+        DB::table('export_profiles')->where('id', $table)->update(['options' => '[1, 2]']);
+        self::assertSame([], $this->profiles->find($this->anna, $table)?->file);
+        DB::table('export_profiles')->where('id', $table)->update(['options' => null]);
+        self::assertSame([], $this->profiles->find($this->anna, $table)?->file);
+    }
 }

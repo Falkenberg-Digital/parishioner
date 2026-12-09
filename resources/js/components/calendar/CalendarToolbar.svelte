@@ -10,6 +10,7 @@
     import type { CalendarQuery } from '@/lib/calendar';
     import { withChanges } from '@/lib/calendar';
     import { t } from '@/lib/i18n';
+    import { file, overview } from '@/routes/calendar';
 
     let {
         view,
@@ -54,6 +55,7 @@
     } = $props();
 
     const field = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
+    const formats = ['pdf', 'csv', 'csv_spreadsheet', 'xlsx'];
 
     function change(changes: Record<string, string | null>) {
         router.visit(address(view, withChanges(query, changes)), { preserveScroll: true });
@@ -141,6 +143,26 @@
     </CalendarMenu>
     <div class="ml-auto flex flex-wrap items-center gap-2">
         {@render actions?.()}
+        <!-- The displayed period as a file, and the year view as one PDF page (FR-CAL-062, INT-EXP-016). -->
+        <CalendarMenu label={t('calendar.export.title')} align="end" test="calendar-export">
+            <ul class="grid gap-1">
+                <li>
+                    <a href={file({ query: { ...query, view } }).url} class="block rounded px-1 py-0.5 hover:bg-accent" data-test="calendar-export-profile">{t('calendar.export.profile')}</a>
+                </li>
+                {#each formats as format (format)}
+                    <li>
+                        <a href={file({ query: { ...query, view, format } }).url} class="block rounded px-1 py-0.5 hover:bg-accent" data-test={`calendar-export-${format}`}
+                            >{t('calendar.export.period', { format: t(`exports.formats.${format}`) })}</a
+                        >
+                    </li>
+                {/each}
+                {#if view === 'year'}
+                    <li>
+                        <a href={overview({ query }).url} class="block rounded px-1 py-0.5 hover:bg-accent" data-test="calendar-export-year">{t('calendar.export.year')}</a>
+                    </li>
+                {/if}
+            </ul>
+        </CalendarMenu>
         <button type="button" class="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent" onclick={() => window.print()} data-test="calendar-print">
             {t('calendar.print')}
         </button>

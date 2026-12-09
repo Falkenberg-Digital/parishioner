@@ -164,3 +164,33 @@
         display: none !important;
     }
 }
+
+/* The print view of a booking fits one page of the paper it names (INT-EXP-017 criterion 3). */
+@page a4 {
+    size: A4;
+    margin: 15mm;
+}
+
+@page a5 {
+    size: A5;
+    margin: 10mm;
+}
+
+@page letter {
+    size: letter;
+    margin: 0.6in;
+}
+
+@media print {
+    .print-page-a4 {
+        page: a4;
+    }
+
+    .print-page-a5 {
+        page: a5;
+    }
+
+    .print-page-letter {
+        page: letter;
+    }
+}

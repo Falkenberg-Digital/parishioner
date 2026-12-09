@@ -30,7 +30,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-ABS-022 | Must | Open | P4 | People | complete |
 | FR-ABS-023 | Must | Proposed | P4 | People | complete |
 | FR-ABS-024 | Must | Open | P4 | People | complete |
-| FR-ABS-025 | Should | Agreed | P4 | People | deferred |
+| FR-ABS-025 | Should | Agreed | P4 | People | complete |
 | FR-ABS-026 | Could | Open | P4 | People | not implemented |
 | FR-ABS-027 | Should | Open | P4 | People | complete |
 | FR-ABS-028 | Should | Proposed | P4 | People | complete |
@@ -172,7 +172,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-CAL-059 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-060 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-061 | Must | Open | P5 | Lists | complete |
-| FR-CAL-062 | Must | Agreed | P5 | Interfaces | not implemented |
+| FR-CAL-062 | Must | Agreed | P5 | Interfaces | complete |
 | FR-CAL-063 | Must | Agreed | P3 | Lists | complete |
 | FR-CAL-064 | Must | Agreed | P3 | Lists | complete |
 | FR-DIR-001 | Must | Agreed | P4 | People | complete |
@@ -622,15 +622,15 @@ The build summary adds the number of passing tests per requirement.
 | INT-EXP-014 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-015 | Should | Agreed | P5 | Interfaces | complete |
 | INT-EXP-016 | Must | Agreed | P5 | Interfaces | complete |
-| INT-EXP-017 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-018 | Should | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-017 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-018 | Should | Agreed | P5 | Interfaces | complete |
 | INT-EXP-019 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-020 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-021 | Must | Open | P5 | Interfaces | complete |
 | INT-EXP-022 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-023 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-024 | Must | Agreed | P5 | Interfaces | complete |
-| INT-EXP-025 | Should | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-025 | Should | Agreed | P5 | Interfaces | complete |
 | INT-EXP-026 | Should | Agreed | P5 | Interfaces | complete |
 | INT-WEB-001 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-002 | Must | Open | P5 | Interfaces | complete |
@@ -808,7 +808,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-SEC-036 | Must | Agreed | P1 | Http | complete |
 | NFR-SEC-037 | Must | Agreed | P1 | Platform | complete |
 | NFR-SEC-038 | Must | Open | P1 | Platform | complete |
-| NFR-SEC-039 | Should | Open | P1 | Platform | deferred |
+| NFR-SEC-039 | Should | Open | P1 | Platform | complete |
 | NFR-SEC-040 | Must | Agreed | P0 | Repository | complete |
 | NFR-SEC-041 | Must | Agreed | P0 | Repository | complete |
 | NFR-SEC-042 | Must | Agreed | P1 | Repository | complete |

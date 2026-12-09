@@ -17,11 +17,22 @@ interface ExportProfiles
 
     public function find(int $account, int $profile): ?ExportProfile;
 
-    /** The new profile's id, or null when the account already has a profile of that name. */
-    public function add(int $account, string $name, FeedFormat $format, bool $default): ?int;
+    /**
+     * The new profile's id, or null when the account already has a profile of that name.
+     *
+     * @param  array<string, bool|int|string|null>  $file  the options of a file export
+     */
+    public function add(int $account, string $name, FeedFormat $format, bool $default, array $file = []): ?int;
 
-    /** False when the profile is not the account's or the name is taken by another of its profiles. */
-    public function change(int $account, int $profile, string $name, FeedFormat $format, bool $default): bool;
+    /**
+     * False when the profile is not the account's or the name is taken by another of its profiles.
+     *
+     * @param  array<string, bool|int|string|null>  $file  the options of a file export
+     */
+    public function change(int $account, int $profile, string $name, FeedFormat $format, bool $default, array $file = []): bool;
+
+    /** The account's default profile, if it has one. */
+    public function default(int $account): ?ExportProfile;
 
     public function delete(int $account, int $profile): bool;
 

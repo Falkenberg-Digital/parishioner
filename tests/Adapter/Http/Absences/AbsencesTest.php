@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Adapter\Http\Absences;
 
+use App\Adapters\Http\Absences\AbsenceExportsController;
 use App\Adapters\Http\Absences\AbsencesController;
 use App\Adapters\Http\Administration\StaffGroupsController;
 use App\Modules\Accounts\Contracts\CalendarDayKind;
@@ -13,22 +14,28 @@ use App\Modules\People\Contracts\AbsenceBook;
 use App\Modules\People\Contracts\AbsenceDraft;
 use App\Modules\People\Contracts\AbsenceSetup;
 use App\Modules\People\Contracts\SetupKind;
+use App\Platform\Audit\AuditFilter;
+use App\Platform\Audit\AuditTrail;
 use App\Platform\Time\Clock;
 use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\Support\Factories\AccountFactory;
 use Tests\Support\Factories\PersonFactory;
+use Tests\Support\PdfText;
 use Tests\Support\Requirement;
 use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 /** The absence view and the form of one absence (ADR-0093 items 3, 4 and 6). */
 #[CoversClass(AbsencesController::class)]
+#[CoversClass(AbsenceExportsController::class)]
 #[CoversClass(StaffGroupsController::class)]
 final class AbsencesTest extends TestCase
 {
+    use PdfText;
     use TenantDatabases;
 
     private Account $keeper;
@@ -194,5 +201,65 @@ final class AbsencesTest extends TestCase
             ->where('shown', [$this->clergy])
             ->where('absences', []));
         $this->get(route('absences.edit', $brunos))->assertNotFound();
+    }
+
+    private static function file(mixed $response): string
+    {
+        self::assertInstanceOf(BinaryFileResponse::class, $response);
+
+        return (string) file_get_contents($response->getFile()->getPathname());
+    }
+
+    #[Requirement('FR-ABS-025')]
+    #[Requirement('INT-EXP-018')]
+    #[Requirement('INT-EXP-026')]
+    public function test_the_absences_of_a_group_are_exported_for_a_month_or_a_year(): void
+    {
+        $this->absence($this->bruno, $this->clergy, $this->leave, [['2026-12-28', '2027-01-03'], ['2027-02-01', '2027-02-05']], $this->keeper);
+        $this->absence($this->anna, $this->clergy, $this->illness, [['2027-01-12', '2027-01-12']], $this->member);
+        $this->absence($this->anna, $this->office, $this->leave, [['2027-01-20', '2027-01-21']], $this->member);
+        $this->actingAs($this->keeper);
+
+        $response = $this->get(route('absences.file', ['group' => $this->clergy, 'month' => '2027-01', 'format' => 'csv']));
+        $response->assertOk();
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        self::assertStringContainsString('_2027-01_20270113-1100.csv', (string) $response->headers->get('Content-Disposition'));
+        $lines = explode("\r\n", trim(self::file($response->baseResponse)));
+        self::assertStringContainsString('2027-01-01', $lines[0]);
+        self::assertStringContainsString('2027-01-31', $lines[0]);
+        self::assertSame('Person,Absence type,From,To', $lines[1]);
+        // Only the month: Bruno's leave from the year before is cut to January, his February leave is not in it.
+        self::assertCount(4, $lines);
+        self::assertMatchesRegularExpression('/^Anna Muster,'.preg_quote(__('absence_types.shipped.illness_or_accident'), '/').',1\/12\/27,1\/12\/27$/', $lines[2]);
+        self::assertMatchesRegularExpression('/^Bruno Beispiel,'.preg_quote(__('absence_types.shipped.leave'), '/').',1\/1\/27,1\/3\/27$/', $lines[3]);
+        self::assertStringNotContainsString('1/20/27', implode("\n", $lines), 'Another group is another file.');
+
+        $year = $this->get(route('absences.file', ['group' => $this->clergy, 'year' => '2027', 'format' => 'pdf']));
+        $year->assertOk();
+        $text = implode("\n", array_merge(...self::pdfPages(self::file($year->baseResponse))));
+        self::assertStringContainsString('2/1/27', $text);
+        self::assertStringContainsString('Bruno Beispiel', $text);
+
+        $records = $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'exports.created'), 1, 10)->records;
+        self::assertSame([['absences', (string) $this->clergy, 'pdf'], ['absences', (string) $this->clergy, 'csv']], array_map(static fn ($record): array => [$record->subjectType, $record->subjectId, $record->after['format'] ?? null], $records));
+    }
+
+    #[Requirement('FR-ABS-025')]
+    #[Requirement('INT-EXP-018')]
+    public function test_the_export_holds_only_what_the_account_may_read_and_is_refused_for_another_group(): void
+    {
+        $this->absence($this->anna, $this->office, $this->leave, [['2027-01-20', '2027-01-21']], $this->member);
+        $this->absence($this->bruno, $this->clergy, $this->leave, [['2027-01-11', '2027-01-15']], $this->keeper);
+
+        $this->actingAs($this->stranger);
+        $this->get(route('absences.file', ['group' => $this->clergy, 'month' => '2027-01', 'format' => 'pdf']))->assertForbidden();
+        $this->get(route('absences.file', ['group' => 999999, 'month' => '2027-01', 'format' => 'pdf']))->assertForbidden();
+
+        $this->actingAs($this->member);
+        $lines = explode("\r\n", trim(self::file($this->get(route('absences.file', ['group' => $this->office, 'month' => '2027-01', 'format' => 'csv']))->baseResponse)));
+        self::assertCount(3, $lines);
+        self::assertStringStartsWith('Anna Muster,', $lines[2]);
+        $this->get(route('absences.file', ['group' => $this->office, 'format' => 'csv']))->assertSessionHasErrors(['month', 'year']);
+        $this->get(route('absences.file', ['group' => $this->office, 'month' => '2027-01', 'format' => 'xlsx']))->assertSessionHasErrors('format');
     }
 }

@@ -156,6 +156,42 @@ final class AuditTrailTest extends TestCase
         $this->get(route('admin.audit.index', ['action' => 'DROP TABLE']))->assertSessionHasErrors('action');
     }
 
+    #[Requirement('NFR-SEC-039')]
+    #[Requirement('INT-EXP-026')]
+    public function test_an_administrator_downloads_the_tenants_trail_of_the_filter_as_csv(): void
+    {
+        $admin = $this->administrator();
+        $anna = AccountFactory::new()->create(['username' => 'anna']);
+        $this->actingAs($admin)->put(route('admin.accounts.permissions', ['account' => $anna->id]), ['grants' => [['permission' => 'news.manage', 'parishes' => []]]]);
+        $this->post(route('admin.accounts.deactivate', ['account' => $anna->id]));
+        $this->asTenantB(fn () => $this->app->make(AuditTrail::class)->record('accounts.deactivated', 'account', 99, null, ['name' => 'Fremd']));
+
+        $response = $this->get(route('admin.audit.download'))->assertOk();
+        self::assertSame('attachment; filename=Audit-trail_20261207-0900.csv', $response->headers->get('Content-Disposition'));
+        self::assertSame('text/csv; charset=utf-8; header=present', $response->headers->get('Content-Type'));
+        $lines = explode("\r\n", rtrim($response->streamedContent(), "\r\n"));
+        self::assertSame(implode(',', AuditController::COLUMNS), $lines[0]);
+        self::assertCount(5, $lines, 'The heading and the four records of this tenant, the download first, none of the other.');
+        self::assertStringContainsString(',exports.created,'.$admin->id.',,audit,,,', $lines[1]);
+        self::assertStringStartsWith(',2026-12-07T08:00:00Z,accounts.deactivated,'.$admin->id.',,account,'.$anna->id.',"{""status"":""active""}",', substr($lines[2], (int) strpos($lines[2], ',')));
+        self::assertStringEndsWith(',web,127.0.0.1', $lines[2]);
+        self::assertStringContainsString(',accounts.permissions-changed,', $lines[3]);
+        self::assertStringNotContainsString('Fremd', $response->streamedContent());
+
+        // The seventh of December in Zurich.
+        $filtered = $this->get(route('admin.audit.download', ['action' => 'accounts.deactivated', 'from' => strtotime('2026-12-06T23:00:00Z'), 'until' => strtotime('2026-12-07T23:00:00Z')]));
+        self::assertSame('attachment; filename=Audit-trail_2026-12-07-2026-12-07_20261207-0900.csv', $filtered->headers->get('Content-Disposition'));
+        self::assertCount(2, explode("\r\n", rtrim($filtered->streamedContent(), "\r\n")));
+
+        // The download itself is recorded, with the account and the format only.
+        $records = $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'exports.created'), 1, 10)->records;
+        self::assertCount(2, $records);
+        self::assertSame(['audit', null, ['format' => 'csv', 'account' => $admin->id]], [$records[0]->subjectType, $records[0]->subjectId, $records[0]->after]);
+
+        $this->get(route('admin.audit.download', ['action' => 'DROP TABLE']))->assertSessionHasErrors('action');
+        $this->actingAs($anna)->get(route('admin.audit.download'))->assertForbidden();
+    }
+
     #[Requirement('NFR-SEC-012')]
     public function test_the_trail_is_closed_to_accounts_that_do_not_administer_the_tenant(): void
     {

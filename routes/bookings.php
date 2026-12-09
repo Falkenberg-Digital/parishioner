@@ -23,7 +23,7 @@ Route::middleware(['auth'])->prefix('bookings')->name('bookings.')->group(functi
     Route::delete('{booking}', [BookingsController::class, 'destroy'])->whereNumber('booking')->name('destroy');
     // Availability, print view and calendar export of one booking, each at its own address (ADR-0061).
     Route::get('{booking}/availability', [BookingViewsController::class, 'availability'])->whereNumber('booking')->name('availability');
-    Route::get('{booking}/print', [BookingViewsController::class, 'print'])->whereNumber('booking')->name('print');
+    Route::get('{booking}/print', [BookingsController::class, 'print'])->whereNumber('booking')->name('print');
     Route::get('{booking}/calendar.ics', [BookingViewsController::class, 'calendar'])->whereNumber('booking')->name('calendar');
     // Documents (ADR-0053); the two upload routes accept a larger body (LimitRequests).
     Route::post('{booking}/documents', [BookingDocumentsController::class, 'store'])->whereNumber('booking')->name('documents.store');

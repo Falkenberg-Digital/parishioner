@@ -10,7 +10,8 @@
     // A file export of one saved list (FR-LST-061, INT-EXP-001 to INT-EXP-005, INT-EXP-009 to
     // INT-EXP-015, INT-EXP-021, ADR-0103): the format, the columns, the containment and the document
     // options. The form is sent as a plain request, so the browser receives the file itself; a large
-    // export is made in the background and listed under the account's exports.
+    // export is made in the background and listed under the account's exports. A chosen export profile
+    // fills the form, the default one at first, and the form can still be changed (INT-EXP-025).
     import { Link, page } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
@@ -28,6 +29,7 @@
         papers,
         containments,
         limits,
+        profiles,
     }: {
         list: { id: number; name: string };
         view: Record<string, string>;
@@ -35,14 +37,25 @@
         papers: string[];
         containments: string[];
         limits: { cap: number; atOnce: number; days: number; title: number; remark: number };
+        profiles: { id: number; name: string; isDefault: boolean; file: Record<string, string | number | boolean | null> }[];
     } = $props();
 
     const errors = $derived((page.props.errors ?? {}) as Record<string, string>);
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
     // svelte-ignore state_referenced_locally
-    let format = $state(formats[0] ?? 'pdf');
-    let containment = $state('none');
+    let chosen = $state(String(profiles.find((profile) => profile.isDefault)?.id ?? ''));
+    const options = $derived(profiles.find((profile) => String(profile.id) === chosen)?.file ?? {});
+    // svelte-ignore state_referenced_locally
+    let format = $state(String(options.format ?? formats[0] ?? 'pdf'));
+    // svelte-ignore state_referenced_locally
+    let containment = $state(String(options.containment ?? 'none'));
+
+    function choose(id: string): void {
+        chosen = id;
+        format = String(options.format ?? formats[0] ?? 'pdf');
+        containment = String(options.containment ?? 'none');
+    }
     const back = $derived(show(list.id, { query: view }));
 </script>
 
@@ -57,6 +70,19 @@
         <Link href={exportsPage()} class="underline underline-offset-4">{t('exports.mine')}</Link>
     </p>
 
+    {#if profiles.length > 0}
+        <label class="grid max-w-sm gap-1 text-sm">
+            <span>{t('exports.profile')}</span>
+            <select class={field} value={chosen} onchange={(event) => choose(event.currentTarget.value)} data-test="export-profile">
+                <option value="">{t('exports.no_profile')}</option>
+                {#each profiles as profile (profile.id)}
+                    <option value={String(profile.id)}>{profile.name}</option>
+                {/each}
+            </select>
+        </label>
+    {/if}
+
+    {#key chosen}
     <form method="post" action={store(list.id).url} class="space-y-6" data-test="export-form">
         {#each Object.entries(view) as [key, value] (key)}
             <input type="hidden" name={`view[${key}]`} {value} />
@@ -76,11 +102,11 @@
         {#if format === 'xlsx'}
             <fieldset class="grid gap-3 rounded-lg border border-border p-4">
                 <legend class="px-1 text-sm font-medium">{t('exports.columns')}</legend>
-                <label class="flex items-center gap-2 text-sm"><input type="radio" name="columns" value="shown" checked /> {t('exports.columns_shown')}</label>
-                <label class="flex items-center gap-2 text-sm"><input type="radio" name="columns" value="all" /> {t('exports.columns_all')}</label>
+                <label class="flex items-center gap-2 text-sm"><input type="radio" name="columns" value="shown" checked={options.columns !== 'all'} /> {t('exports.columns_shown')}</label>
+                <label class="flex items-center gap-2 text-sm"><input type="radio" name="columns" value="all" checked={options.columns === 'all'} /> {t('exports.columns_all')}</label>
                 <label class="flex items-center gap-2 text-sm">
                     <input type="hidden" name="end_columns" value="0" />
-                    <input type="checkbox" name="end_columns" value="1" />
+                    <input type="checkbox" name="end_columns" value="1" checked={options.end_columns === true} />
                     {t('exports.end_columns')}
                 </label>
             </fieldset>
@@ -99,7 +125,7 @@
             {#if containment === 'rows'}
                 <label class="grid gap-1 text-sm">
                     <span>{t('exports.rows')}</span>
-                    <input class={field} type="number" name="rows" min="1" max={limits.cap} required />
+                    <input class={field} type="number" name="rows" min="1" max={limits.cap} value={options.rows ?? ''} required data-test="export-rows" />
                 </label>
             {:else if containment === 'dates'}
                 <div class="flex flex-wrap gap-3">
@@ -121,7 +147,7 @@
                 <div class="flex flex-wrap gap-3">
                     <label class="grid gap-1 text-sm">
                         <span>{t('exports.paper')}</span>
-                        <select class={field} name="paper">
+                        <select class={field} name="paper" value={String(options.paper ?? 'a4')} data-test="export-paper">
                             {#each papers as paper (paper)}
                                 <option value={paper}>{t(`exports.papers.${paper}`)}</option>
                             {/each}
@@ -129,7 +155,7 @@
                     </label>
                     <label class="grid gap-1 text-sm">
                         <span>{t('exports.orientation')}</span>
-                        <select class={field} name="landscape">
+                        <select class={field} name="landscape" value={options.landscape === true ? '1' : '0'} data-test="export-landscape">
                             <option value="0">{t('exports.portrait')}</option>
                             <option value="1">{t('exports.landscape')}</option>
                         </select>
@@ -145,12 +171,12 @@
                 </label>
                 <label class="flex items-center gap-2 text-sm">
                     <input type="hidden" name="long_names" value="0" />
-                    <input type="checkbox" name="long_names" value="1" />
+                    <input type="checkbox" name="long_names" value="1" checked={options.long_names === true} />
                     {t('exports.long_names')}
                 </label>
                 <label class="flex items-center gap-2 text-sm">
                     <input type="hidden" name="buildings" value="0" />
-                    <input type="checkbox" name="buildings" value="1" />
+                    <input type="checkbox" name="buildings" value="1" checked={options.buildings === true} />
                     {t('exports.buildings')}
                 </label>
             </fieldset>
@@ -158,4 +184,5 @@
 
         <Button type="submit" data-test="export">{t('exports.submit')}</Button>
     </form>
+    {/key}
 </div>

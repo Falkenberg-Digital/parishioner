@@ -65,6 +65,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class BookingsController
 {
+    /** The paper sizes the print view fits a booking on (INT-EXP-017 criterion 3). */
+    public const array PAPERS = ['a4', 'a5', 'letter'];
+
+    /** The fields of the booking page its print view shows (FR-EVT-041 criterion 1, INT-EXP-017 criterion 1). */
+    private const array PRINTED = [
+        'id', 'kind', 'title', 'shortTitle', 'topic', 'description', 'start', 'end', 'status', 'rentalStatus', 'renter', 'externalPartyName',
+        'blockReason', 'blockNote', 'parishes', 'equipment', 'contributors', 'publication', 'publicationAreas', 'printChannels', 'advertisingChannels',
+    ];
+
     public function __construct(
         private Bookings $bookings,
         private Parishes $parishes,
@@ -144,6 +153,48 @@ final readonly class BookingsController
         return to_route('bookings.show', $id);
     }
 
+    /**
+     * The print view of a booking (ADR-0061, INT-EXP-017): the fields of the booking page the account
+     * may read and the documents meant for outside, laid out to fit one page of the chosen paper.
+     */
+    public function print(Request $request, int $booking): Response
+    {
+        $account = self::account($request);
+        $record = $this->visible($booking, $account);
+        $paper = $request->query('paper');
+
+        return Inertia::render('print/Booking', [
+            // Public attributes only: no internal remark, contact or note, whoever prints (FR-EVT-041 criterion 1).
+            'booking' => ['rooms' => $this->roomNames($record->rooms)] + self::printed($this->details($record, $this->bookings->access($record, $account))),
+            'documents' => array_values(array_map(
+                static fn (BookingDocument $document): string => $document->title(),
+                array_filter($this->documents->of($record->id), static fn (BookingDocument $document): bool => $document->audience === DocumentAudience::External),
+            )),
+            'paper' => is_string($paper) && in_array($paper, self::PAPERS, true) ? $paper : self::PAPERS[0],
+            'papers' => self::PAPERS,
+        ]);
+    }
+
+    /**
+     * The fields of the booking page that its print view shows.
+     *
+     * @param  array<string, mixed>  $details
+     * @return array<string, mixed>
+     */
+    private static function printed(array $details): array
+    {
+        $public = array_intersect_key($details, array_flip(self::PRINTED));
+        foreach (['roles', 'services'] as $key) {
+            $public[$key] = array_map(
+                static fn (mixed $assignment): array => is_array($assignment) ? ['name' => $assignment['name'] ?? '', 'person' => $assignment['person'] ?? null] : [],
+                is_array($details[$key] ?? null) ? $details[$key] : [],
+            );
+        }
+        $public['organizer'] = is_array($details['organizer'] ?? null) ? ($details['organizer']['name'] ?? null) : null;
+
+        return $public;
+    }
+
     public function show(Request $request, int $booking): Response
     {
         $account = self::account($request);
@@ -156,57 +207,11 @@ final readonly class BookingsController
         }
         $access = $this->bookings->access($record, $account);
         $rooms = $this->roomCodes();
-        $persons = [...$record->contributors, ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$record->roles, ...$record->services])];
-        $names = $this->people->names(array_values(array_unique(array_filter([$record->organizer, ...$persons], is_int(...)))));
-        $name = static fn (?int $person): ?string => $person === null ? null : ($names[$person] ?? null)?->display();
-        $organizer = $record->organizer !== null && (! $record->contactInternalOnly || $access->internal) && isset($names[$record->organizer])
-            ? ['id' => $record->organizer, 'name' => $names[$record->organizer]->display()]
-            : null;
+        $details = $this->details($record, $access);
+        $organizer = is_array($details['organizer'] ?? null) && is_int($details['organizer']['id'] ?? null) ? $details['organizer']['id'] : null;
 
         return Inertia::render('bookings/Booking', [
-            'booking' => [
-                'id' => $record->id,
-                'kind' => $record->kind->value,
-                'title' => $record->title,
-                'shortTitle' => $record->shortTitle,
-                'topic' => $record->topic,
-                'description' => $record->description,
-                'internalRemarks' => $access->internal ? $record->internalRemarks : null,
-                'start' => $record->startsAt->getTimestamp(),
-                'end' => $record->endsAt->getTimestamp(),
-                'status' => $record->status?->value,
-                'organizer' => $organizer,
-                'contactInternalOnly' => $record->contactInternalOnly,
-                'rentalStatus' => $this->rentalStatus($record->rentalStatus),
-                'renter' => $record->renter === null ? null : $this->people->displayName($record->renter),
-                'renterId' => $record->renter,
-                'externalPartyName' => $record->externalPartyName,
-                'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
-                'blockReason' => $record->blockReason === null ? null : $this->entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
-                'blockNote' => $record->blockNote,
-                'parishes' => array_map(fn (int $id): string => $this->parishNames()[$id] ?? '', $record->parishes),
-                'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $record->rooms),
-                'equipment' => array_map(fn (int $id): string => $this->equipmentNames()[$id] ?? '', $record->equipment),
-                'createdAt' => $record->createdAt->getTimestamp(),
-                'lastChangedAt' => $record->lastChangedAt->getTimestamp(),
-                'createdBy' => $this->accountName($record->createdBy),
-                'lastChangedBy' => $this->accountName($record->lastChangedBy),
-                'deletedAt' => $record->deletedAt?->getTimestamp(),
-                'contributors' => array_values(array_filter(array_map($name, $record->contributors), is_string(...))),
-                // Each person on a booking leads to their card (FR-DIR-021).
-                'contributorIds' => array_values(array_filter($record->contributors, static fn (int $person): bool => isset($names[$person]))),
-                'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
-                'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
-                'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
-                'printChannels' => $this->names(CatalogKind::PrintChannel, $record->printChannels),
-                'advertisingChannels' => $this->names(CatalogKind::AdvertisingChannel, $record->advertisingChannels),
-                'webPublication' => $this->publication->state($record)->value,
-                'publication' => array_keys(array_filter([
-                    'website' => $record->publishWebsite,
-                    'local_press' => $record->publishLocalPress,
-                    'notice_board' => $record->publishNoticeBoard,
-                ])),
-            ],
+            'booking' => $details,
             'documents' => array_map(fn (BookingDocument $document): array => [
                 'id' => $document->id,
                 'title' => $document->title(),
@@ -241,7 +246,7 @@ final readonly class BookingsController
                     ...array_map(fn (int $id): array => ['kind' => ResourceKind::Equipment->value, 'id' => $id, 'label' => $this->equipmentNames()[$id] ?? ''], $record->equipment),
                 ],
                 'maintain' => $this->permissions->allows($account, Permission::MaintainResources),
-                'organizerEmail' => $organizer === null ? null : $this->people->profile($organizer['id'], $account)?->contact?->email,
+                'organizerEmail' => $organizer === null ? null : $this->people->profile($organizer, $account)?->contact?->email,
             ],
             'back' => self::wayBack($request->query('from')),
         ]);
@@ -678,6 +683,67 @@ final readonly class BookingsController
     }
 
     /**
+     * The fields of a booking the account may read, as the booking page and its print view show them
+     * (INT-EXP-017): internal remarks, an internal contact and notes only for whoever may edit it.
+     *
+     * @return array<string, mixed>
+     */
+    private function details(Booking $record, BookingAccess $access): array
+    {
+        $rooms = $this->roomCodes();
+        $persons = [...$record->contributors, ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$record->roles, ...$record->services])];
+        $names = $this->people->names(array_values(array_unique(array_filter([$record->organizer, ...$persons], is_int(...)))));
+        $name = static fn (?int $person): ?string => $person === null ? null : ($names[$person] ?? null)?->display();
+        $organizer = $record->organizer !== null && (! $record->contactInternalOnly || $access->internal) && isset($names[$record->organizer])
+            ? ['id' => $record->organizer, 'name' => $names[$record->organizer]->display()]
+            : null;
+
+        return [
+            'id' => $record->id,
+            'kind' => $record->kind->value,
+            'title' => $record->title,
+            'shortTitle' => $record->shortTitle,
+            'topic' => $record->topic,
+            'description' => $record->description,
+            'internalRemarks' => $access->internal ? $record->internalRemarks : null,
+            'start' => $record->startsAt->getTimestamp(),
+            'end' => $record->endsAt->getTimestamp(),
+            'status' => $record->status?->value,
+            'organizer' => $organizer,
+            'contactInternalOnly' => $record->contactInternalOnly,
+            'rentalStatus' => $this->rentalStatus($record->rentalStatus),
+            'renter' => $record->renter === null ? null : $this->people->displayName($record->renter),
+            'renterId' => $record->renter,
+            'externalPartyName' => $record->externalPartyName,
+            'externalPartyContact' => $access->internal ? $record->externalPartyContact : null,
+            'blockReason' => $record->blockReason === null ? null : $this->entryName($this->entries(CatalogKind::BlockReason)[$record->blockReason] ?? null),
+            'blockNote' => $record->blockNote,
+            'parishes' => array_map(fn (int $id): string => $this->parishNames()[$id] ?? '', $record->parishes),
+            'rooms' => array_map(static fn (int $id): string => $rooms[$id] ?? '', $record->rooms),
+            'equipment' => array_map(fn (int $id): string => $this->equipmentNames()[$id] ?? '', $record->equipment),
+            'createdAt' => $record->createdAt->getTimestamp(),
+            'lastChangedAt' => $record->lastChangedAt->getTimestamp(),
+            'createdBy' => $this->accountName($record->createdBy),
+            'lastChangedBy' => $this->accountName($record->lastChangedBy),
+            'deletedAt' => $record->deletedAt?->getTimestamp(),
+            'contributors' => array_values(array_filter(array_map($name, $record->contributors), is_string(...))),
+            // Each person on a booking leads to their card (FR-DIR-021).
+            'contributorIds' => array_values(array_filter($record->contributors, static fn (int $person): bool => isset($names[$person]))),
+            'roles' => $this->shown($record->roles, CatalogKind::Role, $names, $access->internal),
+            'services' => $this->shown($record->services, CatalogKind::Service, $names, $access->internal),
+            'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
+            'printChannels' => $this->names(CatalogKind::PrintChannel, $record->printChannels),
+            'advertisingChannels' => $this->names(CatalogKind::AdvertisingChannel, $record->advertisingChannels),
+            'webPublication' => $this->publication->state($record)->value,
+            'publication' => array_keys(array_filter([
+                'website' => $record->publishWebsite,
+                'local_press' => $record->publishLocalPress,
+                'notice_board' => $record->publishNoticeBoard,
+            ])),
+        ];
+    }
+
+    /**
      * Role assignments or services as the detail view shows them: the entry's name, the person's
      * name, and the internal note only to an account that reads internal data (ADR-0052 item 8).
      *
@@ -917,6 +983,22 @@ final readonly class BookingsController
         }
 
         return $codes;
+    }
+
+    /**
+     * Rooms by their names, as a printed page names them to people outside (ADR-0061 item 4).
+     *
+     * @param  list<int>  $ids
+     * @return list<string>
+     */
+    private function roomNames(array $ids): array
+    {
+        $names = [];
+        foreach ($this->resources->rooms() as $room) {
+            $names[$room->id] = $room->name;
+        }
+
+        return array_map(static fn (int $id): string => $names[$id] ?? '', $ids);
     }
 
     /** @return array<int, string> */

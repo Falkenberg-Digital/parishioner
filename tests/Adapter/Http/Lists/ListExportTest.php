@@ -10,6 +10,8 @@ use App\Adapters\Http\Lists\ListExport;
 use App\Adapters\Http\Lists\ListExportsController;
 use App\Adapters\Http\Lists\ListExportWriter;
 use App\Adapters\Http\Lists\ProduceListExport;
+use App\Modules\Accounts\Contracts\ExportProfiles;
+use App\Modules\Accounts\Contracts\FeedFormat;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
@@ -156,7 +158,16 @@ final class ListExportTest extends TestCase
             ->where('formats', ['pdf', 'csv', 'csv_spreadsheet', 'xlsx'])
             ->where('limits.cap', 20_000)
             ->where('limits.atOnce', 2000)
-            ->where('limits.days', 7));
+            ->where('limits.days', 7)
+            ->where('profiles', []));
+
+        // The profiles with file options fill the form; one without them is not offered (INT-EXP-025).
+        $profiles = $this->app->make(ExportProfiles::class);
+        $file = ['format' => 'xlsx', 'columns' => 'all', 'containment' => 'rows', 'rows' => 50, 'paper' => 'a4', 'landscape' => false, 'long_names' => false, 'buildings' => false, 'end_columns' => true];
+        $table = $profiles->add($this->account, 'Tabelle', FeedFormat::Standard, true, $file);
+        $profiles->add($this->account, 'Nur Feed', FeedFormat::Internal, false);
+        $this->get(route('lists.export.create', ['list' => $this->list]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('profiles', [['id' => $table, 'name' => 'Tabelle', 'isDefault' => true, 'file' => $file]]));
 
         $this->get(route('lists.export.create', ['list' => $this->list + 100]))->assertNotFound();
         $this->post(route('lists.export.store', ['list' => $this->list + 100]), ['format' => 'csv'])->assertNotFound();

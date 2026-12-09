@@ -40,7 +40,7 @@ final class ExportProfilesTest extends TestCase
 
         $this->get(route('export-profiles.edit'))->assertOk()->assertInertia(static fn (Assert $page): Assert => $page
             ->component('settings/ExportProfiles')
-            ->where('profiles', [['id' => $plan, 'name' => 'Saalplan', 'format' => 'occupancy_plan', 'isDefault' => true]])
+            ->where('profiles', [['id' => $plan, 'name' => 'Saalplan', 'format' => 'occupancy_plan', 'isDefault' => true, 'file' => []]])
             ->where('formats', array_map(static fn (FeedFormat $format): string => $format->value, FeedFormat::cases())));
 
         $this->put(route('export-profiles.update', $plan), ['name' => 'Belegung', 'format' => 'occupancy_plan_default_time', 'default' => false])
@@ -52,5 +52,32 @@ final class ExportProfilesTest extends TestCase
         self::assertNotNull($profiles->find($ben, $foreign), 'A profile of another account stays.');
         $this->delete(route('export-profiles.destroy', $plan))->assertRedirect(route('export-profiles.edit'));
         self::assertSame([], $profiles->of($anna->id));
+    }
+
+    #[Requirement('INT-EXP-025')]
+    public function test_a_profile_keeps_the_options_of_a_file_export(): void
+    {
+        $anna = AccountFactory::new()->withTwoFactor()->create();
+        $this->actingAs($anna);
+        $file = ['format' => 'xlsx', 'columns' => 'all', 'rows' => '50', 'paper' => 'a3', 'landscape' => '1', 'long_names' => '1', 'buildings' => '0', 'end_columns' => '1'];
+
+        $this->post(route('export-profiles.store'), ['name' => 'Tabelle', 'format' => 'ical_standard', 'default' => true, 'file' => $file])->assertSessionHasNoErrors();
+        $this->post(route('export-profiles.store'), ['name' => 'Falsch', 'format' => 'ical_standard', 'file' => ['format' => 'docx']])->assertSessionHasErrors('file.format');
+        $this->post(route('export-profiles.store'), ['name' => 'Falsch', 'format' => 'ical_standard', 'file' => ['format' => 'pdf', 'rows' => '0', 'paper' => 'b5']])->assertSessionHasErrors(['file.rows', 'file.paper']);
+
+        $stored = ['format' => 'xlsx', 'columns' => 'all', 'containment' => 'rows', 'rows' => 50, 'paper' => 'a3', 'landscape' => true, 'long_names' => true, 'buildings' => false, 'end_columns' => true];
+        $this->get(route('export-profiles.edit'))->assertOk()->assertInertia(static fn (Assert $page): Assert => $page
+            ->where('profiles.0.file', $stored)
+            ->where('fileFormats', ['pdf', 'csv', 'csv_spreadsheet', 'xlsx'])
+            ->where('papers', ['a4', 'a3', 'a5', 'letter']));
+        $profile = $this->app->make(ExportProfiles::class)->of($anna->id)[0];
+        self::assertSame($stored, $profile->file);
+
+        // Without file options the profile keeps none, and the form's own choices stand.
+        $this->put(route('export-profiles.update', $profile->id), ['name' => 'Tabelle', 'format' => 'ical_standard', 'default' => true, 'file' => ['format' => 'pdf']])->assertSessionHasNoErrors();
+        self::assertSame(['format' => 'pdf', 'columns' => 'shown', 'containment' => 'none', 'rows' => null, 'paper' => 'a4', 'landscape' => false, 'long_names' => false, 'buildings' => false, 'end_columns' => false], $this->app->make(ExportProfiles::class)->default($anna->id)?->file);
+        $this->put(route('export-profiles.update', $profile->id), ['name' => 'Tabelle', 'format' => 'ical_standard', 'default' => false])->assertSessionHasNoErrors();
+        self::assertSame([], $this->app->make(ExportProfiles::class)->of($anna->id)[0]->file);
+        self::assertNull($this->app->make(ExportProfiles::class)->default($anna->id));
     }
 }

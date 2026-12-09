@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Http\Lists;
 
+use App\Adapters\Http\TableFiles;
 use App\Platform\Export\Csv;
 use App\Platform\Export\Pdf\PdfDocument;
 use Illuminate\Support\Facades\Validator;
@@ -16,11 +17,11 @@ use Illuminate\Validation\Rule;
  */
 final readonly class ExportRequest
 {
-    public const string PDF = 'pdf';
+    public const string PDF = TableFiles::PDF;
 
-    public const string XLSX = 'xlsx';
+    public const string XLSX = TableFiles::XLSX;
 
-    public const array FORMATS = [self::PDF, Csv::STANDARD, Csv::SPREADSHEET, self::XLSX];
+    public const array FORMATS = TableFiles::FORMATS;
 
     public const array CONTAINMENTS = ['none', 'rows', 'dates', 'pages'];
 
@@ -94,6 +95,47 @@ final readonly class ExportRequest
         );
     }
 
+    /**
+     * The options an export profile keeps (INT-EXP-025, ADR-0103 item 11), read from its form under
+     * `file`: the format, the columns, a row limit and the display options, by the names of the
+     * export form's fields; not what belongs to one export (dates, pages, title, remark). A profile
+     * without them leaves the export form as it is.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<string, bool|int|string|null>
+     */
+    public static function profileOptions(array $input): array
+    {
+        if (! array_key_exists('file', $input)) {
+            return [];
+        }
+        $valid = Validator::make($input, [
+            'file' => ['array'],
+            'file.format' => ['required', Rule::in(self::FORMATS)],
+            'file.columns' => ['nullable', Rule::in(['shown', 'all'])],
+            'file.rows' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'file.paper' => ['nullable', Rule::in(array_keys(PdfDocument::FORMATS))],
+            'file.landscape' => ['boolean'],
+            'file.long_names' => ['boolean'],
+            'file.buildings' => ['boolean'],
+            'file.end_columns' => ['boolean'],
+        ])->validate();
+        $file = is_array($valid['file'] ?? null) ? $valid['file'] : [];
+        $rows = is_numeric($file['rows'] ?? null) ? (int) $file['rows'] : null;
+
+        return [
+            'format' => is_string($file['format'] ?? null) ? $file['format'] : self::PDF,
+            'columns' => ($file['columns'] ?? null) === 'all' ? 'all' : 'shown',
+            'containment' => $rows === null ? 'none' : 'rows',
+            'rows' => $rows,
+            'paper' => is_string($file['paper'] ?? null) ? $file['paper'] : 'a4',
+            'landscape' => (bool) ($file['landscape'] ?? false),
+            'long_names' => (bool) ($file['long_names'] ?? false),
+            'buildings' => (bool) ($file['buildings'] ?? false),
+            'end_columns' => (bool) ($file['end_columns'] ?? false),
+        ];
+    }
+
     /** @return array<string, mixed> the form this request was read from */
     public function toArray(): array
     {
@@ -117,10 +159,6 @@ final readonly class ExportRequest
 
     public function extension(): string
     {
-        return match ($this->format) {
-            self::PDF => 'pdf',
-            self::XLSX => 'xlsx',
-            default => 'csv',
-        };
+        return TableFiles::extension($this->format);
     }
 }
