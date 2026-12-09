@@ -47,7 +47,8 @@ computed at most once per refresh interval, which the tenant sets; answers carry
 
 ## Versions
 
-The format is version 1. A property may be added within a version; removing one or changing its
-meaning needs a new version, published under a new address scheme. A version stays served for
+The format is version 1. Any change to its shape needs a new version, published under a new address
+scheme: an added property as well as a removed one or one whose meaning changes. The change records
+the new fingerprint in [surface.json](surface.json). A version stays served for
 twelve months after its successor is published. Gate D4 fails a changed shape without a higher
 version in [surface.json](surface.json).
