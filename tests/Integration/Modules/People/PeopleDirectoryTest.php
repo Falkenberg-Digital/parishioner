@@ -44,4 +44,16 @@ final class PeopleDirectoryTest extends TestCase
         self::assertSame([], $identity->identifiersOf(999_999));
         self::assertSame($people, $identity);
     }
+
+    #[Requirement('INT-EXP-005')]
+    public function test_a_pdf_names_a_person_by_the_abbreviation_and_else_by_the_name(): void
+    {
+        $people = $this->app->make(People::class);
+        $anna = $people->register('Anna', 'Muster', null);
+        $bruno = $people->register('Bruno', 'Beispiel', null);
+        Person::query()->whereKey($anna)->update(['abbreviation' => 'AMU']);
+
+        self::assertSame([$anna => 'AMU', $bruno => 'Bruno Beispiel'], $people->abbreviations([$anna, $bruno, $bruno + 1]));
+        self::assertSame([], $people->abbreviations([]));
+    }
 }

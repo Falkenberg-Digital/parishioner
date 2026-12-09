@@ -16,3 +16,10 @@ indent_size = 2
 
 [{compose,docker-compose}.{yml,yaml}]
 indent_size = 4
+
+# Files the export writers wrote, compared byte for byte.
+[tests/Unit/Platform/Export/output/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

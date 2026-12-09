@@ -60,42 +60,15 @@ final readonly class ListResults
      */
     public function page(ListDefinition $definition, ListReader $reader, ViewState $state, bool $personal = false): array
     {
-        $entries = [];
-        foreach ($this->catalog->entries() as $entry) {
-            $entries[$entry->name] = $entry;
-        }
+        $entries = $this->entries();
+        [$view, $sort, $fallback] = $this->view($definition, $reader, $state, $entries);
         $sortable = $this->definitions->columns();
-        // A sort key the result does not offer falls back to the stored order (FR-LST-016 criterion 3).
-        $asked = array_map(static fn (array $sort): ListSort => new ListSort($sort['attribute'], $sort['descending']), $state->sort);
-        $known = array_filter($asked, static fn (ListSort $sort): bool => ($sortable[$sort->attribute] ?? false) && ($entries[$sort->attribute] ?? null)?->active === true);
-        $fallback = count($known) !== count($asked) || count(array_unique(array_column($state->sort, 'attribute'))) !== count($asked) || count($asked) > 3;
-        $sort = $fallback || $asked === [] ? $definition->sort : $asked;
-        $view = new ListView(
-            $reader->person,
-            $sort,
-            $this->rankings($sort, $entries),
-            $state->past,
-            $state->text === '' ? null : $state->text,
-            $state->parish,
-            $state->from,
-            $state->until,
-        );
         $total = $this->evaluation->count($definition, $view);
         $pages = max(1, (int) ceil($total / $state->size));
         // A page beyond the last shows the last (ADR-0080 item 7).
         $page = min($state->page, $pages);
         $found = $this->bookings->some($this->evaluation->page($definition, ($page - 1) * $state->size, $state->size, $view));
-        $shown = [];
-        $omitted = [];
-        foreach ($definition->columns as $column) {
-            $entry = $entries[$column->attribute] ?? null;
-            if ($entry === null || ! $entry->active || ! isset($sortable[$column->attribute])) {
-                // A column whose attribute is deactivated or gone is left out and named (FR-LST-042 criterion 3).
-                $omitted[] = $column->label ?? ($entry === null ? $column->attribute : $this->labels->of($entry));
-            } else {
-                $shown[] = [$column, $entry];
-            }
-        }
+        [$shown, $omitted] = $this->columnsOf($definition, $entries);
         $cells = $this->cells->of($found, array_map(static fn (array $pair): Criterion => $pair[1], $shown), $reader->account);
         $statuses = [];
         foreach ($this->catalogs->entries(CatalogKind::RentalStatus) as $status) {
@@ -179,6 +152,75 @@ final readonly class ListResults
                 'before' => $before[$booking->id] ?? [],
             ], $found),
         ];
+    }
+
+    /** @return array<string, Criterion> the criteria catalog by name */
+    public function entries(): array
+    {
+        $entries = [];
+        foreach ($this->catalog->entries() as $entry) {
+            $entries[$entry->name] = $entry;
+        }
+
+        return $entries;
+    }
+
+    /**
+     * How the reader looks at a definition: the view, the order it uses, and whether the order
+     * asked for fell back to the stored one.
+     *
+     * @param  array<string, Criterion>  $entries
+     * @return array{ListView, list<ListSort>, bool}
+     */
+    public function view(ListDefinition $definition, ListReader $reader, ViewState $state, array $entries): array
+    {
+        $sortable = $this->definitions->columns();
+        // A sort key the result does not offer falls back to the stored order (FR-LST-016 criterion 3).
+        $asked = array_map(static fn (array $sort): ListSort => new ListSort($sort['attribute'], $sort['descending']), $state->sort);
+        $known = array_filter($asked, static fn (ListSort $sort): bool => ($sortable[$sort->attribute] ?? false) && ($entries[$sort->attribute] ?? null)?->active === true);
+        $fallback = count($known) !== count($asked) || count(array_unique(array_column($state->sort, 'attribute'))) !== count($asked) || count($asked) > 3;
+        $sort = $fallback || $asked === [] ? $definition->sort : $asked;
+
+        return [new ListView(
+            $reader->person,
+            $sort,
+            $this->rankings($sort, $entries),
+            $state->past,
+            $state->text === '' ? null : $state->text,
+            $state->parish,
+            $state->from,
+            $state->until,
+        ), $sort, $fallback];
+    }
+
+    /**
+     * The columns of a definition the result shows, with their criteria, and the headings of those it
+     * leaves out because their attribute is deactivated or gone (FR-LST-042 criterion 3).
+     *
+     * @param  array<string, Criterion>  $entries
+     * @return array{list<array{ListColumn, Criterion}>, list<string>}
+     */
+    public function columnsOf(ListDefinition $definition, array $entries): array
+    {
+        $sortable = $this->definitions->columns();
+        $shown = [];
+        $omitted = [];
+        foreach ($definition->columns as $column) {
+            $entry = $entries[$column->attribute] ?? null;
+            if ($entry === null || ! $entry->active || ! isset($sortable[$column->attribute])) {
+                $omitted[] = $column->label ?? ($entry === null ? $column->attribute : $this->labels->of($entry));
+            } else {
+                $shown[] = [$column, $entry];
+            }
+        }
+
+        return [$shown, $omitted];
+    }
+
+    /** The heading of a column: its own label, or the name of its attribute. */
+    public function heading(ListColumn $column, Criterion $entry): string
+    {
+        return $column->label ?? $this->labels->of($entry);
     }
 
     /**
@@ -326,7 +368,7 @@ final readonly class ListResults
         return is_string($text) ? $text : $key;
     }
 
-    private static function width(Criterion $entry): string
+    public static function width(Criterion $entry): string
     {
         return match ($entry->type) {
             CriterionType::Text => $entry->name === 'short_title' ? 'medium' : 'wide',

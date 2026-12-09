@@ -947,6 +947,42 @@
         "date": "2026-12-06",
         "source": "9f5ea35dc7f91d40"
     },
+    "admin.exports.cap": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "205db752137938e6"
+    },
+    "admin.exports.cap_invalid": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9842a51bd92825a0"
+    },
+    "admin.exports.days": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4f26a6cc4434b7fb"
+    },
+    "admin.exports.days_invalid": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f2f3ae01329f37b5"
+    },
+    "admin.exports.storage": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6fd0b72f43d51c6d"
+    },
+    "admin.exports.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "bea2b4153c3f6b82"
+    },
     "admin.feeds.end_of": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -2644,6 +2680,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-07",
         "source": "ab7185ac1044cbdb"
+    },
+    "audit.action.exports.created": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5649cb40ced97c3e"
     },
     "audit.action.holidays.added": {
         "state": "machine",
@@ -7433,6 +7475,396 @@
         "date": "2026-12-08",
         "source": "ca9a4fc4ef3f3e8c"
     },
+    "exports.back": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "79b6c5ff87cfea33"
+    },
+    "exports.buildings": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6dc36345cf055315"
+    },
+    "exports.column.duration": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5d248f6136e2c866"
+    },
+    "exports.column.end_date": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "14303aa0c4a08d39"
+    },
+    "exports.column.end_time": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2e46006a5eebb262"
+    },
+    "exports.columns": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "53aade77cd69a77b"
+    },
+    "exports.columns_all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "79937a294e02801a"
+    },
+    "exports.columns_shown": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "002b4a82b0e8ecd4"
+    },
+    "exports.contain.dates": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "95e38a7f3f407f47"
+    },
+    "exports.contain.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8e4d5816af156ded"
+    },
+    "exports.contain.pages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2d5d4cb5fd8a77d9"
+    },
+    "exports.contain.rows": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7cf61d3cc9727b6a"
+    },
+    "exports.containment": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "101f2ff3de22441f"
+    },
+    "exports.csv_columns": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8fb7c6d7944fa643"
+    },
+    "exports.delete": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e2d0a54968ead24e"
+    },
+    "exports.deleted": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "21123791442e4898"
+    },
+    "exports.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a4842f7c7c257cb2"
+    },
+    "exports.document": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d6bd8c0aeee80fed"
+    },
+    "exports.document_title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "8280fbd6bcffbd49"
+    },
+    "exports.download": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d6eafe8235910042"
+    },
+    "exports.empty": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ef489e69a42f6599"
+    },
+    "exports.end_columns": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e47ed81268f1ccba"
+    },
+    "exports.file_dates": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "b51bb89abdeac9e9"
+    },
+    "exports.file_size": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "cd8b0f2869e88959"
+    },
+    "exports.first_page": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0bdbb750609ca61c"
+    },
+    "exports.format": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2f343666aaa88c44"
+    },
+    "exports.formats.csv": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "467b1fb7a6360e63"
+    },
+    "exports.formats.csv_spreadsheet": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d61395db50c383d5"
+    },
+    "exports.formats.pdf": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1d393b0081b632c5"
+    },
+    "exports.formats.xlsx": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5325992ed6d5c6a2"
+    },
+    "exports.from": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "218197693424e015"
+    },
+    "exports.landscape": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e658d3ae034a3dcf"
+    },
+    "exports.last_page": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4543708d11967ea1"
+    },
+    "exports.long_names": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "724528bb617dcdfb"
+    },
+    "exports.mine": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d2bde76fcfd2c7bb"
+    },
+    "exports.mine_description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f54c36d8fb877c7a"
+    },
+    "exports.name.list": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "a330395cc0a53ad1"
+    },
+    "exports.name.pages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "71f24ffe2f4c0cc0"
+    },
+    "exports.name.rows": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "062f0e11205f257b"
+    },
+    "exports.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4829194d97a48c60"
+    },
+    "exports.note.all": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d8230b5de23fd4af"
+    },
+    "exports.note.columns_left_out": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ffaa2785a407cd69"
+    },
+    "exports.note.dates": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "af66f19294f7b0d4"
+    },
+    "exports.note.fields_left_out": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "c4afbfae070ecaa6"
+    },
+    "exports.note.pages": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1b6c3f353cd6335a"
+    },
+    "exports.note.rows": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5f8205b96597449d"
+    },
+    "exports.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "2b4cd4300aa9c699"
+    },
+    "exports.orientation": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "e3d11242200fe8f2"
+    },
+    "exports.over_cap": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1aa30a1916382304"
+    },
+    "exports.paper": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4a1373d65271f9ce"
+    },
+    "exports.papers.a3": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1398b376fdcce25c"
+    },
+    "exports.papers.a4": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "4e808094851fc2ea"
+    },
+    "exports.papers.a5": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "ea644b359f0b0abd"
+    },
+    "exports.papers.letter": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "1bf163f269ae847b"
+    },
+    "exports.pdf.page": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6c3483544effb7a2"
+    },
+    "exports.portrait": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "f71094c30160d155"
+    },
+    "exports.queued": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "6ec5ffb068116b2e"
+    },
+    "exports.remark": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "77078d28860fab64"
+    },
+    "exports.rows": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d93db61719ceae30"
+    },
+    "exports.state.failed": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "031a8f0f659df890"
+    },
+    "exports.state.queued": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "0bbd09f250bdeb17"
+    },
+    "exports.state.ready": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "5fa7aac5375c5815"
+    },
+    "exports.submit": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "3664895579f0a7e6"
+    },
+    "exports.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "9073a10d600e1246"
+    },
+    "exports.until": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "7caf856e8015823f"
+    },
     "feeds.back": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -9502,6 +9934,12 @@
         "by": "Claude (AI draft)",
         "date": "2026-12-08",
         "source": "c8f84c3c5378b920"
+    },
+    "nav.exports": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-08",
+        "source": "d2bde76fcfd2c7bb"
     },
     "nav.favourites": {
         "state": "machine",

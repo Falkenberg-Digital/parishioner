@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Adapters\Http\Lists\ListExportsController;
 use App\Adapters\Http\Lists\ListFeedsController;
 use App\Adapters\Http\Lists\ListsController;
 use App\Adapters\Http\Lists\SearchController;
@@ -34,4 +35,14 @@ Route::middleware(['auth'])->prefix('lists')->name('lists.')->group(function ():
     Route::get('{list}/feeds', [ListFeedsController::class, 'index'])->whereNumber('list')->name('feeds.index');
     Route::post('{list}/feeds', [ListFeedsController::class, 'store'])->whereNumber('list')->name('feeds.store');
     Route::delete('{list}/feeds/{accessToken}', [ListFeedsController::class, 'destroy'])->whereNumber(['list', 'accessToken'])->name('feeds.destroy');
+    // File exports of the list (FR-LST-061, ADR-0103).
+    Route::get('{list}/export', [ListExportsController::class, 'create'])->whereNumber('list')->name('export.create');
+    Route::post('{list}/export', [ListExportsController::class, 'store'])->whereNumber('list')->name('export.store');
+});
+
+// The account's exports made in the background, kept for the tenant's period (INT-EXP-020, ADR-0103 items 6 and 7).
+Route::middleware(['auth'])->prefix('exports')->name('exports.')->group(function (): void {
+    Route::get('/', [ListExportsController::class, 'index'])->name('index');
+    Route::get('{file}', [ListExportsController::class, 'show'])->whereNumber('file')->name('show');
+    Route::delete('{file}', [ListExportsController::class, 'destroy'])->whereNumber('file')->name('destroy');
 });

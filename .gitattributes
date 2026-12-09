@@ -9,3 +9,6 @@
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
+
+# Files the export writers wrote, compared byte for byte: CRLF and UTF-16 kept as written.
+tests/Unit/Platform/Export/output/** -text

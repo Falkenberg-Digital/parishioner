@@ -15,6 +15,9 @@ use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Export\ExportFiles;
+use App\Platform\Export\ExportRetention;
+use App\Platform\Export\ExportSettings;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
@@ -115,6 +118,9 @@ use Tests\TestCase;
 #[UsesClass(SchedulingServiceProvider::class)]
 #[Requirement('NFR-OPS-011')]
 #[UsesClass(HttpServiceProvider::class)]
+#[UsesClass(ExportFiles::class)]
+#[UsesClass(ExportRetention::class)]
+#[UsesClass(ExportSettings::class)]
 final class PlatformServiceProviderTest extends TestCase
 {
     public function test_the_release_name_is_read_from_the_application_root_once(): void

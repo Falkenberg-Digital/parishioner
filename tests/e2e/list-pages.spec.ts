@@ -330,9 +330,11 @@ test('areas and equipment are added with a name in another language in one dialo
 
     // A row opens its booking, and the booking leads back to the result as it was.
     const shown = page.url();
-    await expect(
-        page.locator('[data-test="export-unavailable"]'),
-    ).toBeVisible();
+    // A saved list is exported from its own form, and the form leads back to the result.
+    await page.locator('[data-test="export-list"]').click();
+    await expect(page.locator('[data-test="export-form"]')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(shown);
     await page.locator('[data-test="open-booking"]').first().click();
     await expect(page).toHaveURL(/\/bookings\/\d+\?from=/);
     await page.locator('[data-test="back-to-result"]').click();

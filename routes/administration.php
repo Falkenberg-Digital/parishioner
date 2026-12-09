@@ -9,6 +9,7 @@ use App\Adapters\Http\Administration\ColoursController;
 use App\Adapters\Http\Administration\ConflictSettingsController;
 use App\Adapters\Http\Administration\CriteriaController;
 use App\Adapters\Http\Administration\DefaultStartPageController;
+use App\Adapters\Http\Administration\ExportSettingsController;
 use App\Adapters\Http\Administration\FeedSettingsController;
 use App\Adapters\Http\Administration\HolidaysController;
 use App\Adapters\Http\Administration\InvitationsController;
@@ -112,6 +113,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings/home-slots', [PublishingSettingsController::class, 'slots'])->name('settings.home-slots');
     Route::put('settings/public-output', [PublishingSettingsController::class, 'output'])->name('settings.public-output');
     Route::put('settings/feeds', [FeedSettingsController::class, 'update'])->name('settings.feeds');
+    Route::put('settings/exports', [ExportSettingsController::class, 'update'])->name('settings.export_rules');
     Route::put('settings/website', [PublishingSettingsController::class, 'website'])->name('settings.website');
     Route::post('settings/website/key', [PublishingSettingsController::class, 'key'])->name('settings.website-key');
     Route::put('settings/notices', [NoticeScheduleController::class, 'update'])->name('settings.notices');

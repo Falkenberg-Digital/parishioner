@@ -49,6 +49,7 @@
         address,
         columns,
         feeds = null,
+        exports = null,
     }: {
         result: {
             total: number;
@@ -87,6 +88,8 @@
         columns: (names: string[] | null) => void;
         /** The address of the calendar feeds of a saved list; null where the result is no saved list. */
         feeds?: string | null;
+        /** The address of the file export of a saved list as it is looked at; null where the result is no saved list. */
+        exports?: string | null;
     } = $props();
 
     const field = 'h-8 rounded-md border border-input bg-background px-3 text-sm';
@@ -449,8 +452,14 @@
             </p>
         </section>
     {/if}
-    <!-- The export arrives with its interface; until then it is named, not shown as a dead control (FR-LST-056, FR-LST-061). -->
-    <p class="text-sm text-muted-foreground print:hidden" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
+    <!-- A search is no saved list: its export is named, not shown as a dead control (FR-LST-056, FR-LST-061). -->
+    {#if exports}
+        <p class="text-sm print:hidden">
+            <Link href={exports} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="export-list">{t('exports.open')}</Link>
+        </p>
+    {:else}
+        <p class="text-sm text-muted-foreground print:hidden" data-test="export-unavailable">{t('lists.result.export_unavailable')}</p>
+    {/if}
     {#if feeds}
         <p class="text-sm print:hidden">
             <Link href={feeds} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test="subscribe-list">{t('feeds.subscribe_list')}</Link>
