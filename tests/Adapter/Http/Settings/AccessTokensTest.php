@@ -53,7 +53,7 @@ final class AccessTokensTest extends TestCase
         $response->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('settings/AccessTokens')
             ->has('tokens', 1)
-            ->where('tokens.0', ['id' => $feed->id, 'kind' => 'feed', 'label' => 'Kalender im Büro', 'createdAt' => 1_796_630_400, 'expiresAt' => 1_828_166_400, 'lastUsedAt' => null, 'state' => 'active'])
+            ->where('tokens.0', ['id' => $feed->id, 'kind' => 'feed', 'label' => 'Kalender im Büro', 'createdAt' => 1_796_630_400, 'expiresAt' => 1_828_166_400, 'lastUsedAt' => null, 'state' => 'active', 'format' => null, 'uses' => 0])
             ->where('issued', null));
         self::assertStringNotContainsString($feed->value, (string) $response->getContent());
         self::assertStringNotContainsString($other->value, (string) $response->getContent());

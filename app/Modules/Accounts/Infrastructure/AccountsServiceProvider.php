@@ -7,6 +7,7 @@ namespace App\Modules\Accounts\Infrastructure;
 use App\Modules\Accounts\Contracts\AccessTokens;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\CalendarDays;
+use App\Modules\Accounts\Contracts\ExportProfiles;
 use App\Modules\Accounts\Contracts\Invitations;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\ParishListener;
@@ -65,6 +66,8 @@ final class AccountsServiceProvider extends ServiceProvider
         $this->app->alias(CalendarDayTable::class, CalendarDays::class);
         $this->app->singleton(AccessTokenTable::class);
         $this->app->alias(AccessTokenTable::class, AccessTokens::class);
+        $this->app->singleton(ExportProfileTable::class);
+        $this->app->alias(ExportProfileTable::class, ExportProfiles::class);
         $this->app->singleton(InvitationStore::class);
         $this->app->alias(InvitationStore::class, Invitations::class);
         $this->app->bind(StartPages::class, StartPageSettings::class);

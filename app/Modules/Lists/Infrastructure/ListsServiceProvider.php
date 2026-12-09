@@ -7,12 +7,14 @@ namespace App\Modules\Lists\Infrastructure;
 use App\Modules\Lists\Application\BuiltInNames;
 use App\Modules\Lists\Application\Definitions;
 use App\Modules\Lists\Application\Evaluation;
+use App\Modules\Lists\Application\FeedKeeping;
 use App\Modules\Lists\Application\FullTextCondition;
 use App\Modules\Lists\Application\InfoMonitorKeeping;
 use App\Modules\Lists\Application\ListKeeping;
 use App\Modules\Lists\Application\PersonalPageKeeping;
 use App\Modules\Lists\Application\SavedListStore;
 use App\Modules\Lists\Application\TrafficLightKeeping;
+use App\Modules\Lists\Contracts\CalendarFeeds;
 use App\Modules\Lists\Contracts\ColourAssignments;
 use App\Modules\Lists\Contracts\CriteriaCatalog;
 use App\Modules\Lists\Contracts\FullText;
@@ -49,6 +51,7 @@ final class ListsServiceProvider extends ServiceProvider
         $this->app->singleton(TrafficLights::class, TrafficLightKeeping::class);
         $this->app->singleton(PersonalPages::class, PersonalPageKeeping::class);
         $this->app->singleton(InfoMonitors::class, InfoMonitorKeeping::class);
+        $this->app->singleton(CalendarFeeds::class, FeedKeeping::class);
     }
 
     public function boot(): void

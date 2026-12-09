@@ -292,7 +292,7 @@ The build summary adds the number of passing tests per requirement.
 | FR-LST-034 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-035 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-036 | Must | Agreed | P3 | Lists | complete |
-| FR-LST-037 | Must | Agreed | P5 | Interfaces | not implemented |
+| FR-LST-037 | Must | Agreed | P5 | Interfaces | complete |
 | FR-LST-038 | Must | Agreed | P3 | Lists | complete |
 | FR-LST-039 | Should | Proposed | P3 | Lists | complete |
 | FR-LST-040 | Could | Open | P3 | Lists | complete |
@@ -547,11 +547,11 @@ The build summary adds the number of passing tests per requirement.
 | FR-USR-015 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-016 | Must | Agreed | P4 | Accounts | complete |
 | FR-USR-017 | Must | Agreed | P4 | Accounts | complete |
-| FR-USR-018 | Must | Agreed | P5 | Interfaces | not implemented |
-| FR-USR-019 | Must | Agreed | P5 | Interfaces | not implemented |
-| FR-USR-020 | Must | Agreed | P5 | Interfaces | not implemented |
-| FR-USR-021 | Must | Agreed | P5 | Interfaces | not implemented |
-| FR-USR-022 | Must | Agreed | P5 | Interfaces | not implemented |
+| FR-USR-018 | Must | Agreed | P5 | Interfaces | complete |
+| FR-USR-019 | Must | Agreed | P5 | Interfaces | complete |
+| FR-USR-020 | Must | Agreed | P5 | Interfaces | complete |
+| FR-USR-021 | Must | Agreed | P5 | Interfaces | complete |
+| FR-USR-022 | Must | Agreed | P5 | Interfaces | complete |
 | FR-USR-023 | Should | Agreed | P5 | Interfaces | not implemented |
 | FR-USR-024 | Must | Agreed | P4 | Http | complete |
 | FR-USR-025 | Must | Agreed | P4 | Http | complete |
@@ -582,30 +582,30 @@ The build summary adds the number of passing tests per requirement.
 | INT-AI-015 | Should | Agreed | P6 | Mcp | not implemented |
 | INT-AI-016 | Should | Agreed | P6 | Mcp | not implemented |
 | INT-CAL-001 | Must | Agreed | P5 | Interfaces | complete |
-| INT-CAL-002 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-003 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-CAL-002 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-003 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-004 | Must | Agreed | P5 | Interfaces | complete |
-| INT-CAL-005 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-006 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-007 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-008 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-009 | Should | Proposed | P5 | Interfaces | not implemented |
-| INT-CAL-010 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-011 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-012 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-013 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-014 | Must | Open | P5 | Interfaces | not implemented |
-| INT-CAL-015 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-016 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-017 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-018 | Must | Open | P5 | Interfaces | not implemented |
-| INT-CAL-019 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-020 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-021 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-CAL-022 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-CAL-005 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-006 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-007 | Should | Agreed | P5 | Interfaces | complete |
+| INT-CAL-008 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-009 | Should | Proposed | P5 | Interfaces | complete |
+| INT-CAL-010 | Should | Agreed | P5 | Interfaces | complete |
+| INT-CAL-011 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-012 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-013 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-014 | Must | Open | P5 | Interfaces | complete |
+| INT-CAL-015 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-016 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-017 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-018 | Must | Open | P5 | Interfaces | complete |
+| INT-CAL-019 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-020 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-021 | Must | Agreed | P5 | Interfaces | complete |
+| INT-CAL-022 | Must | Agreed | P5 | Interfaces | complete |
 | INT-CAL-023 | Should | Open | P5 | Interfaces | not implemented |
-| INT-CAL-024 | Should | Proposed | P5 | Interfaces | not implemented |
-| INT-CAL-025 | Should | Agreed | P5 | Interfaces | not implemented |
+| INT-CAL-024 | Should | Proposed | P5 | Interfaces | complete |
+| INT-CAL-025 | Should | Agreed | P5 | Interfaces | complete |
 | INT-EXP-001 | Must | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-002 | Must | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-003 | Must | Agreed | P5 | Interfaces | not implemented |

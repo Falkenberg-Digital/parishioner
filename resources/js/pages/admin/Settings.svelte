@@ -11,6 +11,7 @@
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
+    import FeedSettingsController from '@/actions/App/Adapters/Http/Administration/FeedSettingsController';
     import PublishingSettingsController from '@/actions/App/Adapters/Http/Administration/PublishingSettingsController';
     import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
     import UploadSettingsController from '@/actions/App/Adapters/Http/Administration/UploadSettingsController';
@@ -46,6 +47,7 @@
         conflicts,
         publishing,
         publicOutput,
+        feeds,
         website,
         notices,
         startPage,
@@ -68,6 +70,14 @@
             records: { kind: string; title: string; areas: string[]; state: string | null; attemptedAt: number | null; reason: string | null }[];
         };
         publicOutput: { origins: string[]; clientLimit: number; tenantLimit: number; range: [number, number]; maxOrigins: number; address: string };
+        feeds: {
+            interval: number;
+            tokenLimit: number;
+            tenantLimit: number;
+            intervalRange: [number, number];
+            limitRange: [number, number];
+            times: { kind: string; times: [string, string] }[];
+        };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
@@ -430,6 +440,43 @@
             <Button type="submit" disabled={processing} data-test="save-public-output">
                 {t('common.save')}
             </Button>
+        {/snippet}
+    </Form>
+
+    <!-- Calendar feeds (INT-CAL-009, INT-CAL-018, INT-CAL-020, ADR-0102 items 7, 10 and 11). -->
+    <Form {...FeedSettingsController.update.form()} class="space-y-4" options={{ preserveScroll: true }}>
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.feeds.title')}</h2>
+            <div class="grid max-w-lg gap-4 sm:grid-cols-3">
+                <div class="grid gap-1">
+                    <Label for="feed_interval">{t('admin.feeds.interval')}</Label>
+                    <Input id="feed_interval" name="interval" type="number" min={feeds.intervalRange[0]} max={feeds.intervalRange[1]} value={feeds.interval} required data-test="feed-interval" />
+                    <InputError message={errors.interval} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="feed_limit_token">{t('admin.feeds.limit_token')}</Label>
+                    <Input id="feed_limit_token" name="limit_token" type="number" min={feeds.limitRange[0]} max={feeds.limitRange[1]} value={feeds.tokenLimit} required data-test="feed-limit-token" />
+                    <InputError message={errors.limit_token} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="feed_limit_tenant">{t('admin.feeds.limit_tenant')}</Label>
+                    <Input id="feed_limit_tenant" name="limit_tenant" type="number" min={feeds.limitRange[0]} max={feeds.limitRange[1]} value={feeds.tenantLimit} required data-test="feed-limit-tenant" />
+                    <InputError message={errors.limit_tenant} />
+                </div>
+            </div>
+            <fieldset class="grid max-w-lg gap-2">
+                <legend class="text-sm font-medium">{t('admin.feeds.times')}</legend>
+                <p class="text-sm text-muted-foreground">{t('admin.feeds.times_hint')}</p>
+                {#each feeds.times as entry (entry.kind)}
+                    <div class="grid grid-cols-[8rem_1fr_1fr] items-center gap-2 text-sm">
+                        <span>{t(`bookings.kind.${entry.kind}`)}</span>
+                        <Input name={`start_${entry.kind}`} type="time" value={entry.times[0]} required aria-label={t('admin.feeds.start_of', { kind: t(`bookings.kind.${entry.kind}`) })} data-test={`feed-start-${entry.kind}`} />
+                        <Input name={`end_${entry.kind}`} type="time" value={entry.times[1]} required aria-label={t('admin.feeds.end_of', { kind: t(`bookings.kind.${entry.kind}`) })} data-test={`feed-end-${entry.kind}`} />
+                    </div>
+                {/each}
+                <InputError message={errors.times} />
+            </fieldset>
+            <Button type="submit" disabled={processing} data-test="save-feeds">{t('common.save')}</Button>
         {/snippet}
     </Form>
 

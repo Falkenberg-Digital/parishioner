@@ -80,9 +80,9 @@ final readonly class AccessTokenTable implements AccessTokens
             return null;
         }
         $fields = get_object_vars($row);
-        DB::table(self::TABLE)->where('id', $fields['id'])->update(['last_used_at' => $this->clock->now()]);
+        DB::table(self::TABLE)->where('id', $fields['id'])->update(['last_used_at' => $this->clock->now(), 'use_count' => DB::raw('use_count + 1')]);
 
-        return new TokenUse(self::int($fields['account_id'] ?? null), self::text($fields['scope'] ?? null), self::time($fields['expires_at'] ?? null) ?? 0);
+        return new TokenUse(self::int($fields['account_id'] ?? null), self::text($fields['scope'] ?? null), self::time($fields['expires_at'] ?? null) ?? 0, self::int($fields['id'] ?? null));
     }
 
     public function working(TokenKind $kind, ?string $scope = null): array
@@ -261,6 +261,8 @@ final readonly class AccessTokenTable implements AccessTokens
             $expires,
             self::time($fields['last_used_at'] ?? null),
             $state,
+            self::text($fields['scope'] ?? null),
+            self::int($fields['use_count'] ?? null),
         );
     }
 
