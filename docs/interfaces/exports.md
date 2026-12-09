@@ -1,7 +1,7 @@
 # File exports
 
 Interface `INT-EXP`, version 1. Routes and versions: [surface.json](surface.json) (gate D4,
-ADR-0105, ADR-0106).
+ADR-0106).
 
 ## Purpose
 

@@ -453,9 +453,9 @@ The build summary adds the number of passing tests per requirement.
 | FR-REG-004 | Must | Agreed | P5 | Registration | complete |
 | FR-REG-005 | Must | Agreed | P5 | Registration | complete |
 | FR-REG-006 | Should | Agreed | P5 | Registration | complete |
-| FR-REG-007 | Should | Open | P5 | Registration | complete |
+| FR-REG-007 | Should | Agreed | P5 | Registration | complete |
 | FR-REG-008 | Should | Proposed | P5 | Registration | complete |
-| FR-REG-009 | Should | Open | P5 | Registration | deferred |
+| FR-REG-009 | Won't | Agreed | P5 | Registration | deferred |
 | FR-REG-010 | Should | Proposed | P5 | Registration | complete |
 | FR-REG-011 | Should | Agreed | P5 | Registration | complete |
 | FR-REG-012 | Must | Agreed | P5 | Registration | complete |

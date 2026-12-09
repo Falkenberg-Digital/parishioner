@@ -12,7 +12,7 @@ use Tooling\Json;
 use Tooling\Surface;
 
 /**
- * The interface documents (ADR-0105 item 5): each has its sections, states the support period, and
+ * The interface documents (ADR-0106): each has its sections, states the support period, and
  * every route of the surface file is described in one of them.
  */
 #[CoversNothing]

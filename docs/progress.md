@@ -671,7 +671,7 @@ resources above were finished after the tag.
 - Event registration (step 6, ADR-0104): a module the tenant switches on, a deadline and a
   registration contact on events, and the requests per event with their status. The owner settled
   OQ-100 without a capacity limit; the deadline in public output is a deferred Should.
-- Interface surface (step 7, ADR-0105, ADR-0106): `docs/interfaces/surface.json` lists every route
+- Interface surface (step 7, ADR-0106): `docs/interfaces/surface.json` lists every route
   outside the staff application with its version, authentication, interface and the fingerprint of
   its shape. Gate D4 (`bin/check-routes`, stage 3) fails a route without a session that is not listed,
   a listed route that is gone or moved, and against the base branch a changed shape without a higher

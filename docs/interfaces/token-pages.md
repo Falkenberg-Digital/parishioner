@@ -3,7 +3,7 @@
 Pages opened without a sign-in by an address that carries a token: the info monitor (FR-PUB-059,
 ADR-0101) and the personal page (FR-LST-076, ADR-0084). Version 1. Routes and versions:
 [surface.json](surface.json) (gate D4,
-ADR-0105, ADR-0106).
+ADR-0106).
 
 ## Purpose
 

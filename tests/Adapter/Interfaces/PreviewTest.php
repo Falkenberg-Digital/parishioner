@@ -40,7 +40,7 @@ use Tests\Support\TenantDatabases;
 use Tests\TestCase;
 
 /**
- * The preview of a record's public representation (ADR-0105 item 6). It is 1 March 2027 in Zurich;
+ * The preview of a record's public representation (ADR-0106). It is 1 March 2027 in Zurich;
  * the booking "Chorkonzert" is not marked for the website, and its event post is a draft whose
  * period starts in April.
  */

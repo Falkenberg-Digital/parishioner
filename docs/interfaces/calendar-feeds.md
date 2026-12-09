@@ -2,7 +2,7 @@
 
 Interface `INT-CAL`, version 1. Routes, versions and shape fingerprints:
 [surface.json](surface.json) (gate D4,
-ADR-0105, ADR-0106).
+ADR-0106).
 
 ## Purpose
 

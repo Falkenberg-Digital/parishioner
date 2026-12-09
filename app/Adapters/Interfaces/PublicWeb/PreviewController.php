@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The preview of a record's public representation for its editors (FR-PUB-050, INT-WEB-007,
- * ADR-0105 item 6). It writes the record through `PublishedFields`, the serializer of public output,
+ * ADR-0106). It writes the record through `PublishedFields`, the serializer of public output,
  * whatever its publication state, and changes nothing: no flag, no status, no notice. It lives behind
  * the sign-in, so public output never links to it.
  */
