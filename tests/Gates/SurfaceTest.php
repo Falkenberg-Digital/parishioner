@@ -11,7 +11,7 @@ use Tooling\Json;
 use Tooling\Result;
 use Tooling\Surface;
 
-/** Gate D4: the interface surface against the router and the base branch (ADR-0105 items 1 to 3). */
+/** Gate D4: the interface surface against the router and the base branch (ADR-0106). */
 #[CoversClass(Surface::class)]
 #[CoversClass(Json::class)]
 #[CoversClass(Result::class)]
@@ -113,7 +113,7 @@ final class SurfaceTest extends TestCase
         self::assertSame([], self::violations($routes, [self::entry('public.home', 'public/v1/home', ['version' => 2, 'fingerprint' => $other]), $before[1]], $before));
         self::assertSame(['public.home changed its shape but kept version 1; a changed shape needs a higher version.'], self::violations($routes, [self::entry('public.home', 'public/v1/home', ['fingerprint' => $other]), $before[1]], $before));
         self::assertSame(['public.post went from version 2 down to 1.'], self::violations($routes, [$before[0], self::entry('public.post', 'public/v1/posts/{post}')], $before));
-        self::assertSame(['public.post was removed; an external route stays served until its version runs out (ADR-0105 item 4).'], self::violations([$routes[0]], [$before[0]], $before));
+        self::assertSame(['public.post was removed; an external route stays served until its version runs out (ADR-0106).'], self::violations([$routes[0]], [$before[0]], $before));
         // A route new on this branch, or a version raised without a change, is fine.
         self::assertSame([], self::violations($routes, [$before[0], self::entry('public.post', 'public/v1/posts/{post}', ['version' => 3])], [$before[0]]));
     }

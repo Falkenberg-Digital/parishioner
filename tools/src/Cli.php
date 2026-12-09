@@ -126,8 +126,8 @@ final class Cli
     }
 
     /**
-     * D4: the surface file against the router and against the file on the base branch (ADR-0105
-     * item 2); the adapter tests hold its fingerprints.
+     * D4: the surface file against the router and against the file on the base branch (ADR-0106); the
+     * adapter tests hold its fingerprints.
      */
     private function routes(): bool
     {

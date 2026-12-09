@@ -3,7 +3,7 @@
 Pages opened without a sign-in by an address that carries a token: the info monitor (FR-PUB-059,
 ADR-0101) and the personal page (FR-LST-076, ADR-0084). Version 1. Routes and versions:
 [surface.json](surface.json) (gate D4,
-ADR-0105).
+ADR-0106).
 
 ## Purpose
 
@@ -41,5 +41,5 @@ Requests are limited per client address (30 a minute). The monitor refreshes its
 ## Versions
 
 The pages are version 1. Their content may grow within a version; an address that stops working or
-a page that loses content needs a new version, and a version stays served for twelve months after
+a page that loses content needs a new version, and a version stays served for three months after
 its successor is published.

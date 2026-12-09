@@ -35,7 +35,7 @@ use Tests\TestCase;
 
 /**
  * Response time of public output and feeds over a year of published bookings (NFR-PERF-007, the
- * default assumption of OQ-146, ADR-0105 item 7): the 95th percentile within 1 second uncached and
+ * default assumption of OQ-146, ADR-0106): the 95th percentile within 1 second uncached and
  * within 200 ms for a conditional request answered from the validators. It runs on the CI machine,
  * not at reference scale, which stays a nightly concern (ADR-0087).
  */

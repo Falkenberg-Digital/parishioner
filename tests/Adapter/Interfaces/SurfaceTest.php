@@ -55,7 +55,7 @@ use Tooling\Surface;
 
 /**
  * The shapes of the external routes against the fingerprints of `docs/interfaces/surface.json`
- * (gate D4, ADR-0105 item 3). The answers come from fixed data: it is 1 March 2027 in Zurich, one
+ * (gate D4, ADR-0106). The answers come from fixed data: it is 1 March 2027 in Zurich, one
  * published event with an external document and a shown organizer, a post with every kind of block
  * and an image, its event post, and a saved list with a feed in each format.
  */
@@ -162,7 +162,7 @@ final class SurfaceTest extends TestCase
         foreach (Json::list(Json::read(base_path(Surface::FILE)), 'routes') as $entry) {
             $listed[Json::string($entry, 'name')] = $entry['fingerprint'] ?? null;
         }
-        self::assertSame($computed, array_intersect_key($listed, $computed), 'A changed shape changes its fingerprint in '.Surface::FILE.' and needs a higher version there (ADR-0105).');
+        self::assertSame($computed, array_intersect_key($listed, $computed), 'A changed shape changes its fingerprint in '.Surface::FILE.' and needs a higher version there (ADR-0106).');
         self::assertEqualsCanonicalizing(array_keys($computed), array_keys(array_filter($listed, is_string(...))), 'Every route with a fingerprint has its shape computed here.');
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tooling;
 
 /**
- * Gate D4, the interface surface (ADR-0105 items 1 to 3): `docs/interfaces/surface.json` against the
+ * Gate D4, the interface surface (ADR-0106): `docs/interfaces/surface.json` against the
  * router and against the file on the base branch, and the fingerprint of a response's shape.
  */
 final class Surface
@@ -49,7 +49,7 @@ final class Surface
 
     /**
      * The fingerprint of a JSON answer: every key path with its JSON types, list items merged
-     * (ADR-0105 item 3).
+     * (ADR-0106).
      */
     public static function jsonFingerprint(mixed $value): string
     {
@@ -59,7 +59,7 @@ final class Surface
         return self::hash($paths);
     }
 
-    /** The fingerprint of an iCalendar answer: the property names of each component (ADR-0105 item 3). */
+    /** The fingerprint of an iCalendar answer: the property names of each component (ADR-0106). */
     public static function calendarFingerprint(string $calendar): string
     {
         $unfolded = preg_replace("/\r?\n[ \t]/", '', $calendar) ?? $calendar;
@@ -130,7 +130,7 @@ final class Surface
         foreach ($before as $name => $old) {
             $new = $now[$name] ?? null;
             if ($new === null) {
-                $result->fail(sprintf('%s was removed; an external route stays served until its version runs out (ADR-0105 item 4).', $name));
+                $result->fail(sprintf('%s was removed; an external route stays served until its version runs out (ADR-0106).', $name));
             } elseif ($new['version'] < $old['version']) {
                 $result->fail(sprintf('%s went from version %d down to %d.', $name, $old['version'], $new['version']));
             } elseif ($new['fingerprint'] !== $old['fingerprint'] && $new['version'] === $old['version']) {

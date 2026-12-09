@@ -1,7 +1,7 @@
 # File exports
 
 Interface `INT-EXP`, version 1. Routes and versions: [surface.json](surface.json) (gate D4,
-ADR-0105).
+ADR-0106).
 
 ## Purpose
 
@@ -50,4 +50,4 @@ finds the file under Exports when it is ready (INT-EXP-020). Above the cap the e
 
 The columns of a file follow the list or profile the user chose, so a file has no shape of its own
 beyond that. The routes are version 1. A route that is removed or changes what it answers needs a new
-version, and a version stays served for twelve months after its successor is published.
+version, and a version stays served for three months after its successor is published.
