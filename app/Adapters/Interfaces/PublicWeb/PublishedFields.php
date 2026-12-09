@@ -93,7 +93,12 @@ final readonly class PublishedFields
             $people[$person->id] = $person;
         }
 
-        return array_map(function (Booking $booking) use ($ids, $rooms, $buildings, $people): array {
+        // Every area once, not once per booking: a year of bookings is one query, not hundreds (NFR-PERF-007).
+        $areas = $this->ids->many(self::AREA, array_merge([], ...array_map(static fn (Booking $booking): array => $booking->publicationAreas, $bookings)));
+
+        $documents = $this->documents->ofEach(array_map(static fn (Booking $booking): int => $booking->id, $bookings));
+
+        return array_map(function (Booking $booking) use ($ids, $rooms, $buildings, $people, $areas, $documents): array {
             $organizer = $booking->organizer === null || $booking->contactInternalOnly ? null : ($people[$booking->organizer] ?? null);
 
             return [
@@ -108,9 +113,9 @@ final readonly class PublishedFields
                     'room' => $rooms[$room]->name,
                     'building' => $buildings[$rooms[$room]->buildingId] ?? null,
                 ], array_filter($booking->rooms, static fn (int $room): bool => isset($rooms[$room])))),
-                'areas' => array_values($this->ids->many(self::AREA, $booking->publicationAreas)),
+                'areas' => array_map(static fn (int $area): string => $areas[$area], array_values(array_unique($booking->publicationAreas))),
                 'organizer' => $organizer instanceof PublicPerson ? $organizer->toArray() : null,
-                'documents' => $this->documentsOf($booking->id, $ids[$booking->id]),
+                'documents' => $this->documentsOf($documents[$booking->id] ?? [], $ids[$booking->id]),
             ];
         }, $bookings);
     }
@@ -204,10 +209,13 @@ final readonly class PublishedFields
         return ['width' => $width, 'height' => $height, 'sizes' => $sizes];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function documentsOf(int $booking, string $public): array
+    /**
+     * @param  list<BookingDocument>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private function documentsOf(array $documents, string $public): array
     {
-        $external = array_values(array_filter($this->documents->of($booking), static fn (BookingDocument $document): bool => $document->audience === DocumentAudience::External));
+        $external = array_values(array_filter($documents, static fn (BookingDocument $document): bool => $document->audience === DocumentAudience::External));
         $ids = $this->ids->many(self::DOCUMENT, array_map(static fn (BookingDocument $document): int => $document->id, $external));
 
         return array_map(static fn (BookingDocument $document): array => [

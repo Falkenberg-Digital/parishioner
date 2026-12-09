@@ -23,6 +23,7 @@
     import type { PostRow, StoredBlock } from '@/lib/posts';
     import { show as showBooking } from '@/routes/bookings';
     import { edit } from '@/routes/posts';
+    import { post as previewPost } from '@/routes/previews';
 
     type Detail = PostRow & {
         author: string | null;
@@ -86,6 +87,9 @@
         <div class="flex flex-wrap items-start gap-2">
             <Button asChild>
                 {#snippet children(props)}<Link href={edit(post.id)} class={props.class} data-test="edit-post">{t('posts.edit')}</Link>{/snippet}
+            </Button>
+            <Button asChild variant="outline">
+                {#snippet children(props)}<Link href={previewPost(post.id)} class={props.class} data-test="preview-post">{t('previews.open')}</Link>{/snippet}
             </Button>
             <Form {...PostsController.status.form(post.id)} options={{ preserveScroll: true }}>
                 {#snippet children({ errors, processing })}

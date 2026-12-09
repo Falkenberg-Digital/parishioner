@@ -124,6 +124,10 @@ final class DocumentStoreTest extends TestCase
         self::assertStringContainsString('tenant', Storage::disk('local')->path("documents/{$stored}"), "Under the tenant's own folder.");
         self::assertSame($document->bytes, $this->documents->usedBytes());
         self::assertEquals([$document], $this->documents->of($this->booking));
+        self::assertEquals([$this->booking => [$document]], $this->documents->ofEach([$this->booking, $this->booking, $this->booking + 1]), 'Several bookings in one read; one without documents is left out.');
+        $second = $this->added(SampleFiles::pdf(), 'Plan.pdf');
+        self::assertEquals([$this->booking => [$document, $second]], $this->documents->ofEach([$this->booking]), 'In the order they were added.');
+        self::assertSame([], $this->documents->ofEach([]));
         self::assertNull($this->documents->find($this->booking + 1, $document->id), 'A document is found only through its booking.');
         $booking = $this->app->make(Bookings::class)->find($this->booking);
         self::assertSame('2026-12-07 08:00', $booking?->lastChangedAt->format('Y-m-d H:i'));

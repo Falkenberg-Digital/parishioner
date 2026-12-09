@@ -62,6 +62,19 @@ final readonly class DocumentStore implements BookingDocuments
         return array_values(array_map(fn (object $row): BookingDocument => $this->hydrate(get_object_vars($row)), $rows));
     }
 
+    public function ofEach(array $bookings): array
+    {
+        $documents = [];
+        foreach (array_chunk(array_values(array_unique($bookings)), 1000) as $chunk) {
+            foreach ($this->db()->table('booking_documents')->whereIn('booking_id', $chunk)->orderBy('id')->get() as $row) {
+                $document = $this->hydrate(get_object_vars($row));
+                $documents[$document->booking][] = $document;
+            }
+        }
+
+        return $documents;
+    }
+
     public function find(int $booking, int $document): ?BookingDocument
     {
         $row = $this->db()->table('booking_documents')->where('booking_id', $booking)->where('id', $document)->first();

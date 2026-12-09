@@ -121,6 +121,20 @@ final class ListExportTest extends TestCase
         return (int) basename((string) $response->headers->get('Location'));
     }
 
+    /** The first sheet of a workbook. */
+    private static function sheet(string $workbook): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'test');
+        file_put_contents($path, $workbook);
+        $zip = new ZipArchive;
+        self::assertTrue($zip->open($path));
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        unlink($path);
+
+        return $sheet;
+    }
+
     /** @return array{string, string, string} the file's name, its type and its content */
     private static function file(TestResponse $response): array
     {
@@ -294,6 +308,42 @@ final class ListExportTest extends TestCase
         self::assertStringContainsString('<c r="B2" s="3"><v>46376</v></c><c r="C2" t="inlineStr"><is><t xml:space="preserve">19:30</t></is></c><c r="D2" s="4"><v>0.1041666667</v></c>', $sheet);
     }
 
+    #[Requirement('INT-EXP-012')]
+    public function test_a_csv_holds_every_column_of_the_column_set_in_its_order(): void
+    {
+        $list = $this->listOf(['title', 'start', 'end', 'internal_remarks', 'organizer']);
+        [, , $content] = self::file($this->export(['format' => 'csv'], $list));
+
+        // The first line names the containment, the second the columns.
+        $header = str_getcsv(explode("\r\n", $content)[1] ?? '', ',', '"', '');
+        self::assertSame(array_map(static fn (string $attribute): string => (string) __('criteria.attribute.'.$attribute), ['title', 'start', 'end', 'internal_remarks', 'organizer']), $header);
+        self::assertStringContainsString('Schlüssel beim Sakristan', $content);
+    }
+
+    #[Requirement('NFR-PRIV-019')]
+    #[Requirement('FR-DIR-032')]
+    public function test_an_export_holds_no_contact_data_of_the_people_it_names_and_records_who_made_it(): void
+    {
+        $anna = (int) DB::table('people')->where('first_name', 'Anna')->value('id');
+        DB::table('people')->where('id', $anna)->update(['business_phone' => '+41 56 000 11 22', 'private_mobile' => '+41 79 000 33 44']);
+        DB::table('person_emails')->insert(['person_id' => $anna, 'position' => 1, 'address' => 'anna.muster@example.ch']);
+        $list = $this->listOf(['title', 'start', 'organizer', 'involved_persons']);
+
+        foreach ([['format' => 'csv'], ['format' => 'csv', 'variant' => 'spreadsheet'], ['format' => 'xlsx', 'columns' => 'all']] as $form) {
+            [, , $content] = self::file($this->export($form, $list));
+            $text = $form['format'] === 'xlsx' ? self::sheet($content) : (string) mb_convert_encoding($content, 'UTF-8', mb_check_encoding($content, 'UTF-8') ? 'UTF-8' : 'UTF-16LE');
+            self::assertStringContainsString('Muster', $text, 'The organizer is named.');
+            foreach (['anna.muster@example.ch', '000 11 22', '000 33 44'] as $contact) {
+                self::assertStringNotContainsString($contact, $text, 'No contact field leaves the system in an export.');
+            }
+        }
+        $records = $this->app->make(AuditTrail::class)->search(new AuditFilter(action: 'exports.created'), 1, 10)->records;
+        self::assertCount(3, $records);
+        self::assertSame([$this->account], array_values(array_unique(array_map(static fn ($record): ?int => $record->actorAccount, $records))));
+        self::assertSame('2026-12-10 09:00', $records[0]->occurredAt->format('Y-m-d H:i'));
+    }
+
+    #[Requirement('INT-EXP-012')]
     #[Requirement('INT-EXP-019')]
     public function test_an_export_leaves_out_what_the_reader_may_not_read_and_says_so(): void
     {

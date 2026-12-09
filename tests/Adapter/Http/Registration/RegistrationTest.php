@@ -124,6 +124,7 @@ final class RegistrationTest extends TestCase
     #[Requirement('FR-REG-001')]
     #[Requirement('FR-REG-002')]
     #[Requirement('FR-REG-003')]
+    #[Requirement('FR-EVT-023')]
     public function test_an_administrator_switches_the_module_and_events_then_carry_a_deadline_and_a_contact(): void
     {
         $editor = $this->editor();
@@ -148,6 +149,9 @@ final class RegistrationTest extends TestCase
         // On: the fields are offered, stored and shown; a date alone means the end of that day (FR-REG-002 criterion 1).
         $this->actingAs($editor);
         $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->where('registration', true));
+        // An event saved while the module was off keeps its meaning: no deadline, no contact (FR-EVT-023 criterion 3).
+        $before = $this->app->make(Bookings::class)->find($off);
+        self::assertSame([null, null, 'Ohne Modul'], [$before?->registrationDeadline, $before?->registrationPerson, $before?->title]);
         $this->post(route('bookings.store'), $this->form(['registration_deadline' => 'soon']))->assertSessionHasErrors('registration_deadline');
         $this->post(route('bookings.store'), $this->form(['registration_person' => 999_999]))->assertSessionHasErrors('registration_person');
         $this->post(route('bookings.store'), $this->form(['registration_deadline' => '2027-03-20', 'registration_person' => $this->beat]))->assertSessionHasNoErrors();

@@ -30,6 +30,7 @@
     import { download } from '@/routes/bookings/documents';
     import { show as showPost } from '@/routes/posts';
     import { create as createEventPost } from '@/routes/posts/event';
+    import { booking as previewBooking } from '@/routes/previews';
     import { index as registrations } from '@/routes/registrations';
 
     type Detail = {
@@ -187,6 +188,11 @@
             <Button onclick={() => router.visit(edit(booking.id))} data-test="edit-booking">
                 {t('bookings.edit')}
             </Button>
+            {#if booking.deletedAt === null}
+                <Button variant="secondary" onclick={() => router.visit(previewBooking(booking.id))} data-test="preview-booking">
+                    {t('previews.open')}
+                </Button>
+            {/if}
         {:else if booking.deletedAt === null && access.missing !== null}
             <p class="text-sm text-muted-foreground" data-test="no-edit">
                 {t('bookings.no_edit', { permission: t(access.missing) })}
