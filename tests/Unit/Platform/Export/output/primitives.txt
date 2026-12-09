@@ -1,0 +1,222 @@
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+2 0 obj
+<< /Type /Pages /Kids [14 0 R] /Count 1 >>
+3 0 obj
+<< /Length * /Filter /FlateDecode >>
+stream (69924 bytes unpacked)
+font sha256 f95e3ed204ecfe6b7d6bcfe80363e5d02a93bb6966467d11b02d996d10678e7d
+endstream
+4 0 obj
+<< /Type /FontDescriptor /FontName /PARISH+DejaVuSans /Flags 32 /FontBBox [-1021 -463 1793 1232] /ItalicAngle 0 /Ascent 928 /Descent -236 /CapHeight 928 /StemV 80 /FontFile2 3 0 R >>
+5 0 obj
+<< /Type /Font /Subtype /CIDFontType2 /BaseFont /PARISH+DejaVuSans /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 4 0 R /DW 600 /W [3 [318] 36 [684] 37 [686] 38 [698] 39 [770] 40 [632] 41 [575] 42 [775] 43 [752] 44 [295] 45 [295] 46 [656] 47 [557] 48 [863] 49 [748] 50 [787] 51 [603] 52 [787] 53 [695] 54 [635] 55 [611] 56 [732] 57 [684] 58 [989] 59 [685] 60 [611] 61 [685] 68 [613] 69 [635] 70 [550] 71 [635] 72 [615] 73 [352] 74 [635] 75 [634] 76 [278] 77 [278] 78 [579] 79 [278] 80 [974] 81 [634] 82 [612] 83 [635] 84 [635] 85 [411] 86 [521] 87 [392] 88 [634] 89 [592] 90 [818] 91 [592] 92 [592] 93 [525] 98 [318] 130 [684] 131 [684] 132 [684] 133 [684] 134 [684] 135 [684] 136 [974] 137 [698] 138 [632] 139 [632] 140 [632] 141 [632] 142 [295] 143 [295] 144 [295] 145 [295] 146 [775] 147 [748] 148 [787] 149 [787] 150 [787] 151 [787] 152 [787] 153 [838] 154 [787] 155 [732] 156 [732] 157 [732] 158 [732] 159 [611] 160 [605] 161 [630] 162 [613] 163 [613] 164 [613] 165 [613] 166 [613] 167 [613] 168 [982] 169 [550] 170 [615] 171 [615] 172 [615] 173 [615] 174 [278] 175 [278] 176 [278] 177 [278] 178 [612] 179 [634] 180 [612] 181 [612] 182 [612] 183 [612] 184 [612] 185 [838] 186 [612] 187 [634] 188 [634] 189 [634] 190 [634] 191 [592] 192 [635] 193 [592] 807 [684] 808 [686] 809 [557] 810 [684] 811 [632] 812 [685] 813 [752] 814 [787] 815 [295] 816 [656] 817 [684] 818 [863] 819 [748] 820 [632] 821 [787] 822 [752] 823 [603]] /CIDToGIDMap /Identity >>
+6 0 obj
+<< /Length * >>
+stream (2240 bytes unpacked)
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+100 beginbfchar
+<0003> <0020>
+<0024> <0041>
+<0025> <0042>
+<0026> <0043>
+<0027> <0044>
+<0028> <0045>
+<0029> <0046>
+<002A> <0047>
+<002B> <0048>
+<002C> <0049>
+<002D> <004A>
+<002E> <004B>
+<002F> <004C>
+<0030> <004D>
+<0031> <004E>
+<0032> <004F>
+<0033> <0050>
+<0034> <0051>
+<0035> <0052>
+<0036> <0053>
+<0037> <0054>
+<0038> <0055>
+<0039> <0056>
+<003A> <0057>
+<003B> <0058>
+<003C> <0059>
+<003D> <005A>
+<0044> <0061>
+<0045> <0062>
+<0046> <0063>
+<0047> <0064>
+<0048> <0065>
+<0049> <0066>
+<004A> <0067>
+<004B> <0068>
+<004C> <0069>
+<004D> <006A>
+<004E> <006B>
+<004F> <006C>
+<0050> <006D>
+<0051> <006E>
+<0052> <006F>
+<0053> <0070>
+<0054> <0071>
+<0055> <0072>
+<0056> <0073>
+<0057> <0074>
+<0058> <0075>
+<0059> <0076>
+<005A> <0077>
+<005B> <0078>
+<005C> <0079>
+<005D> <007A>
+<0062> <00A0>
+<0082> <00C0>
+<0083> <00C1>
+<0084> <00C2>
+<0085> <00C3>
+<0086> <00C4>
+<0087> <00C5>
+<0088> <00C6>
+<0089> <00C7>
+<008A> <00C8>
+<008B> <00C9>
+<008C> <00CA>
+<008D> <00CB>
+<008E> <00CC>
+<008F> <00CD>
+<0090> <00CE>
+<0091> <00CF>
+<0092> <00D0>
+<0093> <00D1>
+<0094> <00D2>
+<0095> <00D3>
+<0096> <00D4>
+<0097> <00D5>
+<0098> <00D6>
+<0099> <00D7>
+<009A> <00D8>
+<009B> <00D9>
+<009C> <00DA>
+<009D> <00DB>
+<009E> <00DC>
+<009F> <00DD>
+<00A0> <00DE>
+<00A1> <00DF>
+<00A2> <00E0>
+<00A3> <00E1>
+<00A4> <00E2>
+<00A5> <00E3>
+<00A6> <00E4>
+<00A7> <00E5>
+<00A8> <00E6>
+<00A9> <00E7>
+<00AA> <00E8>
+<00AB> <00E9>
+<00AC> <00EA>
+<00AD> <00EB>
+<00AE> <00EC>
+<00AF> <00ED>
+endbfchar
+35 beginbfchar
+<00B0> <00EE>
+<00B1> <00EF>
+<00B2> <00F0>
+<00B3> <00F1>
+<00B4> <00F2>
+<00B5> <00F3>
+<00B6> <00F4>
+<00B7> <00F5>
+<00B8> <00F6>
+<00B9> <00F7>
+<00BA> <00F8>
+<00BB> <00F9>
+<00BC> <00FA>
+<00BD> <00FB>
+<00BE> <00FC>
+<00BF> <00FD>
+<00C0> <00FE>
+<00C1> <00FF>
+<0327> <0391>
+<0328> <0392>
+<0329> <0393>
+<032A> <0394>
+<032B> <0395>
+<032C> <0396>
+<032D> <0397>
+<032E> <0398>
+<032F> <0399>
+<0330> <039A>
+<0331> <039B>
+<0332> <039C>
+<0333> <039D>
+<0334> <039E>
+<0335> <039F>
+<0336> <03A0>
+<0337> <03A1>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+7 0 obj
+<< /Type /Font /Subtype /Type0 /BaseFont /PARISH+DejaVuSans /Encoding /Identity-H /DescendantFonts [5 0 R] /ToUnicode 6 0 R >>
+8 0 obj
+<< /Length * /Filter /FlateDecode >>
+stream (53128 bytes unpacked)
+font sha256 1a170d5a108b35383b7572559f1587917fe6d9290dc6c9e7eab330ce4b3ff119
+endstream
+9 0 obj
+<< /Type /FontDescriptor /FontName /PARISH+DejaVuSans-Bold /Flags 32 /FontBBox [-1069 -415 1975 1175] /ItalicAngle 0 /Ascent 928 /Descent -236 /CapHeight 928 /StemV 80 /FontFile2 8 0 R >>
+10 0 obj
+<< /Type /Font /Subtype /CIDFontType2 /BaseFont /PARISH+DejaVuSans-Bold /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 9 0 R /DW 600 /W [36 [774] 69 [716]] /CIDToGIDMap /Identity >>
+11 0 obj
+<< /Length * >>
+stream (351 bytes unpacked)
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+2 beginbfchar
+<0024> <0041>
+<0045> <0062>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+12 0 obj
+<< /Type /Font /Subtype /Type0 /BaseFont /PARISH+DejaVuSans-Bold /Encoding /Identity-H /DescendantFonts [10 0 R] /ToUnicode 11 0 R >>
+13 0 obj
+<< /Length * /Filter /FlateDecode >>
+stream (865 bytes unpacked)
+BT 0.5 g /FR 9.25 Tf 0 831.39 Td <00240045> Tj ET
+BT 0 g /FB 9 Tf 1 839.89 Td <00240045> Tj ET
+0 G 0.5 w 1 839.89 m 3 837.64 l S
+0.25 G 1.5 w 1 839.89 m 3 837.89 l S
+0.75 g 5 827.89 7 8 re f
+0 G 0.5 w 5 827.89 7 8 re S
+0.5 G 2 w 5 827.89 7 8 re S
+BT 0 g /FR 6 Tf 1 791.89 Td <002400250026002700280029002A002B002C002D002E002F0030003100320033003400350036003700380039003A003B003C003D004400450046004700480049004A004B004C004D004E004F0050005100520053005400550056005700580059005A005B005C005D00820083008400850086008700880089008A008B008C008D008E008F0090009100920093009400950096009700980099009A009B009C009D009E009F00A000A100A200A300A400A500A600A700A800A900AA00AB00AC00AD00AE00AF00B000B100B200B300B400B500B600B700B800B900BA00BB00BC00BD00BE00BF00C000C1032703280329032A032B032C032D032E032F03300331033203330334033503360337> Tj ET
+BT 0 g /FR 6 Tf 1 781.89 Td <000300620044> Tj ET
+
+endstream
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /FR 7 0 R /FB 12 0 R >> >> /Contents 13 0 R >>
+15 0 obj
+<< /Title <FEFF> /Producer (Parishioner) >>
+<< /Size 16 /Root 1 0 R /Info 15 0 R >>

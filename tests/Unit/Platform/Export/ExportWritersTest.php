@@ -220,6 +220,7 @@ final class ExportWritersTest extends TestCase
         yield 'only symbols' => ['***', ''];
         yield 'emoji' => ['Fest 🎉 2027', 'Fest-2027'];
         yield 'long' => [str_repeat('a', 70), str_repeat('a', 60)];
+        yield 'cut at a hyphen' => [str_repeat('a', 59).' b', str_repeat('a', 59)];
     }
 
     #[DataProvider('parts')]

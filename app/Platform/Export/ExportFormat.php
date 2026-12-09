@@ -34,7 +34,7 @@ final readonly class ExportFormat
         return match ($cell->kind) {
             ExportCellKind::Text => (string) $cell->value,
             ExportCellKind::Instant => (string) $this->instant->format((int) $cell->value),
-            ExportCellKind::Day => (string) $this->day->format(new DateTimeImmutable($cell->value.' 12:00:00', new DateTimeZone('UTC'))),
+            ExportCellKind::Day => (string) $this->day->format(new DateTimeImmutable((string) $cell->value, new DateTimeZone('UTC'))),
             ExportCellKind::Minutes => self::duration((int) $cell->value),
             ExportCellKind::Number => (string) $this->number->format(is_numeric($cell->value) ? $cell->value + 0 : 0),
         };

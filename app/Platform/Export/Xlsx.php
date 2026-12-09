@@ -95,7 +95,7 @@ final class Xlsx
                     ? ''
                     : '<c r="'.$reference.'" t="inlineStr"'.($style === 0 ? '' : ' s="'.$style.'"').'><is><t xml:space="preserve">'.self::escape(SpreadsheetCell::text((string) $cell->value)).'</t></is></c>',
                 ExportCellKind::Instant => self::number($reference, self::serial((int) $cell->value, $zone), self::STYLE_INSTANT),
-                ExportCellKind::Day => self::number($reference, self::serial((new DateTimeImmutable($cell->value.' 00:00:00', new DateTimeZone('UTC')))->getTimestamp(), new DateTimeZone('UTC')), self::STYLE_DAY),
+                ExportCellKind::Day => self::number($reference, self::serial((new DateTimeImmutable((string) $cell->value, new DateTimeZone('UTC')))->getTimestamp(), new DateTimeZone('UTC')), self::STYLE_DAY),
                 ExportCellKind::Minutes => self::number($reference, (int) $cell->value / 1440, self::STYLE_DURATION),
                 ExportCellKind::Number => self::number($reference, $cell->value, 0),
             };

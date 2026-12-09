@@ -125,8 +125,9 @@ final class TrueTypeFont
     {
         $offsets = $this->offsets();
         $glyf = $this->tables['glyf'][0];
-        $keep = [0 => true];
-        $queue = $used;
+        // The missing glyph, 0, is always kept.
+        $keep = [];
+        $queue = [...$used, 0];
         while ($queue !== []) {
             $glyph = array_pop($queue);
             if ($glyph < 0 || $glyph >= $this->glyphCount || isset($keep[$glyph])) {
@@ -150,7 +151,7 @@ final class TrueTypeFont
         $positions[] = strlen($outlines);
         $loca = implode('', array_map(static fn (int $position): string => pack('N', $position), $positions));
         $tables = ['glyf' => $outlines, 'loca' => $loca];
-        foreach (['head', 'hhea', 'maxp', 'hmtx', 'cvt ', 'fpgm', 'prep'] as $tag) {
+        foreach (['hhea', 'maxp', 'hmtx', 'cvt ', 'fpgm', 'prep'] as $tag) {
             if (isset($this->tables[$tag])) {
                 $tables[$tag] = substr($this->data, ...$this->tables[$tag]);
             }
