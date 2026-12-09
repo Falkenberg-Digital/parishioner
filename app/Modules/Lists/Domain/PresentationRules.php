@@ -94,6 +94,8 @@ final class PresentationRules
         'equipment_conflict' => null,
         'rental_status' => self::BY_NAME,
         'renter' => self::BY_NAME,
+        'registration_deadline' => self::BY_VALUE,
+        'registration_person' => self::BY_NAME,
         'blocked_reason' => self::BY_NAME,
         'notice_board' => self::BY_VALUE,
         'local_press' => self::BY_VALUE,

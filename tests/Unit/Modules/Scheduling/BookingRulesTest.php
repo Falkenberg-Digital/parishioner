@@ -168,6 +168,19 @@ final class BookingRulesTest extends TestCase
         self::assertSame($occupies, BookingRules::occupies($kind, $status));
     }
 
+    #[Requirement('FR-REG-002')]
+    public function test_a_registration_deadline_is_a_wall_time_or_a_day_until_its_end(): void
+    {
+        $utc = static fn (DateTimeImmutable|false|null $instant): string|false|null => $instant instanceof DateTimeImmutable ? $instant->format('Y-m-d H:i') : $instant;
+
+        self::assertNull(BookingRules::deadline('  ', 'Europe/Zurich'));
+        self::assertSame('2027-03-20 17:00', $utc(BookingRules::deadline('2027-03-20T18:00', 'Europe/Zurich')));
+        self::assertSame('2027-07-20 21:59', $utc(BookingRules::deadline(' 2027-07-20 ', 'Europe/Zurich')));
+        self::assertFalse(BookingRules::deadline('2027-02-30', 'Europe/Zurich'));
+        self::assertFalse(BookingRules::deadline('soon', 'Europe/Zurich'));
+        self::assertFalse(BookingRules::deadline('x2027-03-20', 'Europe/Zurich'));
+    }
+
     public function test_the_limits_are_the_contracts(): void
     {
         self::assertSame(

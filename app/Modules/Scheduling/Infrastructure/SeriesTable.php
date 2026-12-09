@@ -290,7 +290,7 @@ final readonly class SeriesTable implements Series
     {
         $changes = array_map(fn (Booking $occurrence): SeriesChange => $this->saved(
             $occurrence->id,
-            $this->draftOf($occurrence, $this->wall($occurrence->startsAt, 'Y-m-d H:i'), $this->wall($occurrence->endsAt, 'Y-m-d H:i'), status: EventStatus::Cancelled),
+            $this->draftOf($occurrence, $this->wall($occurrence->startsAt, 'Y-m-d H:i'), $this->wall($occurrence->endsAt, 'Y-m-d H:i'), status: EventStatus::Cancelled, sameDate: true),
             $account,
         ), $this->future($series));
         $this->audit->record('bookings.series-cancelled', 'series', $series, null, ['cancelled' => count(array_filter($changes, static fn (SeriesChange $change): bool => $change->problems === null))]);
@@ -345,9 +345,15 @@ final readonly class SeriesTable implements Series
         return new SeriesChange($booking, $problems);
     }
 
-    /** A booking as a draft at other wall times (ADR-0058 item 1): every attribute a duplicate copies. */
-    private function draftOf(Booking $booking, string $start, ?string $end, ?EventStatus $status = null, ?int $series = null, ?string $seriesDate = null): BookingDraft
+    /**
+     * A booking as a draft at other wall times (ADR-0058 item 1): every attribute a duplicate copies.
+     * The registration contact is copied, the deadline only to the same date: it belongs to one date
+     * (ADR-0104 item 2).
+     */
+    private function draftOf(Booking $booking, string $start, ?string $end, ?EventStatus $status = null, ?int $series = null, ?string $seriesDate = null, bool $sameDate = false): BookingDraft
     {
+        $deadline = $sameDate && $booking->registrationDeadline !== null ? $this->wall($booking->registrationDeadline, 'Y-m-d H:i') : '';
+
         return new BookingDraft(
             kind: $booking->kind,
             title: $booking->title,
@@ -380,6 +386,8 @@ final readonly class SeriesTable implements Series
             renter: $booking->renter,
             series: $series,
             seriesDate: $seriesDate,
+            registrationDeadline: $deadline,
+            registrationPerson: $booking->registrationPerson,
         );
     }
 
@@ -397,7 +405,7 @@ final readonly class SeriesTable implements Series
             $draft->parishes, $draft->rooms, $draft->equipment, $draft->contributors, $draft->roles, $draft->services,
             $draft->publishWebsite, $draft->publishLocalPress, $draft->publishNoticeBoard,
             $confirmed, $draft->renter, $draft->series, $draft->seriesDate, $draft->publicationAreas,
-            $draft->printChannels, $draft->advertisingChannels,
+            $draft->printChannels, $draft->advertisingChannels, $draft->registrationDeadline, $draft->registrationPerson,
         );
     }
 

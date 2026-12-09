@@ -33,6 +33,7 @@ use App\Modules\Scheduling\Domain\CatalogDefaults;
 use App\Modules\Scheduling\Domain\ChangeRules;
 use App\Modules\Scheduling\Domain\Duplicates;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Clock;
 use Closure;
@@ -102,6 +103,7 @@ final readonly class BookingTable implements Bookings
         private Availability $availability,
         private ApprovalLedger $approvals,
         private ConflictTrace $trace,
+        private OptionalModules $modules,
     ) {}
 
     public function all(): array
@@ -669,6 +671,7 @@ final readonly class BookingTable implements Bookings
             'publish_local_press' => ! $blocked && $draft->publishLocalPress,
             'publish_notice_board' => ! $blocked && $draft->publishNoticeBoard,
         ];
+        $problems += $this->registration($draft, $event, $current, $row);
         $span = BookingRules::span($draft->start, $draft->end, $draft->durationMinutes, $this->regional->current()->timeZone);
         $from = $span[0] ?? null;
         $until = $span[1] ?? null;
@@ -725,6 +728,38 @@ final readonly class BookingTable implements Bookings
         }
 
         return new BookingProblems($problems);
+    }
+
+    /**
+     * The registration deadline and contact of an event (ADR-0104 item 2): taken from the draft while
+     * the registration module is on, kept as stored while it is off, and empty for other kinds.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, BookingProblem>
+     */
+    private function registration(BookingDraft $draft, bool $event, ?Booking $current, array &$row): array
+    {
+        if (! $event) {
+            $row['registration_deadline_at'] = null;
+            $row['registration_person_id'] = null;
+
+            return [];
+        }
+        if (! $this->modules->isEnabled(OptionalModules::REGISTRATION)) {
+            $row['registration_deadline_at'] = $current?->registrationDeadline?->format(self::FORMAT);
+            $row['registration_person_id'] = $current?->registrationPerson;
+
+            return [];
+        }
+        $deadline = BookingRules::deadline($draft->registrationDeadline, $this->regional->current()->timeZone);
+        $row['registration_deadline_at'] = $deadline instanceof DateTimeImmutable ? $deadline->format(self::FORMAT) : null;
+        $row['registration_person_id'] = $draft->registrationPerson;
+        $person = $draft->registrationPerson;
+
+        return array_filter([
+            'registration_deadline' => $deadline === false ? BookingProblem::InvalidTime : null,
+            'registration_person' => $person !== null && $person !== $current?->registrationPerson && $this->people->displayName($person) === null ? BookingProblem::UnknownPerson : null,
+        ]);
     }
 
     /**
@@ -1037,6 +1072,8 @@ final readonly class BookingTable implements Bookings
                 $links['publicationAreas'][$id] ?? [],
                 $links['printChannels'][$id] ?? [],
                 $links['advertisingChannels'][$id] ?? [],
+                ($row['registration_deadline_at'] ?? null) === null ? null : self::instant($row['registration_deadline_at']),
+                self::optionalInt($row['registration_person_id'] ?? null),
             );
         }, $rows);
     }

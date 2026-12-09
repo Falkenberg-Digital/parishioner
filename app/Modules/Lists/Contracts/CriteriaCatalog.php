@@ -14,6 +14,13 @@ use InvalidArgumentException;
  */
 interface CriteriaCatalog
 {
+    /**
+     * The optional modules the tenant has on, whose attributes the catalog offers (ADR-0104 item 3).
+     *
+     * @return list<string>
+     */
+    public function modules(): array;
+
     /** The length limit of a label a tenant gives an entry. */
     public const int LABEL_LENGTH = 100;
 

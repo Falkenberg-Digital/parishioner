@@ -390,7 +390,8 @@ final class DefinitionsTest extends TestCase
     {
         $columns = $this->definitions()->columns();
 
-        self::assertSame(PresentationRules::columns(), array_keys($columns));
+        // The columns of the registration module only with it (FR-REG-005 criterion 3).
+        self::assertSame(array_values(array_diff(PresentationRules::columns(), ['registration_deadline', 'registration_person'])), array_keys($columns));
         self::assertTrue($columns['start']);
         self::assertTrue($columns['rooms']);
         self::assertFalse($columns['involved_persons']);

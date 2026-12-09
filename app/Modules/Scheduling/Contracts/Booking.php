@@ -10,7 +10,8 @@ use DateTimeImmutable;
  * A stored booking (ADR-0050). Instants are UTC; text that was not given is null. The fields of
  * other kinds are null or empty. Roles and services keep the order they were given in (ADR-0052). Each approval
  * holds one of the five states (ADR-0056 item 2). A rental status and a block reason are catalog
- * entries, and a renter a person of the directory (ADR-0057).
+ * entries, and a renter a person of the directory (ADR-0057). An event may carry a registration
+ * deadline and contact (ADR-0104 item 2).
  */
 final readonly class Booking
 {
@@ -66,5 +67,7 @@ final readonly class Booking
         public array $publicationAreas = [],
         public array $printChannels = [],
         public array $advertisingChannels = [],
+        public ?DateTimeImmutable $registrationDeadline = null,
+        public ?int $registrationPerson = null,
     ) {}
 }

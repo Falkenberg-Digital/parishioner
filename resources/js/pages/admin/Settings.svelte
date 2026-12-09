@@ -12,6 +12,7 @@
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
     import ExportSettingsController from '@/actions/App/Adapters/Http/Administration/ExportSettingsController';
+    import ModuleSettingsController from '@/actions/App/Adapters/Http/Administration/ModuleSettingsController';
     import FeedSettingsController from '@/actions/App/Adapters/Http/Administration/FeedSettingsController';
     import PublishingSettingsController from '@/actions/App/Adapters/Http/Administration/PublishingSettingsController';
     import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
@@ -53,6 +54,7 @@
         website,
         notices,
         startPage,
+        modules,
     }: {
         name: string;
         nameLength: number;
@@ -83,6 +85,7 @@
         exports: { cap: number; days: number; capRange: [number, number]; daysRange: [number, number]; bytes: number };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
+        modules: { name: string; on: boolean }[];
     } = $props();
 
     // A new signing key comes once, with the answer that made it (ADR-0100 item 12).
@@ -632,6 +635,38 @@
                 <InputError message={errors.default_start_page} />
             </div>
             <Button type="submit" disabled={processing} data-test="save-default-start-page">
+                {t('common.save')}
+            </Button>
+        {/snippet}
+    </Form>
+
+    <Form
+        {...ModuleSettingsController.update.form()}
+        class="space-y-4"
+        options={{ preserveScroll: true }}
+    >
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.modules.title')}</h2>
+            <div class="grid max-w-xl gap-2">
+                {#each modules as module (module.name)}
+                    <input type="hidden" name={module.name} value="0" />
+                    <label class="flex min-h-9 items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            name={module.name}
+                            value="1"
+                            class="size-4 accent-primary"
+                            checked={module.on}
+                            aria-describedby={`module_${module.name}_hint`}
+                            data-test={`module-${module.name}`}
+                        />
+                        {t(`admin.modules.${module.name}`)}
+                    </label>
+                    <p id={`module_${module.name}_hint`} class="text-sm text-muted-foreground">{t(`admin.modules.${module.name}_hint`)}</p>
+                    <InputError message={errors[module.name]} />
+                {/each}
+            </div>
+            <Button type="submit" disabled={processing} data-test="save-modules">
                 {t('common.save')}
             </Button>
         {/snippet}

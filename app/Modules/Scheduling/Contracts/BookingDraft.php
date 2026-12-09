@@ -9,7 +9,9 @@ namespace App\Modules\Scheduling\Contracts;
  * Times are wall times of the tenant's time zone as `Y-m-d H:i`; a duration in minutes may stand in
  * for the end. The fields of other kinds are ignored: contributors, roles and services belong to
  * events, the publication flags to events and rentals (ADR-0052). A rental status and a block reason are
- * entries of their catalogs, and the renter of a rental a person of the directory (ADR-0057).
+ * entries of their catalogs, and the renter of a rental a person of the directory (ADR-0057). The
+ * registration deadline (a wall time, or a date for 23:59 that day) and contact of an event count
+ * only while the tenant has the registration module on (ADR-0104 item 2).
  */
 final readonly class BookingDraft
 {
@@ -59,5 +61,7 @@ final readonly class BookingDraft
         public array $publicationAreas = [],
         public array $printChannels = [],
         public array $advertisingChannels = [],
+        public string $registrationDeadline = '',
+        public ?int $registrationPerson = null,
     ) {}
 }

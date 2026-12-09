@@ -81,7 +81,7 @@ final readonly class Definitions implements ListDefinitions
     public function problems(ListDefinition $definition): array
     {
         $attributes = [];
-        foreach (CriteriaDefaults::shipped() as $name => $attribute) {
+        foreach (CriteriaDefaults::shipped($this->catalog->modules()) as $name => $attribute) {
             $attributes[$name] = [
                 'type' => $attribute['type'],
                 'operators' => $attribute['operators'] ?? self::names(CriterionType::from($attribute['type'])->operators()),
@@ -107,8 +107,13 @@ final readonly class Definitions implements ListDefinitions
     public function columns(): array
     {
         $columns = [];
+        $modules = $this->catalog->modules();
         foreach (PresentationRules::columns() as $attribute) {
-            $columns[$attribute] = PresentationRules::order($attribute) !== null;
+            // The column of an optional module exists only with it (ADR-0104 item 3).
+            $module = CriteriaDefaults::module($attribute);
+            if ($module === null || in_array($module, $modules, true)) {
+                $columns[$attribute] = PresentationRules::order($attribute) !== null;
+            }
         }
 
         return $columns;

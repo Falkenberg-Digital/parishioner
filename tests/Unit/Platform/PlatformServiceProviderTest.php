@@ -13,6 +13,7 @@ use App\Modules\Communication\Infrastructure\NoticeScheduleSettings;
 use App\Modules\Communication\Infrastructure\PostArchiving;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Registration\Infrastructure\RegistrationServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Audit\AuditTrail;
 use App\Platform\Export\ExportFiles;
@@ -109,6 +110,7 @@ use Tests\TestCase;
 #[UsesClass(ProvisionDatabaseCommand::class)]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(RegistrationServiceProvider::class)]
 #[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(CommunicationServiceProvider::class)]
 #[UsesClass(DigestTask::class)]

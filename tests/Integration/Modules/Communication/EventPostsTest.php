@@ -28,6 +28,7 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Platform\Infrastructure\Queue\Drain;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Time\Clock;
 use App\Platform\Time\FrozenClock;
 use DateTimeImmutable;
@@ -225,6 +226,30 @@ final class EventPostsTest extends TestCase
         self::assertSame(['2027-03-28 15:00', '2027-04-04 15:00'], [self::at($post->startsAt), self::at($post->endsAt)]);
         self::assertSame([EventStartMode::RelativeToBooking, -7, 'Eigener Titel'], [$post->event?->timing->startMode, $post->event?->timing->offsetDays, $post->title]);
         self::assertSame('2027-03-10 11:00', self::at($this->stored($fixed)->startsAt), 'A fixed start does not move.');
+    }
+
+    #[Requirement('FR-REG-004')]
+    public function test_the_registration_deadline_ends_an_event_post_and_moves_its_end(): void
+    {
+        $booking = $this->booking();
+        $timing = new EventTiming(EventStartMode::Immediate, EventEndMode::RegistrationDeadline);
+        $draft = fn (string $deadline): BookingDraft => new BookingDraft(kind: BookingKind::Event, title: 'Chorkonzert', start: '2027-03-28 10:00', end: '2027-03-28 12:00', status: EventStatus::Confirmed, organizer: $this->person, parishes: [$this->parish], registrationDeadline: $deadline);
+
+        // Without the module, or without a deadline on the booking, the end is not offered (criterion 1).
+        self::assertSame(PostProblem::RegistrationUnavailable, $this->posts->addEventPost($booking, $this->draft($timing), $this->editor));
+        $this->app->make(OptionalModules::class)->set(OptionalModules::REGISTRATION, true);
+        self::assertSame(PostProblem::RegistrationUnavailable, $this->posts->addEventPost($booking, $this->draft($timing), $this->editor));
+
+        self::assertNull($this->bookings->update($booking, $draft('2027-03-20 18:00'), $this->editor));
+        $this->drain();
+        $post = $this->event($booking, $timing);
+        // The post leaves public output at the deadline (criterion 2), 18:00 in Zurich.
+        self::assertSame('2027-03-20 17:00', self::at($this->stored($post)->endsAt));
+
+        // Moving the deadline moves the end (criterion 3).
+        self::assertNull($this->bookings->update($booking, $draft('2027-03-25'), $this->editor));
+        $this->drain();
+        self::assertSame('2027-03-25 22:59', self::at($this->stored($post)->endsAt));
     }
 
     #[Requirement('FR-PUB-040')]

@@ -56,6 +56,8 @@
         publication_areas: number[];
         print_channels: number[];
         advertising_channels: number[];
+        registration_deadline?: string;
+        registration_person?: number | null;
     };
 
     let {
@@ -73,6 +75,7 @@
         publicationAreas,
         printChannels = [],
         advertisingChannels = [],
+        registration = false,
         limits,
         duplicate = null,
         inSeries = false,
@@ -92,6 +95,8 @@
         publicationAreas: Choice[];
         printChannels?: Choice[];
         advertisingChannels?: Choice[];
+        /** Whether the tenant has event registration on (FR-REG-001). */
+        registration?: boolean;
         limits: Record<string, number>;
         duplicate?: { source: number; documents: { id: number; title: string }[] } | null;
         inSeries?: boolean;
@@ -412,6 +417,38 @@
                 {@render assignments('roles', t('bookings.field.roles'), 'role', t('bookings.field.role'), t('bookings.field.person'), t('bookings.unfilled'), roles, roleRows, limits.roleNote, t('bookings.add_role'), errors.roles)}
                 {@render assignments('services', t('bookings.field.services'), 'service', t('bookings.field.service'), t('bookings.field.responsible'), t('bookings.unassigned'), services, serviceRows, limits.serviceNote, t('bookings.add_service'), errors.services)}
                 <p class="text-sm text-muted-foreground">{t('bookings.notes_hint')}</p>
+                {#if registration}
+                    <fieldset class="grid gap-3 sm:grid-cols-2" data-test="booking-registration">
+                        <legend class="mb-2 text-sm font-medium">{t('bookings.registration.title')}</legend>
+                        <div class="grid gap-1">
+                            <Label for="booking-registration-deadline">{t('bookings.field.registration_deadline')}</Label>
+                            <Input
+                                id="booking-registration-deadline"
+                                name="registration_deadline"
+                                type="datetime-local"
+                                value={booking?.registration_deadline ?? ''}
+                                data-test="booking-registration-deadline"
+                            />
+                            <InputError message={errors.registration_deadline} />
+                        </div>
+                        <div class="grid gap-1">
+                            <Label for="booking-registration-person">{t('bookings.field.registration_person')}</Label>
+                            <select
+                                id="booking-registration-person"
+                                name="registration_person"
+                                value={booking?.registration_person == null ? '' : String(booking.registration_person)}
+                                class={field}
+                                data-test="booking-registration-person"
+                            >
+                                <option value="">{t('bookings.registration.no_person')}</option>
+                                {#each people as person (person.id)}
+                                    <option value={String(person.id)}>{person.name}</option>
+                                {/each}
+                            </select>
+                            <InputError message={errors.registration_person} />
+                        </div>
+                    </fieldset>
+                {/if}
             {:else if kind === 'rental'}
                 <div class="grid gap-1">
                     <Label for="booking-rental-status">

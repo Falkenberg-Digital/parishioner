@@ -26,6 +26,8 @@ final class ChangeRulesTest extends TestCase
         yield 'an end in UTC' => ['ends_at', '2027-10-31 01:30:00', '2027-10-31T01:30:00Z'];
         yield 'a text as it is' => ['title', 'Chorprobe', 'Chorprobe'];
         yield 'nothing stays nothing' => ['renter_person_id', null, null];
+        yield 'a registration deadline in UTC' => ['registration_deadline_at', '2027-03-20 17:00:00', '2027-03-20T17:00:00Z'];
+        yield 'a registration contact as an integer' => ['registration_person_id', '5', 5];
     }
 
     #[DataProvider('values')]
@@ -93,6 +95,8 @@ final class ChangeRulesTest extends TestCase
         yield 'rental status' => ['rental_status_id', 'rentalStatus'];
         yield 'renter' => ['renter_person_id', 'renter'];
         yield 'block reason' => ['block_reason_id', 'blockReason'];
+        yield 'registration deadline' => ['registration_deadline_at', 'registrationDeadline'];
+        yield 'registration contact' => ['registration_person_id', 'registrationPerson'];
     }
 
     /** The names are part of the event's contract: renaming one needs a new decision (ADR-0059 item 6). */

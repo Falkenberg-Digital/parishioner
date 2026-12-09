@@ -159,7 +159,7 @@ final class DefinitionRules
     /** Whether the values of an attribute are persons, so that one of them may be the reader. */
     private static function namesPersons(string $attribute): bool
     {
-        return (CriteriaDefaults::table()[$attribute]['reference'] ?? null) === 'person';
+        return CriteriaDefaults::reference($attribute) === 'person';
     }
 
     /**

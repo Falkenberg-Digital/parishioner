@@ -78,6 +78,17 @@ final class EventPeriodsTest extends TestCase
         self::assertSame('2027-04-21 00:00:00', self::wall(EventPeriods::ends(EventPeriods::FIXED, '2027-04-20', null, $booking, self::ZONE)));
     }
 
+    #[Requirement('FR-REG-004')]
+    public function test_an_end_at_the_registration_deadline_is_the_deadline(): void
+    {
+        $booking = self::local('2027-05-01 10:00:00');
+        $deadline = self::local('2027-04-25 18:00:00');
+
+        self::assertEquals($deadline, EventPeriods::ends(EventPeriods::REGISTRATION_DEADLINE, null, null, $booking, self::ZONE, $deadline));
+        self::assertEquals($booking, EventPeriods::ends(EventPeriods::REGISTRATION_DEADLINE, null, null, $booking, self::ZONE));
+        self::assertEquals($booking, EventPeriods::ends(EventPeriods::BOOKING_START, null, null, $booking, self::ZONE, $deadline));
+    }
+
     #[Requirement('FR-PUB-035')]
     public function test_the_stand_in_lead_is_the_beginning_of_the_description_with_its_spaces_collapsed(): void
     {

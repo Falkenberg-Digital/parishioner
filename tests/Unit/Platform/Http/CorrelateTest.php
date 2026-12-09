@@ -9,6 +9,7 @@ use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Communication\Infrastructure\CommunicationServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Registration\Infrastructure\RegistrationServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Http\Correlate;
 use App\Platform\Http\ErrorResponses;
@@ -27,6 +28,7 @@ use Tests\TestCase;
 #[Requirement('NFR-OPS-013')]
 #[UsesClass(AccountsServiceProvider::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(RegistrationServiceProvider::class)]
 #[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(CommunicationServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]
