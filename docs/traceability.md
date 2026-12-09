@@ -606,32 +606,32 @@ The build summary adds the number of passing tests per requirement.
 | INT-CAL-023 | Should | Open | P5 | Interfaces | not implemented |
 | INT-CAL-024 | Should | Proposed | P5 | Interfaces | complete |
 | INT-CAL-025 | Should | Agreed | P5 | Interfaces | complete |
-| INT-EXP-001 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-002 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-003 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-004 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-005 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-001 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-002 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-003 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-004 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-005 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-006 | Should | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-007 | Should | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-008 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-009 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-010 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-011 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-009 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-010 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-011 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-012 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-013 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-014 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-015 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-016 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-013 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-014 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-015 | Should | Agreed | P5 | Interfaces | complete |
+| INT-EXP-016 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-017 | Must | Agreed | P5 | Interfaces | not implemented |
 | INT-EXP-018 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-019 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-020 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-021 | Must | Open | P5 | Interfaces | not implemented |
-| INT-EXP-022 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-023 | Must | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-024 | Must | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-019 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-020 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-021 | Must | Open | P5 | Interfaces | complete |
+| INT-EXP-022 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-023 | Must | Agreed | P5 | Interfaces | complete |
+| INT-EXP-024 | Must | Agreed | P5 | Interfaces | complete |
 | INT-EXP-025 | Should | Agreed | P5 | Interfaces | not implemented |
-| INT-EXP-026 | Should | Agreed | P5 | Interfaces | not implemented |
+| INT-EXP-026 | Should | Agreed | P5 | Interfaces | complete |
 | INT-WEB-001 | Must | Agreed | P5 | Interfaces | complete |
 | INT-WEB-002 | Must | Open | P5 | Interfaces | complete |
 | INT-WEB-003 | Must | Agreed | P5 | Interfaces | complete |
@@ -719,7 +719,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-OPS-012 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-OPS-013 | Must | Agreed | P1 | Repository | complete |
 | NFR-OPS-014 | Must | Agreed | P6 | Repository | not implemented |
-| NFR-OPS-015 | Must | Agreed | P5 | Interfaces | not implemented |
+| NFR-OPS-015 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-OPS-016 | Should | Agreed | P6 | Repository | not implemented |
 | NFR-OPS-017 | Must | Agreed | P6 | Repository | not implemented |
 | NFR-OPS-018 | Should | Agreed | P6 | Repository | not implemented |
@@ -738,7 +738,7 @@ The build summary adds the number of passing tests per requirement.
 | NFR-PERF-011 | Must | Agreed | P2 | Scheduling | complete |
 | NFR-PERF-012 | Must | Agreed | P3 | Lists | complete |
 | NFR-PERF-013 | Must | Agreed | P3 | Lists | complete |
-| NFR-PERF-014 | Must | Open | P5 | Interfaces | not implemented |
+| NFR-PERF-014 | Must | Open | P5 | Interfaces | complete |
 | NFR-PERF-015 | Must | Agreed | P6 | Platform | not implemented |
 | NFR-PERF-016 | Must | Agreed | P5 | Interfaces | complete |
 | NFR-PERF-017 | Must | Agreed | P3 | Lists | complete |

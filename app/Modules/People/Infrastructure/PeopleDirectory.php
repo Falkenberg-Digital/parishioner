@@ -42,6 +42,17 @@ final readonly class PeopleDirectory implements HolderIdentity, People
         return $names;
     }
 
+    public function abbreviations(array $personIds): array
+    {
+        $short = [];
+        foreach (Person::query()->whereKey($personIds)->get(['id', 'first_name', 'last_name', 'abbreviation']) as $person) {
+            $abbreviation = $person->abbreviation;
+            $short[$person->id] = is_string($abbreviation) && $abbreviation !== '' ? $abbreviation : (new PersonName($person->first_name, $person->last_name))->display();
+        }
+
+        return $short;
+    }
+
     public function everyone(): array
     {
         return $this->ordered(array_values(Person::query()->get(['id', 'first_name', 'last_name'])->all()));

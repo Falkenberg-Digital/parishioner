@@ -21,6 +21,7 @@ import { index as lists, show as list } from '@/routes/lists';
 import { index as inbox } from '@/routes/inbox';
 import { index as people } from '@/routes/people';
 import { index as posts } from '@/routes/posts';
+import { index as exportsIndex } from '@/routes/exports';
 import { index as releaseNotes } from '@/routes/release-notes';
 import { index as resources } from '@/routes/resources';
 import type { NavItem } from '@/types';
@@ -129,13 +130,21 @@ export function mainNavigation(
     );
 }
 
-/** What waits for the account: unread notices and unseen release notes (ADR-0096 items 7 and 14). */
-export type Waiting = { notices: number; releaseNotes: number };
+/**
+ * What waits for the account: unread notices, unseen release notes (ADR-0096 items 7 and 14) and
+ * exports ready to download (ADR-0103 item 6).
+ */
+export type Waiting = {
+    notices: number;
+    releaseNotes: number;
+    exports: number;
+};
 
 /**
  * The account's messages, for every signed-in account: the inbox with the number of unread notices
- * (FR-NTF-013) and the release notes with the number not yet seen (FR-NTF-027). A count of zero is
- * left out rather than shown as zero.
+ * (FR-NTF-013), the release notes with the number not yet seen (FR-NTF-027) and the exports with
+ * the number ready and not yet downloaded (INT-EXP-020). A count of zero is left out rather than
+ * shown as zero.
  */
 export function messageNavigation(waiting: Waiting | null): NavGroup {
     const counted = (count: number | undefined): { count?: number } =>
@@ -149,6 +158,11 @@ export function messageNavigation(waiting: Waiting | null): NavGroup {
                 title: 'nav.release_notes',
                 href: releaseNotes(),
                 ...counted(waiting?.releaseNotes),
+            },
+            {
+                title: 'nav.exports',
+                href: exportsIndex(),
+                ...counted(waiting?.exports),
             },
         ],
     };

@@ -35,7 +35,7 @@ use Inertia\Response;
  */
 final readonly class RegionalSettingsController
 {
-    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access, private WebsiteEndpoint $endpoint, private WebsiteStatus $website, private FeedSettingsController $feeds) {}
+    public function __construct(private RegionalSettings $regional, private TenantName $name, private BookingDocuments $documents, private BookingConflicts $conflicts, private NoticeSchedule $notices, private StartPages $startPages, private WebPublication $publication, private NewsPosts $posts, private PublicAccess $access, private WebsiteEndpoint $endpoint, private WebsiteStatus $website, private FeedSettingsController $feeds, private ExportSettingsController $exports) {}
 
     public function edit(): Response
     {
@@ -81,6 +81,7 @@ final readonly class RegionalSettingsController
                 'address' => url('/public/v1'),
             ],
             'feeds' => $this->feeds->props(),
+            'exports' => $this->exports->props(),
             'website' => [
                 'address' => $this->endpoint->address(),
                 'hasKey' => $this->endpoint->keyCreatedAt() !== null,

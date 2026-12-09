@@ -26,6 +26,15 @@ interface People
     public function names(array $personIds): array;
 
     /**
+     * What dense views show of many people (FR-DIR-007, INT-EXP-004): each person's abbreviation, or
+     * else the name; an unknown person is missing.
+     *
+     * @param  list<int>  $personIds
+     * @return array<int, string>
+     */
+    public function abbreviations(array $personIds): array;
+
+    /**
      * Every person of the directory, archived ones too, by person: what a booking may name and a
      * search may find (FR-DIR-027).
      *

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Platform;
 
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Export\ExportRetention;
 use App\Platform\Infrastructure\Audit\AuditContext;
 use App\Platform\Infrastructure\Audit\AuditRetention;
 use App\Platform\Infrastructure\Audit\AuditTable;
@@ -116,7 +117,7 @@ final class PlatformServiceProvider extends ServiceProvider
             $this->app->make(DatabaseManager::class)->connection('central'),
             $this->app->make(Clock::class),
         ));
-        $this->app->tag([AuditRetention::class], ScheduledTasks::TAG);
+        $this->app->tag([AuditRetention::class, ExportRetention::class], ScheduledTasks::TAG);
         $this->app->singleton(ScheduledTasks::class, fn (): ScheduledTasks => new ScheduledTasks($this->app->tagged(ScheduledTasks::TAG)));
         $this->app->singleton(DrainAddress::class, fn (): DrainAddress => new DrainAddress(config()->string('app.key')));
         $this->app->singleton(OperationLog::class, fn (): OperationLog => new OperationLog(

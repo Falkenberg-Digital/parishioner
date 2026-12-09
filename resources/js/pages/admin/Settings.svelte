@@ -11,6 +11,7 @@
     import RegionalSettingsController from '@/actions/App/Adapters/Http/Administration/RegionalSettingsController';
     import ConflictSettingsController from '@/actions/App/Adapters/Http/Administration/ConflictSettingsController';
     import DefaultStartPageController from '@/actions/App/Adapters/Http/Administration/DefaultStartPageController';
+    import ExportSettingsController from '@/actions/App/Adapters/Http/Administration/ExportSettingsController';
     import FeedSettingsController from '@/actions/App/Adapters/Http/Administration/FeedSettingsController';
     import PublishingSettingsController from '@/actions/App/Adapters/Http/Administration/PublishingSettingsController';
     import NoticeScheduleController from '@/actions/App/Adapters/Http/Administration/NoticeScheduleController';
@@ -48,6 +49,7 @@
         publishing,
         publicOutput,
         feeds,
+        exports,
         website,
         notices,
         startPage,
@@ -78,6 +80,7 @@
             limitRange: [number, number];
             times: { kind: string; times: [string, string] }[];
         };
+        exports: { cap: number; days: number; capRange: [number, number]; daysRange: [number, number]; bytes: number };
         notices: { digestTime: string; maxAge: number | null; maxAgeLimit: number };
         startPage: { default: string; choices: string[] };
     } = $props();
@@ -477,6 +480,27 @@
                 <InputError message={errors.times} />
             </fieldset>
             <Button type="submit" disabled={processing} data-test="save-feeds">{t('common.save')}</Button>
+        {/snippet}
+    </Form>
+
+    <!-- File exports (INT-EXP-021, NFR-OPS-015, ADR-0103 items 5 and 7). -->
+    <Form {...ExportSettingsController.update.form()} class="space-y-4" options={{ preserveScroll: true }}>
+        {#snippet children({ errors, processing })}
+            <h2 class="text-base font-medium">{t('admin.exports.title')}</h2>
+            <div class="grid max-w-lg gap-4 sm:grid-cols-2">
+                <div class="grid gap-1">
+                    <Label for="export_cap">{t('admin.exports.cap')}</Label>
+                    <Input id="export_cap" name="cap" type="number" min={exports.capRange[0]} max={exports.capRange[1]} value={exports.cap} required data-test="export-cap" />
+                    <InputError message={errors.cap} />
+                </div>
+                <div class="grid gap-1">
+                    <Label for="export_days">{t('admin.exports.days')}</Label>
+                    <Input id="export_days" name="days" type="number" min={exports.daysRange[0]} max={exports.daysRange[1]} value={exports.days} required data-test="export-days" />
+                    <InputError message={errors.days} />
+                </div>
+            </div>
+            <p class="text-sm text-muted-foreground" data-test="export-storage">{t('admin.exports.storage', { kilobytes: Math.round(exports.bytes / 1024) })}</p>
+            <Button type="submit" disabled={processing} data-test="save-exports">{t('common.save')}</Button>
         {/snippet}
     </Form>
 

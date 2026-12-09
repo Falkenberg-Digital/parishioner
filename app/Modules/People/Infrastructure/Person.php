@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $number
  * @property string $first_name
  * @property string $last_name
+ * @property string|null $abbreviation
  * @property string|null $email
  * @property bool $archived
  * @property Carbon|null $created_at
