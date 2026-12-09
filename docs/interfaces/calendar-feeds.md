@@ -2,7 +2,7 @@
 
 Interface `INT-CAL`, version 1. Routes, versions and shape fingerprints:
 [surface.json](surface.json) (gate D4,
-ADR-0105).
+ADR-0105, ADR-0106).
 
 ## Purpose
 
@@ -50,5 +50,5 @@ computed at most once per refresh interval, which the tenant sets; answers carry
 The format is version 1. Any change to its shape needs a new version, published under a new address
 scheme: an added property as well as a removed one or one whose meaning changes. The change records
 the new fingerprint in [surface.json](surface.json). A version stays served for
-twelve months after its successor is published. Gate D4 fails a changed shape without a higher
+three months after its successor is published. Gate D4 fails a changed shape without a higher
 version in [surface.json](surface.json).

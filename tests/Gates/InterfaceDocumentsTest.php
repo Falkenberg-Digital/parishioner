@@ -48,7 +48,7 @@ final class InterfaceDocumentsTest extends TestCase
 
         self::assertSame(self::SECTIONS, $headings[1]);
         $versions = (string) preg_replace('/\s+/', ' ', substr($text, (int) strpos($text, '## Versions')));
-        self::assertStringContainsString('twelve months after its successor is published', $versions);
+        self::assertStringContainsString('three months after its successor is published', $versions);
         self::assertStringContainsString('surface.json', $text);
     }
 

@@ -2,7 +2,7 @@
 
 Interface `INT-WEB`, version 1. Routes, versions and shape fingerprints:
 [surface.json](surface.json) (gate D4,
-ADR-0105).
+ADR-0105, ADR-0106).
 
 ## Purpose
 
@@ -65,5 +65,5 @@ Error bodies are JSON: `{"error": "<code>"}`.
 The version is part of the path (`/public/v1/`). Any change to the shape needs a new version: an added
 field as well as a removed or renamed one, or a changed type (INT-WEB-008). The change records the new
 fingerprint in [surface.json](surface.json). A version stays served for
-twelve months after its successor is published. Gate D4 fails a changed shape without a higher
+three months after its successor is published. Gate D4 fails a changed shape without a higher
 version in [surface.json](surface.json).

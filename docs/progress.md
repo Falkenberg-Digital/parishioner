@@ -668,16 +668,16 @@ resources above were finished after the tag.
 - File exports (step 5, ADR-0103, proposed): a list as PDF, CSV or Excel with permission-aware
   columns, large exports in the background with their file lifecycle, the year overview, a calendar
   period, a staff group's absences, a booking's print view and the audit trail.
-- Event registration (step 6, ADR-0104, proposed): a module the tenant switches on, a deadline and a
-  registration contact on events, and the requests per event with their status. Capacity and the
-  deadline in public output wait for the owner's answer to OQ-100.
-- Interface surface (step 7, ADR-0105, proposed): `docs/interfaces/surface.json` lists every route
+- Event registration (step 6, ADR-0104): a module the tenant switches on, a deadline and a
+  registration contact on events, and the requests per event with their status. The owner settled
+  OQ-100 without a capacity limit; the deadline in public output is a deferred Should.
+- Interface surface (step 7, ADR-0105, ADR-0106): `docs/interfaces/surface.json` lists every route
   outside the staff application with its version, authentication, interface and the fingerprint of
   its shape. Gate D4 (`bin/check-routes`, stage 3) fails a route without a session that is not listed,
   a listed route that is gone or moved, and against the base branch a changed shape without a higher
   version or a removed route. `tests/Adapter/Interfaces/SurfaceTest.php` computes the fingerprints.
   The interface documents in `docs/interfaces/` describe each interface and its support period of
-  twelve months after a successor. Editors preview a booking or post exactly as public output would
+  three months after a successor. Editors preview a booking or post exactly as public output would
   write it (`bookings/{booking}/preview`, `posts/{post}/preview`). A year of published bookings is
   served within the response times of NFR-PERF-007 on the CI machine; reading the documents of all
   bookings in one query brought the uncached answer from about 650 to 360 ms.
