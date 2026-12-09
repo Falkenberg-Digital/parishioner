@@ -62,7 +62,8 @@ Error bodies are JSON: `{"error": "<code>"}`.
 
 ## Versions
 
-The version is part of the path (`/public/v1/`). A field may be added within a version; removing or
-renaming a field, or changing its type, needs a new version (INT-WEB-008). A version stays served for
+The version is part of the path (`/public/v1/`). Any change to the shape needs a new version: an added
+field as well as a removed or renamed one, or a changed type (INT-WEB-008). The change records the new
+fingerprint in [surface.json](surface.json). A version stays served for
 twelve months after its successor is published. Gate D4 fails a changed shape without a higher
 version in [surface.json](surface.json).
