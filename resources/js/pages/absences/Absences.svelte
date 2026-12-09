@@ -20,7 +20,7 @@
     import type { Absence, AbsenceState } from '@/lib/absences';
     import { formatDayRange, formatting, monthName, weekDayShort, weekDays } from '@/lib/format';
     import { t } from '@/lib/i18n';
-    import { create, edit } from '@/routes/absences';
+    import { create, edit, file } from '@/routes/absences';
 
     let {
         state: current,
@@ -124,6 +124,18 @@
         </nav>
 
         <h2 class="text-lg font-medium" data-test="absence-period">{title}</h2>
+
+        {#if shown.length > 0}
+            <!-- The absences of each shown group for the shown month or year as a file (FR-ABS-025). -->
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm print:hidden" data-test="absence-export">
+                <span class="text-muted-foreground">{t('absences.export.heading')}:</span>
+                {#each shown as group (group)}
+                    {#each [['pdf', 'PDF'], ['csv', 'CSV']] as [kind, label] (kind)}
+                        <a href={file({ query: { group, format: kind, ...(current.view === 'month' ? { month: current.month } : { year: current.year }) } }).url} class="inline-flex min-h-6 items-center underline underline-offset-4" data-test={`absence-export-${group}-${kind}`}>{t('absences.export.link', { group: groupName(group), format: label })}</a>
+                    {/each}
+                {/each}
+            </p>
+        {/if}
 
         {#if shown.length === 0}
             <p class="text-sm text-muted-foreground">{t('absences.none_chosen')}</p>

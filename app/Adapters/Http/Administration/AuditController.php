@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Administration;
 
 use App\Adapters\Http\CatalogNames;
+use App\Adapters\Http\SignedIn;
 use App\Modules\Accounts\Contracts\Accounts;
 use App\Modules\Accounts\Contracts\AccountSummary;
 use App\Modules\Accounts\Contracts\Parishes;
@@ -16,11 +17,18 @@ use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Export\Csv;
+use App\Platform\Export\ExportFileName;
+use App\Platform\Localisation\Regional;
+use App\Platform\Time\Clock;
 use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The tenant's audit trail for holders of administer tenant (ADR-0035 item 7): newest first, filtered
@@ -32,25 +40,17 @@ final readonly class AuditController
 
     public const int LAST_PAGE = 10_000;
 
-    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources, private BookingCatalogs $catalogs, private Bookings $bookings, private CatalogNames $catalogNames) {}
+    /** The records read at a time while the trail is written to a file. */
+    private const int EXPORT_CHUNK = 1000;
+
+    /** The columns of the file, documented in `docs/exports.md`. */
+    public const array COLUMNS = ['id', 'occurred_at', 'action', 'actor_account', 'actor_label', 'subject_type', 'subject_id', 'before', 'after', 'channel', 'address'];
+
+    public function __construct(private AuditTrail $audit, private Accounts $accounts, private People $people, private Parishes $parishes, private ResourceCatalog $resources, private BookingCatalogs $catalogs, private Bookings $bookings, private CatalogNames $catalogNames, private Clock $clock, private Regional $regional) {}
 
     public function index(Request $request): Response
     {
-        $input = Validator::make($request->query(), [
-            'account' => ['nullable', 'integer', 'min:1'],
-            'action' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9.-]+$/'],
-            'from' => ['nullable', 'integer', 'min:0'],
-            'until' => ['nullable', 'integer', 'min:0'],
-            // The page number is bounded; the page size is the system's (ADR-0042 item 6).
-            'page' => ['nullable', 'integer', 'min:1', 'max:'.self::LAST_PAGE],
-        ])->validate();
-        $filter = new AuditFilter(
-            self::int($input['account'] ?? null),
-            is_string($input['action'] ?? null) && $input['action'] !== '' ? $input['action'] : null,
-            self::instant($input['from'] ?? null),
-            self::instant($input['until'] ?? null),
-        );
-        $page = self::int($input['page'] ?? null) ?? 1;
+        [$filter, $page] = self::filter($request);
         $result = $this->audit->search($filter, $page, self::PER_PAGE);
         $usernames = [];
         foreach ($this->accounts->all() as $account) {
@@ -89,6 +89,88 @@ final readonly class AuditController
             'accounts' => array_map(static fn (AccountSummary $account): array => ['id' => $account->id, 'username' => $account->username], $this->accounts->all()),
             'actions' => $this->audit->actions(),
         ]);
+    }
+
+    /**
+     * The tenant's audit records of the filter as a CSV file (NFR-SEC-039, ADR-0103 item 10): UTF-8
+     * with commas, one record per line, the time in UTC as ISO 8601 and the values before and after
+     * as JSON. The tenant's connection reads only its own trail.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        [$filter] = self::filter($request);
+        $this->audit->record('exports.created', 'audit', null, null, ['format' => Csv::STANDARD, 'account' => SignedIn::account($request)]);
+        $audit = $this->audit;
+        $zone = new DateTimeZone($this->regional->current()->timeZone);
+        $period = $filter->from === null && $filter->until === null ? null
+            : ($filter->from?->setTimezone($zone)->format('Y-m-d') ?? '').'--'.($filter->until?->modify('-1 second')->setTimezone($zone)->format('Y-m-d') ?? '');
+        $name = ExportFileName::of(self::word('admin.audit.export_name'), '', $period, $this->clock->now(), $zone->getName(), 'csv');
+
+        return new StreamedResponse(static function () use ($audit, $filter): void {
+            $out = fopen('php://output', 'wb');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, Csv::line(self::COLUMNS));
+            for ($page = 1; $page <= self::LAST_PAGE; $page++) {
+                $records = $audit->search($filter, $page, self::EXPORT_CHUNK)->records;
+                foreach ($records as $record) {
+                    fwrite($out, Csv::line([
+                        (string) $record->id,
+                        $record->occurredAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+                        $record->action,
+                        $record->actorAccount === null ? '' : (string) $record->actorAccount,
+                        $record->actorLabel ?? '',
+                        $record->subjectType,
+                        $record->subjectId ?? '',
+                        $record->before === null ? '' : (string) json_encode($record->before, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        $record->after === null ? '' : (string) json_encode($record->after, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        $record->channel->value,
+                        $record->address ?? '',
+                    ]));
+                }
+                if (count($records) < self::EXPORT_CHUNK) {
+                    break;
+                }
+            }
+            fclose($out);
+        }, 200, [
+            'Content-Type' => Csv::contentType(false),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * The filter and the page the address names.
+     *
+     * @return array{AuditFilter, int}
+     */
+    private static function filter(Request $request): array
+    {
+        $input = Validator::make($request->query(), [
+            'account' => ['nullable', 'integer', 'min:1'],
+            'action' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9.-]+$/'],
+            'from' => ['nullable', 'integer', 'min:0'],
+            'until' => ['nullable', 'integer', 'min:0'],
+            // The page number is bounded; the page size is the system's (ADR-0042 item 6).
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.self::LAST_PAGE],
+        ])->validate();
+
+        return [new AuditFilter(
+            self::int($input['account'] ?? null),
+            is_string($input['action'] ?? null) && $input['action'] !== '' ? $input['action'] : null,
+            self::instant($input['from'] ?? null),
+            self::instant($input['until'] ?? null),
+        ), self::int($input['page'] ?? null) ?? 1];
+    }
+
+    private static function word(string $key): string
+    {
+        $text = __($key);
+
+        return is_string($text) ? $text : $key;
     }
 
     /**

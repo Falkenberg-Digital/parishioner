@@ -7,8 +7,9 @@
 </script>
 
 <script lang="ts">
-    // The account's export profiles (FR-USR-018, FR-USR-019, ADR-0102 item 1): a name and the calendar
-    // feed format; the default profile decides the format a new feed starts with.
+    // The account's export profiles (FR-USR-018, FR-USR-019, INT-EXP-025, ADR-0102 item 1, ADR-0103
+    // item 11): a name, the calendar feed format and, if wanted, the options of a file export; the
+    // default profile decides the format a new feed starts with and fills the export form.
     import { router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
@@ -19,9 +20,12 @@
     import { t } from '@/lib/i18n';
     import { destroy, store, update } from '@/routes/export-profiles';
 
-    type Profile = { id: number; name: string; format: string; isDefault: boolean };
+    type File = { format: string; columns: string; rows: number | null; paper: string; landscape: boolean; long_names: boolean; buildings: boolean; end_columns: boolean };
+    type Profile = { id: number; name: string; format: string; isDefault: boolean; file: Partial<File> };
 
-    let { profiles, formats }: { profiles: Profile[]; formats: string[] } = $props();
+    let { profiles, formats, fileFormats, papers }: { profiles: Profile[]; formats: string[]; fileFormats: string[]; papers: string[] } = $props();
+
+    const blank = (): File => ({ format: 'pdf', columns: 'shown', rows: null, paper: 'a4', landscape: false, long_names: false, buildings: false, end_columns: false });
 
     const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 
@@ -30,6 +34,8 @@
     let name = $state('');
     let format = $state('ical_standard');
     let isDefault = $state(false);
+    let withFile = $state(false);
+    let file = $state<File>(blank());
     let errors = $state<Record<string, string>>({});
 
     function begin(profile: Profile | null) {
@@ -38,11 +44,13 @@
         name = profile?.name ?? '';
         format = profile?.format ?? 'ical_standard';
         isDefault = profile?.isDefault ?? profiles.length === 0;
+        withFile = profile !== null && profile.file.format !== undefined;
+        file = { ...blank(), ...profile?.file };
         open = true;
     }
 
     function save() {
-        const data = { name, format, default: isDefault };
+        const data = { name, format, default: isDefault, ...(withFile ? { file: { ...file, rows: file.rows === null || String(file.rows) === '' ? null : file.rows } } : {}) };
         const options = { preserveScroll: true, onSuccess: () => (open = false), onError: (refused: Record<string, string>) => (errors = refused) };
         if (editing === null) {
             router.post(store().url, data, options);
@@ -75,6 +83,7 @@
                             {/if}
                         </p>
                         <p class="text-muted-foreground">{t(`feeds.format.${profile.format}`)}</p>
+                        <p class="text-muted-foreground" data-test="profile-file">{profile.file.format === undefined ? t('export_profiles.file_none') : t(`exports.formats.${profile.file.format}`)}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <Button variant="outline" size="sm" onclick={() => begin(profile)} data-test="edit-profile">{t('common.edit')}</Button>
@@ -95,7 +104,7 @@
 </div>
 
 <Dialog {open} onOpenChange={(value: boolean) => (open = value)}>
-    <DialogContent class="max-w-md">
+    <DialogContent class="max-h-screen max-w-md overflow-y-auto">
         <DialogTitle>{editing === null ? t('export_profiles.add') : t('export_profiles.edit')}</DialogTitle>
         <DialogDescription>{t('export_profiles.dialog')}</DialogDescription>
         <form
@@ -119,6 +128,53 @@
                 </select>
             </label>
             <InputError message={errors.format} />
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" class="size-4 accent-primary" bind:checked={withFile} data-test="profile-with-file" />
+                {t('export_profiles.with_file')}
+            </label>
+            {#if withFile}
+                <fieldset class="grid gap-3 rounded-lg border border-border p-3">
+                    <legend class="px-1 text-sm font-medium">{t('export_profiles.file')}</legend>
+                    <label class="grid gap-1 text-sm">
+                        <span>{t('export_profiles.file_format')}</span>
+                        <select class={field} bind:value={file.format} data-test="profile-file-format">
+                            {#each fileFormats as offered (offered)}
+                                <option value={offered}>{t(`exports.formats.${offered}`)}</option>
+                            {/each}
+                        </select>
+                    </label>
+                    <InputError message={errors['file.format']} />
+                    <div class="flex flex-wrap gap-3">
+                        <label class="grid gap-1 text-sm">
+                            <span>{t('exports.paper')}</span>
+                            <select class={field} bind:value={file.paper} data-test="profile-paper">
+                                {#each papers as paper (paper)}
+                                    <option value={paper}>{t(`exports.papers.${paper}`)}</option>
+                                {/each}
+                            </select>
+                        </label>
+                        <label class="grid gap-1 text-sm">
+                            <span>{t('exports.orientation')}</span>
+                            <select class={field} bind:value={file.landscape} data-test="profile-landscape">
+                                <option value={false}>{t('exports.portrait')}</option>
+                                <option value={true}>{t('exports.landscape')}</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="grid gap-1 text-sm">
+                        <span>{t('export_profiles.rows')}</span>
+                        <input class={field} type="number" min="1" bind:value={file.rows} data-test="profile-rows" />
+                    </label>
+                    <InputError message={errors['file.rows']} />
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" class="size-4 accent-primary" checked={file.columns === 'all'} onchange={(event) => (file.columns = event.currentTarget.checked ? 'all' : 'shown')} />
+                        {t('exports.columns_all')}
+                    </label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-4 accent-primary" bind:checked={file.end_columns} /> {t('exports.end_columns')}</label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-4 accent-primary" bind:checked={file.long_names} /> {t('exports.long_names')}</label>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-4 accent-primary" bind:checked={file.buildings} /> {t('exports.buildings')}</label>
+                </fieldset>
+            {/if}
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" class="size-4 accent-primary" bind:checked={isDefault} data-test="profile-default" />
                 {t('export_profiles.make_default')}

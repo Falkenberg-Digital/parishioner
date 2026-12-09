@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace App\Adapters\Http\Bookings;
 
 use App\Adapters\Http\ResourceNames;
-use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
-use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\Availability;
 use App\Modules\Scheduling\Contracts\Booking;
-use App\Modules\Scheduling\Contracts\BookingDocument;
-use App\Modules\Scheduling\Contracts\BookingDocuments;
 use App\Modules\Scheduling\Contracts\Bookings;
-use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\HardConflict;
 use App\Modules\Scheduling\Contracts\Obstacle;
 use App\Modules\Scheduling\Contracts\ResourceKind;
@@ -28,8 +23,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The views that hang off one booking, each at its own address (FR-EVT-037, ADR-0061): the
- * availability of its rooms and equipment (FR-BKG-033), the print view and the calendar export of
- * that single booking (FR-EVT-041, INT-CAL-001).
+ * availability of its rooms and equipment (FR-BKG-033) and the calendar export of that single
+ * booking (FR-EVT-041, INT-CAL-001). The print view is the booking page's, in `BookingsController`.
  */
 final readonly class BookingViewsController
 {
@@ -41,9 +36,6 @@ final readonly class BookingViewsController
         private ResourceNames $resources,
         private Availability $availability,
         private ConflictText $texts,
-        private Parishes $parishes,
-        private People $people,
-        private BookingDocuments $documents,
         private Clock $clock,
     ) {}
 
@@ -60,35 +52,6 @@ final readonly class BookingViewsController
                 ...array_map(fn (array $piece): array => $piece + $this->state(ResourceKind::Equipment, $piece['id'], $obstacles), $this->equipment($record)),
             ],
             'mayMaintain' => $this->permissions->allows($account, Permission::MaintainResources),
-        ]);
-    }
-
-    public function print(Request $request, int $booking): Response
-    {
-        $account = self::account($request);
-        $record = $this->visible($booking, $account);
-        $access = $this->bookings->access($record, $account);
-        $parishes = [];
-        foreach ($this->parishes->all() as $parish) {
-            $parishes[$parish->id] = $parish->name;
-        }
-        $organizer = $record->organizer !== null && (! $record->contactInternalOnly || $access->internal) ? $this->people->displayName($record->organizer) : null;
-
-        return Inertia::render('print/Booking', [
-            'booking' => self::head($record) + [
-                'shortTitle' => $record->shortTitle,
-                'topic' => $record->topic,
-                'description' => $record->description,
-                'organizer' => $organizer,
-                'externalPartyName' => $record->externalPartyName,
-                'parishes' => array_map(static fn (int $id): string => $parishes[$id] ?? '', $record->parishes),
-                'rooms' => array_map(static fn (array $room): string => $room['name'], $this->rooms($record)),
-                'equipment' => array_map(static fn (array $piece): string => $piece['name'], $this->equipment($record)),
-                'documents' => array_values(array_map(
-                    static fn (BookingDocument $document): string => $document->title(),
-                    array_filter($this->documents->of($record->id), static fn (BookingDocument $document): bool => $document->audience === DocumentAudience::External),
-                )),
-            ],
         ]);
     }
 

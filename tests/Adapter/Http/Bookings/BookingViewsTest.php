@@ -216,6 +216,7 @@ final class BookingViewsTest extends TestCase
     }
 
     #[Requirement('FR-EVT-041')]
+    #[Requirement('INT-EXP-017')]
     public function test_the_print_view_shows_what_is_public_without_internal_remarks_and_internal_documents(): void
     {
         $id = $this->booking(['shortTitle' => 'Konzert', 'topic' => 'Musik', 'description' => 'Mit dem Kirchenchor.', 'internalRemarks' => 'Schlüssel beim Sigristen.', 'equipment' => [$this->beamer]]);
@@ -226,22 +227,30 @@ final class BookingViewsTest extends TestCase
 
         $response = $this->get("/bookings/{$id}/print")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('print/Booking')
-            ->where('booking', [
-                'id' => $id,
-                'kind' => 'event',
-                'title' => 'Adventskonzert',
-                'start' => strtotime('2026-12-20 16:00 UTC'),
-                'end' => strtotime('2026-12-20 18:00 UTC'),
-                'shortTitle' => 'Konzert',
-                'topic' => 'Musik',
-                'description' => 'Mit dem Kirchenchor.',
-                'organizer' => 'Anna Muster',
-                'externalPartyName' => null,
-                'parishes' => ['St. Martin'],
-                'rooms' => ['Saal'],
-                'equipment' => ['Beamer'],
-                'documents' => ['Programm'],
-            ]));
+            ->where('booking.id', $id)
+            ->where('booking.kind', 'event')
+            ->where('booking.title', 'Adventskonzert')
+            ->where('booking.start', strtotime('2026-12-20 16:00 UTC'))
+            ->where('booking.end', strtotime('2026-12-20 18:00 UTC'))
+            ->where('booking.shortTitle', 'Konzert')
+            ->where('booking.topic', 'Musik')
+            ->where('booking.description', 'Mit dem Kirchenchor.')
+            ->where('booking.status', 'confirmed')
+            ->where('booking.organizer', 'Anna Muster')
+            ->where('booking.externalPartyName', null)
+            ->where('booking.parishes', ['St. Martin'])
+            ->where('booking.rooms', ['Saal'])
+            ->where('booking.equipment', ['Beamer'])
+            ->where('booking.contributors', [])
+            ->where('booking.roles', [])
+            ->where('booking.publication', [])
+            ->missing('booking.internalRemarks')
+            ->missing('booking.externalPartyContact')
+            ->where('documents', ['Programm'])
+            ->where('paper', 'a4')
+            ->where('papers', BookingsController::PAPERS));
+        $this->get("/bookings/{$id}/print?paper=a5")->assertInertia(fn (Assert $page) => $page->where('paper', 'a5'));
+        $this->get("/bookings/{$id}/print?paper=b5")->assertInertia(fn (Assert $page) => $page->where('paper', 'a4'));
         self::assertStringNotContainsString('Sigristen', (string) $response->getContent());
         self::assertStringNotContainsString('Ablauf intern', (string) $response->getContent());
         $this->get('/bookings/999/print')->assertNotFound();
