@@ -40,6 +40,7 @@ final class Cli
                 'deprecations' => $this->gate($this->gates()->deprecations()),
                 'tokens' => $this->tokens(),
                 'staff-api' => $this->gate($this->gates()->staffApi()),
+                'routes' => $this->routes(),
                 'leaks' => $this->gate($this->gates()->secrets()),
                 'ui-tests' => $this->gate($this->gates()->uiTests()),
                 'translations' => $this->translations(in_array('--release', $args, true)),
@@ -62,7 +63,7 @@ final class Cli
     private function help(): bool
     {
         echo "Usage: bin/check <static|fast|db|mutation|e2e-prepare|e2e-finish|report> or one gate:\n"
-            ."  modules images pins deprecations suppressions tokens staff-api leaks ui-tests translations [--release]\n"
+            ."  modules images pins deprecations suppressions tokens staff-api routes leaks ui-tests translations [--release]\n"
             ."  decisions ratchet domain-model audit trace generate [--check]\n";
 
         return false;
@@ -120,7 +121,27 @@ final class Cli
         return $this->steps('Stage 3: database tests', [
             'phpunit integration' => fn (): bool => $this->exec('php -d pcov.enabled=1 vendor/bin/phpunit -c phpunit.db.xml --testsuite Integration --log-junit build/junit/phpunit-integration.xml --coverage-clover build/coverage/phpunit-integration.xml'),
             'phpunit adapter' => fn (): bool => $this->exec('php -d pcov.enabled=1 vendor/bin/phpunit -c phpunit.db.xml --testsuite Adapter --log-junit build/junit/phpunit-adapter.xml --coverage-clover build/coverage/phpunit-adapter.xml'),
+            'interface surface (D4)' => fn (): bool => $this->routes(),
         ]);
+    }
+
+    /**
+     * D4: the surface file against the router and against the file on the base branch (ADR-0105
+     * item 2); the adapter tests hold its fingerprints.
+     */
+    private function routes(): bool
+    {
+        $base = Files::env('GATE_BASE_REF', 'origin/main');
+        $before = Git::refExists($this->root, $base) ? Git::show($this->root, $base, Surface::FILE) : null;
+        $routes = [];
+        foreach (Json::decode($this->capture('php artisan route:list --json'), 'route list') as $route) {
+            if (is_array($route)) {
+                /** @var array<string, mixed> $route */
+                $routes[] = $route;
+            }
+        }
+
+        return $this->gate(Surface::check($routes, Json::read($this->root.'/'.Surface::FILE), $before === null ? null : Json::decode($before, 'base '.Surface::FILE)));
     }
 
     /**

@@ -32,6 +32,14 @@ interface BookingDocuments
     /** @return list<BookingDocument> the booking's documents, in the order they were added */
     public function of(int $booking): array;
 
+    /**
+     * The documents of several bookings in one read, by booking; a booking without any is left out.
+     *
+     * @param  list<int>  $bookings
+     * @return array<int, list<BookingDocument>>
+     */
+    public function ofEach(array $bookings): array;
+
     public function find(int $booking, int $document): ?BookingDocument;
 
     /** Attaches the file at the path; the path is read, never kept. */

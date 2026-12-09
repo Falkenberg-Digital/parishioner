@@ -1,0 +1,190 @@
+{
+    "routes": [
+        {
+            "name": "public.areas",
+            "uri": "public/v1/areas",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "96c2fda909c15c43bebd7fd321529ffe1da87ff9ed87d493dc5c725f6ff33c34"
+        },
+        {
+            "name": "public.area-bookings",
+            "uri": "public/v1/areas/{area}/bookings",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "51d515489ac27301a0b9958eaebaf97af2b66b554d0158f76fa1c4d77cbd6971"
+        },
+        {
+            "name": "public.area-posts",
+            "uri": "public/v1/areas/{area}/posts",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "5aeaddf52d4eeaf8b553967d52946b2263f0058e90ae684f7736b0b0151db1dc"
+        },
+        {
+            "name": "public.booking",
+            "uri": "public/v1/bookings/{booking}",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "d937b4eeb974d6e5eb417f5945ba0c994d647f7a7ff24194deaad238b310b8e0"
+        },
+        {
+            "name": "public.document",
+            "uri": "public/v1/bookings/{booking}/documents/{document}",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB"
+        },
+        {
+            "name": "public.home",
+            "uri": "public/v1/home",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "92097c2691646c7cb40db3e097964ca7de4032c4b21dd389b316818991aef886"
+        },
+        {
+            "name": "public.post",
+            "uri": "public/v1/posts/{post}",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB",
+            "fingerprint": "52542b37c69f7beb1f052431252a492c3369b81dcb3845c4422cfd4d777192fb"
+        },
+        {
+            "name": "public.post-file",
+            "uri": "public/v1/posts/{post}/files/{file}",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB"
+        },
+        {
+            "name": "public.post-image-480",
+            "uri": "public/v1/posts/{post}/images/{file}/480",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB"
+        },
+        {
+            "name": "public.post-image-960",
+            "uri": "public/v1/posts/{post}/images/{file}/960",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB"
+        },
+        {
+            "name": "public.post-image-1600",
+            "uri": "public/v1/posts/{post}/images/{file}/1600",
+            "version": 1,
+            "auth": "none",
+            "interface": "INT-WEB"
+        },
+        {
+            "name": "feeds.show",
+            "uri": "feeds/{token}.ics",
+            "version": 1,
+            "auth": "token",
+            "interface": "INT-CAL",
+            "fingerprint": "930d4a66f5800ba4bf49e98612906cec7091d430f4921ebf9e36c3956bb18d0f"
+        },
+        {
+            "name": "bookings.calendar",
+            "uri": "bookings/{booking}/calendar.ics",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-CAL",
+            "export": true
+        },
+        {
+            "name": "monitor.show",
+            "uri": "monitor/{token}",
+            "version": 1,
+            "auth": "token",
+            "interface": "FR-PUB-059"
+        },
+        {
+            "name": "personal.show",
+            "uri": "personal/{token}",
+            "version": 1,
+            "auth": "token",
+            "interface": "FR-LST-076"
+        },
+        {
+            "name": "lists.export.store",
+            "uri": "lists/{list}/export",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "exports.show",
+            "uri": "exports/{file}",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "calendar.file",
+            "uri": "calendar/file",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "calendar.overview",
+            "uri": "calendar/year.pdf",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "absences.file",
+            "uri": "absences/file",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "bookings.print",
+            "uri": "bookings/{booking}/print",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        },
+        {
+            "name": "admin.audit.download",
+            "uri": "admin/audit/export",
+            "version": 1,
+            "auth": "session",
+            "interface": "INT-EXP",
+            "export": true
+        }
+    ],
+    "staffShell": [
+        "home",
+        "login",
+        "login.store",
+        "logout",
+        "two-factor.login",
+        "two-factor.login.store",
+        "invitation.show",
+        "invitation.accept",
+        "release.health",
+        "up",
+        "platform.drain",
+        "release.reset",
+        "_inertia/devtools/entries",
+        "_inertia/devtools/entries/{id}",
+        "dev.design-gallery"
+    ]
+}

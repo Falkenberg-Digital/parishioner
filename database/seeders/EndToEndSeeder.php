@@ -11,11 +11,27 @@ use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Contracts\TokenKind;
+use App\Modules\Communication\Contracts\EventEndMode;
+use App\Modules\Communication\Contracts\EventStartMode;
+use App\Modules\Communication\Contracts\EventTiming;
+use App\Modules\Communication\Contracts\NewsPosts;
+use App\Modules\Communication\Contracts\PostDraft;
+use App\Modules\Communication\Contracts\PostMoment;
+use App\Modules\Communication\Contracts\PostStatus;
+use App\Modules\Lists\Contracts\ListColumn;
+use App\Modules\Lists\Contracts\ListCriterion;
+use App\Modules\Lists\Contracts\ListDefinition;
+use App\Modules\Lists\Contracts\ListDetails;
+use App\Modules\Lists\Contracts\ListReader;
+use App\Modules\Lists\Contracts\ListVisibility;
+use App\Modules\Lists\Contracts\Operator;
+use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\People\Contracts\AbsenceBook;
 use App\Modules\People\Contracts\AbsenceDraft;
 use App\Modules\People\Contracts\AbsenceSetup;
 use App\Modules\People\Contracts\People;
 use App\Modules\People\Contracts\SetupKind;
+use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingAssignment;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\BookingDocuments;
@@ -26,8 +42,10 @@ use App\Modules\Scheduling\Contracts\BuildingDetails;
 use App\Modules\Scheduling\Contracts\CatalogKind;
 use App\Modules\Scheduling\Contracts\DocumentAudience;
 use App\Modules\Scheduling\Contracts\EquipmentDetails;
+use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Modules\Scheduling\Contracts\ResourceCatalog;
 use App\Modules\Scheduling\Contracts\RoomDetails;
+use App\Platform\Infrastructure\Queue\Drain;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Infrastructure\Tenancy\Tenancy;
 use App\Platform\Infrastructure\Tenancy\TenantRegistry;
@@ -69,6 +87,7 @@ final class EndToEndSeeder extends Seeder
         'Milestone three' => ['e2e-admin-m3', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AM'],
         'Milestone four' => ['e2e-admin-m4', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AN'],
         'Shell third' => ['e2e-admin-shell-third', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AO'],
+        'Milestone five' => ['e2e-admin-m5', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AP'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
@@ -107,6 +126,7 @@ final class EndToEndSeeder extends Seeder
                 // The administrators whose journeys open the absence form keep the group.
                 self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id, (int) $accounts->findByUsername('e2e-admin-shell-third')?->id]);
                 self::milestoneFour($people, $accounts, $permissions, $bookings, $parishes);
+                self::milestoneFive($people, $accounts, $permissions, $bookings, $parishes);
             });
         }
     }
@@ -217,5 +237,58 @@ final class EndToEndSeeder extends Seeder
             contributors: [(int) $accounts->find($user)?->personId],
             parishes: [$parishes->all()[0]->id],
         ), $admin);
+    }
+
+    /**
+     * Milestone M5: a website area with two published events and their event posts, one whose period
+     * runs now and one whose period starts in 2099; their organizer has contact data. A list of the
+     * milestone's events is open to every user, among them `e2e-m5`, who holds no permission.
+     */
+    private static function milestoneFive(People $people, Accounts $accounts, Permissions $permissions, Bookings $bookings, Parishes $parishes): void
+    {
+        $admin = (int) $accounts->findByUsername('e2e-admin-m5')?->id;
+        $permissions->replace(DatabaseSeeder::account($people, $accounts, 'e2e-m5', 'E2E', 'm5'), []);
+        if (DB::table('bookings')->where('title', 'M5 concert')->exists()) {
+            return;
+        }
+        $fenja = $people->register('Fenja', 'Fünfer', 'fenja.fuenfer@example.org');
+        DB::table('people')->where('id', $fenja)->update(['business_phone' => '+41 56 555 05 05']);
+        $catalogs = app(BookingCatalogs::class);
+        $area = $catalogs->addArea('M5 Website', AreaLayer::Website, null);
+        if (! is_int($area)) {
+            return;
+        }
+        $posts = app(NewsPosts::class);
+        foreach ([['M5 concert', '2030-07-10', '2026-01-01'], ['M5 festival', '2100-06-01', '2099-01-01']] as [$title, $day, $from]) {
+            $booking = $bookings->create(new BookingDraft(
+                BookingKind::Event,
+                $title,
+                $day.' 19:00',
+                $day.' 21:00',
+                description: 'Everyone is welcome.',
+                internalRemarks: 'M5 internal remark',
+                status: EventStatus::Confirmed,
+                organizer: $fenja,
+                parishes: [$parishes->all()[0]->id],
+                publishWebsite: true,
+                publicationAreas: [$area],
+            ), $admin);
+            if (! is_int($booking)) {
+                continue;
+            }
+            $post = $posts->addEventPost($booking, new PostDraft('', '', null, new PostMoment($from, null), null, areas: [$area], timing: new EventTiming(EventStartMode::Fixed, EventEndMode::BookingStart, new PostMoment($from, null))), $admin);
+            if (is_int($post)) {
+                $posts->setStatus($post, PostStatus::Finished, $admin);
+            }
+        }
+        app(SavedLists::class)->add(new ListReader($admin, (int) $accounts->find($admin)?->personId, true), new ListDetails(
+            'M5 events',
+            null,
+            null,
+            ListVisibility::AllUsers,
+            new ListDefinition([BookingKind::Event], [new ListCriterion('title', Operator::StartsWith, ['M5 '])], [new ListColumn('title'), new ListColumn('start'), new ListColumn('organizer')]),
+        ));
+        // What saving queued (the publication state among it) is done before the browser asks.
+        app(Drain::class)->run();
     }
 }

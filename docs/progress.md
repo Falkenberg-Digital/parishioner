@@ -648,3 +648,45 @@ resources above were finished after the tag.
   a booking. The German-speaking user involved in it finds the notice in German in the inbox, with
   the new title and without the internal remark. The digest of the same notice is held by the
   database test of the digest, since the browser cannot read a mail.
+
+## Phase P5: publishing and external interfaces
+
+- Print channels, advertising channels and room approval (step 1, ADR-0098, proposed): channels as
+  catalogs with their dates and columns, the local press and notice board flags, and the website
+  publication state of a booking. A booking whose room needs approval reaches the website only once
+  it is approved, unless the tenant turns the rule off.
+- News posts (step 2, ADR-0099, proposed): posts with an image, content blocks with sanitised rich
+  text, files, videos, maps, galleries and raw HTML for those allowed it, publication periods, the
+  home-page slots and archiving. An event post is written from a booking and follows its changes.
+- Public output (step 3, ADR-0100, ADR-0101, proposed): `public/v1` serves the published bookings,
+  posts, areas and the home page through one serializer of published fields, with validators, a
+  short lifetime, allowed origins and rate limits per client and tenant. The website is told of each
+  change. An info monitor shows a saved list behind a token.
+- Calendar feeds (step 4, ADR-0102, proposed): a feed per saved list and format behind a revocable
+  token, computed at most once per refresh interval, with the formats of the catalog and export
+  profiles that choose them.
+- File exports (step 5, ADR-0103, proposed): a list as PDF, CSV or Excel with permission-aware
+  columns, large exports in the background with their file lifecycle, the year overview, a calendar
+  period, a staff group's absences, a booking's print view and the audit trail.
+- Event registration (step 6, ADR-0104, proposed): a module the tenant switches on, a deadline and a
+  registration contact on events, and the requests per event with their status. Capacity and the
+  deadline in public output wait for the owner's answer to OQ-100.
+- Interface surface (step 7, ADR-0105, proposed): `docs/interfaces/surface.json` lists every route
+  outside the staff application with its version, authentication, interface and the fingerprint of
+  its shape. Gate D4 (`bin/check-routes`, stage 3) fails a route without a session that is not listed,
+  a listed route that is gone or moved, and against the base branch a changed shape without a higher
+  version or a removed route. `tests/Adapter/Interfaces/SurfaceTest.php` computes the fingerprints.
+  The interface documents in `docs/interfaces/` describe each interface and its support period of
+  twelve months after a successor. Editors preview a booking or post exactly as public output would
+  write it (`bookings/{booking}/preview`, `posts/{post}/preview`). A year of published bookings is
+  served within the response times of NFR-PERF-007 on the CI machine; reading the documents of all
+  bookings in one query brought the uncached answer from about 650 to 360 ms.
+- Tracing phase P5: every Must of P5 has a passing test. FR-ABS-025, FR-LST-065 and NFR-SEC-039 are
+  traced and no longer deferred. Criterion 1 of FR-DIR-032 is now also held by the export test of
+  NFR-PRIV-019: an export names a person but holds no contact data. Lists offer no contact column,
+  so no export holds contact data for any account. The Shoulds without a test are deferred in
+  `scope.json` with their reasons, most of them Open or Proposed in the catalog.
+- Milestone M5 (`tests/e2e/milestone-m5.spec.ts`): public output shows the event post whose period
+  runs and not the one whose period starts in 2099, with only published fields. A feed of a saved
+  list holds the bookings the list shows. A user without the contact-data permission exports the list
+  and the file names the organizer without her address or number.

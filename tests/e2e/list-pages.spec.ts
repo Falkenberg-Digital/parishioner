@@ -35,7 +35,9 @@ test('areas and equipment are added with a name in another language in one dialo
     await other.fill(`${name} bis`);
     await dialog.locator('[data-test="save-area"]').click();
     await expect(dialog).toHaveCount(0);
-    const row = page.locator('[data-test="area"]').filter({ hasText: name });
+    const row = page
+        .locator('[data-test="area-row"]')
+        .filter({ hasText: name });
     await expect(row).toHaveCount(1);
 
     // Editing is the same dialog, filled.

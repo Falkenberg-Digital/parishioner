@@ -7,13 +7,22 @@ namespace Tests\Adapter\Http\Administration;
 use App\Adapters\Http\Administration\CatalogForms;
 use App\Adapters\Http\Administration\PublicationAreasController;
 use App\Modules\Accounts\Contracts\Grant;
+use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
 use App\Modules\Accounts\Contracts\Permissions;
 use App\Modules\Accounts\Infrastructure\Account;
+use App\Modules\Communication\Contracts\NewsPosts;
+use App\Modules\Communication\Contracts\PostDraft;
+use App\Modules\Communication\Contracts\PostMoment;
+use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\AreaLayer;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
+use App\Modules\Scheduling\Contracts\BookingDraft;
+use App\Modules\Scheduling\Contracts\BookingKind;
+use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogEntry;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Modules\Scheduling\Contracts\EventStatus;
 use App\Platform\Infrastructure\Settings\TenantSettings;
 use App\Platform\Localisation\RegionalPreferences;
 use Closure;
@@ -77,6 +86,33 @@ final class PublicationAreasTest extends TestCase
             ->where('parents', [])
             ->where('layers', ['website', 'newsletter'])
             ->where('limits', ['name' => 100]));
+    }
+
+    #[Requirement('FR-PUB-046')]
+    public function test_a_new_area_is_offered_for_bookings_and_posts_and_a_deactivated_one_stays_readable_where_it_is_used(): void
+    {
+        $this->actingAs($this->account([new Grant(Permission::AdministerTenant), new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::ManageNews)]));
+        $this->post(route('admin.publication-areas.store'), ['name' => 'Jugend', 'layer' => 'website', 'parent' => ''])->assertSessionHasNoErrors();
+        $area = $this->areas()[0]->id;
+        $offered = static fn (array $areas): array => array_map(static fn (array $entry): int => $entry['id'], $areas);
+
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->where('publicationAreas', fn ($areas): bool => $offered($areas->all()) === [$area]));
+        $this->get(route('posts.create'))->assertInertia(fn (Assert $page) => $page->where('areas', fn ($areas): bool => $offered($areas->all()) === [$area]));
+        $parish = $this->app->make(Parishes::class)->add('St. Martin', 'STM');
+        self::assertIsInt($parish);
+        $organizer = $this->app->make(People::class)->register('Eva', 'Muster', null);
+        $booking = $this->app->make(Bookings::class)->create(new BookingDraft(kind: BookingKind::Event, title: 'Jugendgottesdienst', start: '2027-04-04 10:00', end: '2027-04-04 11:00', status: EventStatus::Confirmed, organizer: $organizer, parishes: [$parish], publicationAreas: [$area]), (int) auth()->id());
+        self::assertIsInt($booking);
+        $post = $this->app->make(NewsPosts::class)->add(new PostDraft('Lager', 'Anmeldung offen.', null, new PostMoment('2027-04-01', null), null, areas: [$area]), (int) auth()->id());
+        self::assertIsInt($post);
+
+        $this->put(route('admin.publication-areas.activate', $area), ['active' => false])->assertSessionHasNoErrors();
+
+        $this->get(route('bookings.create'))->assertInertia(fn (Assert $page) => $page->where('publicationAreas', []));
+        $this->get(route('posts.create'))->assertInertia(fn (Assert $page) => $page->where('areas', []));
+        $this->get(route('bookings.show', $booking))->assertInertia(fn (Assert $page) => $page->where('booking.publicationAreas', fn ($names): bool => count($names) === 1 && str_ends_with((string) $names[0], 'Jugend')));
+        $this->get(route('bookings.edit', $booking))->assertInertia(fn (Assert $page) => $page->where('publicationAreas', fn ($areas): bool => $offered($areas->all()) === [$area]));
+        $this->get(route('posts.edit', $post))->assertInertia(fn (Assert $page) => $page->where('post.areas', [$area])->where('areas.0.active', false));
     }
 
     #[Requirement('FR-ADM-018')]

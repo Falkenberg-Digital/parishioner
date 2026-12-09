@@ -1,0 +1,3 @@
+#!/bin/sh
+# Gate D4 wrapper; the gate itself is in tools/src/Cli.php and tools/src/Surface.php.
+exec "$(dirname "$0")/check" routes "$@"

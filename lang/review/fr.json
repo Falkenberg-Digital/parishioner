@@ -12383,6 +12383,24 @@
         "date": "2026-12-08",
         "source": "01984c236cec8fe0"
     },
+    "previews.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-09",
+        "source": "f204637a6fa395ce"
+    },
+    "previews.open": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-09",
+        "source": "a76ef19d56df6dc3"
+    },
+    "previews.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-09",
+        "source": "a76ef19d56df6dc3"
+    },
     "print.action": {
         "state": "machine",
         "by": "Claude (AI draft)",

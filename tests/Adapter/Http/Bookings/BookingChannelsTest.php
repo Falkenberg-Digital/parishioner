@@ -7,6 +7,7 @@ namespace Tests\Adapter\Http\Bookings;
 use App\Adapters\Http\Administration\PublishingSettingsController;
 use App\Adapters\Http\Administration\RegionalSettingsController;
 use App\Adapters\Http\Bookings\BookingsController;
+use App\Adapters\Interfaces\PublicWeb\PublishedFields;
 use App\Modules\Accounts\Contracts\Grant;
 use App\Modules\Accounts\Contracts\Parishes;
 use App\Modules\Accounts\Contracts\Permission;
@@ -16,6 +17,7 @@ use App\Modules\People\Contracts\People;
 use App\Modules\Scheduling\Contracts\ApprovalGroup;
 use App\Modules\Scheduling\Contracts\Approvals;
 use App\Modules\Scheduling\Contracts\AreaLayer;
+use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\BuildingDetails;
@@ -200,5 +202,33 @@ final class BookingChannelsTest extends TestCase
         $this->get(route('admin.settings.edit'))->assertInertia(fn (Assert $page) => $page->where('publishing.roomApproval', false));
         $this->get(route('bookings.show', $id))->assertInertia(fn (Assert $page) => $page->where('booking.webPublication', 'ready'));
         self::assertSame(1, DB::table('audit_records')->where('action', 'settings.changed')->where('subject_id', 'publishing.room_approval_required')->count(), 'The change of the setting is audited.');
+    }
+
+    #[Requirement('FR-PUB-057')]
+    public function test_an_editor_sets_and_clears_the_notice_board_flag_which_lists_select_and_public_output_ignores(): void
+    {
+        $this->actingAs($this->organizer());
+        $this->post(route('bookings.store'), $this->form(['publish_notice_board' => '1', 'publish_website' => '1', 'publication_areas' => [$this->area]]))->assertSessionHasNoErrors();
+        $posted = $this->last();
+        $this->post(route('bookings.store'), $this->form(['title' => 'Vesper', 'publish_website' => '1', 'publication_areas' => [$this->area]]))->assertSessionHasNoErrors();
+        $plain = $this->last();
+        $this->get(route('bookings.show', $posted))->assertInertia(fn (Assert $page) => $page->where('booking.publication', ['website', 'notice_board']));
+        $this->get(route('bookings.edit', $posted))->assertInertia(fn (Assert $page) => $page->where('booking.publish_notice_board', true));
+
+        // A list selects by the flag and shows it as a column.
+        $list = $this->post(route('lists.store'), ['name' => 'Anschlag', 'visibility' => 'all_users', 'kinds' => ['event'], 'rows' => [['a' => 'notice_board', 'o' => 'is_true', 'v' => []]], 'columns' => [['a' => 'title'], ['a' => 'notice_board']]])->assertSessionHasNoErrors();
+        $id = (int) basename((string) $list->headers->get('Location'));
+        $this->get(route('lists.show', ['list' => $id]))->assertInertia(fn (Assert $page) => $page->where('result.total', 1));
+
+        // Public output writes the same fields with and without the flag.
+        $fields = $this->app->make(PublishedFields::class);
+        $bookings = $this->app->make(Bookings::class);
+        $keys = static fn (?Booking $booking): array => $booking === null ? [] : array_keys($fields->booking($booking));
+        self::assertSame($keys($bookings->find($plain)), $keys($bookings->find($posted)));
+        self::assertStringNotContainsString('notice', (string) json_encode($fields->booking($bookings->find($posted) ?? self::fail('gone'))));
+
+        // An editor clears it again.
+        $this->put(route('bookings.update', $posted), $this->form(['publish_website' => '1', 'publication_areas' => [$this->area]]))->assertSessionHasNoErrors();
+        self::assertFalse($bookings->find($posted)?->publishNoticeBoard);
     }
 }
