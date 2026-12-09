@@ -30,6 +30,7 @@
     import { download } from '@/routes/bookings/documents';
     import { show as showPost } from '@/routes/posts';
     import { create as createEventPost } from '@/routes/posts/event';
+    import { index as registrations } from '@/routes/registrations';
 
     type Detail = {
         id: number;
@@ -68,6 +69,7 @@
         printChannels: string[];
         advertisingChannels: string[];
         webPublication: string;
+        registration?: { deadline: number | null; person: string | null; personId: number | null } | null;
     };
     type Shown = { name: string; key: string | null; person: string | null; note: string | null; personId: number | null };
 
@@ -272,6 +274,27 @@
                     <dd class="whitespace-pre-line">{booking.externalPartyContact}</dd>
                 {/if}
             </dl>
+        </section>
+    {/if}
+
+    {#if booking.registration}
+        <section aria-labelledby="registration-heading" class="space-y-2" data-test="booking-registration">
+            <h2 id="registration-heading" class="text-base font-medium">{t('bookings.registration.title')}</h2>
+            <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+                <dt class="text-muted-foreground">{t('bookings.field.registration_deadline')}</dt>
+                <dd data-test="registration-deadline">{booking.registration.deadline === null ? t('bookings.registration.no_deadline') : formatDateTime(booking.registration.deadline, formatting())}</dd>
+                <dt class="text-muted-foreground">{t('bookings.field.registration_person')}</dt>
+                <dd data-test="registration-person">
+                    {#if booking.registration.personId !== null && booking.registration.person !== null}
+                        <a href={card(booking.registration.personId)} class="inline-flex min-h-6 items-center underline-offset-4 hover:underline">{booking.registration.person}</a>
+                    {:else}
+                        {t('bookings.registration.no_person')}
+                    {/if}
+                </dd>
+            </dl>
+            <Link href={registrations(booking.id)} class="inline-flex min-h-6 items-center text-sm underline-offset-4 hover:underline" data-test="registrations-link">
+                {t('bookings.registration.requests')}
+            </Link>
         </section>
     {/if}
 

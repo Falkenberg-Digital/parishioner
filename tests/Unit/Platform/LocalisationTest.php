@@ -9,6 +9,7 @@ use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Communication\Infrastructure\CommunicationServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
+use App\Modules\Registration\Infrastructure\RegistrationServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
 use App\Platform\Localisation\AccountLanguages;
 use App\Platform\Localisation\LocaleNegotiator;
@@ -36,6 +37,7 @@ use Tests\TestCase;
 #[UsesClass(LocaleNegotiator::class)]
 #[UsesClass(RegionalPreferences::class)]
 #[UsesClass(PeopleServiceProvider::class)]
+#[UsesClass(RegistrationServiceProvider::class)]
 #[UsesClass(ListsServiceProvider::class)]
 #[UsesClass(CommunicationServiceProvider::class)]
 #[UsesClass(SchedulingServiceProvider::class)]

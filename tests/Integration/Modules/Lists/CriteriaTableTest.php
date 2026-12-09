@@ -17,9 +17,8 @@ use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Localisation\TranslatableFields;
-use App\Platform\Time\Clock;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -117,14 +116,23 @@ final class CriteriaTableTest extends TestCase
     }
 
     #[Requirement('FR-SRC-023')]
+    #[Requirement('FR-REG-001')]
+    #[Requirement('FR-REG-005')]
+    #[Requirement('FR-REG-006')]
     public function test_an_attribute_of_an_optional_module_is_part_of_the_catalog_with_it(): void
     {
-        $with = new CriteriaTable($this->app->make(DatabaseManager::class), $this->app->make(Clock::class), $this->app->make(AuditTrail::class), ['duty_rosters']);
+        self::assertNotContains('registration_deadline', self::names($this->catalog->entries()));
+        self::assertNotContains('registration_person', self::names($this->catalog->entries()));
+        self::assertNull($this->catalog->meaning('registration_deadline'));
+        self::assertSame([], $this->catalog->modules());
 
-        self::assertContains('duty_week', self::names($with->entries()));
-        self::assertNotContains('registration_entry_count', self::names($with->entries()));
-        self::assertSame('duty_week', $with->meaning('duty_week')?->reference);
-        self::assertNull($this->catalog->meaning('duty_week'));
+        $this->app->make(OptionalModules::class)->set(OptionalModules::REGISTRATION, true);
+
+        self::assertSame([OptionalModules::REGISTRATION], $this->catalog->modules());
+        self::assertContains('registration_deadline', self::names($this->catalog->entries()));
+        self::assertNotContains('registration_entry_count', self::names($this->catalog->entries()));
+        self::assertSame('person', $this->catalog->meaning('registration_person')?->reference);
+        self::assertNotContains('duty_week', self::names($this->catalog->entries()));
     }
 
     #[Requirement('FR-SRC-012')]

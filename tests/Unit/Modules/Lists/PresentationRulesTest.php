@@ -70,7 +70,7 @@ final class PresentationRulesTest extends TestCase
     #[Requirement('FR-LST-012')]
     public function test_every_column_is_a_shipped_attribute_and_the_default_ones_are_columns(): void
     {
-        self::assertSame([], array_diff(PresentationRules::columns(), array_keys(CriteriaDefaults::shipped())));
+        self::assertSame([], array_diff(PresentationRules::columns(), array_keys(CriteriaDefaults::shipped(['registration']))));
         self::assertSame([], array_diff(PresentationRules::DEFAULT_COLUMNS, PresentationRules::columns()));
         self::assertNotContains('full_text', PresentationRules::columns());
         self::assertNotContains('start_date_holiday', PresentationRules::columns());

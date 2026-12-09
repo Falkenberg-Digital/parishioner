@@ -7,7 +7,7 @@ namespace App\Modules\Lists\Domain;
 /**
  * The criteria catalog every tenant starts with (FR-SRC-023, ADR-0076 items 2 and 6): each attribute
  * with its type, the booking kinds that have it, its section and, for a reference, the record it
- * points to. Two attributes belong to an optional module and are offered only with it. An attribute
+ * points to. The attributes of an optional module are offered only with it (ADR-0104 item 3). An attribute
  * whose values no feature stores yet waits: it stands in the table and is not shipped (ADR-0077
  * item 6).
  *
@@ -47,8 +47,8 @@ final class CriteriaDefaults
         'assigned_role' => ['enum', self::EVENT, 'people'],
         'role_assignment' => ['reference_list', self::EVENT, 'people', 'person'],
         'assigned_person_absent' => ['boolean', self::EVENT, 'people'],
-        'registration_person' => ['reference', self::EVENT, 'registration', 'person'],
-        'registration_deadline' => ['date', self::EVENT, 'registration'],
+        'registration_person' => ['reference', self::EVENT, 'registration', 'person', 'registration'],
+        'registration_deadline' => ['date', self::EVENT, 'registration', null, 'registration'],
         'registration_entry_count' => ['number', self::EVENT, 'registration', null, 'registration'],
         'service_kind' => ['enum', self::EVENT, 'service'],
         'service_team' => ['reference_list', self::EVENT, 'service', 'person_group'],
@@ -87,7 +87,7 @@ final class CriteriaDefaults
     ];
 
     /** The attributes that wait for the feature that stores their values (ADR-0077 item 6). */
-    public const array WAITING = ['print_channel_text', 'registration_person', 'registration_deadline', 'service_team', 'collection', 'collection_purpose', 'baptism_possible', 'organist_settled', 'has_image'];
+    public const array WAITING = ['print_channel_text', 'registration_entry_count', 'service_team', 'collection', 'collection_purpose', 'baptism_possible', 'organist_settled', 'has_image'];
 
     /** The attributes that take fewer operators than their type (ADR-0077 item 8). */
     private const array OPERATORS = ['full_text' => ['contains', 'does_not_contain']];
@@ -110,6 +110,18 @@ final class CriteriaDefaults
         }
 
         return $table;
+    }
+
+    /** The record an attribute points to, whichever module it needs; null for one that points to none. */
+    public static function reference(string $name): ?string
+    {
+        return self::ATTRIBUTES[$name][3] ?? null;
+    }
+
+    /** The optional module an attribute needs, or null for one every tenant has. */
+    public static function module(string $name): ?string
+    {
+        return self::ATTRIBUTES[$name][4] ?? null;
     }
 
     /**

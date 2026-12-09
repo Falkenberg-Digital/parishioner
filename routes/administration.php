@@ -14,6 +14,7 @@ use App\Adapters\Http\Administration\FeedSettingsController;
 use App\Adapters\Http\Administration\HolidaysController;
 use App\Adapters\Http\Administration\InvitationsController;
 use App\Adapters\Http\Administration\ListGroupsController;
+use App\Adapters\Http\Administration\ModuleSettingsController;
 use App\Adapters\Http\Administration\NoticeScheduleController;
 use App\Adapters\Http\Administration\ParishesController;
 use App\Adapters\Http\Administration\PrintChannelsController;
@@ -119,6 +120,7 @@ Route::middleware(['auth', 'can:tenant.administer'])->prefix('admin')->name('adm
     Route::put('settings/website', [PublishingSettingsController::class, 'website'])->name('settings.website');
     Route::post('settings/website/key', [PublishingSettingsController::class, 'key'])->name('settings.website-key');
     Route::put('settings/notices', [NoticeScheduleController::class, 'update'])->name('settings.notices');
+    Route::put('settings/modules', [ModuleSettingsController::class, 'update'])->name('settings.modules');
     Route::put('settings/start-page', [DefaultStartPageController::class, 'update'])->name('settings.start-page');
     Route::delete('accounts/{account}/sessions', [AccountsController::class, 'endSessions'])->whereNumber('account')->name('accounts.sessions');
     Route::delete('accounts/{account}/tokens', [AccountsController::class, 'revokeTokens'])->whereNumber('account')->name('accounts.tokens');

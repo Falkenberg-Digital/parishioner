@@ -36,6 +36,8 @@ final class ChangeRules
         'publish_website' => 'publishWebsite',
         'publish_local_press' => 'publishLocalPress',
         'publish_notice_board' => 'publishNoticeBoard',
+        'registration_deadline_at' => 'registrationDeadline',
+        'registration_person_id' => 'registrationPerson',
     ];
 
     /** The approval columns of a booking by their names in a change event. */
@@ -103,7 +105,7 @@ final class ChangeRules
             $value === null => null,
             str_ends_with($column, '_id') => is_numeric($value) ? (int) $value : throw new InvalidArgumentException("{$column} is not an id."),
             $column === 'contact_internal_only' || str_starts_with($column, 'publish_') => (bool) $value,
-            $column === 'starts_at' || $column === 'ends_at' => self::instant($value),
+            str_ends_with($column, '_at') => self::instant($value),
             default => $value,
         };
     }

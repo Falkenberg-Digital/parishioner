@@ -28,7 +28,7 @@ enum FactTest: string
         return in_array($this, match ($shape) {
             FactShape::Text => [self::Is, self::Contains, self::StartsWith, self::WordPrefix, self::IsEmpty],
             FactShape::Value, FactShape::Set => [self::Is, self::IsEmpty],
-            FactShape::Instant => [self::Before, self::After, self::From],
+            FactShape::Instant => [self::Before, self::After, self::From, self::IsEmpty],
             FactShape::Number => [self::Is, self::Before, self::After, self::From],
             FactShape::Flag => [self::Is],
         }, true);

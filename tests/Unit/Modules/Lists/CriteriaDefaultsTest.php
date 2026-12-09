@@ -99,33 +99,42 @@ final class CriteriaDefaultsTest extends TestCase
     }
 
     #[Requirement('FR-SRC-023')]
+    #[Requirement('FR-REG-005')]
+    #[Requirement('FR-REG-006')]
     public function test_an_attribute_of_an_optional_module_ships_only_with_it(): void
     {
         $without = CriteriaDefaults::table();
-        self::assertCount(56, $without);
-        self::assertArrayNotHasKey('registration_entry_count', $without);
-        self::assertArrayNotHasKey('duty_week', $without);
+        self::assertCount(54, $without);
+        foreach (['registration_deadline', 'registration_person', 'registration_entry_count', 'duty_week'] as $name) {
+            self::assertArrayNotHasKey($name, $without);
+        }
         self::assertNull($without['title']['module']);
         self::assertNull($without['title']['reference']);
         self::assertSame('person', $without['renter']['reference']);
 
+        // The deadline and the contact exist only with the registration module (FR-REG-005 and FR-REG-006 criterion 3).
         $registration = CriteriaDefaults::shipped(['registration']);
-        self::assertSame('registration', $registration['registration_entry_count']['module']);
+        self::assertSame(['registration', 'registration'], [$registration['registration_deadline']['module'], $registration['registration_person']['module']]);
+        self::assertSame('person', $registration['registration_person']['reference']);
+        self::assertSame('registration', CriteriaDefaults::table(['registration'])['registration_entry_count']['module']);
+        self::assertArrayNotHasKey('registration_entry_count', $registration);
         self::assertArrayNotHasKey('duty_week', $registration);
         self::assertSame('duty_week', CriteriaDefaults::shipped(['duty_rosters'])['duty_week']['reference']);
+        self::assertSame(['registration', null, 'person', null], [CriteriaDefaults::module('registration_deadline'), CriteriaDefaults::module('title'), CriteriaDefaults::reference('registration_person'), CriteriaDefaults::reference('nothing')]);
     }
 
     #[Requirement('FR-SRC-023')]
     #[Requirement('FR-PUB-058')]
     public function test_an_attribute_whose_values_nothing_stores_yet_waits(): void
     {
-        $table = CriteriaDefaults::table();
-        $shipped = CriteriaDefaults::shipped();
+        $table = CriteriaDefaults::table(['registration']);
+        $shipped = CriteriaDefaults::shipped(['registration']);
 
-        self::assertCount(9, CriteriaDefaults::WAITING);
+        self::assertCount(8, CriteriaDefaults::WAITING);
         self::assertSame([], array_diff(CriteriaDefaults::WAITING, array_keys($table)));
         self::assertSame(array_values(array_diff(array_keys($table), CriteriaDefaults::WAITING)), array_keys($shipped));
-        self::assertCount(47, $shipped);
+        self::assertCount(49, $shipped);
+        self::assertCount(47, CriteriaDefaults::shipped());
         self::assertArrayHasKey('print_channel', $shipped);
         self::assertArrayHasKey('web_publication', $shipped);
         self::assertArrayNotHasKey('has_image', $shipped);
@@ -145,7 +154,7 @@ final class CriteriaDefaultsTest extends TestCase
     #[Requirement('FR-SRC-015')]
     public function test_every_section_holds_an_attribute(): void
     {
-        $used = array_values(array_unique(array_column(CriteriaDefaults::table(), 'section')));
+        $used = array_values(array_unique(array_column(CriteriaDefaults::table(['registration']), 'section')));
         sort($used);
         $sections = CriteriaDefaults::SECTIONS;
         sort($sections);

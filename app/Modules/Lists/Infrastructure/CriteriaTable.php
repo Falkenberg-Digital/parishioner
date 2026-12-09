@@ -14,6 +14,7 @@ use App\Modules\Lists\Domain\CriteriaRules;
 use App\Modules\Lists\Domain\CriteriaValues;
 use App\Modules\Scheduling\Contracts\BookingKind;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Time\Clock;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
@@ -30,12 +31,16 @@ final readonly class CriteriaTable implements CriteriaCatalog
 {
     private const string TABLE = 'list_criteria';
 
-    /** @param list<string> $modules the optional modules enabled for the tenant; none exists yet */
-    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit, private array $modules = []) {}
+    public function __construct(private DatabaseManager $databases, private Clock $clock, private AuditTrail $audit, private OptionalModules $optional) {}
+
+    public function modules(): array
+    {
+        return $this->optional->enabled();
+    }
 
     public function entries(): array
     {
-        $shipped = CriteriaDefaults::shipped($this->modules);
+        $shipped = CriteriaDefaults::shipped($this->modules());
         $rows = $this->rows($shipped);
         $entries = [];
         foreach ($shipped as $name => $attribute) {
@@ -52,7 +57,7 @@ final readonly class CriteriaTable implements CriteriaCatalog
 
     public function meaning(string $name): ?Criterion
     {
-        $shipped = CriteriaDefaults::shipped($this->modules);
+        $shipped = CriteriaDefaults::shipped($this->modules());
         if (! isset($shipped[$name])) {
             return null;
         }
@@ -104,7 +109,7 @@ final readonly class CriteriaTable implements CriteriaCatalog
      */
     private function locked(int $id): array
     {
-        $shipped = CriteriaDefaults::shipped($this->modules);
+        $shipped = CriteriaDefaults::shipped($this->modules());
         $this->rows($shipped);
         $found = $this->db()->table(self::TABLE)->where('id', $id)->lockForUpdate()->first();
         /** @var array<string, mixed> $row */

@@ -34,6 +34,7 @@ use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\BookingCatalogs;
 use App\Modules\Scheduling\Contracts\Bookings;
 use App\Modules\Scheduling\Contracts\CatalogKind;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Localisation\Regional;
 use App\Platform\Publication\PublicIdentifiers;
 use App\Platform\Time\Zones;
@@ -73,6 +74,7 @@ final readonly class PostsController
         private Regional $regional,
         private Bookings $bookings,
         private WebsiteStatus $website,
+        private OptionalModules $modules,
     ) {}
 
     /** One editorial view by state (FR-PUB-015), the home-page preview first (FR-PUB-033). */
@@ -267,7 +269,7 @@ final readonly class PostsController
             ],
             'event' => $booking === null ? null : $this->eventForm($booking, $event?->timing),
             'startModes' => array_map(static fn (EventStartMode $mode): string => $mode->value, EventStartMode::cases()),
-            'endModes' => array_map(static fn (EventEndMode $mode): string => $mode->value, EventEndMode::cases()),
+            'endModes' => $this->endModes($booking, $event?->timing),
             'blockTypes' => array_map(static fn (BlockType $type): string => $type->value, array_filter(BlockType::cases(), fn (BlockType $type): bool => $type !== BlockType::RawHtml || $this->rawHtml($request))),
             'placements' => array_map(static fn (ImagePlacement $placement): string => $placement->value, ImagePlacement::cases()),
             'areas' => $areas,
@@ -507,6 +509,20 @@ final readonly class PostsController
     private function post(int $post): NewsPost
     {
         return $this->posts->find($post) ?? throw new NotFoundHttpException;
+    }
+
+    /**
+     * The end modes offered: the registration deadline only with the module on and a deadline on the
+     * booking, or when the post already ends there (FR-REG-004 criterion 1, ADR-0104 item 4).
+     *
+     * @return list<string>
+     */
+    private function endModes(?Booking $booking, ?EventTiming $timing): array
+    {
+        $deadline = $booking?->registrationDeadline !== null && $this->modules->isEnabled(OptionalModules::REGISTRATION);
+        $modes = array_filter(EventEndMode::cases(), static fn (EventEndMode $mode): bool => $mode !== EventEndMode::RegistrationDeadline || $deadline || $timing?->endMode === $mode);
+
+        return array_values(array_map(static fn (EventEndMode $mode): string => $mode->value, $modes));
     }
 
     /**

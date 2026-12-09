@@ -44,6 +44,7 @@ use App\Modules\Scheduling\Contracts\Series;
 use App\Modules\Scheduling\Contracts\SeriesChange;
 use App\Modules\Scheduling\Contracts\WebPublication;
 use App\Modules\Scheduling\Contracts\WebPublicationState;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Localisation\Regional;
 use App\Platform\Time\Zones;
 use DateTimeImmutable;
@@ -93,6 +94,7 @@ final readonly class BookingsController
         private AbsentPersons $absent,
         private WebPublication $publication,
         private NewsPosts $news,
+        private OptionalModules $modules,
     ) {}
 
     public function create(Request $request): Response
@@ -263,6 +265,7 @@ final readonly class BookingsController
         $named = $booking === null ? [] : array_values(array_filter([
             $booking->organizer,
             $booking->renter,
+            $booking->registrationPerson,
             ...$booking->contributors,
             ...array_map(static fn (BookingAssignment $a): ?int => $a->person, [...$booking->roles, ...$booking->services]),
         ], is_int(...)));
@@ -433,6 +436,8 @@ final readonly class BookingsController
             'publication_areas' => $record->publicationAreas,
             'print_channels' => $record->printChannels,
             'advertising_channels' => $record->advertisingChannels,
+            'registration_deadline' => $record->registrationDeadline === null ? '' : self::wallTime($record->registrationDeadline->getTimestamp(), $zone),
+            'registration_person' => $record->registrationPerson,
         ];
     }
 
@@ -608,6 +613,8 @@ final readonly class BookingsController
             'advertising_channels.*' => ['integer'],
             'confirmed' => ['nullable', 'array'],
             'confirmed.*' => ['string'],
+            'registration_deadline' => ['nullable', 'string'],
+            'registration_person' => ['nullable', 'integer'],
         ])->validate();
 
         return new BookingDraft(
@@ -642,6 +649,8 @@ final readonly class BookingsController
             publicationAreas: self::numbers($input['publication_areas'] ?? []),
             printChannels: self::numbers($input['print_channels'] ?? []),
             advertisingChannels: self::numbers($input['advertising_channels'] ?? []),
+            registrationDeadline: self::text($input['registration_deadline'] ?? null),
+            registrationPerson: self::number($input['registration_person'] ?? null),
         );
     }
 
@@ -667,6 +676,8 @@ final readonly class BookingsController
             'publicationAreas' => array_values(array_filter($this->areas(), static fn (array $area): bool => $area['active'] || in_array($area['id'], $booking->publicationAreas ?? [], true))),
             'printChannels' => $this->offeredList(CatalogKind::PrintChannel, $booking->printChannels ?? []),
             'advertisingChannels' => $this->offeredList(CatalogKind::AdvertisingChannel, $booking->advertisingChannels ?? []),
+            // The fields of event registration, only with its module on (FR-REG-001, ADR-0104 item 2).
+            'registration' => $this->modules->isEnabled(OptionalModules::REGISTRATION),
             'limits' => [
                 'title' => Bookings::TITLE_LENGTH,
                 'shortTitle' => Bookings::SHORT_TITLE_LENGTH,
@@ -734,12 +745,32 @@ final readonly class BookingsController
             'publicationAreas' => array_values(array_map(static fn (array $area): string => $area['name'], array_filter($this->areas(), static fn (array $area): bool => in_array($area['id'], $record->publicationAreas, true)))),
             'printChannels' => $this->names(CatalogKind::PrintChannel, $record->printChannels),
             'advertisingChannels' => $this->names(CatalogKind::AdvertisingChannel, $record->advertisingChannels),
+            'registration' => $this->registration($record),
             'webPublication' => $this->publication->state($record)->value,
             'publication' => array_keys(array_filter([
                 'website' => $record->publishWebsite,
                 'local_press' => $record->publishLocalPress,
                 'notice_board' => $record->publishNoticeBoard,
             ])),
+        ];
+    }
+
+    /**
+     * The registration deadline and contact of an event, only with the module on (FR-REG-002 and
+     * FR-REG-003 criterion 3, ADR-0104 item 2).
+     *
+     * @return array{deadline: ?int, person: ?string, personId: ?int}|null
+     */
+    private function registration(Booking $record): ?array
+    {
+        if ($record->kind !== BookingKind::Event || ! $this->modules->isEnabled(OptionalModules::REGISTRATION)) {
+            return null;
+        }
+
+        return [
+            'deadline' => $record->registrationDeadline?->getTimestamp(),
+            'person' => $record->registrationPerson === null ? null : $this->people->displayName($record->registrationPerson),
+            'personId' => $record->registrationPerson,
         ];
     }
 

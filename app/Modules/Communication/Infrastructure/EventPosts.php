@@ -13,6 +13,7 @@ use App\Modules\Communication\Contracts\PostProblem;
 use App\Modules\Communication\Domain\EventPeriods;
 use App\Modules\Scheduling\Contracts\Booking;
 use App\Modules\Scheduling\Contracts\Bookings;
+use App\Platform\Infrastructure\Settings\OptionalModules;
 use App\Platform\Time\Clock;
 use App\Platform\Time\Zones;
 use DateTimeImmutable;
@@ -38,6 +39,7 @@ final readonly class EventPosts
         private DatabaseManager $databases,
         private Clock $clock,
         private Bookings $bookings,
+        private OptionalModules $modules,
     ) {}
 
     /** The booking an event post may be made for: it exists and is not deleted. */
@@ -72,8 +74,8 @@ final readonly class EventPosts
         $problem = match (true) {
             $timing->startMode === EventStartMode::Fixed && $timing->start === null => PostProblem::StartMissing,
             $timing->startMode === EventStartMode::RelativeToBooking && abs($timing->offsetDays) > EventPeriods::OFFSET_DAYS => PostProblem::OffsetOutOfRange,
-            // The registration deadline comes with the registration module (step 6).
-            $timing->endMode === EventEndMode::RegistrationDeadline => PostProblem::RegistrationUnavailable,
+            // Only with the registration module on and a deadline on the booking (FR-REG-004, ADR-0104 item 4).
+            $timing->endMode === EventEndMode::RegistrationDeadline && ($booking->registrationDeadline === null || ! $this->modules->isEnabled(OptionalModules::REGISTRATION)) => PostProblem::RegistrationUnavailable,
             $timing->endMode === EventEndMode::Fixed && $timing->end === null => PostProblem::EndMissing,
             default => null,
         };
@@ -81,7 +83,7 @@ final readonly class EventPosts
             return $problem;
         }
         $starts = EventPeriods::starts($timing->startMode->value, $timing->start?->date, $timing->start?->time, $timing->offsetDays, $booking->startsAt, $firstFinished, $this->clock->now(), $zone);
-        $ends = EventPeriods::ends($timing->endMode->value, $timing->end?->date, $timing->end?->time, $booking->startsAt, $zone);
+        $ends = EventPeriods::ends($timing->endMode->value, $timing->end?->date, $timing->end?->time, $booking->startsAt, $zone, $booking->registrationDeadline);
         if ($ends <= $starts && ! $lenient) {
             return PostProblem::EndBeforeStart;
         }

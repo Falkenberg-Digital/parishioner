@@ -12,7 +12,7 @@ use DateTimeImmutable;
  * FR-PUB-037, FR-PUB-039, ADR-0099 item 13). A start is immediate (the moment the post was first
  * finished, or the moment it is read while it never was), fixed, or a number of days before or
  * after the booking starts, at the booking's time of day in the tenant's zone. An end is the start
- * of the booking or a fixed moment; the registration deadline waits for step 6. Fixed bounds follow
+ * of the booking, its registration deadline (ADR-0104 item 4) or a fixed moment. Fixed bounds follow
  * the rules of every post (PostPeriods).
  */
 final class EventPeriods
@@ -43,9 +43,13 @@ final class EventPeriods
     }
 
     /** The first instant after the period. */
-    public static function ends(string $mode, ?string $date, ?string $time, DateTimeImmutable $bookingStart, string $zone): DateTimeImmutable
+    public static function ends(string $mode, ?string $date, ?string $time, DateTimeImmutable $bookingStart, string $zone, ?DateTimeImmutable $deadline = null): DateTimeImmutable
     {
-        return $mode === self::FIXED ? PostPeriods::ends((string) $date, $time, $date, $time, $zone) : $bookingStart;
+        return match ($mode) {
+            self::FIXED => PostPeriods::ends((string) $date, $time, $date, $time, $zone),
+            self::REGISTRATION_DEADLINE => $deadline ?? $bookingStart,
+            default => $bookingStart,
+        };
     }
 
     /** The booking's start moved by whole calendar days in the tenant's zone, keeping its time of day. */

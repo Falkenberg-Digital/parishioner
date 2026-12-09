@@ -111,7 +111,8 @@ final class EventPostsTest extends TestCase
             ->where('event.standIns', ['title' => 'Chorkonzert', 'lead' => 'Der Chor singt Werke von Bach.'])
             ->where('event.start_mode', 'immediate')
             ->where('startModes', ['immediate', 'fixed', 'relative_to_booking'])
-            ->where('endModes', ['booking_start', 'registration_deadline', 'fixed']));
+            // The registration deadline is offered only with the module and a deadline (FR-REG-004 criterion 1).
+            ->where('endModes', ['booking_start', 'fixed']));
 
         $this->post(route('posts.event.store', $this->booking), self::form(['start_mode' => 'fixed']))->assertSessionHasErrors('start_mode');
         $this->post(route('posts.event.store', $this->booking), self::form(['end_mode' => 'registration_deadline']))->assertSessionHasErrors('end_mode');

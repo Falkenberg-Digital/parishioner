@@ -92,6 +92,23 @@ final class BookingRules
         return $end > $from ? [$from, $end] : ['end' => 'end_not_after_start'];
     }
 
+    /**
+     * A registration deadline as a UTC instant (FR-REG-002, ADR-0104 item 2): a wall time `Y-m-d H:i`,
+     * or a date alone for 23:59 that day; null when none is given, false when it is not a time.
+     */
+    public static function deadline(string $value, string $zone): DateTimeImmutable|false|null
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+            $value .= ' 23:59';
+        }
+
+        return self::instant($value, $zone) ?? false;
+    }
+
     private static function instant(string $wallTime, string $zone): ?DateTimeImmutable
     {
         try {

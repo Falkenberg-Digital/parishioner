@@ -24,6 +24,8 @@ enum BookingFact: string
     case BlockReason = 'block_reason';
     case Organizer = 'organizer';
     case Renter = 'renter';
+    /** The registration contact of an event (ADR-0104 item 2). */
+    case RegistrationPerson = 'registration_person';
     case Series = 'series';
     /** The account that created the booking. */
     case CreatedBy = 'created_by';
@@ -39,6 +41,8 @@ enum BookingFact: string
     case End = 'end';
     case CreatedAt = 'created_at';
     case LastChangedAt = 'last_changed_at';
+    /** The registration deadline of an event; a booking without one has no value (ADR-0104 item 2). */
+    case RegistrationDeadline = 'registration_deadline';
 
     /** The length in minutes. */
     case Duration = 'duration';
@@ -74,8 +78,8 @@ enum BookingFact: string
     {
         return match ($this) {
             self::Title, self::ShortTitle, self::Topic, self::Description, self::InternalRemarks => FactShape::Text,
-            self::Kind, self::Status, self::RoomApproval, self::EquipmentApproval, self::RentalStatus, self::BlockReason, self::Organizer, self::Renter, self::Series, self::CreatedBy, self::LastChangedBy, self::SeriesPosition, self::Weekday, self::WebPublication => FactShape::Value,
-            self::Start, self::End, self::CreatedAt, self::LastChangedAt => FactShape::Instant,
+            self::Kind, self::Status, self::RoomApproval, self::EquipmentApproval, self::RentalStatus, self::BlockReason, self::Organizer, self::Renter, self::RegistrationPerson, self::Series, self::CreatedBy, self::LastChangedBy, self::SeriesPosition, self::Weekday, self::WebPublication => FactShape::Value,
+            self::Start, self::End, self::CreatedAt, self::LastChangedAt, self::RegistrationDeadline => FactShape::Instant,
             self::Duration => FactShape::Number,
             self::ContactInternalOnly, self::NoticeBoard, self::LocalPress => FactShape::Flag,
             default => FactShape::Set,

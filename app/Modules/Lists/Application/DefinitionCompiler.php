@@ -56,6 +56,7 @@ final readonly class DefinitionCompiler
         'equipment_conflict' => [BookingFact::EquipmentConflicts],
         'rental_status' => [BookingFact::RentalStatus],
         'renter' => [BookingFact::Renter],
+        'registration_person' => [BookingFact::RegistrationPerson],
         'blocked_reason' => [BookingFact::BlockReason],
         'document_type' => [BookingFact::DocumentTypes],
         'publication_areas' => [BookingFact::PublicationAreas],
@@ -83,6 +84,8 @@ final readonly class DefinitionCompiler
         'end' => BookingFact::End,
         'created_at' => BookingFact::CreatedAt,
         'last_changed_at' => BookingFact::LastChangedAt,
+        // The local day of the deadline, compared as a date (ADR-0104 item 3).
+        'registration_deadline' => BookingFact::RegistrationDeadline,
     ];
 
     private const array FLAGS = [
@@ -346,9 +349,9 @@ final readonly class DefinitionCompiler
             Operator::Before => BookingCondition::test($fact, FactTest::Before, [$first()]),
             Operator::After => BookingCondition::test($fact, FactTest::From, [$after(0)]),
             Operator::Between => BookingCondition::all(BookingCondition::test($fact, FactTest::From, [$first()]), BookingCondition::test($fact, FactTest::Before, [$after(1)])),
-            // Every booking has its instants.
-            Operator::IsEmpty => BookingCondition::any(),
-            Operator::IsNotEmpty => BookingCondition::all(),
+            // Every booking has its instants but the registration deadline (ADR-0104 item 3).
+            Operator::IsEmpty => $fact === BookingFact::RegistrationDeadline ? BookingCondition::test($fact, FactTest::IsEmpty) : BookingCondition::any(),
+            Operator::IsNotEmpty => $fact === BookingFact::RegistrationDeadline ? BookingCondition::not(BookingCondition::test($fact, FactTest::IsEmpty)) : BookingCondition::all(),
             default => throw self::refused($criterion),
         };
     }
