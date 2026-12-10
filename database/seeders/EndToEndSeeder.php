@@ -88,6 +88,7 @@ final class EndToEndSeeder extends Seeder
         'Milestone four' => ['e2e-admin-m4', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AN'],
         'Shell third' => ['e2e-admin-shell-third', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AO'],
         'Milestone five' => ['e2e-admin-m5', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AP'],
+        'Shell fourth' => ['e2e-admin-shell-fourth', 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AQ'],
     ];
 
     public function run(TenantRegistry $registry, Tenancy $tenancy, People $people, Accounts $accounts, Permissions $permissions, AccessTokens $tokens, TenantSettings $settings, Parishes $parishes, ResourceCatalog $resources, Bookings $bookings): void
@@ -124,7 +125,7 @@ final class EndToEndSeeder extends Seeder
                 self::resources($parishes, $resources);
                 self::booking($bookings, app(BookingCatalogs::class), $resources, $parishes, $admin, (int) $accounts->find($admin)?->personId);
                 // The administrators whose journeys open the absence form keep the group.
-                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id, (int) $accounts->findByUsername('e2e-admin-shell-third')?->id]);
+                self::absences($admin, (int) $accounts->find($admin)?->personId, [$admin, (int) $accounts->findByUsername('e2e-admin-shell')?->id, (int) $accounts->findByUsername('e2e-admin-shell-third')?->id, (int) $accounts->findByUsername('e2e-admin-shell-fourth')?->id]);
                 self::milestoneFour($people, $accounts, $permissions, $bookings, $parishes);
                 self::milestoneFive($people, $accounts, $permissions, $bookings, $parishes);
             });
@@ -171,11 +172,12 @@ final class EndToEndSeeder extends Seeder
     {
         $setup = app(AbsenceSetup::class);
         $group = $setup->entries(SetupKind::StaffGroup)[0]->id;
+        // The keepers follow the list on every run, so an administrator added later keeps the group too.
+        $setup->setKeepers($group, $keepers, $admin);
         if ($setup->members($group) !== []) {
             return;
         }
         $setup->setMembers($group, [$person], $admin);
-        $setup->setKeepers($group, $keepers, $admin);
         $first = date('Y-m-01');
         app(AbsenceBook::class)->record(new AbsenceDraft($person, $group, $setup->entries(SetupKind::AbsenceType)[0]->id, [[$first, date('Y-m-d', (int) strtotime($first.' +2 days'))]]), $admin);
     }

@@ -187,9 +187,13 @@ async function checkPages(page: Page, pages: string[]): Promise<void> {
 
 const TAGS =
     '@NFR-A11Y-004 @NFR-A11Y-005 @NFR-A11Y-010 @NFR-A11Y-011 @NFR-A11Y-015 @NFR-A11Y-016 @NFR-TEN-012';
-// The pages are checked in three parts, each signed in with an administrator of its own, so that
-// each test stays within the time of one end-to-end test.
-const PART = Math.ceil(PAGES.length / 3);
+// The pages are checked in four parts, each signed in with an administrator of its own, so that
+// each test stays within the time of one end-to-end test. The pages are dealt out in turn, so the
+// slow ones that stand together in the list (search, lists) fall into different parts.
+const PARTS = 4;
+function part(index: number): string[] {
+    return PAGES.filter((_, at) => at % PARTS === index);
+}
 
 test(`every signed-in page meets the rules of the shell, first part ${TAGS}`, async ({
     page,
@@ -203,7 +207,7 @@ test(`every signed-in page meets the rules of the shell, first part ${TAGS}`, as
         .getByRole('link', { name: 'E2E Administrator' })
         .getAttribute('href');
     await checkPages(page, [
-        ...PAGES.slice(0, PART),
+        ...part(0),
         new URL(account ?? '', page.url()).pathname,
     ]);
 });
@@ -213,7 +217,7 @@ test(`every signed-in page meets the rules of the shell, second part ${TAGS}`, a
 }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signInAsAdministrator(page, messages, '', 'e2e-admin-shell');
-    await checkPages(page, PAGES.slice(PART, 2 * PART));
+    await checkPages(page, part(1));
 });
 
 test(`every signed-in page meets the rules of the shell, third part ${TAGS}`, async ({
@@ -221,7 +225,15 @@ test(`every signed-in page meets the rules of the shell, third part ${TAGS}`, as
 }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signInAsAdministrator(page, messages, '', 'e2e-admin-shell-third');
-    await checkPages(page, PAGES.slice(2 * PART));
+    await checkPages(page, part(2));
+});
+
+test(`every signed-in page meets the rules of the shell, fourth part ${TAGS}`, async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signInAsAdministrator(page, messages, '', 'e2e-admin-shell-fourth');
+    await checkPages(page, part(3));
 });
 
 test('menus and the main menu take focus and give it back, without motion when asked @NFR-A11Y-004 @NFR-A11Y-006 @NFR-A11Y-011 @NFR-A11Y-013 @NFR-I18N-001', async ({

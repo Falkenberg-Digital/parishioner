@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds a release folder from the committed HEAD (ADR-0021 item 2) and prints its path:
 # build/release/<UTC time>-<short commit>. Runs in the application container (`make release`).
-# The release holds production dependencies only, the built assets, RELEASE (its name) and
+# The release holds production dependencies only, the built assets, RELEASE (its name), VERSION (ADR-0107) and
 # PLATFORM.json (what the web server's PHP must load), and nothing of node_modules, tests, .env,
 # .git or storage/. It fails if server-side rendering is switched on (ADR-0020 item 1).
 set -eu
@@ -47,10 +47,22 @@ php -r '
 ' platform.json "$(composer check-platform-reqs --working-dir="$out" --no-dev --format=json 2>/dev/null || true)" "$out/PLATFORM.json"
 printf '%s\n' "$name" > "$out/RELEASE"
 
+# ADR-0107 item 3: 1.0 on the tagged commit, 1.0+4.a1b2c3d four commits after it,
+# 0.0+<commits>.<commit> before the first version tag.
+if described=$(git describe --tags --match 'v[0-9]*' --long --abbrev=7 HEAD 2>/dev/null); then
+    tag=${described%-*-g*}
+    rest=${described#"$tag"-}
+    ahead=${rest%%-*}
+    if [ "$ahead" = 0 ]; then version=${tag#v}; else version="${tag#v}+$ahead.${rest#*-g}"; fi
+else
+    version="0.0+$(git rev-list --count HEAD).$(git rev-parse --short=7 HEAD)"
+fi
+printf '%s\n' "$version" > "$out/VERSION"
+
 # Only what runs on the hosting stays.
 rm -rf "$out/tests" "$out/tools" "$out/docs" "$out/docker" "$out/.github" "$out/storage" \
     "$out/resources/js" "$out/resources/css" "$out/node_modules" "$out/lang/review" "$out/lang/terminology"
-find "$out" -maxdepth 1 -type f ! -name artisan ! -name composer.json ! -name composer.lock ! -name RELEASE ! -name PLATFORM.json -delete
+find "$out" -maxdepth 1 -type f ! -name artisan ! -name composer.json ! -name composer.lock ! -name RELEASE ! -name VERSION ! -name PLATFORM.json -delete
 find "$out/bin" -type f ! -name 'platform-probe.php' ! -name 'check-settings.php' -delete
 
 echo "$out"

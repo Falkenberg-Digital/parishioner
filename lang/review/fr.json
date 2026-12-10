@@ -10379,6 +10379,18 @@
         "date": "2026-12-06",
         "source": "74a883a037bc227f"
     },
+    "nav.version": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-10",
+        "source": "3be451f332c19ff9"
+    },
+    "nav.version_development": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-10",
+        "source": "5b62b1daf8574134"
+    },
     "notices.attribute.document": {
         "state": "machine",
         "by": "Claude (AI draft)",

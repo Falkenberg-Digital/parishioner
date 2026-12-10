@@ -1726,6 +1726,8 @@
     "nav.setup": "Einrichtung",
     "nav.staff_groups": "Mitarbeitergruppen",
     "nav.tenant_settings": "Einstellungen",
+    "nav.version": "Version :version",
+    "nav.version_development": "Entwicklungsversion",
     "notices.attribute.document": "Dokument",
     "notices.attribute.equipment_approval": "Ausstattungsfreigabe",
     "notices.attribute.publish_local_press": "In der Lokalpresse veröffentlichen",

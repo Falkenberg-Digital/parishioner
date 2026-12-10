@@ -17,6 +17,7 @@
     import { toUrl } from '@/lib/utils';
     import { dashboard } from '@/routes';
     import { t } from '@/lib/i18n';
+    import { displayVersion } from '@/lib/version';
 
     let {
         children,
@@ -32,6 +33,7 @@
         ),
     );
 
+    const version = $derived(displayVersion(page.props.version));
 </script>
 
 <Sidebar collapsible="icon" variant="inset">
@@ -64,6 +66,13 @@
 
     <SidebarFooter>
         <NavUser />
+        <p
+            class="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden"
+        >
+            {version === null
+                ? t('nav.version_development')
+                : t('nav.version', { version })}
+        </p>
     </SidebarFooter>
 </Sidebar>
 {@render children?.()}

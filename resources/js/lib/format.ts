@@ -17,6 +17,26 @@ export function formatting(): Formatting {
     return page.props.formatting;
 }
 
+/**
+ * One formatter per locale and options: building an Intl.DateTimeFormat is costly, and a page such
+ * as the year view writes the same day and month names hundreds of times.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateTimeFormat(
+    locale: string,
+    options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+    const key = `${locale}|${JSON.stringify(options)}`;
+    let formatter = formatters.get(key);
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat(locale, options);
+        formatters.set(key, formatter);
+    }
+
+    return formatter;
+}
+
 const orders = {
     dmy: ['day', 'month', 'year'],
     mdy: ['month', 'day', 'year'],
@@ -27,14 +47,14 @@ const orders = {
 export function formatDate(seconds: number, format: Formatting): string {
     const date = new Date(seconds * 1000);
     if (format.dateOrder === 'locale') {
-        return new Intl.DateTimeFormat(format.locale, {
+        return dateTimeFormat(format.locale, {
             dateStyle: 'medium',
             timeZone: format.timeZone,
         }).format(date);
     }
 
     // Numeric parts in the tenant's order, joined by the separator the locale uses.
-    const parts = new Intl.DateTimeFormat(format.locale, {
+    const parts = dateTimeFormat(format.locale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -59,7 +79,7 @@ export function formatDayRange(
 ): string {
     const noon = (day: string) => new Date(`${day}T12:00:00Z`);
     if (format.dateOrder === 'locale') {
-        return new Intl.DateTimeFormat(format.locale, {
+        return dateTimeFormat(format.locale, {
             dateStyle: 'medium',
             timeZone: 'UTC',
         }).formatRange(noon(first), noon(last));
@@ -86,7 +106,7 @@ export function formatDayRange(
 
 /** The time of day of an instant in Unix seconds, in the tenant's zone. */
 export function formatTime(seconds: number, format: Formatting): string {
-    return new Intl.DateTimeFormat(format.locale, {
+    return dateTimeFormat(format.locale, {
         timeStyle: 'short',
         timeZone: format.timeZone,
     }).format(new Date(seconds * 1000));
@@ -95,7 +115,7 @@ export function formatTime(seconds: number, format: Formatting): string {
 /** Date and time of an instant in Unix seconds, in the tenant's zone and date order. */
 export function formatDateTime(seconds: number, format: Formatting): string {
     if (format.dateOrder === 'locale') {
-        return new Intl.DateTimeFormat(format.locale, {
+        return dateTimeFormat(format.locale, {
             dateStyle: 'medium',
             timeStyle: 'short',
             timeZone: format.timeZone,
@@ -116,7 +136,7 @@ export function weekDays(format: Formatting): number[] {
 /** The name of a day of the week, 1 = Monday to 7 = Sunday, in the formatting locale. */
 export function weekDayName(day: number, format: Formatting): string {
     // 5 January 2026 was a Monday.
-    return new Intl.DateTimeFormat(format.locale, {
+    return dateTimeFormat(format.locale, {
         weekday: 'long',
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
@@ -124,7 +144,7 @@ export function weekDayName(day: number, format: Formatting): string {
 
 /** The short name of a day of the week, 1 = Monday to 7 = Sunday, in the formatting locale. */
 export function weekDayShort(day: number, format: Formatting): string {
-    return new Intl.DateTimeFormat(format.locale, {
+    return dateTimeFormat(format.locale, {
         weekday: 'short',
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(2026, 0, 4 + day, 12)));
@@ -136,7 +156,7 @@ export function monthName(
     month: number,
     format: Formatting,
 ): string {
-    return new Intl.DateTimeFormat(format.locale, {
+    return dateTimeFormat(format.locale, {
         month: 'long',
         year: 'numeric',
         timeZone: 'UTC',
@@ -145,7 +165,7 @@ export function monthName(
 
 /** The name of a month alone, as the head of its column in the year view. */
 export function monthOnly(month: number, format: Formatting): string {
-    return new Intl.DateTimeFormat(format.locale, {
+    return dateTimeFormat(format.locale, {
         month: 'long',
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(2026, month - 1, 15, 12)));

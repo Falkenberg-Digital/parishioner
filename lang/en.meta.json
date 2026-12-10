@@ -1729,6 +1729,8 @@
     "nav.setup": "Main menu: heading of the group with rooms, parishes, catalogs and holidays.",
     "nav.staff_groups": "Main navigation entry of the set-up of staff groups and absence types.",
     "nav.tenant_settings": "Main navigation: the parish's own settings (languages, region, time zone).",
+    "nav.version": "Line under the account in the sidebar footer naming the version of the running application, for example 1.0 or 1.0+4 (a1b2c3d) for a build four commits after release 1.0.",
+    "nav.version_development": "Line under the account in the sidebar footer when the application runs from a local checkout rather than a release.",
     "notices.attribute.document": "Attribute name in a notice.",
     "notices.attribute.equipment_approval": "Attribute name in a notice. Glossary term.",
     "notices.attribute.publish_local_press": "Attribute name in a notice. Glossary: Local press.",
