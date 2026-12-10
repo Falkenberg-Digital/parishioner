@@ -22,6 +22,7 @@ export const KEYS = {
     'e2e-admin-m4': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AN',
     'e2e-admin-m5': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AP',
     'e2e-admin-shell-third': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AO',
+    'e2e-admin-shell-fourth': 'KRSXG5CQMFZGS43IN5XGKZLSKRSXG5AQ',
 } as const;
 
 function base32(text: string): Buffer {
