@@ -1637,6 +1637,7 @@
     "lists.statistic.close": "Close the statistic",
     "lists.statistic.days": "Days with bookings",
     "lists.statistic.empty": "There is nothing to count.",
+    "lists.statistic.menu": "Count by",
     "lists.statistic.none": "No value",
     "lists.statistic.open": "Count the bookings by :column",
     "lists.statistic.scope": "Counted over the whole result of :total bookings with the current filter, not only the page shown.",

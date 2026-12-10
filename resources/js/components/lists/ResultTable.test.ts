@@ -1,5 +1,5 @@
 import { page as inertia, router } from '@inertiajs/svelte';
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { joined, viewQuery } from '@/lib/results';
 import type { Cell, ViewState } from '@/lib/results';
@@ -137,6 +137,30 @@ const href = (container: HTMLElement, test: string, position = 0) =>
             .querySelectorAll(`[data-test="${test}"]`)
             [position]?.getAttribute('href') ?? ''
     ).replace(/^https?:\/\/[^/]+/, '');
+
+// The settings of the view open in a panel beside the table.
+const openView = async (container: HTMLElement): Promise<void> => {
+    const trigger = container.querySelector(
+        '[data-test="view-options"]',
+    ) as HTMLElement;
+    const panel = () =>
+        document.body.querySelector('[data-test="filter-past"]');
+
+    if (panel() === null) {
+        trigger.focus();
+        await fireEvent.keyDown(trigger, { key: 'Enter' });
+
+        if (panel() === null) {
+            await fireEvent.click(trigger);
+        }
+    }
+
+    await waitFor(() => expect(panel()).not.toBeNull());
+};
+
+// The panel of the view opens beside the table, not in it.
+const inPanel = (test: string) =>
+    document.body.querySelector(`[data-test="${test}"]`) as HTMLElement;
 
 describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
     beforeEach(() => {
@@ -460,9 +484,12 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         await fireEvent.input(field('filter-until'), {
             target: { value: '2027-01-31' },
         });
-        await fireEvent.click(field('filter-past'));
+        // The setting of the view takes effect at once, without the filter.
+        await openView(container);
+        await fireEvent.click(inPanel('filter-past'));
+        expect(visit).toHaveBeenLastCalledWith('/lists/3?past=1');
         await fireEvent.submit(field('result-filter'));
-        expect(visit).toHaveBeenCalledWith(
+        expect(visit).toHaveBeenLastCalledWith(
             '/lists/3?past=1&q=Chor&parish=2&from=2027-01-01&until=2027-01-31',
         );
 
@@ -483,7 +510,8 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         await fireEvent.change(field('filter-parish'), {
             target: { value: '' },
         });
-        await fireEvent.click(field('filter-past'));
+        await openView(container);
+        await fireEvent.click(inPanel('filter-past'));
         await fireEvent.submit(field('result-filter'));
         expect(visit).toHaveBeenLastCalledWith('/lists/3?sort=title');
     });
@@ -493,16 +521,11 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             props: { result: result(), view, address, columns },
         });
         const rule = () =>
-            container.querySelector(
+            document.body.querySelector(
                 '[data-test="colour-rule"]',
             ) as HTMLSelectElement;
-        const submit = () =>
-            fireEvent.submit(
-                container.querySelector(
-                    '[data-test="result-filter"]',
-                ) as HTMLFormElement,
-            );
 
+        await openView(container);
         // The select shows the rule of the list until the reader chooses another.
         expect(rule().value).toBe('default');
         expect([...rule().options].map((option) => option.value)).toEqual([
@@ -510,8 +533,8 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             'status',
             'series_member',
         ]);
+        // The rule takes effect at once, without the filter.
         await fireEvent.change(rule(), { target: { value: 'series_member' } });
-        await submit();
         expect(visit).toHaveBeenLastCalledWith('/lists/3?colour=series_member');
 
         // Back on the rule of the list, the address names none.
@@ -521,9 +544,9 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             address,
             columns,
         });
+        await openView(container);
         expect(rule().value).toBe('series_member');
         await fireEvent.change(rule(), { target: { value: 'default' } });
-        await submit();
         expect(visit).toHaveBeenLastCalledWith('/lists/3');
 
         // A rule of the list that is no longer offered stays selected and is named as such.
@@ -533,6 +556,7 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             address,
             columns,
         });
+        await openView(container);
         expect(rule().value).toBe('equipment');
         expect(rule().selectedOptions[0].textContent).toContain(
             'no longer offered',
@@ -720,16 +744,8 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         expect(
             container.querySelector('[data-test="colour-legend"]'),
         ).toBeNull();
-        await fireEvent.click(
-            container.querySelector(
-                '[data-test="separate-weeks"]',
-            ) as HTMLElement,
-        );
-        await fireEvent.submit(
-            container.querySelector(
-                '[data-test="result-filter"]',
-            ) as HTMLElement,
-        );
+        await openView(container);
+        await fireEvent.click(inPanel('separate-weeks'));
         expect(visit).toHaveBeenLastCalledWith('/lists/3?sep=week');
 
         // The switches show the address; without a colour rule the row spans the columns alone.
@@ -742,16 +758,8 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         expect(
             container.querySelector('tbody td')?.getAttribute('colspan'),
         ).toBe('2');
-        await fireEvent.click(
-            container.querySelector(
-                '[data-test="separate-weeks"]',
-            ) as HTMLElement,
-        );
-        await fireEvent.submit(
-            container.querySelector(
-                '[data-test="result-filter"]',
-            ) as HTMLElement,
-        );
+        await openView(container);
+        await fireEvent.click(inPanel('separate-weeks'));
         expect(visit).toHaveBeenLastCalledWith('/lists/3?sep=month');
         expect(
             container.querySelector('[data-test="separators-unavailable"]'),
@@ -767,8 +775,9 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
         expect(
             container.querySelector('[data-test="separators-unavailable"]'),
         ).not.toBeNull();
+        await openView(container);
         expect(
-            container.querySelector('[data-test="separate-weeks"]'),
+            document.body.querySelector('[data-test="separate-weeks"]'),
         ).toBeNull();
         await rerender({
             result: { ...separated, separable: false },
@@ -800,18 +809,29 @@ describe('ResultTable @FR-LST-042 @FR-LST-044 @FR-SRC-011', () => {
             props: { result: counted, view, address, columns },
         });
 
-        // A column that is not counted offers no statistic; the page stays where it is.
+        // The columns that may be counted are named in one menu above the table.
         expect(
-            container.querySelectorAll('[data-test="count-column"]'),
-        ).toHaveLength(2);
-        expect(href(container, 'count-column', 1)).toBe(
-            '/lists/3?stat=status&page=2',
+            container.querySelector('[data-test="count-menu"]'),
+        ).not.toBeNull();
+        await fireEvent.click(
+            container.querySelector('[data-test="count-menu"]') as HTMLElement,
         );
-        expect(
-            container
-                .querySelectorAll('[data-test="count-column"]')[1]
-                .getAttribute('aria-label'),
-        ).toBe('Count the bookings by Status');
+        await waitFor(() =>
+            expect(
+                document.body.querySelectorAll('[data-test="count-column"]'),
+            ).toHaveLength(2),
+        );
+        const items = [
+            ...document.body.querySelectorAll('[data-test="count-column"]'),
+        ];
+
+        // A column that is not counted offers no statistic; the page stays where it is.
+        expect(items.map((item) => item.textContent?.trim())).toEqual([
+            'Start',
+            'Status',
+        ]);
+        await fireEvent.click(items[1] as HTMLElement);
+        expect(visit).toHaveBeenLastCalledWith('/lists/3?stat=status&page=2');
         expect(container.querySelector('[data-test="statistic"]')).toBeNull();
 
         await rerender({

@@ -1640,6 +1640,7 @@
     "lists.statistic.close": "Statistik schliessen",
     "lists.statistic.days": "Tage mit Buchungen",
     "lists.statistic.empty": "Es gibt nichts zu zählen.",
+    "lists.statistic.menu": "Zählen nach",
     "lists.statistic.none": "Kein Wert",
     "lists.statistic.open": "Buchungen nach :column zählen",
     "lists.statistic.scope": "Gezählt über das ganze Ergebnis von :total Buchungen mit dem aktuellen Filter, nicht nur über die gezeigte Seite.",

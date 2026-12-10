@@ -5,12 +5,8 @@ import { signInAsAdministrator } from './administrator';
 
 // The settings that change how a result looks sit in a panel that opens on request.
 async function openView(page: Page): Promise<void> {
-    const panel = page.locator('[data-test="view-options"]');
-
-    if (
-        !(await panel.evaluate((element: HTMLDetailsElement) => element.open))
-    ) {
-        await panel.locator('summary').click();
+    if ((await page.locator('[data-test="filter-past"]').count()) === 0) {
+        await page.locator('[data-test="view-options"]').click();
     }
 }
 
@@ -286,10 +282,9 @@ test('areas and equipment are added with a name in another language in one dialo
     // The result view: past bookings on request, the columns and the order of the list.
     await openView(page);
     await page.locator('[data-test="filter-past"]').click();
-    await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/past=1/);
     const headings = page.locator('[data-test="result-column"]');
-    // A heading holds its name and the way to its micro statistic.
+    // A heading holds its name; the way to its micro statistic is in the menu above the table.
     await expect(headings.last()).toContainText('Entered');
     await expect(
         headings.filter({ hasText: messages['criteria.attribute.title'] }),
@@ -305,8 +300,8 @@ test('areas and equipment are added with a name in another language in one dialo
     // Ordered by start, months can be named; the address keeps the choice.
     await openView(page);
     await page.locator('[data-test="separate-months"]').click();
-    await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/sep=month/);
+    await openView(page);
     await expect(page.locator('[data-test="separate-months"]')).toHaveAttribute(
         'aria-checked',
         'true',
@@ -317,6 +312,7 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page.locator('[data-test="colour-legend"]')).toContainText(
         messages['criteria.attribute.status'],
     );
+    await page.locator('[data-test="count-menu"]').click();
     await page.locator('[data-test="count-column"]').first().click();
     await expect(page).toHaveURL(/stat=start/);
     await expect(page.locator('[data-test="statistic-scope"]')).toBeVisible();
@@ -327,7 +323,6 @@ test('areas and equipment are added with a name in another language in one dialo
     await expect(page).not.toHaveURL(/stat=/);
     await openView(page);
     await page.locator('[data-test="separate-months"]').click();
-    await page.locator('[data-test="apply-filter"]').click();
     await expect(page).not.toHaveURL(/sep=/);
 
     // A row opens its booking, and the booking leads back to the result as it was.
@@ -407,7 +402,6 @@ test('areas and equipment are added with a name in another language in one dialo
     await page
         .locator('[data-test="colour-rule"]')
         .selectOption('series_member');
-    await page.locator('[data-test="apply-filter"]').click();
     await expect(page).toHaveURL(/colour=series_member/);
     await expect(page.locator('[data-test="colour-legend"]')).toContainText(
         messages['lists.colour.series_member'],
