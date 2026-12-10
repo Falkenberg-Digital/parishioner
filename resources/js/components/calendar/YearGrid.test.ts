@@ -90,7 +90,7 @@ describe('YearGrid', () => {
         delete props.formatting;
     });
 
-    it('@FR-CAL-012 @FR-CAL-015 @FR-CAL-017 @FR-CAL-018 @NFR-A11Y-008 shows twelve labelled months whose dates count their bookings and name their marks', async () => {
+    it('@FR-CAL-012 @FR-CAL-015 @FR-CAL-017 @FR-CAL-018 @NFR-A11Y-008 shows twelve labelled months whose dates count their bookings and name their marks', () => {
         const container = grid();
         const months = [
             ...container.querySelectorAll('section[data-test="year-month"]'),
@@ -147,7 +147,11 @@ describe('YearGrid', () => {
         expect(
             container.querySelectorAll('[data-test="year-label"]'),
         ).toHaveLength(0);
-        await expectNoAxeViolations(container);
+    });
+
+    // Its own test: axe over 365 dates takes most of the time a test may take.
+    it('@FR-CAL-012 @NFR-A11Y-008 has no accessibility violations', async () => {
+        await expectNoAxeViolations(grid());
     });
 
     it('@FR-CAL-013 @FR-CAL-014 shades the heat map by the bookings that start on a day against the threshold', () => {
