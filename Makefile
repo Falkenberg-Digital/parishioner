@@ -6,6 +6,11 @@ EXEC    := $(COMPOSE) exec -T app
 E2E     := $(COMPOSE) --profile e2e run --rm e2e
 PHASE   ?= 0
 
+# In a git worktree, .git is a file that points into the main checkout's git folder, which the
+# bind mount of the worktree leaves out. compose.yaml mounts that folder at the same path, so the
+# gates that read git (the diff base of the mutation runs, D3, the ratchet) work in the container.
+export GIT_COMMON_DIR := $(shell [ -f .git ] && git rev-parse --path-format=absolute --git-common-dir)
+
 .DEFAULT_GOAL := help
 .PHONY: help setup tenants up down restart shell logs build-assets migrate fresh \
         check static test test-fast test-db mutation e2e e2e-diagnose report generate selftest gate catalog \
@@ -77,8 +82,18 @@ test-db: ## Stage 3: integration and adapter tests on MariaDB
 
 test: test-fast test-db ## Stages 2 and 3
 
+# A worktree starts without a Stryker result and would run every mutant. As CI does with its cache,
+# it starts from the result kept in the main checkout and leaves its own result there.
+STRYKER_RESULT := build/cache/stryker-incremental.json
+MAIN_CHECKOUT  := $(patsubst %/.git,%,$(GIT_COMMON_DIR))
+
 mutation: ## Stage 4: Infection on changed lines, Stryker on changed lib files
-	$(EXEC) bin/check mutation
+	@if [ -n "$(MAIN_CHECKOUT)" ] && [ ! -f $(STRYKER_RESULT) ] && [ -f "$(MAIN_CHECKOUT)/$(STRYKER_RESULT)" ]; then \
+		mkdir -p build/cache && cp "$(MAIN_CHECKOUT)/$(STRYKER_RESULT)" $(STRYKER_RESULT); fi
+	@$(EXEC) bin/check mutation; status=$$?; \
+	if [ -n "$(MAIN_CHECKOUT)" ] && [ -f $(STRYKER_RESULT) ]; then \
+		mkdir -p "$(MAIN_CHECKOUT)/build/cache" && cp $(STRYKER_RESULT) "$(MAIN_CHECKOUT)/$(STRYKER_RESULT)"; fi; \
+	exit $$status
 
 e2e: ## Stage 5: Playwright with axe against the running system
 	$(EXEC) bin/check e2e-prepare
