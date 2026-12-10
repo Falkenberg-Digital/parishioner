@@ -1637,6 +1637,7 @@
     "lists.statistic.close": "Fermer la statistique",
     "lists.statistic.days": "Jours avec réservations",
     "lists.statistic.empty": "Il n’y a rien à compter.",
+    "lists.statistic.menu": "Compter par",
     "lists.statistic.none": "Aucune valeur",
     "lists.statistic.open": "Compter les réservations par :column",
     "lists.statistic.scope": "Compté sur l’ensemble du résultat de :total réservations avec le filtre actuel, pas seulement sur la page affichée.",

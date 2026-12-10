@@ -48,3 +48,8 @@ export { default as Inbox } from '@lucide/svelte/icons/inbox';
 export { default as Newspaper } from '@lucide/svelte/icons/newspaper';
 export { default as Printer } from '@lucide/svelte/icons/printer';
 export { default as NotebookPen } from '@lucide/svelte/icons/notebook-pen';
+export { default as FileDown } from '@lucide/svelte/icons/file-down';
+export { default as MonitorPlay } from '@lucide/svelte/icons/monitor-play';
+export { default as Palette } from '@lucide/svelte/icons/palette';
+export { default as Sigma } from '@lucide/svelte/icons/sigma';
+export { default as SlidersHorizontal } from '@lucide/svelte/icons/sliders-horizontal';
