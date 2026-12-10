@@ -84,6 +84,12 @@ final class BookingViewsTest extends TestCase
         $this->editor = $this->account([new Grant(Permission::CreateBookings), new Grant(Permission::EditAllBookings), new Grant(Permission::DeleteBookings)]);
     }
 
+    protected function tearDown(): void
+    {
+        Storage::disk('local')->deleteDirectory('documents');
+        parent::tearDown();
+    }
+
     /** @param list<Grant> $grants */
     private function account(array $grants): Account
     {

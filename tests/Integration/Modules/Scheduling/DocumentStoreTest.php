@@ -60,6 +60,7 @@ final class DocumentStoreTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::disk('local')->deleteDirectory('documents');
         $this->clock = new FrozenClock(new DateTimeImmutable('2026-12-06 09:00:00 UTC'));
         $this->app->instance(Clock::class, $this->clock);
         $this->documents = $this->app->make(BookingDocuments::class);
