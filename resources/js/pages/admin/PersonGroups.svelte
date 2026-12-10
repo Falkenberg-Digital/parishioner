@@ -15,6 +15,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import ReorderList from '@/components/resources/ReorderList.svelte';
     import { Button } from '@/components/ui/button';
     import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
@@ -50,25 +51,33 @@
 
     const places = $derived([{ id: null as number | null, name: t('directory.whole_tenant') }, ...parishes.map((parish) => ({ id: parish.id as number | null, name: parish.name }))]);
     const inPlace = (parish: number | null): Group[] => groups.filter((group) => group.parish === parish);
-    const depth = (group: Group): number => {
-        let level = 0;
-        for (let parent = group.parent; parent !== null; parent = groups.find((other) => other.id === parent)?.parent ?? null) {
-            level++;
-        }
-        return level;
-    };
     // A group may lie under any group of its place that is not itself or below it (FR-DIR-010).
-    const below = (group: Group | null, candidate: Group): boolean => {
+    const isBelow = (group: Group | null, candidate: Group): boolean => {
         for (let current: Group | undefined = candidate; current !== undefined; current = groups.find((other) => other.id === current?.parent)) {
             if (group !== null && current.id === group.id) return true;
         }
         return false;
     };
-    const parents = (group: Group | null, parish: number | null): Group[] => inPlace(parish).filter((candidate) => !below(group, candidate));
+    const parents = (group: Group | null, parish: number | null): Group[] => inPlace(parish).filter((candidate) => !isBelow(group, candidate));
 
-    function move(action: string, step: number): void {
-        router.post(action, { step }, { preserveScroll: true });
+    // The groups at the top of a place and the groups under a group; the server moves a group
+    // among its siblings, which are the groups under the same parent in the same place.
+    const rootsOf = (place: number | null): Group[] =>
+        inPlace(place).filter((group) => group.parent === null);
+    const childrenOf = (group: Group): Group[] =>
+        groups.filter((candidate) => candidate.parent === group.id && candidate.parish === group.parish);
+
+    // The server moves an entry one place per request, so a drag over several places is several
+    // requests. The server moves a group among its siblings, so the steps of a list of siblings
+    // are the server's steps.
+    async function move(action: string, steps: number): Promise<void> {
+        for (let done = 0; done < Math.abs(steps); done++) {
+            await new Promise<void>((resolve) =>
+                router.post(action, { step: Math.sign(steps) }, { preserveScroll: true, onFinish: () => resolve() }),
+            );
+        }
     }
+
     function setActive(group: Group): void {
         router.put(PersonGroupsController.activate.url(group.id), { active: group.active ? '0' : '1' }, { preserveScroll: true });
     }
@@ -97,27 +106,7 @@
                 {#if inPlace(place.id).length === 0}
                     <p class="text-sm text-muted-foreground">{t('person_groups.none')}</p>
                 {:else}
-                    <ul class="divide-y rounded-lg border">
-                        {#each inPlace(place.id) as group (group.id)}
-                            <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2" style:padding-inline-start={`${0.75 + depth(group) * 1.5}rem`} data-test="person-group">
-                                <div class="flex flex-wrap items-center gap-3">
-                                    <span class="font-medium">{group.name}</span>
-                                    <span class="text-sm text-muted-foreground">{t('directory.group_counts', { members: String(group.members), children: String(group.children) })}</span>
-                                    {#if !group.active}<StatusBadge label={t('person_groups.deactivated')} tone="neutral" />{/if}
-                                </div>
-                                <div class="flex flex-wrap gap-1">
-                                    <Button type="button" variant="ghost" size="sm" onclick={() => move(PersonGroupsController.move.url(group.id), -1)} aria-label={t('person_groups.move_up', { name: group.name })}>↑</Button>
-                                    <Button type="button" variant="ghost" size="sm" onclick={() => move(PersonGroupsController.move.url(group.id), 1)} aria-label={t('person_groups.move_down', { name: group.name })}>↓</Button>
-                                    <Button type="button" variant="outline" size="sm" onclick={() => setActive(group)}>
-                                        {t(group.active ? 'person_groups.deactivate' : 'person_groups.reactivate')}<span class="sr-only"> {group.name}</span>
-                                    </Button>
-                                    <Button type="button" variant="outline" size="sm" onclick={() => (editing = { kind: 'group', entry: group, parish: group.parish })}>
-                                        {t('common.edit')}<span class="sr-only"> {group.name}</span>
-                                    </Button>
-                                </div>
-                            </li>
-                        {/each}
-                    </ul>
+                    {@render branch(rootsOf(place.id), true)}
                 {/if}
             </section>
         {/each}
@@ -127,23 +116,63 @@
                 <p class="text-sm text-muted-foreground">{t('person_groups.template_description')}</p>
                 <Button type="button" onclick={() => (editing = { kind: 'template', entry: null })} data-test="add-template-entry">{t('person_groups.add_template')}</Button>
             </div>
-            <ul class="divide-y rounded-lg border">
-                {#each template as entry (entry.id)}
-                    <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-test="template-entry">
+            <ReorderList
+                items={template}
+                label={(entry) => entry.name}
+                onmove={(entry, steps) => move(PersonGroupsController.moveTemplate.url(entry.id), steps)}
+                test="template-entry"
+            >
+                {#snippet row(entry)}
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
                         <span>{entry.name}</span>
                         <div class="flex flex-wrap gap-1">
-                            <Button type="button" variant="ghost" size="sm" onclick={() => move(PersonGroupsController.moveTemplate.url(entry.id), -1)} aria-label={t('person_groups.move_up', { name: entry.name })}>↑</Button>
-                            <Button type="button" variant="ghost" size="sm" onclick={() => move(PersonGroupsController.moveTemplate.url(entry.id), 1)} aria-label={t('person_groups.move_down', { name: entry.name })}>↓</Button>
                             <Button type="button" variant="outline" size="sm" onclick={() => (editing = { kind: 'template', entry })}>
                                 {t('common.edit')}<span class="sr-only"> {entry.name}</span>
                             </Button>
                         </div>
-                    </li>
-                {/each}
-            </ul>
+                    </div>
+                {/snippet}
+            </ReorderList>
         </section>
     {/if}
 </div>
+
+{#snippet branch(items: Group[], root: boolean)}
+    <ReorderList
+        {items}
+        label={(group) => group.name}
+        onmove={(group, steps) => move(PersonGroupsController.move.url(group.id), steps)}
+        test={root ? 'person-group' : 'person-group-below'}
+        class={root
+            ? 'rounded-lg border border-border'
+            : 'mt-2 ml-4 border-l-2 border-border pl-3'}
+    >
+        {#snippet row(group)}
+            <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-medium">{group.name}</span>
+                    <span class="text-sm text-muted-foreground">{t('directory.group_counts', { members: String(group.members), children: String(group.children) })}</span>
+                    {#if !group.active}<StatusBadge label={t('person_groups.deactivated')} tone="neutral" />{/if}
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    <Button type="button" variant="outline" size="sm" onclick={() => setActive(group)}>
+                        {t(group.active ? 'person_groups.deactivate' : 'person_groups.reactivate')}<span class="sr-only"> {group.name}</span>
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onclick={() => (editing = { kind: 'group', entry: group, parish: group.parish })}>
+                        {t('common.edit')}<span class="sr-only"> {group.name}</span>
+                    </Button>
+                </div>
+            </div>
+        {/snippet}
+        {#snippet below(group)}
+            {#if childrenOf(group).length > 0}
+                <div class="basis-full">
+                    {@render branch(childrenOf(group), false)}
+                </div>
+            {/if}
+        {/snippet}
+    </ReorderList>
+{/snippet}
 
 <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) editing = null; }}>
     <DialogContent>
