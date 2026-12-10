@@ -36,6 +36,7 @@ use App\Platform\Localisation\Regional;
 use App\Platform\Localisation\TranslatableFields;
 use App\Platform\Outbox\Outbox;
 use App\Platform\Release\ReleaseName;
+use App\Platform\Release\ReleaseVersion;
 use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Tenancy\JobTenant;
 use App\Platform\Tenancy\TenantPrefixes;
@@ -62,6 +63,7 @@ final class PlatformServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Clock::class, SystemClock::class);
         $this->app->singleton(ReleaseName::class, fn (): ReleaseName => new ReleaseName(base_path()));
+        $this->app->singleton(ReleaseVersion::class, fn (): ReleaseVersion => new ReleaseVersion(base_path()));
 
         // Tenancy (ADR-0031): one current tenant per request or job, the registry and the operation
         // records in the central database.

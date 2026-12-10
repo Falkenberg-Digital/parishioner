@@ -1729,6 +1729,8 @@
     "nav.setup": "⟦Sét-úp~~~⟧",
     "nav.staff_groups": "⟦Stáff gróúps~~~~~⟧",
     "nav.tenant_settings": "⟦Séttíñgs~~~~⟧",
+    "nav.version": "⟦Vérsíóñ :version~~~~~~~⟧",
+    "nav.version_development": "⟦Dévélópméñt vérsíóñ~~~~~~~~⟧",
     "notices.attribute.document": "⟦Dóçúméñt~~~~⟧",
     "notices.attribute.equipment_approval": "⟦Éqúípméñt áppróvál~~~~~~~~⟧",
     "notices.attribute.publish_local_press": "⟦Públísh íñ thé lóçál préss~~~~~~~~~~~⟧",

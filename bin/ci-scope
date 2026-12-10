@@ -24,7 +24,7 @@ scope=docs
 while IFS= read -r path; do
     case $path in
         docs/*.md) ;;
-        .github/workflows/deploy.yml | bin/deploy | bin/deploy-preflight | bin/deploy-rehearsal \
+        .github/workflows/deploy.yml | .github/workflows/release.yml | bin/deploy | bin/deploy-preflight | bin/deploy-rehearsal \
             | bin/release-build | bin/check-settings.php | bin/platform-probe.php | docker/replica/*)
             scope=deploy ;;
         *) full "$path is outside the documentation and the deploy path" ;;

@@ -44,6 +44,7 @@ use App\Platform\Localisation\Regional;
 use App\Platform\Outbox\Outbox;
 use App\Platform\PlatformServiceProvider;
 use App\Platform\Release\ReleaseName;
+use App\Platform\Release\ReleaseVersion;
 use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Tenancy\JobTenant;
 use App\Platform\Tenancy\Tenant;
@@ -82,6 +83,7 @@ use Tests\TestCase;
 /** ADR-0021, ADR-0022, ADR-0031: the platform names the release, offers its commands and hooks tenancy into the queue. */
 #[CoversClass(PlatformServiceProvider::class)]
 #[UsesClass(ReleaseName::class)]
+#[UsesClass(ReleaseVersion::class)]
 #[UsesClass(CurrentTenant::class)]
 #[UsesClass(TenantJobs::class)]
 #[UsesClass(Tenancy::class)]
@@ -131,6 +133,14 @@ final class PlatformServiceProviderTest extends TestCase
 
         self::assertSame('development', $name->current());
         self::assertSame($name, $this->app->make(ReleaseName::class));
+    }
+
+    public function test_the_release_version_is_read_from_the_application_root_once(): void
+    {
+        $version = $this->app->make(ReleaseVersion::class);
+
+        self::assertSame('development', $version->current());
+        self::assertSame($version, $this->app->make(ReleaseVersion::class));
     }
 
     /** @return iterable<string, array{class-string}> */

@@ -1726,6 +1726,8 @@
     "nav.setup": "Impostazione",
     "nav.staff_groups": "Gruppi di collaboratori",
     "nav.tenant_settings": "Impostazioni",
+    "nav.version": "Versione :version",
+    "nav.version_development": "Versione di sviluppo",
     "notices.attribute.document": "Documento",
     "notices.attribute.equipment_approval": "Approvazione delle attrezzature",
     "notices.attribute.publish_local_press": "Pubblica sulla stampa locale",

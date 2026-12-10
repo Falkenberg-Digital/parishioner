@@ -46,6 +46,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # The whole history with its tags: the release's VERSION comes from git describe (ADR-0107).
+          fetch-depth: 0
           persist-credentials: false
 
       # The hosting signs in with a password only (DEPLOY_SSH_PASSWORD). A key in

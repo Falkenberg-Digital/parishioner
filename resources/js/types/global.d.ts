@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** The version of the running release, or development (ADR-0107). */
+            version: string;
             i18n: {
                 locale: string;
                 messages: Record<string, string>;

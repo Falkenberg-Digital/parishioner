@@ -1,0 +1,69 @@
+# Create a release (ADR-0107): started by hand with a version such as 1.0. It refuses a version that
+# is malformed or already tagged and a commit whose ci run did not pass, then creates the tag
+# v<version> on that commit and a GitHub Release with notes from the merged pull requests. Deploying
+# it is a separate step: the workflow deploy with the tag as its ref.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, MAJOR.MINOR or MAJOR.MINOR.PATCH (for example 1.0)
+        type: string
+        required: true
+      ref:
+        description: Commit or branch to release (its ci run must have passed)
+        type: string
+        default: main
+
+permissions:
+  contents: write
+  checks: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the version and the commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          problems=0
+          if ! printf '%s' "$VERSION" | grep -Eqx '(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?'; then
+            echo "::error::version '$VERSION' is not MAJOR.MINOR or MAJOR.MINOR.PATCH"; problems=1
+          fi
+          tag="v$VERSION"
+          if git rev-parse --verify --quiet "refs/tags/$tag" > /dev/null; then
+            echo "::error::the tag $tag exists already"; problems=1
+          fi
+          sha=$(git rev-parse HEAD)
+          ci=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs?check_name=check" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | first | .conclusion // "none"')
+          if [ "$ci" != success ]; then
+            echo "::error::the ci run of $sha did not pass (check: $ci)"; problems=1
+          fi
+          [ "$problems" = 0 ] || exit 1
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.check.outputs.tag }}
+          SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          gh release create "$TAG" --repo "${{ github.repository }}" --target "$SHA" --title "$TAG" --generate-notes
+          echo "Released $TAG at $SHA. Deploy it with the workflow deploy, ref $TAG." >> "$GITHUB_STEP_SUMMARY"

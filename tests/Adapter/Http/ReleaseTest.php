@@ -45,7 +45,7 @@ final class ReleaseTest extends TestCase
         $this->get('/healthz')
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSeeText("release 20261205T160102Z-1a2b3c4\ndatabase ok\n", false);
+            ->assertSeeText("release 20261205T160102Z-1a2b3c4\nversion development\ndatabase ok\n", false);
     }
 
     public function test_health_fails_while_the_database_does_not_answer(): void

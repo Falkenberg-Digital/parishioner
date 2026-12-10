@@ -20,6 +20,7 @@ use App\Platform\Export\ExportFiles;
 use App\Platform\Infrastructure\Settings\TenantName;
 use App\Platform\Localisation\Messages;
 use App\Platform\Localisation\Regional;
+use App\Platform\Release\ReleaseVersion;
 use App\Platform\Tenancy\CurrentTenant;
 use App\Platform\Time\Clock;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ final class HandleInertiaRequests extends Middleware
     /** @var string */
     protected $rootView = 'app';
 
-    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites, private readonly TrafficLightViews $lights, private readonly Notices $notices, private readonly ReleaseNotes $releaseNotes, private readonly ExportFiles $exports) {}
+    public function __construct(private readonly Accounts $accounts, private readonly People $people, private readonly Sessions $sessions, private readonly Permissions $permissions, private readonly Clock $clock, private readonly Regional $regional, private readonly CurrentTenant $tenant, private readonly TenantName $tenantName, private readonly Parishes $parishes, private readonly FavouriteLists $favourites, private readonly TrafficLightViews $lights, private readonly Notices $notices, private readonly ReleaseNotes $releaseNotes, private readonly ExportFiles $exports, private readonly ReleaseVersion $version) {}
 
     /** @return array<string, mixed> */
     public function share(Request $request): array
@@ -63,6 +64,8 @@ final class HandleInertiaRequests extends Middleware
             'waiting' => fn (): ?array => $this->waiting($request),
             'formatting' => $this->formatting(),
             'session' => $this->session($request),
+            // The version of the running release stands in the sidebar footer (ADR-0107 item 5).
+            'version' => $this->version->current(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
