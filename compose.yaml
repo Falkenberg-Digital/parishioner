@@ -10,6 +10,8 @@ x-app: &app
         dockerfile: docker/php/Dockerfile
     volumes:
         - .:/var/www/html
+        # A worktree's git folder at its own path (Makefile, GIT_COMMON_DIR); else .git once more.
+        - ${GIT_COMMON_DIR:-./.git}:${GIT_COMMON_DIR:-/var/www/html/.git}
     environment:
         # The nightly pipeline sets these: full mutation runs and 1,000 cases per property.
         GATE_BASE_REF: ${GATE_BASE_REF:-origin/main}
