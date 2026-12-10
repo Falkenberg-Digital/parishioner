@@ -160,10 +160,16 @@
                             <p class="font-medium">
                                 {formatDay(holiday.day, formatting())} · {holiday.label}
                             </p>
-                            <p class="text-sm text-muted-foreground">
-                                {t(`admin.holidays.kind.${holiday.kind}`)} ·
-                                {holiday.parishName ?? t('admin.holidays.whole_tenant')}{#if holiday.colour !== null}
-                                    · {t('admin.holidays.colour')}: {holiday.colour}{/if}
+                            <p class="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                                <span>{t(`admin.holidays.kind.${holiday.kind}`)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{holiday.parishName ?? t('admin.holidays.whole_tenant')}</span>
+                                {#if holiday.colour !== null}
+                                    <!-- The colour as a dot; its value stays readable for screen readers. -->
+                                    <span aria-hidden="true">·</span>
+                                    <span aria-hidden="true" class="size-3 rounded-full border border-border" style:background-color={holiday.colour} data-test="holiday-colour"></span>
+                                    <span class="sr-only">{t('admin.holidays.colour')}: {holiday.colour}</span>
+                                {/if}
                             </p>
                         </div>
                         {#if editing !== holiday.id}

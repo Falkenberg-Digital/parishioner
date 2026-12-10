@@ -9899,6 +9899,12 @@
         "date": "2026-12-07",
         "source": "33debeccaf9e09ed"
     },
+    "lists.statistic.menu": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-09",
+        "source": "6d9ca04b5373ad60"
+    },
     "lists.statistic.none": {
         "state": "machine",
         "by": "Claude (AI draft)",

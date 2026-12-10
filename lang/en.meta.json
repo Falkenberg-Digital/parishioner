@@ -1649,6 +1649,7 @@
     "lists.statistic.close": "Link that closes the micro statistic of a column in a list result.",
     "lists.statistic.days": "Column heading of a micro statistic: the number of distinct calendar days on which bookings with the value take place (effective daily count).",
     "lists.statistic.empty": "Shown instead of a micro statistic when the result holds no booking.",
+    "lists.statistic.menu": "Button above the result of a list: opens a menu of the columns; choosing one counts the whole result by that column.",
     "lists.statistic.none": "Row of a micro statistic for the bookings that have no value in the column.",
     "lists.statistic.open": "Accessible name of the link that opens the micro statistic of a column; :column is the column heading.",
     "lists.statistic.scope": "States the scope of a micro statistic; :total is the number of bookings in the result.",

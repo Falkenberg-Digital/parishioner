@@ -1646,6 +1646,7 @@
     "lists.statistic.close": "Chiudi la statistica",
     "lists.statistic.days": "Giorni con prenotazioni",
     "lists.statistic.empty": "Non c’è nulla da contare.",
+    "lists.statistic.menu": "Conta per",
     "lists.statistic.none": "Nessun valore",
     "lists.statistic.open": "Conta le prenotazioni per :column",
     "lists.statistic.scope": "Contato sull’intero risultato di :total prenotazioni con il filtro attuale, non solo sulla pagina mostrata.",

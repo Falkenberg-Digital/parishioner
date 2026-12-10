@@ -5,9 +5,16 @@
     import { Link, router } from '@inertiajs/svelte';
     import ColumnPicker from '@/components/lists/ColumnPicker.svelte';
     import { Button } from '@/components/ui/button';
-    import { ArrowDown, ArrowUp, ChevronDown } from '@/components/ui/icon';
+    import {
+        DropdownMenu,
+        DropdownMenuContent,
+        DropdownMenuItem,
+        DropdownMenuTrigger,
+    } from '@/components/ui/dropdown-menu';
+    import { ArrowDown, ArrowUp, ChevronDown, Search, Sigma, SlidersHorizontal } from '@/components/ui/icon';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
     import { StatusBadge } from '@/components/ui/status-badge';
     import { Switch } from '@/components/ui/switch';
     import { ValueMarker } from '@/components/ui/value-marker';
@@ -18,6 +25,7 @@
     import { narrowed, nextSort, pageWithin, separators, sortedBy, unnarrowed } from '@/lib/results';
     import type { Cell, Colour, ResultColumn, Sort, ViewState } from '@/lib/results';
     import type { Choice } from '@/lib/search';
+    import { cn } from '@/lib/utils';
     import { availability, duplicate, show } from '@/routes/bookings';
     import { show as showPerson } from '@/routes/people';
     import { show as showSeries } from '@/routes/series';
@@ -120,6 +128,8 @@
     // A row leads to the availability of its resources and to its series, where it has them (FR-LST-058, FR-LST-059).
     const leading = $derived((result?.bookings ?? []).some((booking) => booking.resources || booking.series !== null || booking.duplicable));
     const unsortable = $derived((result?.columns ?? []).filter((column) => !column.sortable).map((column) => column.label));
+    // The columns that may be counted; they are counted from one menu above the table.
+    const counted = $derived((result?.columns ?? []).filter((column) => column.counted));
 
     function narrow(event: SubmitEvent) {
         event.preventDefault();
@@ -143,22 +153,62 @@
         event.preventDefault();
         router.visit(address({ ...view, page: pageWithin(Number(target), result?.pages ?? 1) }));
     }
+
+    /**
+     * The settings that change how the result looks take effect at once: the address keeps the
+     * narrowing that is applied and names the new setting.
+     */
+    function look() {
+        router.visit(
+            address({
+                ...view,
+                past,
+                sep: separators(weeks, months),
+                // The rule of the list is not written into the address.
+                colour: rule === (result?.storedColour ?? '') ? '' : rule,
+                page: 1,
+            }),
+        );
+    }
+
+    /** A setting of the view changes at once, without the filter. */
+    function toggle(setting: 'past' | 'weeks' | 'months') {
+        if (setting === 'past') {
+            past = !past;
+        }
+        if (setting === 'weeks') {
+            weeks = !weeks;
+        }
+        if (setting === 'months') {
+            months = !months;
+        }
+        look();
+    }
+
+    /** The colour rule of the list changes at once, without the filter. */
+    function chooseRule(event: Event & { currentTarget: HTMLSelectElement }) {
+        rule = event.currentTarget.value;
+        look();
+    }
 </script>
 
 {#if result !== null}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border px-3 py-2" data-test="result-toolbar">
         <form class="contents print:hidden" aria-label={t('lists.filter.title')} onsubmit={narrow} data-test="result-filter">
-            <Input
-                id="filter-text"
-                type="search"
-                bind:value={text}
-                maxlength={200}
-                autocomplete="off"
-                placeholder={t('lists.filter.text')}
-                aria-label={t('lists.filter.text')}
-                class="h-8 w-40 max-w-full"
-                data-test="filter-text"
-            />
+            <div class="relative">
+                <Search class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                    id="filter-text"
+                    type="search"
+                    bind:value={text}
+                    maxlength={200}
+                    autocomplete="off"
+                    placeholder={t('lists.filter.text')}
+                    aria-label={t('lists.filter.text')}
+                    class="h-8 w-44 max-w-full pl-8"
+                    data-test="filter-text"
+                />
+            </div>
             {#if result.parishes.length > 0}
                 <select id="filter-parish" class={field} aria-label={t('lists.filter.parish')} bind:value={parish} data-test="filter-parish">
                     <option value="">{t('lists.filter.parish.all')}</option>
@@ -167,39 +217,51 @@
                     {/each}
                 </select>
             {/if}
-            <Input id="filter-from" type="date" bind:value={from} aria-label={t('lists.filter.from')} class="h-8 w-36" data-test="filter-from" />
-            <span class="text-muted-foreground" aria-hidden="true">–</span>
-            <Input id="filter-until" type="date" bind:value={until} aria-label={t('lists.filter.until')} class="h-8 w-36" data-test="filter-until" />
+            <label class="flex items-center gap-1 text-sm">
+                {t('lists.filter.from')}
+                <Input id="filter-from" type="date" bind:value={from} class="h-8 w-36" data-test="filter-from" />
+            </label>
+            <label class="flex items-center gap-1 text-sm">
+                {t('lists.filter.until')}
+                <Input id="filter-until" type="date" bind:value={until} class="h-8 w-36" data-test="filter-until" />
+            </label>
             <Button type="submit" variant="outline" size="sm" data-test="apply-filter">{t('lists.filter.apply')}</Button>
             {#if narrowed(view)}
                 <Button type="button" variant="ghost" size="sm" onclick={() => router.visit(address(unnarrowed(view)))} data-test="reset-filter">
                     {t('lists.filter.reset')}
                 </Button>
             {/if}
-            <!-- The settings that change how the result looks, not what it finds; applied with the filter. -->
-            <details class="open:basis-full" data-test="view-options">
-                <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-md border border-input bg-background px-3 text-xs font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
-                    {t('lists.view')}
-                    <ChevronDown class="size-3.5" aria-hidden="true" />
-                </summary>
-                <div class="mt-2 grid w-72 max-w-full gap-2 rounded-md border bg-popover p-3 text-sm text-popover-foreground">
+        </form>
+        <!-- The settings that change how the result looks, not what it finds; they take effect at once. -->
+        <Popover>
+            <PopoverTrigger asChild>
+                {#snippet children(props)}
+                    <Button {...props} variant="outline" size="sm" class="print:hidden" data-test="view-options">
+                        <SlidersHorizontal class="size-3.5" aria-hidden="true" />
+                        {t('lists.view')}
+                        <ChevronDown class="size-3.5" aria-hidden="true" />
+                    </Button>
+                {/snippet}
+            </PopoverTrigger>
+            <PopoverContent class="w-72" label={t('lists.view')}>
+                <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
                     <label class="flex min-h-8 items-center justify-between gap-2">
                         {t('lists.filter.past')}
-                        <Switch bind:checked={past} data-test="filter-past" />
+                        <Switch checked={past} onclick={() => toggle('past')} data-test="filter-past" />
                     </label>
                     {#if result.separable}
                         <label class="flex min-h-8 items-center justify-between gap-2">
                             {t('lists.separator.weeks')}
-                            <Switch bind:checked={weeks} data-test="separate-weeks" />
+                            <Switch checked={weeks} onclick={() => toggle('weeks')} data-test="separate-weeks" />
                         </label>
                         <label class="flex min-h-8 items-center justify-between gap-2">
                             {t('lists.separator.months')}
-                            <Switch bind:checked={months} data-test="separate-months" />
+                            <Switch checked={months} onclick={() => toggle('months')} data-test="separate-months" />
                         </label>
                     {/if}
                     <div class="grid gap-1">
                         <Label for="colour-rule">{t('lists.colour.rule')}</Label>
-                        <select id="colour-rule" class={field} bind:value={rule} data-test="colour-rule">
+                        <select id="colour-rule" class={cn(field, 'w-full min-w-0')} bind:value={rule} onchange={chooseRule} data-test="colour-rule">
                             {#each result.colours as offered (offered.name)}
                                 <option value={offered.name}>{offered.label}</option>
                             {/each}
@@ -209,8 +271,8 @@
                         </select>
                     </div>
                 </div>
-            </details>
-        </form>
+            </PopoverContent>
+        </Popover>
         <p class="ml-auto text-sm" aria-live="polite" data-test="search-count">
             {t('search.count', { count: result.total })}
             {#if result.total > 0}
@@ -219,6 +281,26 @@
                 </span>
             {/if}
         </p>
+        {#if counted.length > 0}
+            <!-- The micro statistic of a column is asked for from one menu, so that the headings stay on one line. -->
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    {#snippet children(props)}
+                        <Button {...props} variant="outline" size="sm" class="print:hidden" data-test="count-menu">
+                            <Sigma class="size-3.5" aria-hidden="true" />
+                            {t('lists.statistic.menu')}
+                        </Button>
+                    {/snippet}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    {#each counted as column (column.attribute)}
+                        <DropdownMenuItem onSelect={() => router.visit(address({ ...view, stat: column.attribute }))} data-test="count-column">
+                            {column.label}
+                        </DropdownMenuItem>
+                    {/each}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        {/if}
         <div class="print:hidden">
             <ColumnPicker offered={result.choosable} shown={result.columns.map((column) => column.attribute)} personal={result.personal} max={result.columnLimit} onapply={columns} />
         </div>
@@ -279,16 +361,6 @@
                                     </Link>
                                 {:else}
                                     {column.label}
-                                {/if}
-                                {#if column.counted}
-                                    <Link
-                                        href={address({ ...view, stat: column.attribute })}
-                                        class="inline-flex min-h-6 items-center text-xs font-normal text-muted-foreground underline underline-offset-4"
-                                        aria-label={t('lists.statistic.open', { column: column.label })}
-                                        data-test="count-column"
-                                    >
-                                        {t('lists.statistic.short')}
-                                    </Link>
                                 {/if}
                                 </div>
                             </th>

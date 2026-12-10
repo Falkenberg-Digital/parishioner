@@ -15,6 +15,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import ReorderList from '@/components/resources/ReorderList.svelte';
     import { Button } from '@/components/ui/button';
     import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
@@ -67,8 +68,15 @@
         const url = target.what === 'members' ? StaffGroupsController.members.url(target.entry.id) : StaffGroupsController.keepers.url(target.entry.id);
         router.put(url, target.what === 'members' ? { persons: chosen } : { accounts: chosen }, { preserveScroll: true, onSuccess: () => (editing = null) });
     }
-    function move(entry: Entry, step: number): void {
-        router.post(StaffGroupsController.move.url({ kind: tab, entry: entry.id }), { step }, { preserveScroll: true });
+    // The server moves an entry one place per request, so a drag over several places is several
+    // requests. The list shows every entry in the server's order, so its steps are the server's steps.
+    async function move(entry: Entry, steps: number): Promise<void> {
+        const action = StaffGroupsController.move.url({ kind: tab, entry: entry.id });
+        for (let done = 0; done < Math.abs(steps); done++) {
+            await new Promise<void>((resolve) =>
+                router.post(action, { step: Math.sign(steps) }, { preserveScroll: true, onFinish: () => resolve() }),
+            );
+        }
     }
     function setActive(entry: Entry): void {
         router.put(StaffGroupsController.activate.url({ kind: tab, entry: entry.id }), { active: entry.active ? '0' : '1' }, { preserveScroll: true });
@@ -97,42 +105,47 @@
         </Button>
     </div>
 
-    <ul class="divide-y rounded-lg border">
-        {#each entries as entry (entry.id)}
-            {@const group = tab === 'staff-groups' ? groups.find((candidate) => candidate.id === entry.id) : undefined}
-            <li class="space-y-1 px-3 py-2" data-test="setup-entry">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <span class="font-medium">{entry.name}</span>
-                        <span class="text-sm text-muted-foreground">{t('staff_groups.absence_count', { count: String(entry.absences) })}</span>
-                        {#if !entry.active}<StatusBadge label={t('staff_groups.deactivated')} tone="neutral" />{/if}
-                    </div>
-                    <div class="flex flex-wrap gap-1">
-                        <Button type="button" variant="ghost" size="sm" onclick={() => move(entry, -1)} aria-label={t('staff_groups.move_up', { name: entry.name })}>↑</Button>
-                        <Button type="button" variant="ghost" size="sm" onclick={() => move(entry, 1)} aria-label={t('staff_groups.move_down', { name: entry.name })}>↓</Button>
-                        {#if group}
-                            <Button type="button" variant="outline" size="sm" onclick={() => open('members', group)} data-test="edit-members">
-                                {t('staff_groups.members')}<span class="sr-only"> {entry.name}</span>
+    {#key tab}
+        <ReorderList
+            items={entries}
+            label={(entry) => entry.name}
+            onmove={move}
+            test="setup-entry"
+        >
+            {#snippet row(entry)}
+                {@const group = tab === 'staff-groups' ? groups.find((candidate) => candidate.id === entry.id) : undefined}
+                <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="font-medium">{entry.name}</span>
+                            <span class="text-sm text-muted-foreground">{t('staff_groups.absence_count', { count: String(entry.absences) })}</span>
+                            {#if !entry.active}<StatusBadge label={t('staff_groups.deactivated')} tone="neutral" />{/if}
+                        </div>
+                        <div class="flex flex-wrap gap-1">
+                            {#if group}
+                                <Button type="button" variant="outline" size="sm" onclick={() => open('members', group)} data-test="edit-members">
+                                    {t('staff_groups.members')}<span class="sr-only"> {entry.name}</span>
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" onclick={() => open('keepers', group)} data-test="edit-keepers">
+                                    {t('staff_groups.keepers')}<span class="sr-only"> {entry.name}</span>
+                                </Button>
+                            {/if}
+                            <Button type="button" variant="outline" size="sm" onclick={() => setActive(entry)}>
+                                {t(entry.active ? 'staff_groups.deactivate' : 'staff_groups.reactivate')}<span class="sr-only"> {entry.name}</span>
                             </Button>
-                            <Button type="button" variant="outline" size="sm" onclick={() => open('keepers', group)} data-test="edit-keepers">
-                                {t('staff_groups.keepers')}<span class="sr-only"> {entry.name}</span>
+                            <Button type="button" variant="outline" size="sm" onclick={() => (editing = { what: 'name', entry })}>
+                                {t('common.edit')}<span class="sr-only"> {entry.name}</span>
                             </Button>
-                        {/if}
-                        <Button type="button" variant="outline" size="sm" onclick={() => setActive(entry)}>
-                            {t(entry.active ? 'staff_groups.deactivate' : 'staff_groups.reactivate')}<span class="sr-only"> {entry.name}</span>
-                        </Button>
-                        <Button type="button" variant="outline" size="sm" onclick={() => (editing = { what: 'name', entry })}>
-                            {t('common.edit')}<span class="sr-only"> {entry.name}</span>
-                        </Button>
+                        </div>
                     </div>
+                    {#if group}
+                        <p class="text-sm text-muted-foreground">{t('staff_groups.member_list', { count: String(group.members.length), names: names(group.members, people) || '–' })}</p>
+                        <p class="text-sm text-muted-foreground">{t('staff_groups.keeper_list', { names: names(group.keepers, accounts) || '–' })}</p>
+                    {/if}
                 </div>
-                {#if group}
-                    <p class="text-sm text-muted-foreground">{t('staff_groups.member_list', { count: String(group.members.length), names: names(group.members, people) || '–' })}</p>
-                    <p class="text-sm text-muted-foreground">{t('staff_groups.keeper_list', { names: names(group.keepers, accounts) || '–' })}</p>
-                {/if}
-            </li>
-        {/each}
-    </ul>
+            {/snippet}
+        </ReorderList>
+    {/key}
 </div>
 
 <Dialog open={editing !== null} onOpenChange={(isOpen) => { if (!isOpen) editing = null; }}>
