@@ -6893,6 +6893,192 @@
         "date": "2026-12-07",
         "source": "71988c4d8e0803ba"
     },
+    "dashboard.change.next_30": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "bd79f21e5588aab8"
+    },
+    "dashboard.change.next_7": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "ee51f612a3aae89a"
+    },
+    "dashboard.figure.absent": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "53f0ecf8d9a181ad"
+    },
+    "dashboard.figure.approvals": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "a31363a0c0ac41ae"
+    },
+    "dashboard.figure.lists": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "308d5a0903f2c571"
+    },
+    "dashboard.figure.next_30": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "c9c44b4c71f3cd3e"
+    },
+    "dashboard.figure.next_7": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "52a7da460166cc9b"
+    },
+    "dashboard.figure.notices": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "53d011108125db78"
+    },
+    "dashboard.figure.own": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "be1b53baca18d782"
+    },
+    "dashboard.figure.people": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "c847ca8440b240a4"
+    },
+    "dashboard.figure.posts_drafts": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "f592e6a4db3c6638"
+    },
+    "dashboard.figure.posts_visible": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "e980133949030259"
+    },
+    "dashboard.figure.today": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "afe1a42d9155b6e0"
+    },
+    "dashboard.figures": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "46b396c85919af7d"
+    },
+    "dashboard.rooms.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "dc7bbf2bdef45ce5"
+    },
+    "dashboard.rooms.last_month": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "4cea882e969f1c49"
+    },
+    "dashboard.rooms.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "2b84cfff4fef6d59"
+    },
+    "dashboard.rooms.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "3802d0991a630839"
+    },
+    "dashboard.weekdays.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "03d0fc85131e969d"
+    },
+    "dashboard.weekdays.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "1efdfa7bc7937df1"
+    },
+    "dashboard.weeks.blocked_periods": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "97f3219a24034353"
+    },
+    "dashboard.weeks.current": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "8c4eef5ab2532515"
+    },
+    "dashboard.weeks.description": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "e687d34598326d5f"
+    },
+    "dashboard.weeks.events": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "8d14f6e72de8f18a"
+    },
+    "dashboard.weeks.first_day": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "8d1ecb6e567ee4c8"
+    },
+    "dashboard.weeks.last_year": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "41a887871ee3b47a"
+    },
+    "dashboard.weeks.none": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "962483fbe32351e5"
+    },
+    "dashboard.weeks.rentals": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "a324453fe9a40965"
+    },
+    "dashboard.weeks.table": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "f889227ba6188f4a"
+    },
+    "dashboard.weeks.title": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "87560f3391a7f17b"
+    },
+    "dashboard.weeks.week": {
+        "state": "machine",
+        "by": "Claude (AI draft)",
+        "date": "2026-12-11",
+        "source": "8f10841b3f019a06"
+    },
     "directory.add": {
         "state": "machine",
         "by": "Claude (AI draft)",
@@ -15062,8 +15248,8 @@
     "start_page.choice.default": {
         "state": "machine",
         "by": "Claude (AI draft)",
-        "date": "2026-12-08",
-        "source": "11d58b08de98e059"
+        "date": "2026-12-11",
+        "source": "67b696468610b879"
     },
     "start_page.choice.directory": {
         "state": "machine",
@@ -15104,8 +15290,8 @@
     "start_page.description": {
         "state": "machine",
         "by": "Claude (AI draft)",
-        "date": "2026-12-08",
-        "source": "7b5668b3ed94ad71"
+        "date": "2026-12-11",
+        "source": "270c4828b37623b4"
     },
     "start_page.saved": {
         "state": "machine",

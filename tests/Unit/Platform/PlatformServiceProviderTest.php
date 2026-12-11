@@ -12,6 +12,7 @@ use App\Modules\Communication\Infrastructure\NoticeRetention;
 use App\Modules\Communication\Infrastructure\NoticeScheduleSettings;
 use App\Modules\Communication\Infrastructure\PostArchiving;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
+use App\Modules\Metrics\Infrastructure\MetricsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Registration\Infrastructure\RegistrationServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
@@ -125,6 +126,7 @@ use Tests\TestCase;
 #[UsesClass(ExportFiles::class)]
 #[UsesClass(ExportRetention::class)]
 #[UsesClass(ExportSettings::class)]
+#[UsesClass(MetricsServiceProvider::class)]
 final class PlatformServiceProviderTest extends TestCase
 {
     public function test_the_release_name_is_read_from_the_application_root_once(): void

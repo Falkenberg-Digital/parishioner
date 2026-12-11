@@ -8,6 +8,7 @@ use App\Adapters\Http\HttpServiceProvider;
 use App\Modules\Accounts\Infrastructure\AccountsServiceProvider;
 use App\Modules\Communication\Infrastructure\CommunicationServiceProvider;
 use App\Modules\Lists\Infrastructure\ListsServiceProvider;
+use App\Modules\Metrics\Infrastructure\MetricsServiceProvider;
 use App\Modules\People\Infrastructure\PeopleServiceProvider;
 use App\Modules\Registration\Infrastructure\RegistrationServiceProvider;
 use App\Modules\Scheduling\Infrastructure\SchedulingServiceProvider;
@@ -32,6 +33,7 @@ use Tests\TestCase;
 #[UsesClass(SchedulingServiceProvider::class)]
 #[UsesClass(PlatformServiceProvider::class)]
 #[UsesClass(HttpServiceProvider::class)]
+#[UsesClass(MetricsServiceProvider::class)]
 final class SecurityHeadersTest extends TestCase
 {
     private string $hot;

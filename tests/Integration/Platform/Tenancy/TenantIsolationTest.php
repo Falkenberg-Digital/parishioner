@@ -102,7 +102,7 @@ final class TenantIsolationTest extends TestCase
         $this->post($this->hostA('/login'), ['username' => 'anna', 'password' => 'password-of-b'])->assertSessionHasErrors('username');
         $this->assertGuest();
         $this->post($this->hostA('/login'), ['username' => 'anna', 'password' => 'password'])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/');
         $this->assertAuthenticated();
 
         $this->get($this->hostA('/settings/profile?tenant=tenant-b'))
