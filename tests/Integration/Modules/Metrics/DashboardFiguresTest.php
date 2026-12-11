@@ -35,13 +35,11 @@ use Tests\TestCase;
  */
 #[CoversClass(Figures::class)]
 #[CoversClass(BookingTrends::class)]
-#[CoversClass(Dashboard::class)]
 #[CoversClass(DashboardFigures::class)]
 #[CoversClass(Trends::class)]
 #[CoversClass(BookingWeek::class)]
 #[CoversClass(RoomUse::class)]
 #[CoversClass(MetricsServiceProvider::class)]
-#[UsesClass(Clock::class)]
 #[UsesClass(FrozenClock::class)]
 final class DashboardFiguresTest extends TestCase
 {

@@ -19,7 +19,6 @@ use App\Modules\Lists\Contracts\ListVisibility;
 use App\Modules\Lists\Contracts\SavedLists;
 use App\Modules\Metrics\Application\Figures;
 use App\Modules\Metrics\Contracts\BookingFigure;
-use App\Modules\Metrics\Contracts\Dashboard;
 use App\Modules\Metrics\Contracts\DashboardFigures;
 use App\Modules\Metrics\Contracts\Trends;
 use App\Modules\Metrics\Contracts\UpcomingFigure;
@@ -62,7 +61,6 @@ use Tests\TestCase;
 #[CoversClass(UpcomingFigure::class)]
 #[CoversClass(DashboardFigures::class)]
 #[CoversClass(Trends::class)]
-#[CoversClass(Dashboard::class)]
 #[CoversClass(MetricsServiceProvider::class)]
 final class DashboardTest extends TestCase
 {
