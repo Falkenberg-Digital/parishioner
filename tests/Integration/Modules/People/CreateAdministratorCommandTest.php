@@ -13,6 +13,8 @@ use App\Modules\People\Infrastructure\CreateAdministratorCommand;
 use App\Platform\Audit\AuditFilter;
 use App\Platform\Audit\AuditRecord;
 use App\Platform\Audit\AuditTrail;
+use App\Platform\Infrastructure\Tenancy\Tenancy;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -72,6 +74,21 @@ final class CreateAdministratorCommandTest extends TestCase
             ['ops@example.ch', 'accounts.create-administrator', 'succeeded'],
             array_values((array) DB::connection('central')->table('platform_operations')->select('operator', 'action', 'outcome')->first()),
         );
+    }
+
+    /** The tests' own cache is in memory; on a server it is a table of the tenant's database. */
+    #[Requirement('FR-ADM-005')]
+    public function test_the_account_is_kept_when_the_cache_is_in_the_database(): void
+    {
+        config(['cache.default' => 'database']);
+        $this->app->make(Tenancy::class)->set($this->tenantA);
+        $this->app->make(Repository::class)->get('opens the connection of the tenant set before');
+
+        self::assertSame(0, Artisan::call('accounts:create-administrator', $this->arguments()));
+
+        $this->asTenantB(function (): void {
+            self::assertNotNull($this->app->make(Accounts::class)->findByUsername('anna.muster'));
+        });
     }
 
     /** @return iterable<string, array{array<string, mixed>, string}> */

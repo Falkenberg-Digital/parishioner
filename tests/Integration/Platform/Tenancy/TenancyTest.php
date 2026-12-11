@@ -97,6 +97,34 @@ final class TenancyTest extends TestCase
         self::assertSame('parishioner-cache-tenant-'.$this->tenantA->id.':', config('cache.prefix'));
     }
 
+    #[Requirement('NFR-TEN-002')]
+    public function test_a_cache_store_that_outlives_the_switch_keeps_the_transaction_of_the_tenant_that_is_set(): void
+    {
+        $store = Cache::store('database');
+        $store->put('greeting', 'from a', 60);
+
+        $this->tenancy->run($this->tenantB, static function () use ($store): void {
+            DB::transaction(static function () use ($store): void {
+                DB::table('cache')->insert(['key' => 'kept', 'value' => '', 'expiration' => 0]);
+                $store->forget('greeting');
+            });
+        });
+
+        $this->tenancy->run($this->tenantB, static function (): void {
+            self::assertTrue(DB::table('cache')->where('key', 'kept')->exists());
+        });
+    }
+
+    #[Requirement('NFR-TEN-002')]
+    public function test_a_cache_store_that_outlives_several_switches_reaches_only_the_tenant_that_is_set(): void
+    {
+        $store = Cache::store('database');
+        $this->tenancy->run($this->tenantB, static fn (): bool => $store->put('greeting', 'from b', 60));
+
+        self::assertNull($store->get('greeting'), 'the store still reaches tenant B');
+        self::assertSame('from b', $this->tenancy->run($this->tenantB, static fn (): mixed => $store->get('greeting')));
+    }
+
     #[Requirement('NFR-TEN-004')]
     public function test_every_stored_file_lies_below_the_prefix_of_its_tenant(): void
     {

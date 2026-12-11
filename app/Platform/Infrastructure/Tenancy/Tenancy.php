@@ -25,9 +25,7 @@ use Illuminate\Support\Facades\Facade;
 final readonly class Tenancy
 {
     /**
-     * Services that hold a cache store or a disk of the previous tenant and are built again. A
-     * connection object that outlives the switch (the rate limiter's store, for example) reconnects
-     * through the database manager and so reaches only the tenant that is set now.
+     * Services that hold a cache store or a disk of the previous tenant and are built again.
      */
     private const array BOUND = ['cache.store', 'filesystem.disk', 'filesystem.cloud'];
 
@@ -59,7 +57,7 @@ final readonly class Tenancy
         foreach (['local', 'public'] as $disk) {
             $this->config->set("filesystems.disks.{$disk}.root", $this->prefixes->storage($tenant, $disk));
         }
-        $this->databases->purge('tenant');
+        $this->pointConnectionAt($tenant);
 
         $this->container->make(CacheManager::class)->forgetDriver(array_keys($this->config->array('cache.stores')));
         $this->container->make(FilesystemManager::class)->forgetDisk(['local', 'public']);
@@ -94,5 +92,18 @@ final readonly class Tenancy
         } finally {
             $this->set($previous);
         }
+    }
+
+    /**
+     * Disconnects the one `tenant` connection object, which connects again with the settings above,
+     * and keeps it. What outlives the switch (a cache store injected before it, for example) holds
+     * that object: a second one beside it would stay connected to the previous tenant, or, when it
+     * reconnects, take the connection from under a running transaction, which is then lost.
+     */
+    private function pointConnectionAt(?Tenant $tenant): void
+    {
+        $connection = $this->databases->getConnections()['tenant'] ?? null;
+        $connection?->disconnect();
+        $connection?->setDatabaseName($tenant->database ?? '');
     }
 }
