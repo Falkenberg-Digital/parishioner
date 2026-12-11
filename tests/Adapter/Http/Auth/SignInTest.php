@@ -39,7 +39,7 @@ final class SignInTest extends TestCase
         $account = AccountFactory::new()->create(['username' => 'anna.muster']);
 
         $this->post(route('login.store'), ['username' => 'Anna.Muster', 'password' => 'password'])
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('home', absolute: false));
 
         $this->assertAuthenticatedAs($account);
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page

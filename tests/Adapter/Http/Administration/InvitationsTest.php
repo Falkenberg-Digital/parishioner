@@ -112,7 +112,7 @@ final class InvitationsTest extends TestCase
             ->assertRedirect(route('login'))
             ->assertSessionHas('status', __('invitation.accepted'));
 
-        $this->post(route('login.store'), ['username' => 'anna', 'password' => 'Glockenturm-Abendmesse-42'])->assertRedirect(route('dashboard'));
+        $this->post(route('login.store'), ['username' => 'anna', 'password' => 'Glockenturm-Abendmesse-42'])->assertRedirect(route('home'));
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('auth.user.permissions', []));
         $this->get(route('invitation.show', ['token' => $token]))->assertRedirect(route('dashboard'));
     }

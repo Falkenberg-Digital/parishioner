@@ -3,14 +3,15 @@
 declare(strict_types=1);
 
 use App\Adapters\Http\Auth\InvitationController;
+use App\Adapters\Http\Home\DashboardController;
 use App\Adapters\Http\Home\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard')->name('home');
-
 Route::middleware(['auth'])->group(function (): void {
-    // The home address resolves the account's start page on every visit (ADR-0097 item 3).
-    Route::get('dashboard', HomeController::class)->name('dashboard');
+    // The home address resolves the account's start page on every visit (ADR-0097 item 3, ADR-0108).
+    Route::get('/', HomeController::class)->name('home');
+    // The dashboard shows the key figures of the moment for every account (ADR-0108).
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
 // The link of an invitation (ADR-0037 item 4): for people without a session, throttled per address.
